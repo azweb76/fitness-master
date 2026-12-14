@@ -121,6 +121,9 @@ struct WatchWorkoutView: View {
             VStack(spacing: 6) {
                 Text(name(block.exerciseID)).font(.headline).multilineTextAlignment(.center)
                 Text("Set \(position.set + 1) of \(block.sets.count)").font(.footnote).foregroundStyle(.secondary)
+                if block.supersetGroup != nil {
+                    Text(supersetNote(position)).font(.footnote).foregroundStyle(.blue)
+                }
                 if target.timeLimitSeconds != nil || target == .maxDuration {
                     Text(Self.clock(engine.remainingSeconds(at: now) ?? engine.elapsedSeconds(at: now) ?? 0))
                         .font(.system(.title, design: .rounded).monospacedDigit())
@@ -276,6 +279,13 @@ struct WatchWorkoutView: View {
     private func activeSeconds(now: Date) -> Double {
         guard let start = engine.startedAt else { return 0 }
         return max(0, (engine.pausedAt ?? now).timeIntervalSince(start) - engine.pausedSeconds)
+    }
+
+    private func supersetNote(_ position: WorkoutPosition) -> String {
+        if let next = engine.upNext, engine.plan.isSupersetContinuation(from: position, to: next) {
+            return "Superset · then \(name(engine.plan.blocks[next.block].exerciseID))"
+        }
+        return "Superset · rest next"
     }
 
     // MARK: Formatting

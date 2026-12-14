@@ -210,3 +210,68 @@ final class WorkoutEngineTests: XCTestCase {
         XCTAssertEqual(engine.log.first?.result?.durationSeconds, 15)
     }
 }
+
+final class SupersetTests: XCTestCase {
+    private let t0 = Date(timeIntervalSinceReferenceDate: 0)
+
+    /// A (3 sets) + B (2 sets) superset, then C (1 set).
+    private func plan() -> WorkoutPlan {
+        var a = PlannedBlock.straightSets("push-up", count: 3, target: .reps(10), recovery: .rest(60))
+        var b = PlannedBlock.straightSets("db-row", count: 2, target: .reps(10), recovery: .rest(90))
+        a.supersetGroup = 1
+        b.supersetGroup = 1
+        let c = PlannedBlock.straightSets("plank", count: 1, target: .reps(5), recovery: .none)
+        return WorkoutPlan(title: "SS", blocks: [a, b, c])
+    }
+
+    func testOrderAlternatesRounds() {
+        let order = plan().setOrder.map { "\($0.block).\($0.set)" }
+        XCTAssertEqual(order, ["0.0", "1.0", "0.1", "1.1", "0.2", "2.0"])
+    }
+
+    func testNoRestInsideRoundRestAfterRound() {
+        var engine = WorkoutEngine(plan: plan())
+        engine.start(at: t0)
+        engine.completeSet(SetResult(reps: 10), at: t0 + 30)           // A1
+        guard case .working(let p, _) = engine.phase else { return XCTFail("expected straight to B1") }
+        XCTAssertEqual(p, WorkoutPosition(block: 1, set: 0))
+        engine.completeSet(SetResult(reps: 10), at: t0 + 60)           // B1 → round rest (B's 90 s)
+        guard case .resting(let next, let until, _) = engine.phase else { return XCTFail("expected rest") }
+        XCTAssertEqual(next, WorkoutPosition(block: 0, set: 1))
+        XCTAssertEqual(until, t0 + 150)
+    }
+
+    func testRunsToTheEndAndLogsEverySet() {
+        var engine = WorkoutEngine(plan: plan())
+        engine.start(at: t0)
+        var now = t0
+        while !engine.isFinished {
+            now += 100
+            engine.tick(now: now)
+            engine.skipRest(at: now)
+            engine.completeSet(SetResult(reps: 5), at: now)
+        }
+        XCTAssertEqual(engine.log.count, 6)
+        XCTAssertEqual(engine.log.map(\.exerciseID), ["push-up", "db-row", "push-up", "db-row", "push-up", "plank"])
+    }
+
+    func testSkipExerciseInSupersetKeepsPartner() {
+        var engine = WorkoutEngine(plan: plan())
+        engine.start(at: t0)
+        engine.skipExercise(at: t0 + 5)                                  // skip all of A
+        XCTAssertEqual(engine.currentPosition, WorkoutPosition(block: 1, set: 0))
+        engine.completeSet(SetResult(reps: 10), at: t0 + 20)           // B1
+        engine.skipRest(at: t0 + 30)
+        XCTAssertEqual(engine.currentPosition, WorkoutPosition(block: 1, set: 1))
+    }
+
+    func testPlainPlansKeepTheirOrder() {
+        let p = WorkoutPlan(title: "Plain", blocks: [
+            .straightSets("push-up", count: 2, target: .reps(5), recovery: .rest(30)),
+            .straightSets("plank", count: 1, target: .reps(5), recovery: .none),
+        ])
+        XCTAssertEqual(p.setOrder.map { "\($0.block).\($0.set)" }, ["0.0", "0.1", "1.0"])
+        XCTAssertTrue(p.supersetPartners(of: 0).isEmpty)
+        XCTAssertEqual(plan().supersetPartners(of: 0), [1])
+    }
+}

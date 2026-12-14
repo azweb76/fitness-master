@@ -25,8 +25,10 @@ struct CustomWorkoutEditor: View {
 
                 Section {
                     ForEach($workout.items) { $item in
+                        let isLast = item.id == workout.items.last?.id
+                        let group = workout.supersetGroups[workout.items.firstIndex { $0.id == item.id } ?? 0]
                         CustomItemEditor(item: $item, exercise: library.exercise(id: item.exerciseID),
-                                         units: training.profile.units)
+                                         units: training.profile.units, canLink: !isLast, supersetGroup: group)
                     }
                     .onDelete { workout.items.remove(atOffsets: $0) }
                     .onMove { workout.items.move(fromOffsets: $0, toOffset: $1) }
@@ -35,7 +37,7 @@ struct CustomWorkoutEditor: View {
                     Text("Exercises")
                 } footer: {
                     if !workout.items.isEmpty {
-                        Text("About \(Int((WorkoutEstimate.seconds(for: workout.plan) / 60).rounded())) min · \(workout.plan.totalSets) sets")
+                        Text("Turn on “Superset with next” to do two or more exercises back to back, resting only after each round. About \(Int((WorkoutEstimate.seconds(for: workout.plan) / 60).rounded())) min · \(workout.plan.totalSets) sets")
                     }
                 }
             }
@@ -68,12 +70,22 @@ private struct CustomItemEditor: View {
     @Binding var item: CustomItem
     let exercise: Exercise?
     let units: UnitSystem
+    let canLink: Bool
+    let supersetGroup: Int?
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignTokens.spaceXS) {
-            Label(exercise?.name ?? item.exerciseID, systemImage: exercise?.symbol ?? "figure.mixed.cardio")
-                .font(.headline)
-                .symbolRenderingMode(.hierarchical)
+            HStack {
+                Label(exercise?.name ?? item.exerciseID, systemImage: exercise?.symbol ?? "figure.mixed.cardio")
+                    .font(.headline)
+                    .symbolRenderingMode(.hierarchical)
+                Spacer()
+                if let supersetGroup {
+                    Text("Superset \(supersetGroup)")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(DesignTokens.accent)
+                }
+            }
             Stepper("Sets: \(item.sets)", value: $item.sets, in: CustomItem.setRange)
             switch item.goal {
             case .reps(let reps):
@@ -89,7 +101,14 @@ private struct CustomItemEditor: View {
                         value: Binding(get: { item.weight ?? 0 }, set: { item.weight = $0 > 0 ? $0 : nil }),
                         in: 0...1000, step: units.weightIncrement)
             }
-            Stepper("Rest: \(item.restSeconds) s", value: $item.restSeconds, in: CustomItem.restRange, step: 15)
+            Stepper(item.isSupersetWithNext && canLink ? "Rest: none (superset)" : "Rest: \(item.restSeconds) s",
+                    value: $item.restSeconds, in: CustomItem.restRange, step: 15)
+                .disabled(item.isSupersetWithNext && canLink)
+            if canLink {
+                Toggle("Superset with next", isOn: Binding(
+                    get: { item.isSupersetWithNext },
+                    set: { item.supersetWithNext = $0 }))
+            }
         }
         .padding(.vertical, DesignTokens.spaceXXS)
     }

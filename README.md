@@ -2,7 +2,7 @@
 
 Personal fitness coach for iPhone. The body is the instrument; the phone is the coach, plan, and progress log. Native SwiftUI iOS app (iPhone + iPad), sibling to [PianoMaster](https://github.com/azweb76/piano-master) with the same Apple-HIG design system.
 
-**Status:** Phases 1–4 built. Phase 1: onboarding, fitness benchmark, 4-week plan, guided workouts with set logging, streak + daily goal, Progress, Apple Health (including Workout-app workouts), local storage. Phase 2: Build/Peak blocks and gym variant, weak-area focus sessions, re-test reminders, 30-day challenges, Siri "Log exercise", daily reminder, Live Activity, richer Progress (balance, pace, heart-rate zones). Phase 3: Apple Watch app (run sessions with heart rate and rest haptics, synced with the phone), opt-in iCloud sync between iPhone and iPad (needs a paid developer team), iPad sidebar layout. Phase 4: custom workouts, household profiles, form notes for every exercise, Siri "Start today's workout", App Store packaging ([docs/app-store](docs/app-store/)). Next: dogfood on device.
+**Status:** Phases 1–5 built. Phase 1: onboarding, fitness benchmark, 4-week plan, guided workouts with set logging, streak + daily goal, Progress, Apple Health (including Workout-app workouts), local storage. Phase 2: Build/Peak blocks and gym variant, weak-area focus sessions, re-test reminders, 30-day challenges, Siri "Log exercise", daily reminder, Live Activity, richer Progress (balance, pace, heart-rate zones). Phase 3: Apple Watch app (run sessions with heart rate and rest haptics, synced with the phone), opt-in iCloud sync between iPhone and iPad (needs a paid developer team), iPad sidebar layout. Phase 4: custom workouts, household profiles, form notes for every exercise, Siri "Start today's workout", App Store packaging ([docs/app-store](docs/app-store/)). Phase 5: richer Apple Watch workouts (pause, haptics, pace, quick log, goal ring), desk-reset and flexibility routines with desk-break reminders, exercises grouped by equipment, supersets. Next: dogfood on device.
 
 ## Open in Xcode
 
@@ -36,6 +36,7 @@ The Apple Watch app is the `FitnessMasterWatch` target (watchOS 10+). It is embe
 | 2 | Depth — built: programs, focus, challenges, Siri, reminder, Live Activity, richer Progress |
 | 3 | Apple Watch app, iCloud sync, iPad layout — built; dogfood pending |
 | 4 | Custom workouts, household profiles, form notes, Siri start, App Store packaging — built |
+| 5 | Watch improvements, desk reset & flexibility, equipment grouping, supersets — built |
 
 ## Docs
 

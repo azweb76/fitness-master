@@ -110,6 +110,11 @@ struct ActiveWorkoutView: View {
         let header = VStack(spacing: DesignTokens.spaceLG) {
             ExerciseHeader(exercise: exercise, fallbackName: block.exerciseID, section: block.section,
                            setNumber: position.set + 1, setCount: block.sets.count)
+            if let note = supersetNote(position) {
+                Label(note, systemImage: "arrow.triangle.2.circlepath")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(DesignTokens.accent)
+            }
             targetDisplay(planned.target)
         }
         let controls = VStack(spacing: DesignTokens.spaceLG) {
@@ -351,6 +356,16 @@ struct ActiveWorkoutView: View {
         #if canImport(UIKit)
         UIApplication.shared.isIdleTimerDisabled = disabled
         #endif
+    }
+
+    /// "Superset · next: Dumbbell row" (or "rest after this" at the end of a round).
+    private func supersetNote(_ position: WorkoutPosition) -> String? {
+        guard engine.plan.blocks[position.block].supersetGroup != nil else { return nil }
+        if let next = engine.upNext, engine.plan.isSupersetContinuation(from: position, to: next) {
+            let name = library.exercise(id: engine.plan.blocks[next.block].exerciseID)?.name ?? ""
+            return "Superset · next: \(name)"
+        }
+        return "Superset · rest after this"
     }
 
     // MARK: Formatting

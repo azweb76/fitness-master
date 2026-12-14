@@ -13,6 +13,10 @@ struct CustomItem: Codable, Hashable, Identifiable, Sendable {
     var goal: Goal
     var weight: Double?
     var restSeconds: Int
+    /// Done back to back with the next exercise as a superset (optional so older saves decode).
+    var supersetWithNext: Bool?
+
+    var isSupersetWithNext: Bool { supersetWithNext ?? false }
 
     static let setRange = 1...10
     static let repRange = 1...100
@@ -72,12 +76,31 @@ struct CustomWorkout: Codable, Hashable, Identifiable, Sendable {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !items.isEmpty
     }
 
-    /// No rest after the very last set.
+    /// Superset group for each item: items linked with "superset with next" share a number.
+    var supersetGroups: [Int?] {
+        var groups: [Int?] = Array(repeating: nil, count: items.count)
+        var next = 1
+        var index = 0
+        while index < items.count {
+            var end = index
+            while end < items.count - 1, items[end].isSupersetWithNext { end += 1 }
+            if end > index {
+                for member in index...end { groups[member] = next }
+                next += 1
+            }
+            index = end + 1
+        }
+        return groups
+    }
+
+    /// No rest after the very last set. In a superset, the rest after each round is the last exercise's rest.
     var plan: WorkoutPlan {
+        let groups = supersetGroups
         let blocks = items.enumerated().map { index, raw -> PlannedBlock in
             let item = raw.clamped
             var block = PlannedBlock.straightSets(item.exerciseID, count: item.sets, target: item.target,
                                                   weight: item.weight, recovery: .rest(item.restSeconds))
+            block.supersetGroup = groups[index]
             if index == items.count - 1, !block.sets.isEmpty {
                 block.sets[block.sets.count - 1].recovery = .none
             }

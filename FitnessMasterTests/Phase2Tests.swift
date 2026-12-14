@@ -655,3 +655,28 @@ final class DeskBreakScheduleTests: XCTestCase {
         XCTAssertEqual(profile.daysPerWeek, 3)
     }
 }
+
+final class CustomSupersetTests: XCTestCase {
+    func testLinkedItemsShareAGroup() {
+        var items = ["push-up", "db-row", "air-squat", "plank", "glute-bridge"].map {
+            CustomItem(exerciseID: $0, sets: 3, goal: .reps(10), restSeconds: 60)
+        }
+        items[0].supersetWithNext = true          // push-up + row
+        items[2].supersetWithNext = true          // squat + plank + bridge
+        items[3].supersetWithNext = true
+        let workout = CustomWorkout(name: "SS", items: items)
+        XCTAssertEqual(workout.supersetGroups, [1, 1, 2, 2, 2])
+        let plan = workout.plan
+        XCTAssertEqual(plan.blocks.map(\.supersetGroup), [1, 1, 2, 2, 2])
+        XCTAssertEqual(Array(plan.setOrder.prefix(3)).map(\.block), [0, 1, 0])
+    }
+
+    func testLastItemLinkIsIgnoredAndOldItemsDecode() throws {
+        var item = CustomItem(exerciseID: "plank", sets: 1, goal: .seconds(30), restSeconds: 0)
+        item.supersetWithNext = true
+        XCTAssertEqual(CustomWorkout(name: "One", items: [item]).supersetGroups, [nil])
+        let json = #"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","exerciseID":"plank","sets":2,"goal":{"seconds":{"_0":30}},"restSeconds":30}"#
+        let decoded = try JSONFileStore<CustomItem>.decode(json.data(using: .utf8)!)
+        XCTAssertFalse(decoded.isSupersetWithNext)
+    }
+}

@@ -85,7 +85,7 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
         switch phase {
         case .working(let position, _): return position
         case .resting(let next, _, _): return next
-        case .notStarted: return firstPosition(from: WorkoutPosition(block: 0, set: 0))
+        case .notStarted: return plan.setOrder.first
         case .finished: return nil
         }
     }
@@ -127,7 +127,7 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
     mutating func start(at now: Date) {
         guard case .notStarted = phase else { return }
         startedAt = now
-        if let first = firstPosition(from: WorkoutPosition(block: 0, set: 0)) {
+        if let first = plan.setOrder.first {
             phase = .working(first, since: now)
         } else {
             finish(at: now, early: false)
@@ -177,7 +177,8 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
             let position = WorkoutPosition(block: first.block, set: index)
             record(position, result: nil, skipped: true, from: index == first.set ? firstStartedAt : now, to: now)
         }
-        advance(after: WorkoutPosition(block: first.block, set: setCount - 1), at: now, recovery: .none)
+        // In a superset the partner exercises carry on; their sets aren't logged yet.
+        advance(after: first, at: now, recovery: .none)
     }
 
     /// End the rest now.
@@ -258,22 +259,12 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
         plan.blocks[position.block].sets[position.set]
     }
 
-    /// First valid position at or after `start`, skipping blocks with no sets.
-    private func firstPosition(from start: WorkoutPosition) -> WorkoutPosition? {
-        var block = start.block
-        var setIndex = start.set
-        while block < plan.blocks.count {
-            if setIndex < plan.blocks[block].sets.count {
-                return WorkoutPosition(block: block, set: setIndex)
-            }
-            block += 1
-            setIndex = 0
-        }
-        return nil
-    }
-
+    /// The next set in plan order (supersets alternate) that hasn't been logged yet.
     private func nextPosition(after position: WorkoutPosition) -> WorkoutPosition? {
-        firstPosition(from: WorkoutPosition(block: position.block, set: position.set + 1))
+        let order = plan.setOrder
+        guard let index = order.firstIndex(of: position) else { return nil }
+        let done = Set(log.map(\.position))
+        return order[(index + 1)...].first { !done.contains($0) && $0 != position }
     }
 
     private mutating func advance(after position: WorkoutPosition, at now: Date, recovery: Recovery) {
@@ -281,6 +272,8 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
             finish(at: now, early: false)
             return
         }
+        // Inside a superset round the next exercise follows straight away.
+        let recovery = plan.isSupersetContinuation(from: position, to: next) ? .none : recovery
         if recovery.seconds > 0 {
             phase = .resting(next: next, until: now.addingTimeInterval(TimeInterval(recovery.seconds)), kind: recovery.kind)
         } else {

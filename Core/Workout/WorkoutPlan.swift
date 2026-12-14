@@ -54,6 +54,9 @@ struct PlannedBlock: Codable, Hashable, Sendable {
     var exerciseID: String
     var section: WorkoutSection
     var sets: [PlannedSet]
+    /// Neighbouring blocks with the same group form a superset: one set of each, back to back,
+    /// then the rest of the round's last set. nil = a normal block.
+    var supersetGroup: Int?
 
     init(_ exerciseID: String, section: WorkoutSection = .main, sets: [PlannedSet]) {
         self.exerciseID = exerciseID
@@ -77,4 +80,47 @@ struct WorkoutPlan: Identifiable, Codable, Hashable, Sendable {
     var blocks: [PlannedBlock]
 
     var totalSets: Int { blocks.reduce(0) { $0 + $1.sets.count } }
+
+    /// The order sets are done in. Normal blocks run all their sets in turn; a superset alternates
+    /// between its exercises round by round (A1 B1, A2 B2, …), skipping exercises that ran out of sets.
+    var setOrder: [WorkoutPosition] {
+        var order: [WorkoutPosition] = []
+        var index = 0
+        while index < blocks.count {
+            var end = index + 1
+            if let group = blocks[index].supersetGroup {
+                while end < blocks.count, blocks[end].supersetGroup == group { end += 1 }
+            }
+            let rounds = blocks[index..<end].map(\.sets.count).max() ?? 0
+            if end - index == 1 {
+                order += (0..<blocks[index].sets.count).map { WorkoutPosition(block: index, set: $0) }
+            } else {
+                for round in 0..<rounds {
+                    for block in index..<end where round < blocks[block].sets.count {
+                        order.append(WorkoutPosition(block: block, set: round))
+                    }
+                }
+            }
+            index = end
+        }
+        return order
+    }
+
+    /// True when `next` follows `position` inside the same superset round (no rest between them).
+    func isSupersetContinuation(from position: WorkoutPosition, to next: WorkoutPosition) -> Bool {
+        guard let group = blocks[position.block].supersetGroup,
+              blocks[next.block].supersetGroup == group,
+              next.block > position.block, next.set == position.set else { return false }
+        return (position.block..<next.block).allSatisfy { blocks[$0].supersetGroup == group }
+            && (position.block...next.block).allSatisfy { blocks[$0].supersetGroup == group }
+    }
+
+    /// The other exercises in a block's superset, in order (empty for a normal block).
+    func supersetPartners(of blockIndex: Int) -> [Int] {
+        guard let group = blocks[blockIndex].supersetGroup else { return [] }
+        var start = blockIndex, end = blockIndex
+        while start > 0, blocks[start - 1].supersetGroup == group { start -= 1 }
+        while end + 1 < blocks.count, blocks[end + 1].supersetGroup == group { end += 1 }
+        return (start...end).filter { $0 != blockIndex }
+    }
 }

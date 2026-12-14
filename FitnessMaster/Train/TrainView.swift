@@ -158,7 +158,8 @@ struct SessionDetailView: View {
                                 Label {
                                     VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                                         Text(exercise?.name ?? block.exerciseID)
-                                        Text(PlanText.sets(block)).font(.caption).foregroundStyle(.secondary)
+                                        Text(block.supersetGroup.map { "Superset \($0) · " + PlanText.sets(block) } ?? PlanText.sets(block))
+                                            .font(.caption).foregroundStyle(.secondary)
                                     }
                                 } icon: {
                                     Image(systemName: exercise?.symbol ?? "figure.mixed.cardio")

@@ -149,6 +149,23 @@ todos:
   - id: p4-exercises-nav-fix
     content: "Bug: tapping an exercise in Train → Exercises showed the list again. Fixed 1cb7b65."
     status: completed
+
+  # Phase 5 (Dan, 2026-12-14)
+  - id: p5-watch-improvements
+    content: "Watch: pause/resume, last-3-seconds haptics, distance/pace/calories, finish stats, goal ring + streak on home, quick log, always-on mode."
+    status: completed
+  - id: p5-watch-complication
+    content: "Watch: complication / Smart Stack widget (streak, next session). Needs a widget extension and probably an App Group; check it signs on the free personal team first."
+    status: pending
+  - id: p5-desk-flexibility
+    content: "Desk-reset and flexibility/balance exercises with form notes; routines (Desk reset 5 min, Posture fix, Flexibility 15 min, Hips & balance); Today desk-break card; optional weekday desk-break notifications."
+    status: completed
+  - id: p5-exercise-grouping
+    content: "Exercises grouped by Bodyweight / Dumbbells / Gym (or type), with search; same in the custom workout picker."
+    status: completed
+  - id: p5-supersets
+    content: "Supersets in custom workouts ('Superset with next'); engine alternates rounds with rest after each round; shown on phone, watch and session detail."
+    status: completed
 ---
 
 # Fitness Master — Implementation Plan
@@ -159,7 +176,7 @@ Todos above are the source of truth; tick them off as they ship. Design and open
 Every feature has a phase. Nothing ships out of phase; later work stays here until the prior phase passes dogfood.
 
 ## Status (2026-12-14)
-Phases 1–4 are built (Dan asked to continue past dogfood). Open: dogfood of each phase on device; App Store submission needs a paid developer team.
+Phases 1–5 are built (Dan asked to continue past dogfood). Open: dogfood of each phase on device; App Store submission needs a paid developer team.
 
 ## Next up
 1. Dan: dogfood Phases 1–4 on device (iPhone, iPad, Watch).
