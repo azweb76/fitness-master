@@ -1,4 +1,5 @@
 import Foundation
+import HealthKit
 import WatchConnectivity
 import WidgetKit
 
@@ -13,15 +14,23 @@ final class WatchModel: NSObject, ObservableObject {
 
     private static let contextKey = "watchContext"
 
-    override init() {
+    /// One instance for the app and the background heart-rate launch (which can happen before any view exists).
+    static let shared = WatchModel()
+
+    private override init() {
         super.init()
         if let saved = UserDefaults.standard.data(forKey: Self.contextKey) {
             context = try? JSONFileStore<WatchContext>.decode(saved)
         }
-        if WCSession.isSupported() {
-            WCSession.default.delegate = self
-            WCSession.default.activate()
-        }
+        activateIfNeeded()
+    }
+
+    /// Sets up the phone link. Safe to call more than once.
+    func activateIfNeeded() {
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        if session.delegate !== self { session.delegate = self }
+        if session.activationState != .activated { session.activate() }
     }
 
     /// Workouts to offer: the next plan session first, then quick workouts.
@@ -81,6 +90,10 @@ extension WatchModel: WCSessionDelegate {
     }
 
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        if let activity = message[HeartRateRelay.startKey] as? UInt {
+            let location = message[HeartRateRelay.locationKey] as? Int ?? HKWorkoutSessionLocationType.indoor.rawValue
+            Task { @MainActor in HeartRateRelaySession.shared.start(activityType: activity, locationType: location) }
+        }
         guard message[HeartRateRelay.stopKey] != nil else { return }
         Task { @MainActor in HeartRateRelaySession.shared.stop() }
     }

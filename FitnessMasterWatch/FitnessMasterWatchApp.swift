@@ -3,7 +3,7 @@ import WatchKit
 
 @main
 struct FitnessMasterWatchApp: App {
-    @StateObject private var model = WatchModel()
+    @ObservedObject private var model = WatchModel.shared
     @WKApplicationDelegateAdaptor private var delegate: WatchAppDelegate
     @ObservedObject private var relay = HeartRateRelaySession.shared
 

@@ -21,13 +21,28 @@ final class HeartRateRelaySession: ObservableObject {
         guard !isActive else { return }
         isActive = true
         health.reset()
+        WatchModel.shared.activateIfNeeded()
         cancellable = health.$heartRate
             .compactMap { $0 }
-            .sink { bpm in
-                guard WCSession.isSupported(), WCSession.default.isReachable else { return }
-                WCSession.default.sendMessage([HeartRateRelay.bpmKey: bpm], replyHandler: nil)
-            }
-        Task { await health.start(configuration: configuration, at: Date()) }
+            .sink { bpm in Self.send([HeartRateRelay.bpmKey: bpm]) }
+        Task {
+            await health.start(configuration: configuration, at: Date())
+            if health.startError == nil { Self.send([HeartRateRelay.startedKey: true]) }
+        }
+    }
+
+    /// Starts from a phone message (the watch app was already open).
+    func start(activityType: UInt, locationType: Int) {
+        let configuration = HKWorkoutConfiguration()
+        configuration.activityType = HKWorkoutActivityType(rawValue: activityType) ?? .functionalStrengthTraining
+        configuration.locationType = HKWorkoutSessionLocationType(rawValue: locationType) ?? .indoor
+        start(configuration: configuration)
+    }
+
+    /// Live messages only: they need the phone nearby. sendMessage fails fast (and harmlessly) when it isn't.
+    private static func send(_ message: [String: Any]) {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+        WCSession.default.sendMessage(message, replyHandler: nil, errorHandler: nil)
     }
 
     func stop() {
@@ -41,6 +56,12 @@ final class HeartRateRelaySession: ObservableObject {
 
 /// Receives the phone's "start a workout" launch.
 final class WatchAppDelegate: NSObject, WKApplicationDelegate {
+    /// The app can be launched in the background by the phone, before any view exists:
+    /// make sure the phone link is up so heart rate can be sent.
+    func applicationDidFinishLaunching() {
+        Task { @MainActor in WatchModel.shared.activateIfNeeded() }
+    }
+
     func handle(_ workoutConfiguration: HKWorkoutConfiguration) {
         Task { @MainActor in HeartRateRelaySession.shared.start(configuration: workoutConfiguration) }
     }
@@ -64,7 +85,12 @@ struct HeartRateRelayView: View {
                 .symbolEffect(.pulse, isActive: health.heartRate != nil)
             Text(health.heartRate.map { "\(Int($0)) bpm" } ?? "Measuring…")
                 .font(.system(.title, design: .rounded).monospacedDigit())
-            Text("Sending to iPhone").font(.footnote).foregroundStyle(.secondary)
+            if let error = health.startError {
+                Text("Couldn't measure: \(error)").font(.footnote).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            } else {
+                Text("Sending to iPhone").font(.footnote).foregroundStyle(.secondary)
+            }
             Button("Stop") { relay.stop() }
         }
     }

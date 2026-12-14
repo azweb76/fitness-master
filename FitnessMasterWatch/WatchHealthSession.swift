@@ -10,6 +10,8 @@ final class WatchHealthSession: NSObject, ObservableObject {
     /// Meters walked or run in this workout.
     @Published private(set) var distance: Double = 0
     @Published private(set) var activeCalories: Double = 0
+    /// Why the workout session couldn't start (for example, Health access was denied).
+    @Published private(set) var startError: String?
 
     private let store = HKHealthStore()
     private var session: HKWorkoutSession?
@@ -41,9 +43,11 @@ final class WatchHealthSession: NSObject, ObservableObject {
             self.builder = builder
             session.startActivity(with: date)
             try await builder.beginCollection(at: date)
+            startError = nil
         } catch {
             session = nil
             builder = nil   // the workout still runs, just without heart rate or a Health save
+            startError = error.localizedDescription
         }
     }
 

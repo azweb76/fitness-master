@@ -12,6 +12,8 @@ final class LiveHeartRate: ObservableObject {
     }
     @Published private(set) var bpm: Double?
     @Published private(set) var isRunning = false
+    /// What's happening with the watch before the first reading (or why nothing arrives).
+    @Published private(set) var status: String?
 
     let bluetooth: BluetoothHeartRateMonitor
     private var recorder = HeartRateRecorder()
@@ -20,6 +22,13 @@ final class LiveHeartRate: ObservableObject {
     private static let sourceKey = "heartRateSource"
     /// Sends "stop" to the watch (set by AppModel through the watch connection).
     var stopWatchRelay: () -> Void = {}
+    /// Why the watch can't stream (not paired, app not installed), set by AppModel.
+    var watchRelayProblem: () -> String? = { nil }
+    /// Asks an already-open watch app to start measuring (activity type, location type), set by AppModel.
+    var requestWatchRelay: (UInt, Int) -> Void = { _, _ in }
+    private var watchConfiguration: HKWorkoutConfiguration?
+    private var lastReading: Date?
+    private var watchdog: Task<Void, Never>?
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -43,14 +52,71 @@ final class LiveHeartRate: ObservableObject {
             let configuration = HKWorkoutConfiguration()
             configuration.activityType = HealthService.activityType(for: kind)
             configuration.locationType = kind == .cardio || kind == .easy ? .outdoor : .indoor
-            healthStore.startWatchApp(with: configuration) { _, _ in }
+            watchConfiguration = configuration
+            lastReading = nil
+            if let problem = watchRelayProblem() {
+                status = problem
+                return
+            }
+            status = "Opening Fitness Master on Apple Watch…"
+            launchWatchApp()
+            startWatchdog()
         }
+    }
+
+    /// Opens the watch app in heart-rate mode (and asks it directly if it's already open).
+    private func launchWatchApp() {
+        guard let configuration = watchConfiguration else { return }
+        requestWatchRelay(configuration.activityType.rawValue, configuration.locationType.rawValue)
+        healthStore.startWatchApp(with: configuration) { [weak self] success, error in
+            guard !success else { return }
+            let reason = error?.localizedDescription ?? "Unknown error"
+            Task { @MainActor in
+                guard let self, self.isRunning, self.lastReading == nil else { return }
+                self.status = "Couldn't open Fitness Master on Apple Watch (\(reason)). Open it on your watch."
+            }
+        }
+    }
+
+    /// If no reading arrives, retry once and then say what to check.
+    private func startWatchdog() {
+        watchdog?.cancel()
+        watchdog = Task { [weak self] in
+            for attempt in 0..<2 {
+                try? await Task.sleep(for: .seconds(HeartRateRelay.patience))
+                guard !Task.isCancelled, let self, self.isRunning, self.source == .appleWatch else { return }
+                if let last = self.lastReading, Date().timeIntervalSince(last) < HeartRateRelay.patience { continue }
+                if let problem = self.watchRelayProblem() {
+                    self.status = problem
+                    return
+                }
+                if attempt == 0 {
+                    self.launchWatchApp()
+                } else {
+                    self.status = "No heart rate from Apple Watch. Open Fitness Master on your watch and make sure it's unlocked and on your wrist."
+                }
+            }
+        }
+    }
+
+    /// The watch app confirmed it's measuring.
+    func watchDidStart() {
+        guard isRunning, source == .appleWatch, bpm == nil else { return }
+        status = "Apple Watch is measuring…"
+    }
+
+    /// The watch app was opened during a workout: ask it to start if nothing is coming in.
+    func watchBecameReachable() {
+        guard isRunning, source == .appleWatch, bpm == nil else { return }
+        launchWatchApp()
     }
 
     /// A reading from either source.
     func receive(_ value: Double, at date: Date = Date()) {
         guard isRunning else { return }
         bpm = value
+        lastReading = date
+        status = nil
         recorder.add(value, at: date)
     }
 
@@ -60,6 +126,10 @@ final class LiveHeartRate: ObservableObject {
         guard isRunning else { return [] }
         isRunning = false
         bpm = nil
+        status = nil
+        watchdog?.cancel()
+        watchdog = nil
+        watchConfiguration = nil
         bluetooth.disconnect()
         if source == .appleWatch { stopWatchRelay() }
         return recorder.samples
@@ -79,8 +149,10 @@ struct LiveHeartRateBadge: View {
                 if let bpm = heartRate.bpm {
                     Text("\(Int(bpm.rounded())) bpm").monospacedDigit()
                 } else {
-                    Text(heartRate.source == .appleWatch ? "Waiting for Apple Watch…" : "Connecting to sensor…")
+                    Text(heartRate.status ?? (heartRate.source == .appleWatch ? "Waiting for Apple Watch…" : "Connecting to sensor…"))
                         .foregroundStyle(.secondary)
+                        .lineLimit(3)
+                        .multilineTextAlignment(.leading)
                 }
             }
             .font(.subheadline.weight(.semibold))

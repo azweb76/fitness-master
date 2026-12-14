@@ -333,12 +333,10 @@
 				F1A000000000000000000214 /* Sources */,
 				F1A000000000000000000213 /* Frameworks */,
 				F1A000000000000000000216 /* Resources */,
-				F1A000000000000000000315 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				F1A000000000000000000393 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				F1A000000000000000000230 /* FitnessMasterWatch */,

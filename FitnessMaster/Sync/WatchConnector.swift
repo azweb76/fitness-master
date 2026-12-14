@@ -11,6 +11,27 @@ final class WatchConnector: NSObject {
     var ownerExternalWorkouts: () -> [ExternalWorkout] = { [] }
     /// Live heart rate streamed from the watch during a phone workout.
     var onHeartRate: (Double) -> Void = { _ in }
+    /// The watch app started measuring heart rate.
+    var onHeartRateRelayStarted: () -> Void = {}
+    /// The watch app became reachable (for example, it was just opened).
+    var onReachable: () -> Void = {}
+
+    /// Why the watch can't stream heart rate right now, or nil when it should be able to.
+    var heartRateRelayProblem: String? {
+        guard WCSession.isSupported() else { return "This iPhone doesn't support Apple Watch." }
+        let session = WCSession.default
+        guard session.activationState == .activated else { return nil }   // not known yet
+        if !session.isPaired { return "No Apple Watch is paired with this iPhone." }
+        if !session.isWatchAppInstalled { return "Fitness Master isn't installed on your Apple Watch. Install it from the Watch app on iPhone." }
+        return nil
+    }
+
+    /// Asks an open (reachable) watch app to start measuring. The launch path is HKHealthStore.startWatchApp.
+    func requestHeartRateRelay(activityType: UInt, locationType: Int) {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated, WCSession.default.isReachable else { return }
+        WCSession.default.sendMessage([HeartRateRelay.startKey: activityType, HeartRateRelay.locationKey: locationType],
+                                      replyHandler: nil, errorHandler: nil)
+    }
 
     init(store: TrainingStore) {
         self.store = store
@@ -64,8 +85,16 @@ extension WatchConnector: WCSessionDelegate {
     }
 
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        if message[HeartRateRelay.startedKey] != nil {
+            Task { @MainActor in self.onHeartRateRelayStarted() }
+        }
         guard let bpm = message[HeartRateRelay.bpmKey] as? Double else { return }
         Task { @MainActor in self.onHeartRate(bpm) }
+    }
+
+    nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+        guard session.isReachable else { return }
+        Task { @MainActor in self.onReachable() }
     }
 
     nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {

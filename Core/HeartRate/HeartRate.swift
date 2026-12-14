@@ -78,4 +78,12 @@ struct HeartRateRecorder: Sendable {
 enum HeartRateRelay {
     static let bpmKey = "liveHeartRate"
     static let stopKey = "stopHeartRateRelay"
+    /// Phone -> watch: start measuring (value: HKWorkoutActivityType raw value). Used when the watch app is open
+    /// or reachable, in addition to HKHealthStore.startWatchApp.
+    static let startKey = "startHeartRateRelay"
+    static let locationKey = "heartRateRelayLocation"
+    /// Watch -> phone: the watch app has started measuring (so the phone can say so before the first reading).
+    static let startedKey = "heartRateRelayStarted"
+    /// Seconds without a reading before the phone explains what to check.
+    static let patience: TimeInterval = 20
 }
