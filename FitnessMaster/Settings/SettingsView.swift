@@ -7,6 +7,7 @@ struct SettingsView: View {
     @EnvironmentObject private var health: HealthService
 
     @State private var confirmRebuild = false
+    @State private var notificationsDenied = false
     @State private var confirmReset = false
 
     var body: some View {
@@ -74,6 +75,23 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Toggle("Daily reminder", isOn: Binding(
+                        get: { training.profile.reminder.isEnabled },
+                        set: { on in setReminder(on) }))
+                    if training.profile.reminder.isEnabled {
+                        DatePicker("Time", selection: reminderTime, displayedComponents: .hourAndMinute)
+                    }
+                } header: {
+                    Text("Reminder")
+                } footer: {
+                    if notificationsDenied {
+                        Text("Notifications are off for FitnessMaster. Turn them on in the Settings app → Notifications.")
+                    } else {
+                        Text("One gentle nudge a day with your next workout.")
+                    }
+                }
+
+                Section {
                     SiriTipView(intent: LogExerciseIntent())
                     Text("Try “Log push-ups in FitnessMaster” or “Log a plank in FitnessMaster”. Siri asks for reps or seconds, and the log counts toward your goal and streak.")
                         .font(.footnote)
@@ -100,6 +118,36 @@ struct SettingsView: View {
             .confirmationDialog("Erase all FitnessMaster data?", isPresented: $confirmReset, titleVisibility: .visible) {
                 Button("Erase", role: .destructive) { training.resetAll() }
             }
+        }
+    }
+}
+
+extension SettingsView {
+    private var reminderTime: Binding<Date> {
+        Binding(
+            get: {
+                let reminder = training.profile.reminder
+                return Calendar.current.date(bySettingHour: reminder.hour, minute: reminder.minute, second: 0, of: Date()) ?? Date()
+            },
+            set: { date in
+                let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+                training.updateProfile {
+                    $0.reminder.hour = parts.hour ?? 7
+                    $0.reminder.minute = parts.minute ?? 0
+                }
+                Task { await app.refreshReminder() }
+            })
+    }
+
+    private func setReminder(_ on: Bool) {
+        Task {
+            if on {
+                let allowed = await ReminderScheduler.requestPermission()
+                notificationsDenied = !allowed
+                guard allowed else { return }
+            }
+            training.updateProfile { $0.reminder.isEnabled = on }
+            await app.refreshReminder()
         }
     }
 }

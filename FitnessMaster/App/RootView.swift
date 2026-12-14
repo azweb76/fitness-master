@@ -35,7 +35,10 @@ struct RootView: View {
                 .environmentObject(health)
         }
         .task(id: scenePhase) {
-            if scenePhase == .active { await health.refresh() }
+            if scenePhase == .active {
+                await health.refresh()
+                await app.refreshReminder()
+            }
         }
         .task { await SiriIndexing.indexExercises() }
     }

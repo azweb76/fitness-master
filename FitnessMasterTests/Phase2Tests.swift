@@ -258,3 +258,14 @@ final class QuickLogTests: XCTestCase {
         XCTAssertTrue(ExerciseMatcher.matches("").isEmpty)
     }
 }
+
+final class ReminderTextTests: XCTestCase {
+    func testBodies() {
+        let session = ProgramSession(kind: .strengthA, plan: WorkoutPlan(title: "A", blocks: []))
+        XCTAssertEqual(ReminderText.body(nextSession: session, week: 2, streak: 4, goalMinutes: 30),
+                       "Next up: Strength A · Week 2. Keep your 4-day streak going.")
+        let retest = ProgramSession(kind: .benchmark, plan: WorkoutPlan(title: "B", blocks: []))
+        XCTAssertEqual(ReminderText.body(nextSession: retest, week: 4, streak: 0, goalMinutes: 30), "Your re-test is up next.")
+        XCTAssertEqual(ReminderText.body(nextSession: nil, week: nil, streak: 1, goalMinutes: 20), "Get your 20 minutes in today.")
+    }
+}

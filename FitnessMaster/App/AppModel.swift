@@ -92,6 +92,16 @@ final class AppModel: ObservableObject {
         Task { await health.save(workout) }
     }
 
+    /// Reschedules the daily reminder with an up-to-date message.
+    func refreshReminder() async {
+        let settings = training.profile.reminder
+        let next = training.data.program.flatMap { training.log.nextSession(in: $0) }
+        let body = ReminderText.body(nextSession: next?.session, week: next?.week,
+                                     streak: training.log(including: health.externalWorkouts).streak(now: Date()),
+                                     goalMinutes: dailyGoalMinutes)
+        await ReminderScheduler.apply(settings, body: body)
+    }
+
     private enum Keys {
         static let dailyGoalMinutes = "dailyGoalMinutes"
     }
