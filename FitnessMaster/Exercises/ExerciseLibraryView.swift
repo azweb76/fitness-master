@@ -19,7 +19,11 @@ struct ExerciseLibraryView: View {
                 if !items.isEmpty {
                     Section(kind.title) {
                         ForEach(items) { exercise in
-                            NavigationLink(value: exercise) {
+                            // Destination link, like the rest of the app: a value link here (pushed by a
+                            // view-destination link) reset the stack and showed this list again.
+                            NavigationLink {
+                                ExerciseDetailView(exercise: exercise)
+                            } label: {
                                 ExerciseRow(exercise: exercise)
                             }
                         }
@@ -29,7 +33,6 @@ struct ExerciseLibraryView: View {
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Exercises")
-        .navigationDestination(for: Exercise.self) { ExerciseDetailView(exercise: $0) }
     }
 }
 
