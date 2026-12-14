@@ -6,6 +6,10 @@ import HealthKit
 @MainActor
 final class WatchHealthSession: NSObject, ObservableObject {
     @Published private(set) var heartRate: Double?
+    @Published private(set) var averageHeartRate: Double?
+    /// Meters walked or run in this workout.
+    @Published private(set) var distance: Double = 0
+    @Published private(set) var activeCalories: Double = 0
 
     private let store = HKHealthStore()
     private var session: HKWorkoutSession?
@@ -14,7 +18,8 @@ final class WatchHealthSession: NSObject, ObservableObject {
     func requestAuthorization() async {
         guard HKHealthStore.isHealthDataAvailable() else { return }
         let share: Set<HKSampleType> = [HKObjectType.workoutType(), HKQuantityType(.activeEnergyBurned)]
-        let read: Set<HKObjectType> = [HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned)]
+        let read: Set<HKObjectType> = [HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned),
+                                       HKQuantityType(.distanceWalkingRunning)]
         try? await store.requestAuthorization(toShare: share, read: read)
     }
 
@@ -56,6 +61,14 @@ final class WatchHealthSession: NSObject, ObservableObject {
         heartRate = nil
     }
 
+    /// Resets the numbers for a new workout.
+    func reset() {
+        heartRate = nil
+        averageHeartRate = nil
+        distance = 0
+        activeCalories = 0
+    }
+
     static func activityType(for kind: SessionKind?) -> HKWorkoutActivityType {
         switch kind {
         case .strengthA, .strengthB: return .traditionalStrengthTraining
@@ -70,10 +83,24 @@ extension WatchHealthSession: HKLiveWorkoutBuilderDelegate {
     nonisolated func workoutBuilderDidCollectEvent(_ workoutBuilder: HKLiveWorkoutBuilder) {}
 
     nonisolated func workoutBuilder(_ workoutBuilder: HKLiveWorkoutBuilder, didCollectDataOf collectedTypes: Set<HKSampleType>) {
-        let type = HKQuantityType(.heartRate)
-        guard collectedTypes.contains(type),
-              let quantity = workoutBuilder.statistics(for: type)?.mostRecentQuantity() else { return }
-        let bpm = quantity.doubleValue(for: HKUnit.count().unitDivided(by: .minute()))
-        Task { @MainActor in self.heartRate = bpm }
+        let bpmUnit = HKUnit.count().unitDivided(by: .minute())
+        let heart = HKQuantityType(.heartRate)
+        let distanceType = HKQuantityType(.distanceWalkingRunning)
+        let energy = HKQuantityType(.activeEnergyBurned)
+
+        let heartStats = collectedTypes.contains(heart) ? workoutBuilder.statistics(for: heart) : nil
+        let bpm = heartStats?.mostRecentQuantity()?.doubleValue(for: bpmUnit)
+        let average = heartStats?.averageQuantity()?.doubleValue(for: bpmUnit)
+        let meters = collectedTypes.contains(distanceType)
+            ? workoutBuilder.statistics(for: distanceType)?.sumQuantity()?.doubleValue(for: .meter()) : nil
+        let calories = collectedTypes.contains(energy)
+            ? workoutBuilder.statistics(for: energy)?.sumQuantity()?.doubleValue(for: .kilocalorie()) : nil
+
+        Task { @MainActor in
+            if let bpm { self.heartRate = bpm }
+            if let average { self.averageHeartRate = average }
+            if let meters { self.distance = meters }
+            if let calories { self.activeCalories = calories }
+        }
     }
 }

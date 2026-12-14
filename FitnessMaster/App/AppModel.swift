@@ -72,6 +72,12 @@ final class AppModel: ObservableObject {
         self.watch = WatchConnector(store: self.training)
         let stored = defaults.integer(forKey: Keys.dailyGoalMinutes(for: self.household.active))
         self.dailyGoalMinutes = stored > 0 ? stored : AppModel.defaultDailyGoalMinutes
+        let health = self.health
+        self.watch.ownerGoalMinutes = { [defaults] in
+            let stored = defaults.integer(forKey: "dailyGoalMinutes")
+            return stored > 0 ? stored : AppModel.defaultDailyGoalMinutes
+        }
+        self.watch.ownerExternalWorkouts = { health.externalWorkouts }
         let cloud = self.cloud, watch = self.watch
         self.training.onChange = {
             cloud.scheduleSync()

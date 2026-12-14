@@ -10,17 +10,43 @@ struct WatchWorkoutOption: Codable, Hashable, Identifiable, Sendable {
     var kind: SessionKind?
 }
 
+/// Today's progress as the phone sees it (including Apple Health workouts).
+struct WatchToday: Codable, Hashable, Sendable {
+    var day: Date
+    var minutes: Double
+    var goalMinutes: Int
+    var streak: Int
+
+    /// Adds workouts finished on the watch since the phone last sent this (same day only).
+    func adding(minutes extra: Double, now: Date, calendar: Calendar = .current) -> WatchToday {
+        guard calendar.isDate(day, inSameDayAs: now) else {
+            // A new day: the phone's numbers are stale. Count only what the watch did today.
+            return WatchToday(day: now, minutes: extra, goalMinutes: goalMinutes,
+                              streak: extra > 0 ? max(streak, 1) : streak)
+        }
+        return WatchToday(day: day, minutes: minutes + extra, goalMinutes: goalMinutes, streak: max(streak, extra > 0 ? 1 : 0))
+    }
+
+    var progress: Double { goalMinutes > 0 ? min(minutes / Double(goalMinutes), 1) : 0 }
+}
+
 /// What the phone tells the watch (sent as the WatchConnectivity application context).
 struct WatchContext: Codable, Hashable, Sendable {
     var next: WatchWorkoutOption?
     var quick: [WatchWorkoutOption]
     var units: UnitSystem = .imperial
+    var today: WatchToday?
+    /// Exercises the person can do with their equipment, for quick log on the watch.
+    var exerciseIDs: [String] = []
 
     static let key = "context"
 
     /// Builds the context from the phone's data. A re-test isn't offered: it needs the phone's benchmark flow.
-    static func make(from data: TrainingData) -> WatchContext {
+    /// `external` are Apple Health workouts from other apps (they count toward goal and streak).
+    static func make(from data: TrainingData, goalMinutes: Int = 30, external: [ExternalWorkout] = [],
+                     now: Date = Date()) -> WatchContext {
         let log = TrainingLog(workouts: data.workouts)
+        let fullLog = TrainingLog(workouts: data.workouts, external: external)
         var next: WatchWorkoutOption?
         if let program = data.program, let found = log.nextSession(in: program), found.session.kind != .benchmark {
             next = WatchWorkoutOption(title: found.session.kind.title,
@@ -35,7 +61,11 @@ struct WatchContext: Codable, Hashable, Sendable {
         let quick = custom + QuickWorkouts.all(equipment: data.profile.equipment).map {
             WatchWorkoutOption(title: $0.title, detail: "\($0.totalSets) sets", plan: $0)
         }
-        return WatchContext(next: next, quick: quick, units: data.profile.units)
+        var context = WatchContext(next: next, quick: quick, units: data.profile.units)
+        context.today = WatchToday(day: Calendar.current.startOfDay(for: now), minutes: fullLog.minutes(on: now), goalMinutes: goalMinutes,
+                                   streak: fullLog.streak(now: now))
+        context.exerciseIDs = ExerciseLibrary.bundled.available(with: data.profile.equipment).map(\.id)
+        return context
     }
 
     func message() throws -> [String: Any] {
@@ -46,6 +76,16 @@ struct WatchContext: Codable, Hashable, Sendable {
         self.next = next
         self.quick = quick
         self.units = units
+    }
+
+    // Older contexts saved on the watch lack the newer keys.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        next = try c.decodeIfPresent(WatchWorkoutOption.self, forKey: .next)
+        quick = try c.decodeIfPresent([WatchWorkoutOption].self, forKey: .quick) ?? []
+        units = try c.decodeIfPresent(UnitSystem.self, forKey: .units) ?? .imperial
+        today = try c.decodeIfPresent(WatchToday.self, forKey: .today)
+        exerciseIDs = try c.decodeIfPresent([String].self, forKey: .exerciseIDs) ?? []
     }
 
     init?(message: [String: Any]) {

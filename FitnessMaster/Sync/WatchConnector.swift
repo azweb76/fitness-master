@@ -6,6 +6,9 @@ import WatchConnectivity
 @MainActor
 final class WatchConnector: NSObject {
     private let store: TrainingStore
+    /// The owner's daily goal and Apple Health workouts, for the watch's goal ring and streak (set by AppModel).
+    var ownerGoalMinutes: () -> Int = { 30 }
+    var ownerExternalWorkouts: () -> [ExternalWorkout] = { [] }
 
     init(store: TrainingStore) {
         self.store = store
@@ -20,7 +23,8 @@ final class WatchConnector: NSObject {
         guard WCSession.isSupported() else { return }
         let session = WCSession.default
         guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
-              let message = try? WatchContext.make(from: store.primaryData()).message() else { return }
+              let message = try? WatchContext.make(from: store.primaryData(), goalMinutes: ownerGoalMinutes(),
+                                                 external: ownerExternalWorkouts()).message() else { return }
         try? session.updateApplicationContext(message)
     }
 

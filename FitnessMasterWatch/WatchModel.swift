@@ -7,6 +7,8 @@ import WatchConnectivity
 final class WatchModel: NSObject, ObservableObject {
     @Published private(set) var context: WatchContext?
     @Published var active: WatchWorkoutOption?
+    /// Workouts finished on the watch since the phone's last update (shown on the goal ring right away).
+    @Published private var localWorkouts: [CompletedWorkout] = []
 
     private static let contextKey = "watchContext"
 
@@ -29,7 +31,22 @@ final class WatchModel: NSObject, ObservableObject {
 
     var units: UnitSystem { context?.units ?? .imperial }
 
+    /// Today's goal progress and streak, including workouts done here that the phone hasn't counted yet.
+    func today(now: Date = Date()) -> WatchToday? {
+        guard let today = context?.today else { return nil }
+        let extra = localWorkouts.filter { Calendar.current.isDate($0.date, inSameDayAs: now) }.reduce(0) { $0 + $1.minutes }
+        return today.adding(minutes: extra, now: now)
+    }
+
+    /// Exercises for quick log: what the phone says the person can do, or the bodyweight ones.
+    var quickLogExercises: [Exercise] {
+        let library = ExerciseLibrary.bundled
+        let ids = context?.exerciseIDs ?? []
+        return ids.isEmpty ? library.available(with: []) : ids.compactMap { library.exercise(id: $0) }
+    }
+
     func send(_ workout: CompletedWorkout) {
+        localWorkouts.append(workout)
         guard WCSession.isSupported(), let message = try? WatchWorkoutTransfer.message(for: workout) else { return }
         WCSession.default.transferUserInfo(message)
     }
@@ -37,6 +54,10 @@ final class WatchModel: NSObject, ObservableObject {
     fileprivate func receive(_ message: [String: Any]) {
         guard let context = WatchContext(message: message) else { return }
         self.context = context
+        // Workouts still queued for the phone aren't in its numbers yet; keep only those.
+        let pending = Set(WCSession.isSupported() ? WCSession.default.outstandingUserInfoTransfers
+            .compactMap { WatchWorkoutTransfer.workout(from: $0.userInfo)?.id } : [])
+        localWorkouts.removeAll { !pending.contains($0.id) }
         if let data = try? JSONFileStore<WatchContext>.encode(context) {
             UserDefaults.standard.set(data, forKey: Self.contextKey)
         }

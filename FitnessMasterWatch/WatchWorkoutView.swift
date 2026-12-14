@@ -2,7 +2,7 @@ import SwiftUI
 import WatchKit
 
 /// Runs a workout on the wrist with the same engine as the phone.
-/// Digital Crown sets reps; a haptic marks the end of each rest.
+/// Digital Crown sets reps; haptics count down the last seconds and mark the end of each rest.
 struct WatchWorkoutView: View {
     let option: WatchWorkoutOption
     let units: UnitSystem
@@ -12,7 +12,9 @@ struct WatchWorkoutView: View {
     @State private var engine: WorkoutEngine
     @State private var reps: Double = 0
     @State private var confirmEnd = false
+    @State private var lastCountdown: Int?
     @StateObject private var health = WatchHealthSession()
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
     private let library = ExerciseLibrary.bundled
 
     init(option: WatchWorkoutOption, units: UnitSystem, onClose: @escaping (CompletedWorkout?) -> Void) {
@@ -22,44 +24,94 @@ struct WatchWorkoutView: View {
         _engine = State(initialValue: WorkoutEngine(plan: option.plan))
     }
 
+    /// Run/walk sessions show distance and pace.
+    private var isDistanceWorkout: Bool {
+        option.kind == .cardio || option.kind == .easy
+            || option.plan.blocks.contains { library.exercise(id: $0.exerciseID)?.kind == .cardio && $0.section == .main }
+    }
+
     var body: some View {
         NavigationStack {
-            TimelineView(.periodic(from: .now, by: 0.5)) { context in
-                content(now: context.date)
-                    .onChange(of: context.date) { _, now in tick(now) }
+            // Always-on (wrist down): update once a second and show a calm, button-free screen.
+            TimelineView(.periodic(from: .now, by: isLuminanceReduced ? 1 : 0.5)) { context in
+                Group {
+                    if isLuminanceReduced, !engine.isFinished {
+                        dimmed(now: context.date)
+                    } else {
+                        content(now: context.date)
+                    }
+                }
+                .onChange(of: context.date) { _, now in tick(now) }
             }
             .navigationTitle(option.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("End") { confirmEnd = true }
+                if !engine.isFinished {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("End") { confirmEnd = true }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button {
+                            togglePause()
+                        } label: {
+                            Image(systemName: engine.isPaused ? "play.fill" : "pause.fill")
+                        }
+                        .accessibilityLabel(engine.isPaused ? "Resume" : "Pause")
+                    }
                 }
             }
         }
         .task {
             let now = Date()
+            health.reset()
             engine.start(at: now)
             prepareReps()
             await health.start(kind: option.kind, at: now)
         }
         .confirmationDialog("End workout?", isPresented: $confirmEnd) {
             Button("End and save") { endEarly() }
+            Button("Discard", role: .destructive) { discard() }
             Button("Keep going", role: .cancel) {}
         }
     }
 
     @ViewBuilder
     private func content(now: Date) -> some View {
-        switch engine.phase {
-        case .notStarted:
-            ProgressView()
-        case .working(let position, _):
-            working(position, now: now)
-        case .resting(let next, _, let kind):
-            resting(next, kind: kind, now: now)
-        case .finished(let summary):
-            finished(summary)
+        if engine.isPaused {
+            paused
+        } else {
+            switch engine.phase {
+            case .notStarted:
+                ProgressView()
+            case .working(let position, _):
+                working(position, now: now)
+            case .resting(let next, _, let kind):
+                resting(next, kind: kind, now: now)
+            case .finished(let summary):
+                finished(summary)
+            }
         }
+    }
+
+    private var paused: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "pause.circle.fill").font(.largeTitle).foregroundStyle(.yellow)
+            Text("Paused").font(.headline)
+            Button("Resume") { togglePause() }.buttonStyle(.borderedProminent)
+        }
+    }
+
+    private func dimmed(now: Date) -> some View {
+        VStack(spacing: 4) {
+            if let block = engine.currentBlock {
+                Text(name(block.exerciseID)).font(.headline).lineLimit(2).multilineTextAlignment(.center)
+            }
+            if let remaining = engine.remainingSeconds(at: now) {
+                Text(Self.clock(remaining)).font(.system(.title, design: .rounded).monospacedDigit())
+            }
+            stats
+        }
+        .foregroundStyle(.secondary)
     }
 
     private func working(_ position: WorkoutPosition, now: Date) -> some View {
@@ -79,7 +131,7 @@ struct WatchWorkoutView: View {
                         .focusable()
                         .digitalCrownRotation($reps, from: 0, through: 200, by: 1, sensitivity: .medium)
                 }
-                heartRate
+                stats
                 Button(primaryLabel(target)) { complete(target) }
                     .buttonStyle(.borderedProminent)
                 Button("Skip set") { engine.skipSet(at: Date()); prepareReps() }
@@ -95,26 +147,55 @@ struct WatchWorkoutView: View {
                 .font(.system(.largeTitle, design: .rounded).monospacedDigit())
             Text("Next: \(name(engine.plan.blocks[next.block].exerciseID))")
                 .font(.footnote).foregroundStyle(.secondary)
-            heartRate
-            Button("Skip rest") { engine.skipRest(at: Date()); WKInterfaceDevice.current().play(.start) }
+            stats
+            HStack {
+                Button("+15 s") { engine.adjustRest(by: 15, at: Date()) }
+                Button("Skip") { engine.skipRest(at: Date()); WKInterfaceDevice.current().play(.start) }
+            }
+            .font(.footnote)
         }
     }
 
     private func finished(_ summary: WorkoutSummary) -> some View {
-        VStack(spacing: 8) {
-            Image(systemName: "checkmark.circle.fill").font(.largeTitle).foregroundStyle(.green)
-            Text("\(summary.activeSeconds / 60) min · \(summary.completedSets) sets").font(.headline)
-            Button("Done") { close() }.buttonStyle(.borderedProminent)
+        ScrollView {
+            VStack(spacing: 8) {
+                Image(systemName: "checkmark.circle.fill").font(.largeTitle).foregroundStyle(.green)
+                Text("\(summary.activeSeconds / 60) min · \(summary.completedSets) sets").font(.headline)
+                VStack(alignment: .leading, spacing: 4) {
+                    if let average = health.averageHeartRate {
+                        Label("\(Int(average)) bpm average", systemImage: "heart.fill").foregroundStyle(.red)
+                    }
+                    if health.activeCalories > 0 {
+                        Label("\(Int(health.activeCalories)) active cal", systemImage: "flame.fill").foregroundStyle(.orange)
+                    }
+                    if health.distance > 10 {
+                        Label(distanceText(health.distance), systemImage: "figure.run").foregroundStyle(.green)
+                        if let pace = paceText(seconds: Double(summary.activeSeconds)) {
+                            Label(pace, systemImage: "speedometer").foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .font(.footnote)
+                Button("Done") { close() }.buttonStyle(.borderedProminent)
+            }
         }
     }
 
+    /// Heart rate, plus distance and pace on run/walk sessions.
     @ViewBuilder
-    private var heartRate: some View {
-        if let bpm = health.heartRate {
-            Label("\(Int(bpm))", systemImage: "heart.fill")
-                .font(.footnote.monospacedDigit())
-                .foregroundStyle(.red)
+    private var stats: some View {
+        HStack(spacing: 10) {
+            if let bpm = health.heartRate {
+                Label("\(Int(bpm))", systemImage: "heart.fill").foregroundStyle(.red)
+            }
+            if isDistanceWorkout, health.distance > 0 {
+                Text(distanceText(health.distance)).foregroundStyle(.green)
+                if let pace = paceText(seconds: activeSeconds(now: Date())) {
+                    Text(pace).foregroundStyle(.secondary)
+                }
+            }
         }
+        .font(.footnote.monospacedDigit())
     }
 
     // MARK: Actions
@@ -123,11 +204,35 @@ struct WatchWorkoutView: View {
         let wasResting = { if case .resting = engine.phase { return true } else { return false } }()
         let wasFinished = engine.isFinished
         engine.tick(now: now)
+        countdownHaptic(now: now)
         if wasResting, case .working = engine.phase {
             WKInterfaceDevice.current().play(.start)   // rest is over
             prepareReps()
         }
         if !wasFinished, engine.isFinished { WKInterfaceDevice.current().play(.success) }
+    }
+
+    /// A light tap on each of the last 3 seconds of a rest or a timed set.
+    private func countdownHaptic(now: Date) {
+        guard !engine.isPaused, let remaining = engine.remainingSeconds(at: now) else { lastCountdown = nil; return }
+        let second = Int(remaining.rounded(.up))
+        guard (1...3).contains(second), second != lastCountdown else {
+            if second > 3 { lastCountdown = nil }
+            return
+        }
+        lastCountdown = second
+        WKInterfaceDevice.current().play(.click)
+    }
+
+    private func togglePause() {
+        let now = Date()
+        if engine.isPaused {
+            engine.resume(at: now)
+            health.resume()
+        } else {
+            engine.pause(at: now)
+            health.pause()
+        }
     }
 
     private func complete(_ target: SetTarget) {
@@ -146,6 +251,13 @@ struct WatchWorkoutView: View {
         close()
     }
 
+    private func discard() {
+        Task {
+            await health.end(at: Date(), save: false)
+            onClose(nil)
+        }
+    }
+
     private func close() {
         guard let summary = engine.summary else { onClose(nil); return }
         let done = summary.completedSets > 0
@@ -161,9 +273,28 @@ struct WatchWorkoutView: View {
         if case .reps(let count) = set.target { reps = Double(count) } else { reps = 0 }
     }
 
+    private func activeSeconds(now: Date) -> Double {
+        guard let start = engine.startedAt else { return 0 }
+        return max(0, (engine.pausedAt ?? now).timeIntervalSince(start) - engine.pausedSeconds)
+    }
+
     // MARK: Formatting
 
     private func name(_ id: String) -> String { library.exercise(id: id)?.name ?? id }
+
+    private func distanceText(_ meters: Double) -> String {
+        let perUnit = units == .imperial ? UnitSystem.metersPerMile : 1000
+        return String(format: "%.2f %@", meters / perUnit, units.distanceUnit)
+    }
+
+    /// Average pace, like "11:30 /mi".
+    private func paceText(seconds: Double) -> String? {
+        guard health.distance > 50, seconds > 0 else { return nil }
+        let perUnit = units == .imperial ? UnitSystem.metersPerMile : 1000
+        let secondsPerUnit = seconds / (health.distance / perUnit)
+        guard secondsPerUnit.isFinite, secondsPerUnit < 3600 else { return nil }
+        return "\(Self.clock(secondsPerUnit)) /\(units.distanceUnit)"
+    }
 
     private func needsReps(_ target: SetTarget) -> Bool {
         switch target {

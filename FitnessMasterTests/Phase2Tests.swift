@@ -591,3 +591,41 @@ final class CustomWorkoutTests: XCTestCase {
         XCTAssertEqual(context.quick.first?.title, "Lunch burner")
     }
 }
+
+final class WatchTodayTests: XCTestCase {
+    private let calendar = Calendar(identifier: .gregorian)
+
+    func testContextCarriesTodayAndExercises() {
+        let now = Date()
+        var data = TrainingData()
+        data.profile.equipment = []
+        let summary = WorkoutSummary(startedAt: now.addingTimeInterval(-1200), endedAt: now, activeSeconds: 1200,
+                                     completedSets: 5, skippedSets: 0, volume: 0, endedEarly: false)
+        data.workouts = [CompletedWorkout(title: "Quick", summary: summary, log: [])]
+        let context = WatchContext.make(from: data, goalMinutes: 40, now: now)
+        XCTAssertEqual(context.today?.minutes ?? 0, 20, accuracy: 0.01)
+        XCTAssertEqual(context.today?.goalMinutes, 40)
+        XCTAssertEqual(context.today?.streak, 1)
+        XCTAssertTrue(context.exerciseIDs.contains("push-up"))
+        XCTAssertFalse(context.exerciseIDs.contains("goblet-squat"), "no dumbbells")
+    }
+
+    func testAddingWatchMinutes() {
+        let day = Date(timeIntervalSinceReferenceDate: 86_400 * 100 + 3600 * 10)
+        let today = WatchToday(day: day, minutes: 10, goalMinutes: 30, streak: 0)
+        let same = today.adding(minutes: 15, now: day.addingTimeInterval(3600), calendar: calendar)
+        XCTAssertEqual(same.minutes, 25)
+        XCTAssertEqual(same.streak, 1)
+        XCTAssertEqual(same.progress, 25.0 / 30.0, accuracy: 0.001)
+        let nextDay = today.adding(minutes: 0, now: day.addingTimeInterval(86_400), calendar: calendar)
+        XCTAssertEqual(nextDay.minutes, 0)
+    }
+
+    func testOldSavedContextStillDecodes() throws {
+        let json = #"{"quick":[],"units":"metric"}"#.data(using: .utf8)!
+        let context = try JSONFileStore<WatchContext>.decode(json)
+        XCTAssertEqual(context.units, .metric)
+        XCTAssertNil(context.today)
+        XCTAssertTrue(context.exerciseIDs.isEmpty)
+    }
+}
