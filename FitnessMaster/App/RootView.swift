@@ -44,26 +44,43 @@ struct RootView: View {
     }
 }
 
+/// Tab bar on iPhone; sidebar on iPad and other regular-width layouts.
 struct MainTabView: View {
     @EnvironmentObject private var app: AppModel
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
-        TabView(selection: $app.selectedTab) {
-            TodayView()
-                .tabItem { Label("Today", systemImage: "sun.max.fill") }
-                .tag(AppTab.today)
+        if horizontalSizeClass == .regular {
+            NavigationSplitView {
+                List(selection: Binding<AppTab?>(
+                    get: { app.selectedTab },
+                    set: { if let tab = $0 { app.selectedTab = tab } })) {
+                    ForEach(AppTab.allCases) { tab in
+                        Label(tab.title, systemImage: tab.symbol).tag(tab)
+                    }
+                }
+                .navigationTitle("Fitness Master")
+            } detail: {
+                content(for: app.selectedTab)
+            }
+        } else {
+            TabView(selection: $app.selectedTab) {
+                ForEach(AppTab.allCases) { tab in
+                    content(for: tab)
+                        .tabItem { Label(tab.title, systemImage: tab.symbol) }
+                        .tag(tab)
+                }
+            }
+        }
+    }
 
-            TrainView()
-                .tabItem { Label("Train", systemImage: "figure.strengthtraining.traditional") }
-                .tag(AppTab.train)
-
-            ProgressRootView()
-                .tabItem { Label("Progress", systemImage: "chart.line.uptrend.xyaxis") }
-                .tag(AppTab.progress)
-
-            SettingsView()
-                .tabItem { Label("Settings", systemImage: "gearshape.fill") }
-                .tag(AppTab.settings)
+    @ViewBuilder
+    private func content(for tab: AppTab) -> some View {
+        switch tab {
+        case .today: TodayView()
+        case .train: TrainView()
+        case .progress: ProgressRootView()
+        case .settings: SettingsView()
         }
     }
 }

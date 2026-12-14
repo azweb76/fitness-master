@@ -20,6 +20,7 @@ struct ActiveWorkoutView: View {
     @State private var rpe: Int?
     @State private var confirmEnd = false
     @State private var liveActivity = WorkoutLiveActivity()
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     private let timer = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
 
@@ -94,42 +95,55 @@ struct ActiveWorkoutView: View {
         let block = engine.plan.blocks[position.block]
         let planned = block.sets[position.set]
         let exercise = library.exercise(id: block.exerciseID)
-        ScrollView {
-            VStack(spacing: DesignTokens.spaceLG) {
-                ExerciseHeader(exercise: exercise, fallbackName: block.exerciseID, section: block.section,
-                               setNumber: position.set + 1, setCount: block.sets.count)
-
-                targetDisplay(planned.target)
-
-                if needsRepEntry(planned.target) {
-                    repEntry(exercise: exercise)
-                }
-
-                if let cue = exercise?.cues.first {
-                    Text(cue)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                }
-
-                VStack(spacing: DesignTokens.spaceSM) {
-                    Button {
-                        completeSet(exercise: exercise, target: planned.target)
-                    } label: {
-                        Text(primaryLabel(planned.target))
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .disabled(engine.isPaused)
-
-                    Button("Skip set") { engine.skipSet(at: Date()) }
-                        .disabled(engine.isPaused)
-                }
-                .padding(.horizontal, DesignTokens.spaceMD)
+        let header = VStack(spacing: DesignTokens.spaceLG) {
+            ExerciseHeader(exercise: exercise, fallbackName: block.exerciseID, section: block.section,
+                           setNumber: position.set + 1, setCount: block.sets.count)
+            targetDisplay(planned.target)
+        }
+        let controls = VStack(spacing: DesignTokens.spaceLG) {
+            if needsRepEntry(planned.target) {
+                repEntry(exercise: exercise)
             }
-            .padding(DesignTokens.spaceMD)
+            if let cue = exercise?.cues.first {
+                Text(cue)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            VStack(spacing: DesignTokens.spaceSM) {
+                Button {
+                    completeSet(exercise: exercise, target: planned.target)
+                } label: {
+                    Text(primaryLabel(planned.target))
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .disabled(engine.isPaused)
+
+                Button("Skip set") { engine.skipSet(at: Date()) }
+                    .disabled(engine.isPaused)
+            }
+            .padding(.horizontal, DesignTokens.spaceMD)
+        }
+        ScrollView {
+            if horizontalSizeClass == .regular {
+                // iPad / large landscape: big number on the left, logging on the right.
+                HStack(alignment: .center, spacing: DesignTokens.spaceXL) {
+                    header.frame(maxWidth: .infinity)
+                    controls.frame(maxWidth: 420)
+                }
+                .padding(DesignTokens.spaceXL)
+            } else {
+                VStack(spacing: DesignTokens.spaceLG) {
+                    header
+                    controls
+                }
+                .padding(DesignTokens.spaceMD)
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
+            }
         }
     }
 

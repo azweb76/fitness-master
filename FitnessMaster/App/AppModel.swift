@@ -1,8 +1,28 @@
 import Foundation
 import Combine
 
-enum AppTab: Hashable {
+enum AppTab: String, Hashable, CaseIterable, Identifiable {
     case today, train, progress, settings
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .today: return "Today"
+        case .train: return "Train"
+        case .progress: return "Progress"
+        case .settings: return "Settings"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .today: return "sun.max.fill"
+        case .train: return "figure.strengthtraining.traditional"
+        case .progress: return "chart.line.uptrend.xyaxis"
+        case .settings: return "gearshape.fill"
+        }
+    }
 }
 
 /// A workout to run full screen.
