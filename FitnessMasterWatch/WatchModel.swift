@@ -1,5 +1,6 @@
 import Foundation
 import WatchConnectivity
+import WidgetKit
 
 /// The watch side of the phone link: keeps the latest workouts offered by the phone
 /// and sends finished workouts back (queued by the system until the phone is reachable).
@@ -47,8 +48,16 @@ final class WatchModel: NSObject, ObservableObject {
 
     func send(_ workout: CompletedWorkout) {
         localWorkouts.append(workout)
+        defer { updateComplication() }
         guard WCSession.isSupported(), let message = try? WatchWorkoutTransfer.message(for: workout) else { return }
         WCSession.default.transferUserInfo(message)
+    }
+
+    /// Writes what the complication shows into the shared App Group and asks WidgetKit to redraw.
+    func updateComplication() {
+        WatchWidgetSnapshot(today: today(), nextTitle: context?.next?.title)
+            .save(to: UserDefaults(suiteName: WatchWidgetSnapshot.appGroup))
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     fileprivate func receive(_ message: [String: Any]) {
@@ -58,6 +67,7 @@ final class WatchModel: NSObject, ObservableObject {
         let pending = Set(WCSession.isSupported() ? WCSession.default.outstandingUserInfoTransfers
             .compactMap { WatchWorkoutTransfer.workout(from: $0.userInfo)?.id } : [])
         localWorkouts.removeAll { !pending.contains($0.id) }
+        updateComplication()
         if let data = try? JSONFileStore<WatchContext>.encode(context) {
             UserDefaults.standard.set(data, forKey: Self.contextKey)
         }

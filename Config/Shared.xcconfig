@@ -12,11 +12,11 @@ SWIFT_VERSION = 5.0
 INFOPLIST_FILE = FitnessMaster/Info.plist
 GENERATE_INFOPLIST_FILE = NO
 // iCloud sync needs a paid Apple Developer Program team (personal teams can't sign iCloud).
-// It's off by default. To turn it on, create Config/Local.xcconfig (git-ignored) with:
-//   FM_ENTITLEMENTS = FitnessMaster/FitnessMaster-iCloud.entitlements
-//   FM_EXTRA_CONDITIONS = ICLOUD_SYNC
-FM_ENTITLEMENTS = FitnessMaster/FitnessMaster.entitlements
-FM_EXTRA_CONDITIONS =
+// It's on by default. To build with a free personal team, create Config/Local.xcconfig (git-ignored) with:
+//   FM_ENTITLEMENTS = FitnessMaster/FitnessMaster.entitlements
+//   FM_EXTRA_CONDITIONS =
+FM_ENTITLEMENTS = FitnessMaster/FitnessMaster-iCloud.entitlements
+FM_EXTRA_CONDITIONS = ICLOUD_SYNC
 CODE_SIGN_ENTITLEMENTS = $(FM_ENTITLEMENTS)
 CODE_SIGN_STYLE = Automatic
 DEVELOPMENT_TEAM = 672CH36BRP

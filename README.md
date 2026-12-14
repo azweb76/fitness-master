@@ -12,16 +12,16 @@ Personal fitness coach for iPhone. The body is the instrument; the phone is the 
 
 Apple Health is in `FitnessMaster/FitnessMaster.entitlements`; automatic signing picks it up for team `672CH36BRP`, including a free personal team.
 
-iCloud sync is off by default because personal teams can't sign the iCloud capability. With a paid Apple Developer Program team, create `Config/Local.xcconfig` (git-ignored) with:
+iCloud sync is built in by default and needs a paid Apple Developer Program team; it signs with the CloudKit container `iCloud.com.danclayton.FitnessMaster` (register it when Xcode asks). The watch app and its complication share the App Group `group.com.danclayton.FitnessMaster`. To build with a free personal team instead, create `Config/Local.xcconfig` (git-ignored) with:
 
 ```
-FM_ENTITLEMENTS = FitnessMaster/FitnessMaster-iCloud.entitlements
-FM_EXTRA_CONDITIONS = ICLOUD_SYNC
+FM_ENTITLEMENTS = FitnessMaster/FitnessMaster.entitlements
+FM_EXTRA_CONDITIONS =
 ```
 
-That signs with the CloudKit container `iCloud.com.danclayton.FitnessMaster` and shows the iCloud toggle in Settings.
+That drops iCloud and hides its toggle in Settings.
 
-The Apple Watch app is the `FitnessMasterWatch` target (watchOS 10+). It is embedded in the iPhone app and shares the `Core/` folder (pure logic: engine, programs, training log). Run the `FitnessMasterWatch` scheme on a paired watch simulator; open the iPhone app once so it sends the plan to the watch.
+The Apple Watch app is the `FitnessMasterWatch` target (watchOS 10+). It is embedded in the iPhone app and shares the `Core/` folder (pure logic: engine, programs, training log). Run the `FitnessMasterWatch` scheme on a paired watch simulator; open the iPhone app once so it sends the plan to the watch. The `FitnessMasterWatchWidgets` extension (embedded in the watch app) adds watch-face complications and a Smart Stack widget: goal ring, streak and next workout.
 
 ## Tests
 

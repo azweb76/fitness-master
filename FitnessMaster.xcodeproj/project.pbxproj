@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		F1A000000000000000000112 /* FitnessMasterWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F1A000000000000000000111 /* FitnessMasterWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F1A000000000000000000212 /* FitnessMasterWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = F1A000000000000000000211 /* FitnessMasterWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F1A000000000000000000312 /* FitnessMasterWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F1A000000000000000000311 /* FitnessMasterWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -32,6 +33,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = F1A000000000000000000210;
 			remoteInfo = FitnessMasterWatch;
+		};
+		F1A000000000000000000392 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F1A000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F1A000000000000000000310;
+			remoteInfo = FitnessMasterWatchWidgets;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -58,6 +66,17 @@
 			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F1A000000000000000000315 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				F1A000000000000000000312 /* FitnessMasterWatchWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -69,8 +88,10 @@
 		F1A000000000000000000044 /* Tests.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Tests.xcconfig; sourceTree = "<group>"; };
 		F1A000000000000000000045 /* Widgets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Widgets.xcconfig; sourceTree = "<group>"; };
 		F1A000000000000000000046 /* Watch.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Watch.xcconfig; sourceTree = "<group>"; };
+		F1A000000000000000000047 /* WatchWidgets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = WatchWidgets.xcconfig; sourceTree = "<group>"; };
 		F1A000000000000000000111 /* FitnessMasterWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FitnessMasterWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		F1A000000000000000000211 /* FitnessMasterWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FitnessMasterWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F1A000000000000000000311 /* FitnessMasterWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FitnessMasterWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -94,6 +115,13 @@
 				Info.plist,
 			);
 			target = F1A000000000000000000210 /* FitnessMasterWatch */;
+		};
+		F1A000000000000000000334 /* Exceptions for "FitnessMasterWatchWidgets" folder in "FitnessMasterWatchWidgets" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = F1A000000000000000000310 /* FitnessMasterWatchWidgets */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -137,6 +165,14 @@
 			path = FitnessMasterWatch;
 			sourceTree = "<group>";
 		};
+		F1A000000000000000000330 /* FitnessMasterWatchWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				F1A000000000000000000334 /* Exceptions for "FitnessMasterWatchWidgets" folder in "FitnessMasterWatchWidgets" target */,
+			);
+			path = FitnessMasterWatchWidgets;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -168,6 +204,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F1A000000000000000000313 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -180,6 +223,7 @@
 				F1A000000000000000000132 /* Core */,
 				F1A000000000000000000130 /* FitnessMasterWidgets */,
 				F1A000000000000000000230 /* FitnessMasterWatch */,
+				F1A000000000000000000330 /* FitnessMasterWatchWidgets */,
 				F1A000000000000000000131 /* Shared */,
 				F1A000000000000000000003 /* Products */,
 			);
@@ -192,6 +236,7 @@
 				F1A000000000000000000021 /* FitnessMasterTests.xctest */,
 				F1A000000000000000000111 /* FitnessMasterWidgets.appex */,
 				F1A000000000000000000211 /* FitnessMasterWatch.app */,
+				F1A000000000000000000311 /* FitnessMasterWatchWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -205,6 +250,7 @@
 				F1A000000000000000000044 /* Tests.xcconfig */,
 				F1A000000000000000000045 /* Widgets.xcconfig */,
 				F1A000000000000000000046 /* Watch.xcconfig */,
+				F1A000000000000000000047 /* WatchWidgets.xcconfig */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -287,10 +333,12 @@
 				F1A000000000000000000214 /* Sources */,
 				F1A000000000000000000213 /* Frameworks */,
 				F1A000000000000000000216 /* Resources */,
+				F1A000000000000000000315 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				F1A000000000000000000393 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				F1A000000000000000000230 /* FitnessMasterWatch */,
@@ -300,6 +348,27 @@
 			productName = FitnessMasterWatch;
 			productReference = F1A000000000000000000211 /* FitnessMasterWatch.app */;
 			productType = "com.apple.product-type.application";
+		};
+		F1A000000000000000000310 /* FitnessMasterWatchWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F1A000000000000000000360 /* Build configuration list for PBXNativeTarget "FitnessMasterWatchWidgets" */;
+			buildPhases = (
+				F1A000000000000000000314 /* Sources */,
+				F1A000000000000000000313 /* Frameworks */,
+				F1A000000000000000000316 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				F1A000000000000000000330 /* FitnessMasterWatchWidgets */,
+				F1A000000000000000000132 /* Core */,
+			);
+			name = FitnessMasterWatchWidgets;
+			productName = FitnessMasterWatchWidgets;
+			productReference = F1A000000000000000000311 /* FitnessMasterWatchWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -324,6 +393,9 @@
 					F1A000000000000000000210 = {
 						CreatedOnToolsVersion = 16.0;
 					};
+					F1A000000000000000000310 = {
+						CreatedOnToolsVersion = 16.0;
+					};
 				};
 			};
 			buildConfigurationList = F1A000000000000000000050 /* Build configuration list for PBXProject "FitnessMaster" */;
@@ -344,6 +416,7 @@
 				F1A000000000000000000020 /* FitnessMasterTests */,
 				F1A000000000000000000110 /* FitnessMasterWidgets */,
 				F1A000000000000000000210 /* FitnessMasterWatch */,
+				F1A000000000000000000310 /* FitnessMasterWatchWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -371,6 +444,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		F1A000000000000000000216 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F1A000000000000000000316 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -408,6 +488,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F1A000000000000000000314 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -425,6 +512,11 @@
 			isa = PBXTargetDependency;
 			target = F1A000000000000000000210 /* FitnessMasterWatch */;
 			targetProxy = F1A000000000000000000292 /* PBXContainerItemProxy */;
+		};
+		F1A000000000000000000393 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F1A000000000000000000310 /* FitnessMasterWatchWidgets */;
+			targetProxy = F1A000000000000000000392 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -520,6 +612,20 @@
 			};
 			name = Release;
 		};
+		F1A000000000000000000361 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = F1A000000000000000000047 /* WatchWidgets.xcconfig */;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		F1A000000000000000000362 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = F1A000000000000000000047 /* WatchWidgets.xcconfig */;
+			buildSettings = {
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -564,6 +670,15 @@
 			buildConfigurations = (
 				F1A000000000000000000261 /* Debug */,
 				F1A000000000000000000262 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F1A000000000000000000360 /* Build configuration list for PBXNativeTarget "FitnessMasterWatchWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F1A000000000000000000361 /* Debug */,
+				F1A000000000000000000362 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

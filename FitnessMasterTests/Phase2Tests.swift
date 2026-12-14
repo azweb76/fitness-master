@@ -680,3 +680,26 @@ final class CustomSupersetTests: XCTestCase {
         XCTAssertFalse(decoded.isSupersetWithNext)
     }
 }
+
+final class WatchWidgetSnapshotTests: XCTestCase {
+    func testRoundTripsThroughDefaults() throws {
+        let suite = "WidgetSnapshotTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let day = Calendar.current.startOfDay(for: Date())
+        let snapshot = WatchWidgetSnapshot(today: WatchToday(day: day, minutes: 12, goalMinutes: 30, streak: 3),
+                                           nextTitle: "Strength B")
+        snapshot.save(to: defaults)
+        XCTAssertEqual(WatchWidgetSnapshot.load(from: defaults), snapshot)
+    }
+
+    func testNewDayResetsMinutesKeepsStreak() {
+        let calendar = Calendar(identifier: .gregorian)
+        let day = Date(timeIntervalSinceReferenceDate: 86_400 * 200)
+        let snapshot = WatchWidgetSnapshot(today: WatchToday(day: day, minutes: 25, goalMinutes: 30, streak: 4), nextTitle: nil)
+        XCTAssertEqual(snapshot.resolved(now: day + 3600, calendar: calendar), snapshot)
+        let tomorrow = snapshot.resolved(now: day + 86_400 + 3600, calendar: calendar)
+        XCTAssertEqual(tomorrow.today?.minutes, 0)
+        XCTAssertEqual(tomorrow.today?.streak, 4)
+    }
+}

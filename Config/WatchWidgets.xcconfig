@@ -1,0 +1,18 @@
+// FitnessMasterWatchWidgets: watch-face complications and Smart Stack widget, embedded in the watch app
+PRODUCT_NAME = FitnessMasterWatchWidgets
+PRODUCT_BUNDLE_IDENTIFIER = com.danclayton.FitnessMaster.watchkitapp.Widgets
+MARKETING_VERSION = 1.0
+CURRENT_PROJECT_VERSION = 1
+SDKROOT = watchos
+SUPPORTED_PLATFORMS = watchos watchsimulator
+WATCHOS_DEPLOYMENT_TARGET = 10.0
+TARGETED_DEVICE_FAMILY = 4
+SWIFT_VERSION = 5.0
+INFOPLIST_FILE = FitnessMasterWatchWidgets/Info.plist
+GENERATE_INFOPLIST_FILE = NO
+CODE_SIGN_ENTITLEMENTS = FitnessMasterWatchWidgets/FitnessMasterWatchWidgets.entitlements
+CODE_SIGN_STYLE = Automatic
+DEVELOPMENT_TEAM = 672CH36BRP
+SKIP_INSTALL = YES
+APPLICATION_EXTENSION_API_ONLY = YES
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks @executable_path/../../Frameworks

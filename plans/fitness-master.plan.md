@@ -155,8 +155,8 @@ todos:
     content: "Watch: pause/resume, last-3-seconds haptics, distance/pace/calories, finish stats, goal ring + streak on home, quick log, always-on mode."
     status: completed
   - id: p5-watch-complication
-    content: "Watch: complication / Smart Stack widget (streak, next session). Needs a widget extension and probably an App Group; check it signs on the free personal team first."
-    status: pending
+    content: "Watch: complication / Smart Stack widget (goal ring, streak, next session). Done: FitnessMasterWatchWidgets extension + App Group (Dan moved to a paid developer team 2026-12-14; iCloud now on by default)."
+    status: completed
   - id: p5-desk-flexibility
     content: "Desk-reset and flexibility/balance exercises with form notes; routines (Desk reset 5 min, Posture fix, Flexibility 15 min, Hips & balance); Today desk-break card; optional weekday desk-break notifications."
     status: completed
