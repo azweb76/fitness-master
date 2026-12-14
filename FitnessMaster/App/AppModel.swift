@@ -46,6 +46,7 @@ final class AppModel: ObservableObject {
     let training: TrainingStore
     let health: HealthService
     let cloud: CloudSyncService
+    let watch: WatchConnector
 
     @Published var selectedTab: AppTab = .today
     @Published var activeWorkout: ActiveWorkoutRequest?
@@ -63,17 +64,15 @@ final class AppModel: ObservableObject {
         self.training = training ?? TrainingStore.shared
         self.health = health ?? HealthService(defaults: defaults)
         self.cloud = CloudSyncService(store: self.training)
+        self.watch = WatchConnector(store: self.training)
         let stored = defaults.integer(forKey: Keys.dailyGoalMinutes)
         self.dailyGoalMinutes = stored > 0 ? stored : AppModel.defaultDailyGoalMinutes
-        let cloud = self.cloud
-        self.training.onChange = { [weak self] in
+        let cloud = self.cloud, watch = self.watch
+        self.training.onChange = {
             cloud.scheduleSync()
-            self?.trainingDidChange()
+            watch.pushContext()
         }
     }
-
-    /// Hook for other observers of local changes (the watch connection sets it).
-    var trainingDidChange: () -> Void = {}
 
     static let defaultDailyGoalMinutes = 30
     static let goalOptions = [15, 20, 30, 45, 60]

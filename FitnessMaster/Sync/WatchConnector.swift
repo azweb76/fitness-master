@@ -1,0 +1,52 @@
+import Foundation
+import WatchConnectivity
+
+/// The phone side of the Apple Watch link: sends the next session and quick workouts to the watch,
+/// and records workouts finished on the watch (the watch already saved them to Apple Health).
+@MainActor
+final class WatchConnector: NSObject {
+    private let store: TrainingStore
+
+    init(store: TrainingStore) {
+        self.store = store
+        super.init()
+        guard WCSession.isSupported() else { return }
+        WCSession.default.delegate = self
+        WCSession.default.activate()
+    }
+
+    /// Sends the latest options. Only the newest context is kept by the system, so this is cheap to call often.
+    func pushContext() {
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
+              let message = try? WatchContext.make(from: store.data).message() else { return }
+        try? session.updateApplicationContext(message)
+    }
+
+    fileprivate func receive(_ message: [String: Any]) {
+        guard let workout = WatchWorkoutTransfer.workout(from: message) else { return }
+        store.record(workout)   // ignores duplicates
+        pushContext()           // the next session moved on
+    }
+}
+
+extension WatchConnector: WCSessionDelegate {
+    nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
+        Task { @MainActor in self.pushContext() }
+    }
+
+    nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
+
+    nonisolated func sessionDidDeactivate(_ session: WCSession) {
+        session.activate()   // switching to another watch
+    }
+
+    nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
+        Task { @MainActor in self.pushContext() }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+        Task { @MainActor in self.receive(userInfo) }
+    }
+}

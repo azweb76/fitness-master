@@ -39,6 +39,7 @@ struct RootView: View {
                 await health.refresh()
                 await app.refreshReminder()
                 await app.cloud.sync()
+                app.watch.pushContext()
             }
         }
         .task { await SiriIndexing.indexExercises() }

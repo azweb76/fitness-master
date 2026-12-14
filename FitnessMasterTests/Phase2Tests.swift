@@ -437,3 +437,41 @@ final class TrainingMergeTests: XCTestCase {
         XCTAssertEqual(try JSONFileStore<TrainingData>.decode(encoded), data)
     }
 }
+
+final class WatchPayloadTests: XCTestCase {
+    private func dataWithProgram() -> TrainingData {
+        var data = TrainingData()
+        let benchmark = BenchmarkResult(date: Date(timeIntervalSinceReferenceDate: 0), pushUps: 20, plankSeconds: 60,
+                                        squatsIn60: 35, runWalkMeters: 2000)
+        data.benchmarks = [benchmark]
+        data.program = ProgramGenerator().program(.foundations, ProgramInputs(
+            benchmark: benchmark, equipment: data.profile.equipment, dailyGoalMinutes: 30, daysPerWeek: 3))
+        data.profile.units = .metric
+        return data
+    }
+
+    func testContextOffersNextSessionAndQuickWorkouts() throws {
+        let data = dataWithProgram()
+        let context = WatchContext.make(from: data)
+        let expected = try XCTUnwrap(TrainingLog(workouts: []).nextSession(in: XCTUnwrap(data.program)))
+        XCTAssertEqual(context.next?.programSessionID, expected.session.id)
+        XCTAssertEqual(context.next?.plan, expected.session.plan)
+        XCTAssertFalse(context.quick.isEmpty)
+        XCTAssertEqual(context.units, .metric)
+    }
+
+    func testContextRoundTripsThroughMessage() throws {
+        let context = WatchContext.make(from: dataWithProgram())
+        XCTAssertEqual(WatchContext(message: try context.message()), context)
+        XCTAssertNil(WatchContext(message: [:]))
+    }
+
+    func testWorkoutTransferRoundTrips() throws {
+        let start = Date(timeIntervalSinceReferenceDate: 1000)
+        let summary = WorkoutSummary(startedAt: start, endedAt: start + 600, activeSeconds: 540,
+                                     completedSets: 6, skippedSets: 0, volume: 0, endedEarly: false)
+        let workout = CompletedWorkout(programSessionID: UUID(), kind: .strengthA, title: "Strength A",
+                                       summary: summary, log: [])
+        XCTAssertEqual(WatchWorkoutTransfer.workout(from: try WatchWorkoutTransfer.message(for: workout)), workout)
+    }
+}
