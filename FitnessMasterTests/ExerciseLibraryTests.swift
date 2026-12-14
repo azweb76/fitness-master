@@ -94,3 +94,16 @@ final class RecoveryRoutineTests: XCTestCase {
         XCTAssertEqual(QuickWorkouts.deskReset.title, QuickWorkouts.deskResetTitle)
     }
 }
+
+final class ExerciseGroupingTests: XCTestCase {
+    func testGroupsCoverEveryExerciseOnce() {
+        let library = ExerciseLibrary.bundled
+        let groups = library.groupedByEquipment()
+        XCTAssertEqual(groups.map(\.group), [.bodyweight, .dumbbells, .gym])
+        XCTAssertEqual(groups.flatMap(\.exercises).count, library.exercises.count)
+        XCTAssertTrue(groups[0].exercises.contains { $0.id == "push-up" })
+        XCTAssertTrue(groups[1].exercises.contains { $0.id == "goblet-squat" })
+        XCTAssertTrue(groups[2].exercises.contains { $0.id == "barbell-deadlift" })
+        XCTAssertTrue(groups[0].exercises.allSatisfy(\.isBodyweight))
+    }
+}

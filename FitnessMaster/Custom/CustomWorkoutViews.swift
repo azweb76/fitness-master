@@ -116,10 +116,10 @@ struct ExercisePicker: View {
     var body: some View {
         NavigationStack {
             List {
-                ForEach(ExerciseKind.allCases, id: \.self) { kind in
-                    let items = matches.filter { $0.kind == kind }
+                ForEach(EquipmentGroup.allCases, id: \.self) { group in
+                    let items = matches.filter { EquipmentGroup($0) == group }
                     if !items.isEmpty {
-                        Section(kind.title) {
+                        Section(group.title) {
                             ForEach(items) { exercise in
                                 Button {
                                     onPick(exercise)

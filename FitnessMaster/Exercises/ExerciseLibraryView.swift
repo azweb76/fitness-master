@@ -1,38 +1,65 @@
 import SwiftUI
 
-/// Browse the bundled exercises, grouped by kind.
+/// Browse the bundled exercises, grouped by what you need (bodyweight, dumbbells, gym) or by type.
 struct ExerciseLibraryView: View {
     let library: ExerciseLibrary
-    @State private var showDumbbells = true
 
-    private var visible: [Exercise] {
-        library.available(with: showDumbbells ? [.dumbbells] : [])
+    enum Grouping: String, CaseIterable, Identifiable {
+        case equipment = "Equipment", type = "Type"
+        var id: String { rawValue }
+    }
+
+    @AppStorage("exerciseGrouping") private var grouping: Grouping = .equipment
+    @State private var search = ""
+
+    private func matches(_ exercises: [Exercise]) -> [Exercise] {
+        search.isEmpty ? exercises : exercises.filter { $0.name.localizedCaseInsensitiveContains(search) }
     }
 
     var body: some View {
         List {
             Section {
-                Toggle("Include dumbbell exercises", isOn: $showDumbbells)
+                Picker("Group by", selection: $grouping) {
+                    ForEach(Grouping.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
             }
-            ForEach(ExerciseKind.allCases, id: \.self) { kind in
-                let items = visible.filter { $0.kind == kind }
-                if !items.isEmpty {
-                    Section(kind.title) {
-                        ForEach(items) { exercise in
-                            // Destination link, like the rest of the app: a value link here (pushed by a
-                            // view-destination link) reset the stack and showed this list again.
-                            NavigationLink {
-                                ExerciseDetailView(exercise: exercise)
-                            } label: {
-                                ExerciseRow(exercise: exercise)
-                            }
+            switch grouping {
+            case .equipment:
+                ForEach(library.groupedByEquipment(), id: \.group) { group in
+                    let items = matches(group.exercises)
+                    if !items.isEmpty {
+                        Section {
+                            ForEach(items) { row($0) }
+                        } header: {
+                            Label(group.group.title, systemImage: group.group.symbol)
+                        }
+                    }
+                }
+            case .type:
+                ForEach(ExerciseKind.allCases, id: \.self) { kind in
+                    let items = matches(library.exercises(kind: kind)).sorted { $0.name < $1.name }
+                    if !items.isEmpty {
+                        Section(kind.title) {
+                            ForEach(items) { row($0) }
                         }
                     }
                 }
             }
         }
         .listStyle(.insetGrouped)
+        .searchable(text: $search)
         .navigationTitle("Exercises")
+    }
+
+    // Destination link, like the rest of the app: a value link here (pushed by a
+    // view-destination link) reset the stack and showed this list again.
+    private func row(_ exercise: Exercise) -> some View {
+        NavigationLink {
+            ExerciseDetailView(exercise: exercise)
+        } label: {
+            ExerciseRow(exercise: exercise)
+        }
     }
 }
 
