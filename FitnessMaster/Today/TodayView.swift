@@ -10,6 +10,7 @@ struct TodayView: View {
             ScrollView {
                 VStack(spacing: DesignTokens.spaceMD) {
                     goalCard
+                    todaysWorkouts
                     sessionCard
                     if health.hasRequestedAccess, health.stepsToday != nil || health.restingHeartRate != nil {
                         healthCard
@@ -28,7 +29,7 @@ struct TodayView: View {
     // MARK: Goal + streak
 
     private var goalCard: some View {
-        let log = training.log
+        let log = training.log(including: health.externalWorkouts)
         let now = Date()
         let minutes = log.minutes(on: now)
         let goal = app.dailyGoalMinutes
@@ -57,6 +58,25 @@ struct TodayView: View {
             Spacer(minLength: 0)
         }
         .fmCard()
+    }
+
+    // MARK: Today's workouts (FitnessMaster + other apps)
+
+    @ViewBuilder
+    private var todaysWorkouts: some View {
+        let today = training.log(including: health.externalWorkouts).history
+            .filter { Calendar.current.isDateInToday($0.date) }
+        if !today.isEmpty {
+            VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
+                Text("TODAY'S WORKOUTS")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                ForEach(today) { entry in
+                    HistoryRow(entry: entry, units: training.profile.units)
+                }
+            }
+            .fmCard()
+        }
     }
 
     // MARK: Session

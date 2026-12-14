@@ -15,6 +15,11 @@ final class TrainingStore: ObservableObject {
     }
 
     var log: TrainingLog { TrainingLog(workouts: data.workouts) }
+
+    /// Log that also counts workouts from other apps (read from Apple Health) toward goals and streak.
+    func log(including external: [ExternalWorkout]) -> TrainingLog {
+        TrainingLog(workouts: data.workouts, external: external)
+    }
     var profile: TrainingProfile { data.profile }
     var hasBenchmark: Bool { !data.benchmarks.isEmpty }
 

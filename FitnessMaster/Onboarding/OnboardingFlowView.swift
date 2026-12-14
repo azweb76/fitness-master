@@ -75,7 +75,7 @@ struct OnboardingFlowView: View {
 
     private var healthPage: some View {
         OnboardingPage(symbol: "heart.fill", title: "Apple Health",
-                       detail: "Optional. FitnessMaster can read steps and resting heart rate, and save your workouts to Health. Nothing leaves your device.",
+                       detail: "Optional. FitnessMaster can read steps, resting heart rate and workouts from the Workout app (they count toward your goal), and save your workouts to Health. Nothing leaves your device.",
                        actionTitle: health.isAvailable ? "Connect Health" : "Continue") {
             Button("Not now") { next(.ready) }
                 .padding(.top, DesignTokens.spaceXS)

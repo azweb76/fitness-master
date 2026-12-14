@@ -58,6 +58,33 @@ final class TrainingLogTests: XCTestCase {
         XCTAssertEqual(weeks.last?.weekStart, calendar.startOfDay(for: day(13)))
     }
 
+    func external(on date: Date, minutes: Int) -> ExternalWorkout {
+        ExternalWorkout(id: UUID(), activityName: "Run", symbol: "figure.run", sourceName: "Workout",
+                        startDate: date, endDate: date.addingTimeInterval(TimeInterval(minutes * 60)),
+                        durationSeconds: TimeInterval(minutes * 60), distanceMeters: 3000, activeCalories: 250)
+    }
+
+    func testWorkoutAppWorkoutsCountTowardGoalStreakAndWeeks() {
+        let log = TrainingLog(workouts: [workout(on: day(7), minutes: 30)],
+                              external: [external(on: day(8), minutes: 35), external(on: day(9), minutes: 10),
+                                         external(on: day(9, hour: 18), minutes: 20)],
+                              calendar: calendar)
+        XCTAssertEqual(log.minutes(on: day(9)), 30)
+        XCTAssertEqual(log.workoutCount(on: day(9)), 2)
+        XCTAssertEqual(log.goalDays(goalMinutes: 30).count, 3)
+        XCTAssertEqual(log.streak(goalMinutes: 30, now: day(9)), 3)
+        XCTAssertEqual(log.weeklyMinutes(weeks: 1, now: day(9)).first?.minutes, 95)
+    }
+
+    func testHistoryMergesNewestFirstButRecordsUseAppWorkoutsOnly() {
+        let app = workout(on: day(7), minutes: 30)
+        let other = external(on: day(8), minutes: 35)
+        let log = TrainingLog(workouts: [app], external: [other], calendar: calendar)
+        XCTAssertEqual(log.history.map(\.id), [other.id, app.id])
+        XCTAssertTrue(log.personalRecords().isEmpty)
+        XCTAssertTrue(log.completedSessionIDs.isEmpty)
+    }
+
     func testNextSessionWalksProgramInOrder() {
         let program = ProgramGenerator().foundations(ProgramInputs(
             benchmark: BenchmarkResult(date: day(1), pushUps: 10, plankSeconds: 40, squatsIn60: 25, runWalkMeters: 1800),

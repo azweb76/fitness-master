@@ -62,7 +62,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Apple Health")
                 } footer: {
-                    Text("Reads steps and resting heart rate. Saves finished workouts.")
+                    Text("Reads steps, resting heart rate and workouts from other apps (like Workout on iPhone or Apple Watch), which count toward your goal and streak. Saves finished workouts.")
                 }
 
                 Section("About") {
@@ -92,7 +92,7 @@ struct PrivacyView: View {
         List {
             Section {
                 Text("FitnessMaster has no account and collects no data. Your benchmarks, plan and workouts are stored only on this device.")
-                Text("If you connect Apple Health, FitnessMaster reads steps and resting heart rate to show on Today and in your benchmark, and saves finished workouts to Health. Health data is never sent anywhere.")
+                Text("If you connect Apple Health, FitnessMaster reads steps, resting heart rate and workouts recorded by other apps to show on Today and Progress and count toward your goal, and saves finished workouts to Health. Health data is never sent anywhere.")
             }
         }
         .navigationTitle("Privacy")

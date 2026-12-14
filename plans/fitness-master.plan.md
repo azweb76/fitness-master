@@ -74,6 +74,9 @@ todos:
   - id: p1-healthkit
     content: "Phase 1: HealthKit integration per p0-decide-healthkit."
     status: completed
+  - id: p1-health-workouts
+    content: "Phase 1: Read workouts from other apps (Workout app, Watch) via HealthKit, excluding FitnessMaster's own; show in Today and Progress history; count toward daily goal, streak and weekly minutes (not program progress or PRs)."
+    status: completed
   - id: p1-settings
     content: "Phase 1: Settings: goal, equipment, units (lb/kg, mi/km), rest defaults, Health permissions, About/Privacy; developer tools hidden in Release."
     status: completed

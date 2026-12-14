@@ -4,6 +4,7 @@ import Charts
 struct ProgressRootView: View {
     @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var training: TrainingStore
+    @EnvironmentObject private var health: HealthService
 
     var body: some View {
         NavigationStack {
@@ -15,6 +16,7 @@ struct ProgressRootView: View {
             }
             .listStyle(.insetGrouped)
             .navigationTitle("Progress")
+            .refreshable { await health.refresh() }
         }
     }
 
@@ -52,7 +54,7 @@ struct ProgressRootView: View {
     // MARK: Minutes
 
     private var minutesSection: some View {
-        let weeks = training.log.weeklyMinutes(weeks: 8, now: Date())
+        let weeks = training.log(including: health.externalWorkouts).weeklyMinutes(weeks: 8, now: Date())
         let goalPerWeek = Double(app.dailyGoalMinutes * training.profile.daysPerWeek)
         return Section {
             Chart {
@@ -106,26 +108,84 @@ struct ProgressRootView: View {
 
     @ViewBuilder
     private var historySection: some View {
-        let workouts = training.data.workouts.sorted { $0.date > $1.date }.prefix(20)
-        if workouts.isEmpty {
+        let entries = training.log(including: health.externalWorkouts).history.prefix(30)
+        if entries.isEmpty {
             Section("Workouts") {
-                Text("Finished workouts show up here.").foregroundStyle(.secondary)
+                Text("Finished workouts show up here, including ones from the Workout app when Apple Health is connected.")
+                    .foregroundStyle(.secondary)
             }
         } else {
-            Section("Recent workouts") {
-                ForEach(Array(workouts)) { workout in
-                    VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
-                        Text(workout.title)
-                        Text("\(workout.date.formatted(date: .abbreviated, time: .shortened)) · \(Int(workout.minutes.rounded())) min · \(workout.summary.completedSets) sets")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+            Section {
+                ForEach(Array(entries)) { entry in
+                    switch entry {
+                    case .app(let workout):
+                        HistoryRow(entry: entry, units: training.profile.units)
+                            .swipeActions {
+                                Button("Delete", role: .destructive) { training.deleteWorkout(id: workout.id) }
+                            }
+                    case .health:
+                        HistoryRow(entry: entry, units: training.profile.units)
                     }
-                    .swipeActions {
-                        Button("Delete", role: .destructive) { training.deleteWorkout(id: workout.id) }
-                    }
+                }
+            } header: {
+                Text("Recent workouts")
+            } footer: {
+                if health.hasRequestedAccess {
+                    Text("Workouts from the Workout app and other apps come from Apple Health and count toward your goal and streak.")
                 }
             }
         }
+    }
+}
+
+/// One workout from FitnessMaster or another app.
+struct HistoryRow: View {
+    let entry: HistoryEntry
+    let units: UnitSystem
+
+    var body: some View {
+        HStack(spacing: DesignTokens.spaceSM) {
+            Image(systemName: symbol)
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(DesignTokens.accent)
+                .frame(width: 28)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                Text(title)
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var symbol: String {
+        switch entry {
+        case .app(let workout): return workout.kind?.symbol ?? "figure.mixed.cardio"
+        case .health(let workout): return workout.symbol
+        }
+    }
+
+    private var title: String {
+        switch entry {
+        case .app(let workout): return workout.title
+        case .health(let workout): return workout.activityName
+        }
+    }
+
+    private var detail: String {
+        var parts = [entry.date.formatted(date: .abbreviated, time: .shortened), "\(Int(entry.minutes.rounded())) min"]
+        switch entry {
+        case .app(let workout):
+            parts.append("\(workout.summary.completedSets) sets")
+        case .health(let workout):
+            if let meters = workout.distanceMeters, meters > 0 {
+                parts.append(String(format: "%.2f %@", units.displayDistance(meters: meters), units.distanceUnit))
+            }
+            parts.append(workout.sourceName)
+        }
+        return parts.joined(separator: " · ")
     }
 }
 

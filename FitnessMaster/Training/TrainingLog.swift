@@ -1,19 +1,37 @@
 import Foundation
 
 /// Read-only questions about training history. Pure; pass a Calendar to fix the time zone in tests.
+/// Workouts from other apps (Apple Workout app, Watch) count toward minutes, goal days and streak;
+/// program progress, records and progression use FitnessMaster workouts only.
 struct TrainingLog: Sendable {
     let workouts: [CompletedWorkout]
+    let external: [ExternalWorkout]
     var calendar: Calendar = .current
 
-    init(workouts: [CompletedWorkout], calendar: Calendar = .current) {
+    init(workouts: [CompletedWorkout], external: [ExternalWorkout] = [], calendar: Calendar = .current) {
         self.workouts = workouts.sorted { $0.date < $1.date }
+        self.external = external.sorted { $0.startDate < $1.startDate }
         self.calendar = calendar
+    }
+
+    /// Every workout from both sources, newest first.
+    var history: [HistoryEntry] {
+        (workouts.map(HistoryEntry.app) + external.map(HistoryEntry.health)).sorted { $0.date > $1.date }
+    }
+
+    /// (start, minutes) for every workout that counts toward time goals.
+    private var timedEntries: [(date: Date, minutes: Double)] {
+        workouts.map { ($0.date, $0.minutes) } + external.map { ($0.startDate, $0.minutes) }
     }
 
     // MARK: Minutes and goal days
 
     func minutes(on day: Date) -> Double {
-        workouts.filter { calendar.isDate($0.date, inSameDayAs: day) }.reduce(0) { $0 + $1.minutes }
+        timedEntries.filter { calendar.isDate($0.date, inSameDayAs: day) }.reduce(0) { $0 + $1.minutes }
+    }
+
+    func workoutCount(on day: Date) -> Int {
+        timedEntries.filter { calendar.isDate($0.date, inSameDayAs: day) }.count
     }
 
     func goalMet(on day: Date, goalMinutes: Int) -> Bool {
@@ -22,7 +40,7 @@ struct TrainingLog: Sendable {
 
     /// Days where trained minutes reached the goal.
     func goalDays(goalMinutes: Int) -> [Date] {
-        let days = Set(workouts.map { calendar.startOfDay(for: $0.date) })
+        let days = Set(timedEntries.map { calendar.startOfDay(for: $0.date) })
         return days.filter { goalMet(on: $0, goalMinutes: goalMinutes) }.sorted()
     }
 
@@ -58,7 +76,7 @@ struct TrainingLog: Sendable {
         return (0..<max(weeks, 0)).reversed().compactMap { offset in
             guard let start = calendar.date(byAdding: .weekOfYear, value: -offset, to: thisWeek),
                   let interval = calendar.dateInterval(of: .weekOfYear, for: start) else { return nil }
-            let minutes = workouts.filter { interval.contains($0.date) }.reduce(0) { $0 + $1.minutes }
+            let minutes = timedEntries.filter { interval.contains($0.date) }.reduce(0) { $0 + $1.minutes }
             return WeekTotal(weekStart: start, minutes: minutes)
         }
     }

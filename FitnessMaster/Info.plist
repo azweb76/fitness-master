@@ -25,7 +25,7 @@
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.healthcare-fitness</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>FitnessMaster reads your steps and resting heart rate to show your day and your benchmark progress.</string>
+	<string>FitnessMaster reads your steps, resting heart rate and workouts from other apps such as Workout, so they count toward your daily goal and streak.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>FitnessMaster saves the workouts you finish to Apple Health.</string>
 	<key>LSRequiresIPhoneOS</key>

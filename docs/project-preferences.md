@@ -5,6 +5,7 @@ Locked decisions only. Proposals and open questions live in [fitness-master-desi
 - Visual design matches PianoMaster: native SwiftUI, SF Pro, system materials, HIG restraint, same accent. (2026-12-14)
 - Repository mirrors PianoMaster's layout: `Config/*.xcconfig`, feature folders under `FitnessMaster/`, `docs/`, `plans/`. (2026-12-14)
 - MVP focus is general fitness: bodyweight/dumbbell strength plus walk/run cardio; the benchmark tests both. (2026-12-14)
+- Workouts recorded in the iPhone Workout app (or Watch / other apps) are read from Apple Health, shown in the app, and count toward the daily goal and streak; FitnessMaster's own saved workouts are excluded to avoid double counting. (2026-12-14)
 
 ## Provisional defaults (2026-12-14, change any of these)
 

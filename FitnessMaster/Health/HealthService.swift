@@ -2,12 +2,15 @@ import Foundation
 import Combine
 import HealthKit
 
-/// Thin HealthKit wrapper: reads steps and resting heart rate, writes finished workouts.
+/// Thin HealthKit wrapper: reads steps, resting heart rate and workouts from other apps
+/// (Apple Workout app, Watch), and writes finished FitnessMaster workouts.
 /// Everything is optional — the app works the same with Health off.
 @MainActor
 final class HealthService: ObservableObject {
     @Published private(set) var stepsToday: Int?
     @Published private(set) var restingHeartRate: Int?
+    /// Workouts recorded by other apps in the last `externalWindowDays` days. FitnessMaster's own are excluded.
+    @Published private(set) var externalWorkouts: [ExternalWorkout] = []
     @Published private(set) var hasRequestedAccess: Bool
 
     let isAvailable = HKHealthStore.isHealthDataAvailable()
@@ -15,6 +18,7 @@ final class HealthService: ObservableObject {
     private let store = HKHealthStore()
     private let defaults: UserDefaults
     private static let requestedKey = "healthAccessRequested"
+    static let externalWindowDays = 120
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -29,6 +33,7 @@ final class HealthService: ObservableObject {
             HKQuantityType(.restingHeartRate),
             HKQuantityType(.distanceWalkingRunning),
             HKQuantityType(.vo2Max),
+            HKQuantityType(.activeEnergyBurned),
         ]
     }
 
@@ -53,6 +58,7 @@ final class HealthService: ObservableObject {
         guard isAvailable, hasRequestedAccess else { return }
         stepsToday = await stepCountToday().map { Int($0.rounded()) }
         restingHeartRate = await latestRestingHeartRate().map { Int($0.rounded()) }
+        externalWorkouts = await otherAppWorkouts()
     }
 
     /// Saves a finished workout to Health. Write access can be off; failures are ignored.
@@ -92,6 +98,72 @@ final class HealthService: ObservableObject {
             return try await descriptor.result(for: store)?.sumQuantity()?.doubleValue(for: .count())
         } catch {
             return nil
+        }
+    }
+
+    /// Workouts from every source except this app, so FitnessMaster's own saved workouts aren't counted twice.
+    private func otherAppWorkouts() async -> [ExternalWorkout] {
+        let ownBundleID = Bundle.main.bundleIdentifier ?? HKSource.default().bundleIdentifier
+        let start = Calendar.current.date(byAdding: .day, value: -Self.externalWindowDays, to: Date()) ?? Date()
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.workout(HKQuery.predicateForSamples(withStart: start, end: nil))],
+            sortDescriptors: [SortDescriptor(\.startDate, order: .reverse)],
+            limit: 1000)
+        do {
+            let workouts = try await descriptor.result(for: store)
+            return workouts
+                .filter { $0.sourceRevision.source.bundleIdentifier != ownBundleID }
+                .map(Self.external(from:))
+        } catch {
+            return []
+        }
+    }
+
+    static func external(from workout: HKWorkout) -> ExternalWorkout {
+        let info = activityInfo(workout.workoutActivityType)
+        let distance = workout.statistics(for: HKQuantityType(.distanceWalkingRunning))?.sumQuantity()
+            ?? workout.statistics(for: HKQuantityType(.distanceCycling))?.sumQuantity()
+            ?? workout.statistics(for: HKQuantityType(.distanceSwimming))?.sumQuantity()
+        let energy = workout.statistics(for: HKQuantityType(.activeEnergyBurned))?.sumQuantity()
+        return ExternalWorkout(
+            id: workout.uuid,
+            activityName: info.name,
+            symbol: info.symbol,
+            sourceName: workout.sourceRevision.source.name,
+            startDate: workout.startDate,
+            endDate: workout.endDate,
+            durationSeconds: workout.duration,
+            distanceMeters: distance?.doubleValue(for: .meter()),
+            activeCalories: energy?.doubleValue(for: .kilocalorie()))
+    }
+
+    static func activityInfo(_ type: HKWorkoutActivityType) -> (name: String, symbol: String) {
+        switch type {
+        case .running: return ("Run", "figure.run")
+        case .walking: return ("Walk", "figure.walk")
+        case .hiking: return ("Hike", "figure.hiking")
+        case .cycling: return ("Cycle", "figure.outdoor.cycle")
+        case .swimming: return ("Swim", "figure.pool.swim")
+        case .traditionalStrengthTraining: return ("Strength training", "figure.strengthtraining.traditional")
+        case .functionalStrengthTraining: return ("Functional strength", "figure.strengthtraining.functional")
+        case .highIntensityIntervalTraining: return ("HIIT", "figure.highintensity.intervaltraining")
+        case .coreTraining: return ("Core training", "figure.core.training")
+        case .yoga: return ("Yoga", "figure.yoga")
+        case .pilates: return ("Pilates", "figure.pilates")
+        case .elliptical: return ("Elliptical", "figure.elliptical")
+        case .rowing: return ("Rowing", "figure.rower")
+        case .stairClimbing, .stairs: return ("Stairs", "figure.stair.stepper")
+        case .mixedCardio: return ("Mixed cardio", "figure.mixed.cardio")
+        case .crossTraining: return ("Cross training", "figure.cross.training")
+        case .dance, .socialDance, .cardioDance: return ("Dance", "figure.dance")
+        case .cooldown: return ("Cooldown", "figure.cooldown")
+        case .flexibility, .mindAndBody: return ("Flexibility", "figure.flexibility")
+        case .tennis: return ("Tennis", "figure.tennis")
+        case .pickleball: return ("Pickleball", "figure.pickleball")
+        case .golf: return ("Golf", "figure.golf")
+        case .soccer: return ("Soccer", "figure.soccer")
+        case .basketball: return ("Basketball", "figure.basketball")
+        default: return ("Workout", "figure.mixed.cardio")
         }
     }
 
