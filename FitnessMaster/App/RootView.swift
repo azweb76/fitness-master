@@ -22,7 +22,8 @@ struct RootView: View {
                 history: { training.log.lastSets(of: $0) },
                 onClose: { engine in
                     if let engine {
-                        app.finish(engine, programSessionID: request.programSessionID, kind: request.kind)
+                        app.finish(engine, programSessionID: request.programSessionID, kind: request.kind,
+                                   challengeDay: request.challengeDay)
                     }
                     app.activeWorkout = nil
                 })

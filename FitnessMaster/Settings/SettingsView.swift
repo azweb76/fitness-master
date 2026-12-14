@@ -20,6 +20,13 @@ struct SettingsView: View {
                             in: 3...6) {
                         LabeledContent("Days per week", value: "\(training.profile.daysPerWeek)")
                     }
+                    Toggle("I train at a gym", isOn: Binding(
+                        get: { training.profile.equipment.contains(.gym) },
+                        set: { gym in
+                            training.updateProfile {
+                                if gym { $0.equipment.formUnion([.gym, .dumbbells]) } else { $0.equipment.remove(.gym) }
+                            }
+                        }))
                     Toggle("I have dumbbells", isOn: Binding(
                         get: { training.profile.equipment.contains(.dumbbells) },
                         set: { has in

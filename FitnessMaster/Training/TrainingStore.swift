@@ -34,28 +34,66 @@ final class TrainingStore: ObservableObject {
         update { change(&$0.profile) }
     }
 
-    /// Saves a benchmark and starts a fresh Foundations block from it.
+    /// Saves a benchmark and starts a block from it. A re-test at the end of a finished block
+    /// moves up a level (Foundations → Build → Peak); otherwise the current level restarts.
     func recordBenchmark(_ result: BenchmarkResult, goalMinutes: Int) {
+        let level = blockIsFinished ? currentLevel.next : (data.program == nil ? .foundations : currentLevel)
         update {
             $0.benchmarks.append(result)
-            $0.program = generator.foundations(ProgramInputs(
+            $0.program = generator.program(level, ProgramInputs(
                 benchmark: result, equipment: $0.profile.equipment,
                 dailyGoalMinutes: goalMinutes, daysPerWeek: $0.profile.daysPerWeek))
             $0.programStartedAt = result.date
         }
     }
 
-    /// Rebuilds the current block from the latest benchmark (after equipment / days / goal changes).
+    var currentLevel: ProgramLevel { data.program?.resolvedLevel ?? .foundations }
+
+    /// Every session of the current block is done.
+    var blockIsFinished: Bool {
+        guard let program = data.program else { return false }
+        return log.nextSession(in: program) == nil
+    }
+
+    /// Rebuilds the block from the latest benchmark (after equipment / days / goal changes).
+    /// `advance` moves to the next level (used when a block is complete).
     /// Workouts already done stay in history; the new block starts at week 1.
-    func rebuildProgram(goalMinutes: Int, now: Date = Date()) {
+    func rebuildProgram(goalMinutes: Int, advance: Bool = false, now: Date = Date()) {
         guard let latest = data.latestBenchmark else { return }
+        let level = advance ? currentLevel.next : currentLevel
         update {
-            $0.program = generator.foundations(ProgramInputs(
+            $0.program = generator.program(level, ProgramInputs(
                 benchmark: latest, equipment: $0.profile.equipment,
                 dailyGoalMinutes: goalMinutes, daysPerWeek: $0.profile.daysPerWeek))
             $0.programStartedAt = now
         }
     }
+
+    // MARK: Challenges
+
+    func join(_ challenge: Challenge, now: Date = Date()) {
+        update {
+            $0.challenges.removeAll { $0.challengeID == challenge.id }
+            $0.challenges.append(ChallengeEnrollment(challengeID: challenge.id, startedAt: now))
+        }
+    }
+
+    func leave(_ challenge: Challenge) {
+        update { $0.challenges.removeAll { $0.challengeID == challenge.id } }
+    }
+
+    func progress(for challenge: Challenge, now: Date = Date()) -> ChallengeProgress? {
+        guard let enrollment = data.challenges.first(where: { $0.challengeID == challenge.id }) else { return nil }
+        // Only days done since (re)joining count.
+        let since = data.workouts.filter { $0.date >= enrollment.startedAt.addingTimeInterval(-60) }
+        return ChallengeProgress(challenge: challenge, enrollment: enrollment, workouts: since, now: now)
+    }
+
+    var activeChallenges: [ChallengeProgress] {
+        ChallengeCatalog.all.compactMap { progress(for: $0) }.filter { !$0.isComplete }
+    }
+
+    // MARK: Workouts
 
     func record(_ workout: CompletedWorkout) {
         update { $0.workouts.append(workout) }

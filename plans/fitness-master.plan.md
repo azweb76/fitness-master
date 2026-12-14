@@ -109,6 +109,9 @@ todos:
   - id: p2-notifications
     content: "Phase 2: Gentle daily reminder at a chosen time (opt-in)."
     status: pending
+  - id: p2-siri-log-exercise
+    content: "Phase 2: Log an exercise with Siri (\"Log 20 push-ups in FitnessMaster\", \"I held a plank for 90 seconds\"). LogExerciseIntent (App Intents) with ExerciseEntity (IndexedEntity, so Siri / Spotlight match exercises by meaning), reps / duration / weight parameters, saved as a CompletedWorkout that counts toward goal and streak; AppShortcutsProvider phrases so it works with Siri on iOS 17+. Adopt an App Schema action when Apple ships a matching domain (iOS 27 schemas cover mail, messages, photos, tasks…; no workout domain confirmed yet), and add view annotations for on-screen exercises. Test with AppIntentsTesting."
+    status: pending
   - id: p2-dogfood
     content: "Phase 2: Dogfood acceptance before Phase 3."
     status: pending

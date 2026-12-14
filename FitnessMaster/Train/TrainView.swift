@@ -24,6 +24,11 @@ struct TrainView: View {
 
                 Section("Library") {
                     NavigationLink {
+                        ChallengesListView()
+                    } label: {
+                        Label("Challenges", systemImage: "trophy")
+                    }
+                    NavigationLink {
                         ExerciseLibraryView(library: .bundled)
                     } label: {
                         Label("Exercises", systemImage: "list.bullet.rectangle")
@@ -74,7 +79,7 @@ struct TrainView: View {
             Section {
                 VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
                     Text("No plan yet").font(.headline)
-                    Text("Take the benchmark to build your four-week Foundations plan.")
+                    Text("Take the benchmark to build your four-week plan.")
                         .foregroundStyle(.secondary)
                     Button("Take the benchmark") { app.startBenchmark() }
                         .buttonStyle(.borderedProminent)

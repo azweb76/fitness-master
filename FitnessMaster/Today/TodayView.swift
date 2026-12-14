@@ -11,7 +11,10 @@ struct TodayView: View {
                 VStack(spacing: DesignTokens.spaceMD) {
                     goalCard
                     todaysWorkouts
+                    retestCard
                     sessionCard
+                    challengeCards
+                    focusCard
                     if health.hasRequestedAccess, health.stepsToday != nil || health.restingHeartRate != nil {
                         healthCard
                     }
@@ -107,15 +110,73 @@ struct TodayView: View {
                 Label("Block complete", systemImage: "checkmark.seal.fill")
                     .font(DesignTokens.TypeStyle.title)
                     .foregroundStyle(DesignTokens.complete)
-                Text("Nice work. Build your next four weeks from your latest benchmark.")
+                Text("Nice work. Your next four weeks move up to \(training.currentLevel.next.title).")
                     .foregroundStyle(.secondary)
                 Button {
-                    training.rebuildProgram(goalMinutes: app.dailyGoalMinutes)
+                    training.rebuildProgram(goalMinutes: app.dailyGoalMinutes, advance: true)
                 } label: {
-                    Text("Build next block").frame(maxWidth: .infinity)
+                    Text("Start \(training.currentLevel.next.title)").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
+            }
+            .fmCard()
+        }
+    }
+
+    // MARK: Re-test
+
+    /// Shown when the last benchmark is 4+ weeks old and the program isn't already offering the re-test.
+    @ViewBuilder
+    private var retestCard: some View {
+        let status = RetestSchedule.status(lastBenchmark: training.data.latestBenchmark?.date, now: Date())
+        let programOffersRetest: Bool = {
+            guard let program = training.data.program else { return false }
+            return training.log.nextSession(in: program)?.session.kind == .benchmark
+        }()
+        if case .due(let daysOver) = status, !programOffersRetest {
+            VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
+                Label("Re-test due", systemImage: "flag.checkered")
+                    .font(DesignTokens.TypeStyle.title)
+                Text(daysOver == 0 ? "It's been four weeks since your last benchmark."
+                                   : "Your last benchmark was \(RetestSchedule.intervalDays + daysOver) days ago.")
+                    .foregroundStyle(.secondary)
+                Button("Take the benchmark") { app.startBenchmark() }
+                    .buttonStyle(.bordered)
+            }
+            .fmCard()
+        }
+    }
+
+    // MARK: Challenges
+
+    @ViewBuilder
+    private var challengeCards: some View {
+        ForEach(training.activeChallenges, id: \.challenge.id) { progress in
+            ChallengeTodayCard(progress: progress) {
+                if let day = progress.nextDay { app.start(progress.challenge, day: day) }
+            }
+        }
+    }
+
+    // MARK: Focus
+
+    @ViewBuilder
+    private var focusCard: some View {
+        if let focus = app.focusSuggestion() {
+            VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
+                Text("EXTRA · FOCUS")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Label(focus.area.title, systemImage: "scope")
+                    .font(.headline)
+                Text("A short session for your weakest area right now. \(SessionText.outline(focus.plan)).")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Button("Start · about \(Int((WorkoutEstimate.seconds(for: focus.plan) / 60).rounded())) min") {
+                    app.start(quick: focus.plan)
+                }
+                .buttonStyle(.bordered)
             }
             .fmCard()
         }

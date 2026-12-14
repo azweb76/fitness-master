@@ -11,6 +11,7 @@ struct ActiveWorkoutRequest: Identifiable, Hashable {
     var plan: WorkoutPlan
     var programSessionID: UUID?
     var kind: SessionKind?
+    var challengeDay: ChallengeDayRef?
 }
 
 /// Starts the benchmark flow, optionally as the program's re-test session.
@@ -59,15 +60,34 @@ final class AppModel: ObservableObject {
         activeWorkout = ActiveWorkoutRequest(plan: plan)
     }
 
+    func start(_ challenge: Challenge, day: ChallengeDay) {
+        activeWorkout = ActiveWorkoutRequest(plan: challenge.plan(for: day),
+                                             challengeDay: ChallengeDayRef(challengeID: challenge.id, day: day.number))
+    }
+
+    /// Focus session for the weakest area right now.
+    func focusSuggestion(now: Date = Date()) -> (area: FitnessArea, plan: WorkoutPlan)? {
+        guard training.hasBenchmark else { return nil }
+        let ranked = WeakAreaAnalyzer().rank(benchmark: training.data.latestBenchmark,
+                                             workouts: training.data.workouts, now: now)
+        guard let weakest = ranked.first else { return nil }
+        return (weakest.area, FocusSessions.plan(for: weakest.area, level: weakest.level ?? 3,
+                                                 equipment: training.profile.equipment))
+    }
+
     func startBenchmark() {
         benchmark = BenchmarkRequest()
     }
 
     /// Saves a finished (or ended-early) workout if anything was done, and sends it to Health.
-    func finish(_ engine: WorkoutEngine, programSessionID: UUID?, kind: SessionKind?) {
+    func finish(_ engine: WorkoutEngine, programSessionID: UUID?, kind: SessionKind?,
+                challengeDay: ChallengeDayRef? = nil) {
         guard let summary = engine.summary, summary.completedSets > 0 else { return }
+        // A challenge day only counts when every set was done.
+        let challenge = summary.skippedSets == 0 && !summary.endedEarly ? challengeDay : nil
         let workout = CompletedWorkout(programSessionID: programSessionID, kind: kind,
-                                       title: engine.plan.title, summary: summary, log: engine.log)
+                                       title: engine.plan.title, summary: summary, log: engine.log,
+                                       challengeDay: challenge)
         training.record(workout)
         Task { await health.save(workout) }
     }
