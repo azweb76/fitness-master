@@ -107,6 +107,27 @@ struct ChallengeDetailView: View {
                     LabeledContent("Day \(next.number)", value: ChallengeText.describe(next))
                 }
             }
+            // Every exercise in the (next) day, each opening its details.
+            let shownDay = progress?.nextDay ?? challenge.trainingDays.first
+            if let shownDay {
+                Section(progress == nil ? "Exercises" : "Day \(shownDay.number) exercises") {
+                    ForEach(Array(challenge.plan(for: shownDay).blocks.enumerated()), id: \.offset) { _, block in
+                        let exercise = ExerciseLibrary.bundled.exercise(id: block.exerciseID)
+                        ExerciseLink(exerciseID: block.exerciseID) {
+                            Label {
+                                VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                                    Text(exercise?.name ?? block.exerciseID)
+                                    Text(PlanText.sets(block)).font(.caption).foregroundStyle(.secondary)
+                                }
+                            } icon: {
+                                Image(systemName: exercise?.symbol ?? "figure.mixed.cardio")
+                                    .symbolRenderingMode(.hierarchical)
+                                    .foregroundStyle(DesignTokens.accent)
+                            }
+                        }
+                    }
+                }
+            }
             if progress != nil {
                 Section {
                     Button("Leave challenge", role: .destructive) { confirmLeave = true }

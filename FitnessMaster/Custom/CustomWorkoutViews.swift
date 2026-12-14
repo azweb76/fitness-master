@@ -91,6 +91,7 @@ private struct CustomItemEditor: View {
                 Label(exercise?.name ?? item.exerciseID, systemImage: exercise?.symbol ?? "figure.mixed.cardio")
                     .font(.headline)
                     .symbolRenderingMode(.hierarchical)
+                ExerciseInfoButton(exercise: exercise)
                 Spacer()
                 if let supersetGroup {
                     Text("Superset \(supersetGroup)")
@@ -152,11 +153,15 @@ struct ExercisePicker: View {
                     if !items.isEmpty {
                         Section(group.title) {
                             ForEach(items) { exercise in
-                                Button {
-                                    onPick(exercise)
-                                    dismiss()
-                                } label: {
-                                    ExerciseRow(exercise: exercise).foregroundStyle(.primary)
+                                HStack {
+                                    Button {
+                                        onPick(exercise)
+                                        dismiss()
+                                    } label: {
+                                        ExerciseRow(exercise: exercise).foregroundStyle(.primary)
+                                    }
+                                    Spacer()
+                                    ExerciseInfoButton(exercise: exercise)
                                 }
                             }
                         }

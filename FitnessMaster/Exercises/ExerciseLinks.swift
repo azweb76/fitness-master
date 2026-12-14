@@ -1,0 +1,105 @@
+import SwiftUI
+
+/// A row that opens an exercise's detail screen (form notes, how it helps, demo video).
+/// Falls back to plain content for an unknown id.
+struct ExerciseLink<Content: View>: View {
+    let exerciseID: String
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        if let exercise = ExerciseLibrary.bundled.exercise(id: exerciseID) {
+            NavigationLink {
+                ExerciseDetailView(exercise: exercise)
+            } label: {
+                content()
+            }
+        } else {
+            content()
+        }
+    }
+}
+
+/// The ⓘ button that shows an exercise's details in a sheet, for places where the row itself
+/// does something else (the workout screen, the custom workout editor, the exercise picker).
+struct ExerciseInfoButton: View {
+    let exercise: Exercise?
+    @State private var showing = false
+
+    var body: some View {
+        if let exercise {
+            Button {
+                showing = true
+            } label: {
+                Image(systemName: "info.circle")
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("About \(exercise.name)")
+            .sheet(isPresented: $showing) {
+                ExerciseDetailSheet(exercise: exercise)
+            }
+        }
+    }
+}
+
+/// Exercise details in a sheet with a Done button. The workout behind it keeps running.
+struct ExerciseDetailSheet: View {
+    let exercise: Exercise
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ExerciseDetailView(exercise: exercise)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
+/// A finished workout: what was done, set by set, grouped by exercise. Each exercise opens its details.
+struct WorkoutLogDetailView: View {
+    let workout: CompletedWorkout
+    let units: UnitSystem
+
+    private var exerciseOrder: [String] {
+        var seen = Set<String>()
+        return workout.log.map(\.exerciseID).filter { seen.insert($0).inserted }
+    }
+
+    var body: some View {
+        List {
+            Section {
+                LabeledContent("Date", value: workout.date.formatted(date: .abbreviated, time: .shortened))
+                LabeledContent("Time", value: "\(Int(workout.minutes.rounded())) min")
+                LabeledContent("Sets", value: "\(workout.summary.completedSets)")
+            }
+            ForEach(exerciseOrder, id: \.self) { id in
+                let exercise = ExerciseLibrary.bundled.exercise(id: id)
+                Section {
+                    ExerciseLink(exerciseID: id) {
+                        Label(exercise?.name ?? id, systemImage: exercise?.symbol ?? "figure.mixed.cardio")
+                            .symbolRenderingMode(.hierarchical)
+                            .font(.headline)
+                    }
+                    ForEach(Array(workout.log.filter { $0.exerciseID == id }.enumerated()), id: \.offset) { index, set in
+                        LabeledContent("Set \(index + 1)", value: Self.describe(set, units: units))
+                            .foregroundStyle(set.skipped ? .secondary : .primary)
+                    }
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .navigationTitle(workout.title)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    static func describe(_ set: LoggedSet, units: UnitSystem) -> String {
+        if set.skipped { return "Skipped" }
+        var parts: [String] = []
+        if let reps = set.result?.reps { parts.append("\(reps) reps") }
+        if let seconds = set.result?.durationSeconds { parts.append(ActiveWorkoutView.clock(TimeInterval(seconds))) }
+        if let weight = set.result?.weight { parts.append("\(ActiveWorkoutView.number(weight)) \(units.weightUnit)") }
+        return parts.isEmpty ? "Done" : parts.joined(separator: " · ")
+    }
+}

@@ -77,7 +77,21 @@ struct TodayView: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 ForEach(today) { entry in
-                    HistoryRow(entry: entry, units: training.profile.units)
+                    if case .app(let workout) = entry {
+                        NavigationLink {
+                            WorkoutLogDetailView(workout: workout, units: training.profile.units)
+                        } label: {
+                            HStack {
+                                HistoryRow(entry: entry, units: training.profile.units)
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    } else {
+                        HistoryRow(entry: entry, units: training.profile.units)
+                    }
                 }
             }
             .fmCard()
@@ -104,9 +118,9 @@ struct TodayView: View {
             }
             .fmCard()
         } else if let program = training.data.program, let next = training.log.nextSession(in: program) {
-            SessionCard(week: next.week, session: next.session, progress: training.log.progress(in: program)) {
-                app.start(next.session)
-            }
+            SessionCard(week: next.week, session: next.session, progress: training.log.progress(in: program),
+                        onStart: { app.start(next.session) },
+                        onStartFromDetail: { app.start(next.session, skipPreview: true) })
         } else {
             VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
                 Label("Block complete", systemImage: "checkmark.seal.fill")
@@ -175,10 +189,17 @@ struct TodayView: View {
                 Text("A short session for your weakest area right now. \(SessionText.outline(focus.plan)).")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                Button("Start · about \(Int((WorkoutEstimate.seconds(for: focus.plan) / 60).rounded())) min") {
-                    app.start(quick: focus.plan)
+                HStack {
+                    Button("Start · about \(Int((WorkoutEstimate.seconds(for: focus.plan) / 60).rounded())) min") {
+                        app.start(quick: focus.plan)
+                    }
+                    .buttonStyle(.bordered)
+                    Spacer()
+                    NavigationLink("See exercises") {
+                        SessionDetailView(plan: focus.plan, isDone: false) { app.start(quick: focus.plan, skipPreview: true) }
+                    }
+                    .font(.subheadline)
                 }
-                .buttonStyle(.bordered)
             }
             .fmCard()
         }
@@ -209,8 +230,15 @@ struct TodayView: View {
                 Text("Neck, shoulders, hips and wrists. No floor needed.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                Button("Start") { app.start(quick: plan) }
-                    .buttonStyle(.bordered)
+                HStack {
+                    Button("Start") { app.start(quick: plan) }
+                        .buttonStyle(.bordered)
+                    Spacer()
+                    NavigationLink("See exercises") {
+                        SessionDetailView(plan: plan, isDone: false) { app.start(quick: plan, skipPreview: true) }
+                    }
+                    .font(.subheadline)
+                }
             }
             .fmCard()
         }
@@ -235,6 +263,8 @@ struct SessionCard: View {
     let session: ProgramSession
     let progress: (done: Int, total: Int)
     let onStart: () -> Void
+    /// Start from the "See exercises" screen (no second preview).
+    var onStartFromDetail: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
@@ -261,6 +291,13 @@ struct SessionCard: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
+            if session.kind != .benchmark {
+                NavigationLink("See exercises") {
+                    SessionDetailView(plan: session.plan, isDone: false, onStart: onStartFromDetail ?? onStart)
+                }
+                .font(.subheadline)
+                .frame(maxWidth: .infinity)
+            }
         }
         .fmCard()
     }

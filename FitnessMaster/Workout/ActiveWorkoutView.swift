@@ -22,6 +22,8 @@ struct ActiveWorkoutView: View {
     @State private var liveActivity = WorkoutLiveActivity()
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
+    @State private var infoExercise: Exercise?
+
     /// Skip the preview when the person already saw the exercises and pressed Start.
     private let startImmediately: Bool
     private let timer = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
@@ -98,6 +100,7 @@ struct ActiveWorkoutView: View {
             liveActivity.end()
         }
         .interactiveDismissDisabled()
+        .sheet(item: $infoExercise) { ExerciseDetailSheet(exercise: $0) }
     }
 
     // MARK: Working
@@ -268,6 +271,17 @@ struct ActiveWorkoutView: View {
                 Button("End") { confirmEnd = true }
             } else {
                 Button("Cancel") { onClose(nil) }
+            }
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            if isRunning, let block = engine.currentBlock {
+                // Form notes and a form video for the current exercise; the workout keeps running.
+                Button {
+                    infoExercise = library.exercise(id: block.exerciseID)
+                } label: {
+                    Image(systemName: "info.circle")
+                }
+                .accessibilityLabel("Exercise details and form video")
             }
         }
         ToolbarItem(placement: .topBarTrailing) {
@@ -464,17 +478,19 @@ struct WorkoutPreview: View {
             Section("Exercises") {
                 ForEach(Array(plan.blocks.enumerated()), id: \.offset) { _, block in
                     let exercise = library.exercise(id: block.exerciseID)
-                    Label {
-                        VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
-                            Text(exercise?.name ?? block.exerciseID)
-                            Text(PlanText.sets(block))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                    ExerciseLink(exerciseID: block.exerciseID) {
+                        Label {
+                            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                                Text(exercise?.name ?? block.exerciseID)
+                                Text(PlanText.sets(block))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            Image(systemName: exercise?.symbol ?? "figure.mixed.cardio")
+                                .symbolRenderingMode(.hierarchical)
+                                .foregroundStyle(DesignTokens.accent)
                         }
-                    } icon: {
-                        Image(systemName: exercise?.symbol ?? "figure.mixed.cardio")
-                            .symbolRenderingMode(.hierarchical)
-                            .foregroundStyle(DesignTokens.accent)
                     }
                 }
             }

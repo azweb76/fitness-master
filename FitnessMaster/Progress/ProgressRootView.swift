@@ -168,12 +168,14 @@ struct ProgressRootView: View {
             Section("Personal records") {
                 ForEach(Array(records), id: \.exerciseID) { record in
                     let exercise = ExerciseLibrary.bundled.exercise(id: record.exerciseID)
-                    LabeledContent {
-                        Text(RecordText.describe(record, units: training.profile.units))
-                            .monospacedDigit()
-                    } label: {
-                        Label(exercise?.name ?? record.exerciseID, systemImage: exercise?.symbol ?? "trophy")
-                            .symbolRenderingMode(.hierarchical)
+                    ExerciseLink(exerciseID: record.exerciseID) {
+                        LabeledContent {
+                            Text(RecordText.describe(record, units: training.profile.units))
+                                .monospacedDigit()
+                        } label: {
+                            Label(exercise?.name ?? record.exerciseID, systemImage: exercise?.symbol ?? "trophy")
+                                .symbolRenderingMode(.hierarchical)
+                        }
                     }
                 }
             }
@@ -195,7 +197,11 @@ struct ProgressRootView: View {
                 ForEach(Array(entries)) { entry in
                     switch entry {
                     case .app(let workout):
-                        HistoryRow(entry: entry, units: training.profile.units)
+                        NavigationLink {
+                            WorkoutLogDetailView(workout: workout, units: training.profile.units)
+                        } label: {
+                            HistoryRow(entry: entry, units: training.profile.units)
+                        }
                             .swipeActions {
                                 Button("Delete", role: .destructive) { training.deleteWorkout(id: workout.id) }
                             }

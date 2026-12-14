@@ -101,6 +101,16 @@ struct ExerciseDetailView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, DesignTokens.spaceSM)
             }
+            if let url = FormGuides.demoSearchURL(for: exercise) {
+                Section {
+                    Link(destination: url) {
+                        Label("Watch a form video", systemImage: "play.rectangle.fill")
+                            .font(.headline)
+                    }
+                } footer: {
+                    Text("Opens a video search for “\(exercise.name) proper form”.")
+                }
+            }
             Section("How to") {
                 ForEach(Array(exercise.cues.enumerated()), id: \.offset) { index, cue in
                     Label(cue, systemImage: "\(index + 1).circle")
@@ -134,11 +144,6 @@ struct ExerciseDetailView: View {
             Section {
                 if exercise.defaultRestSeconds > 0 {
                     LabeledContent("Default rest", value: "\(exercise.defaultRestSeconds) s")
-                }
-                if let url = FormGuides.demoSearchURL(for: exercise) {
-                    Link(destination: url) {
-                        Label("Find a demo video", systemImage: "play.rectangle")
-                    }
                 }
             }
         }
