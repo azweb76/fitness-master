@@ -1,4 +1,4 @@
-# FitnessMaster — Product & Technical Design
+# Fitness Master — Product & Technical Design
 
 **Owner:** Dan Clayton
 **Platform:** iPhone first (iOS 17+), iPad layout later; Apple Watch optional later
@@ -10,7 +10,7 @@
 
 ## 1. Vision
 
-FitnessMaster is a personal training coach on Dan's iPhone. It measures where he is with a short **fitness benchmark**, builds a **plan** sized to his daily goal, coaches each session with a calm guided workout screen, and turns weak spots into targeted work — the same loop PianoMaster uses for piano (benchmark → plan → practice → issues → re-test).
+Fitness Master is a personal training coach on Dan's iPhone. It measures where he is with a short **fitness benchmark**, builds a **plan** sized to his daily goal, coaches each session with a calm guided workout screen, and turns weak spots into targeted work — the same loop PianoMaster uses for piano (benchmark → plan → practice → issues → re-test).
 
 ### Outcomes (proposed)
 After regular use Dan should be able to:
@@ -25,7 +25,7 @@ After regular use Dan should be able to:
 
 ## 2. Mapping from PianoMaster
 
-| PianoMaster | FitnessMaster |
+| PianoMaster | Fitness Master |
 | --- | --- |
 | HP704 over Bluetooth MIDI | HealthKit (workouts, heart rate, steps) + manual set logging ❓ |
 | Skill benchmark (Probes A–D) | Fitness benchmark: push-ups, plank hold, squats in 60s, 1-mile walk/run (or 12-min distance), resting HR from Health |

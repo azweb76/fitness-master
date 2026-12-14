@@ -1,4 +1,4 @@
-# FitnessMaster design system
+# Fitness Master design system
 
 Shared with PianoMaster: Apple-like / HIG restraint — Fitness / Health clarity, not neon gamification.
 

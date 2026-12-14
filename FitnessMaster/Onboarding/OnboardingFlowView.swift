@@ -31,7 +31,7 @@ struct OnboardingFlowView: View {
     // MARK: Pages
 
     private var welcome: some View {
-        OnboardingPage(symbol: "figure.strengthtraining.traditional", title: "FitnessMaster",
+        OnboardingPage(symbol: "figure.strengthtraining.traditional", title: "Fitness Master",
                        detail: "Your personal coach for strength and cardio. Take a short benchmark, follow a plan sized to your day, and re-test every four weeks.") {
             next(.goal)
         }
@@ -75,7 +75,7 @@ struct OnboardingFlowView: View {
 
     private var healthPage: some View {
         OnboardingPage(symbol: "heart.fill", title: "Apple Health",
-                       detail: "Optional. FitnessMaster can read steps, resting heart rate and workouts from the Workout app (they count toward your goal), and save your workouts to Health. Nothing leaves your device.",
+                       detail: "Optional. Fitness Master can read steps, resting heart rate and workouts from the Workout app (they count toward your goal), and save your workouts to Health. Nothing leaves your device.",
                        actionTitle: health.isAvailable ? "Connect Health" : "Continue") {
             Button("Not now") { next(.ready) }
                 .padding(.top, DesignTokens.spaceXS)

@@ -3,13 +3,13 @@ import Combine
 import HealthKit
 
 /// Thin HealthKit wrapper: reads steps, resting heart rate and workouts from other apps
-/// (Apple Workout app, Watch), and writes finished FitnessMaster workouts.
+/// (Apple Workout app, Watch), and writes finished Fitness Master workouts.
 /// Everything is optional — the app works the same with Health off.
 @MainActor
 final class HealthService: ObservableObject {
     @Published private(set) var stepsToday: Int?
     @Published private(set) var restingHeartRate: Int?
-    /// Workouts recorded by other apps in the last `externalWindowDays` days. FitnessMaster's own are excluded.
+    /// Workouts recorded by other apps in the last `externalWindowDays` days. Fitness Master's own are excluded.
     @Published private(set) var externalWorkouts: [ExternalWorkout] = []
     /// From the Health profile's birthday, for heart-rate zones.
     @Published private(set) var age: Int?
@@ -113,7 +113,7 @@ final class HealthService: ObservableObject {
         }
     }
 
-    /// Workouts from every source except this app, so FitnessMaster's own saved workouts aren't counted twice.
+    /// Workouts from every source except this app, so Fitness Master's own saved workouts aren't counted twice.
     private func otherAppWorkouts() async -> [ExternalWorkout] {
         let ownBundleID = Bundle.main.bundleIdentifier ?? HKSource.default().bundleIdentifier
         let start = Calendar.current.date(byAdding: .day, value: -Self.externalWindowDays, to: Date()) ?? Date()

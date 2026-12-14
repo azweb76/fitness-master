@@ -1,12 +1,13 @@
-# FitnessMaster preferences
+# Fitness Master preferences
 
 Locked decisions only. Proposals and open questions live in [fitness-master-design.md](fitness-master-design.md).
 
 - Visual design matches PianoMaster: native SwiftUI, SF Pro, system materials, HIG restraint, same accent. (2026-12-14)
 - Repository mirrors PianoMaster's layout: `Config/*.xcconfig`, feature folders under `FitnessMaster/`, `docs/`, `plans/`. (2026-12-14)
 - MVP focus is general fitness: bodyweight/dumbbell strength plus walk/run cardio; the benchmark tests both. (2026-12-14)
-- Workouts recorded in the iPhone Workout app (or Watch / other apps) are read from Apple Health, shown in the app, and count toward the daily goal and streak; FitnessMaster's own saved workouts are excluded to avoid double counting. (2026-12-14)
-- Streak counts any workout day from any source (FitnessMaster or Apple Health / Workout app), any length, with one rest day allowed between; the daily goal is tracked separately as goal days. (2026-12-14)
+- Workouts recorded in the iPhone Workout app (or Watch / other apps) are read from Apple Health, shown in the app, and count toward the daily goal and streak; Fitness Master's own saved workouts are excluded to avoid double counting. (2026-12-14)
+- Streak counts any workout day from any source (Fitness Master or Apple Health / Workout app), any length, with one rest day allowed between; the daily goal is tracked separately as goal days. (2026-12-14)
+- The app's name is "Fitness Master" (with a space) everywhere people see it: home screen, Siri, permission prompts, in-app text and docs. Code, target, scheme and bundle identifiers stay `FitnessMaster`. (2026-12-14)
 
 ## Provisional defaults (2026-12-14, change any of these)
 

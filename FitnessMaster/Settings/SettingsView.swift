@@ -62,7 +62,7 @@ struct SettingsView: View {
                         Text("Health isn't available on this device.").foregroundStyle(.secondary)
                     } else if health.hasRequestedAccess {
                         Label("Connected", systemImage: "heart.fill").foregroundStyle(DesignTokens.missed)
-                        Text("Change what FitnessMaster can read or write in the Health app → Sharing → Apps.")
+                        Text("Change what Fitness Master can read or write in the Health app → Sharing → Apps.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     } else {
@@ -85,7 +85,7 @@ struct SettingsView: View {
                     Text("Reminder")
                 } footer: {
                     if notificationsDenied {
-                        Text("Notifications are off for FitnessMaster. Turn them on in the Settings app → Notifications.")
+                        Text("Notifications are off for Fitness Master. Turn them on in the Settings app → Notifications.")
                     } else {
                         Text("One gentle nudge a day with your next workout.")
                     }
@@ -93,7 +93,7 @@ struct SettingsView: View {
 
                 Section {
                     SiriTipView(intent: LogExerciseIntent())
-                    Text("Try “Log push-ups in FitnessMaster” or “Log a plank in FitnessMaster”. Siri asks for reps or seconds, and the log counts toward your goal and streak.")
+                    Text("Try “Log push-ups in Fitness Master” or “Log a plank in Fitness Master”. Siri asks for reps or seconds, and the log counts toward your goal and streak.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } header: {
@@ -115,7 +115,7 @@ struct SettingsView: View {
             .confirmationDialog("Rebuild your plan?", isPresented: $confirmRebuild, titleVisibility: .visible) {
                 Button("Rebuild") { training.rebuildProgram(goalMinutes: app.dailyGoalMinutes) }
             }
-            .confirmationDialog("Erase all FitnessMaster data?", isPresented: $confirmReset, titleVisibility: .visible) {
+            .confirmationDialog("Erase all Fitness Master data?", isPresented: $confirmReset, titleVisibility: .visible) {
                 Button("Erase", role: .destructive) { training.resetAll() }
             }
         }
@@ -156,8 +156,8 @@ struct PrivacyView: View {
     var body: some View {
         List {
             Section {
-                Text("FitnessMaster has no account and collects no data. Your benchmarks, plan and workouts are stored only on this device.")
-                Text("If you connect Apple Health, FitnessMaster reads steps, resting heart rate and workouts recorded by other apps to show on Today and Progress and count toward your goal, and saves finished workouts to Health. Health data is never sent anywhere.")
+                Text("Fitness Master has no account and collects no data. Your benchmarks, plan and workouts are stored only on this device.")
+                Text("If you connect Apple Health, Fitness Master reads steps, resting heart rate and workouts recorded by other apps to show on Today and Progress and count toward your goal, and saves finished workouts to Health. Health data is never sent anywhere.")
             }
         }
         .navigationTitle("Privacy")
