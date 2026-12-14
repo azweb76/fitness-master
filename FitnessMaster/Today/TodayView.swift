@@ -15,7 +15,7 @@ struct TodayView: View {
                     sessionCard
                     challengeCards
                     focusCard
-                    if health.hasRequestedAccess, health.stepsToday != nil || health.restingHeartRate != nil {
+                    if training.isPrimaryUser, health.hasRequestedAccess, health.stepsToday != nil || health.restingHeartRate != nil {
                         healthCard
                     }
                 }
@@ -25,6 +25,7 @@ struct TodayView: View {
             }
             .background(DesignTokens.groupedBackground.ignoresSafeArea())
             .navigationTitle("Today")
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { PersonSwitcher() } }
             .refreshable { await health.refresh() }
         }
     }

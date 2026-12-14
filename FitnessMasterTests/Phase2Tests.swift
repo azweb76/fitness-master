@@ -475,3 +475,47 @@ final class WatchPayloadTests: XCTestCase {
         XCTAssertEqual(WatchWorkoutTransfer.workout(from: try WatchWorkoutTransfer.message(for: workout)), workout)
     }
 }
+
+final class HouseholdTests: XCTestCase {
+    func testStartsWithPrimaryActive() {
+        let household = Household()
+        XCTAssertEqual(household.members.count, 1)
+        XCTAssertTrue(household.active.isPrimary)
+        XCTAssertEqual(Household.fileName(for: household.primary), "training.json")
+    }
+
+    func testAddSwitchRemove() throws {
+        var household = Household()
+        let sam = try XCTUnwrap(household.add(name: "  Sam "))
+        XCTAssertEqual(sam.name, "Sam")
+        XCTAssertNil(household.add(name: "   "))
+        household.activate(id: sam.id)
+        XCTAssertEqual(household.active, sam)
+        XCTAssertEqual(Household.fileName(for: sam), "training-\(sam.id.uuidString).json")
+
+        XCTAssertNil(household.remove(id: household.primary.id), "primary can't be removed")
+        XCTAssertEqual(household.remove(id: sam.id), sam)
+        XCTAssertTrue(household.active.isPrimary, "falls back to primary")
+    }
+
+    func testMemberLimitAndRename() {
+        var household = Household()
+        for index in 1..<Household.maxMembers { XCTAssertNotNil(household.add(name: "P\(index)")) }
+        XCTAssertFalse(household.canAdd)
+        XCTAssertNil(household.add(name: "Extra"))
+        household.rename(id: household.primary.id, to: "Dan")
+        XCTAssertEqual(household.primary.name, "Dan")
+    }
+
+    func testPersistsAndLoads() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("household-\(UUID()).json")
+        let file = JSONFileStore<Household>(url: url)
+        var household = Household()
+        let kid = try XCTUnwrap(household.add(name: "Kid"))
+        household.activate(id: kid.id)
+        try file.save(household)
+        XCTAssertEqual(Household.load(from: file), household)
+        try file.delete()
+        XCTAssertEqual(Household.load(from: file).members.count, 1)
+    }
+}

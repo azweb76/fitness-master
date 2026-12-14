@@ -7,21 +7,57 @@ final class TrainingStore: ObservableObject {
     @Published private(set) var data: TrainingData
 
     /// The app's store. Siri intents use it too, so a log from Siri shows up immediately and isn't overwritten.
-    static let shared = TrainingStore()
+    /// It holds the training of whoever is active in the household.
+    static let shared: TrainingStore = {
+        let household = Household.load()
+        return TrainingStore(file: .applicationSupport(named: Household.fileName(for: household.active)),
+                             isPrimaryUser: household.active.isPrimary)
+    }()
 
-    private let file: JSONFileStore<TrainingData>
+    /// The primary person's file (their Apple Health, Watch and iCloud).
+    static let primaryFile = JSONFileStore<TrainingData>.applicationSupport(named: "training.json")
+
+    private var file: JSONFileStore<TrainingData>
     private let generator = ProgramGenerator()
 
-    init(file: JSONFileStore<TrainingData> = .applicationSupport(named: "training.json")) {
+    /// False while someone other than the device owner is training: Apple Health, the watch
+    /// and iCloud belong to the owner, so their data stays out of this person's log.
+    @Published private(set) var isPrimaryUser: Bool
+
+    init(file: JSONFileStore<TrainingData> = TrainingStore.primaryFile, isPrimaryUser: Bool = true) {
         self.file = file
+        self.isPrimaryUser = isPrimaryUser
         self.data = (try? file.load()) ?? TrainingData()
+    }
+
+    /// Switches to another household member's training.
+    func load(file: JSONFileStore<TrainingData>, isPrimaryUser: Bool) {
+        self.file = file
+        self.isPrimaryUser = isPrimaryUser
+        data = (try? file.load()) ?? TrainingData()
     }
 
     var log: TrainingLog { TrainingLog(workouts: data.workouts) }
 
     /// Log that also counts workouts from other apps (read from Apple Health) toward goals and streak.
+    /// Only for the device owner: Health holds their workouts, not other household members'.
     func log(including external: [ExternalWorkout]) -> TrainingLog {
-        TrainingLog(workouts: data.workouts, external: external)
+        TrainingLog(workouts: data.workouts, external: isPrimaryUser ? external : [])
+    }
+
+    /// The device owner's data, whoever is active (for the watch).
+    func primaryData() -> TrainingData {
+        isPrimaryUser ? data : ((try? Self.primaryFile.load()) ?? TrainingData())
+    }
+
+    /// Records a workout for the device owner, whoever is active (a workout from their watch).
+    func recordForPrimary(_ workout: CompletedWorkout) {
+        guard !isPrimaryUser else { record(workout); return }
+        var owner = (try? Self.primaryFile.load()) ?? TrainingData()
+        guard !owner.workouts.contains(where: { $0.id == workout.id }),
+              !owner.deletedWorkoutIDs.contains(workout.id) else { return }
+        owner.workouts.append(workout)
+        try? Self.primaryFile.save(owner)
     }
     var profile: TrainingProfile { data.profile }
     var hasBenchmark: Bool { !data.benchmarks.isEmpty }

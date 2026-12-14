@@ -13,6 +13,8 @@ struct RootView: View {
                 MainTabView()
             } else {
                 OnboardingFlowView()
+                    // A new household member can switch back before finishing setup.
+                    .overlay(alignment: .topTrailing) { PersonSwitcher().padding() }
             }
         }
         .tint(DesignTokens.accent)

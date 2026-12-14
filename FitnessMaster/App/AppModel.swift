@@ -47,25 +47,28 @@ final class AppModel: ObservableObject {
     let health: HealthService
     let cloud: CloudSyncService
     let watch: WatchConnector
+    let household: HouseholdStore
 
     @Published var selectedTab: AppTab = .today
     @Published var activeWorkout: ActiveWorkoutRequest?
     @Published var benchmark: BenchmarkRequest?
     @Published var dailyGoalMinutes: Int {
-        didSet { defaults.set(dailyGoalMinutes, forKey: Keys.dailyGoalMinutes) }
+        didSet { defaults.set(dailyGoalMinutes, forKey: Keys.dailyGoalMinutes(for: household.active)) }
     }
 
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard,
          training: TrainingStore? = nil,
-         health: HealthService? = nil) {
+         health: HealthService? = nil,
+         household: HouseholdStore? = nil) {
         self.defaults = defaults
+        self.household = household ?? HouseholdStore()
         self.training = training ?? TrainingStore.shared
         self.health = health ?? HealthService(defaults: defaults)
         self.cloud = CloudSyncService(store: self.training)
         self.watch = WatchConnector(store: self.training)
-        let stored = defaults.integer(forKey: Keys.dailyGoalMinutes)
+        let stored = defaults.integer(forKey: Keys.dailyGoalMinutes(for: self.household.active))
         self.dailyGoalMinutes = stored > 0 ? stored : AppModel.defaultDailyGoalMinutes
         let cloud = self.cloud, watch = self.watch
         self.training.onChange = {
@@ -128,7 +131,7 @@ final class AppModel: ObservableObject {
                                        title: engine.plan.title, summary: summary, log: engine.log,
                                        challengeDay: challenge)
         training.record(workout)
-        Task { await health.save(workout) }
+        if training.isPrimaryUser { Task { await health.save(workout) } }
     }
 
     /// Reschedules the daily reminder with an up-to-date message.
@@ -141,7 +144,31 @@ final class AppModel: ObservableObject {
         await ReminderScheduler.apply(settings, body: body)
     }
 
+    // MARK: Household
+
+    /// Switches who is training: their plan, history, goal and reminder.
+    func switchPerson(to member: HouseholdMember) {
+        guard member.id != household.active.id, activeWorkout == nil, benchmark == nil else { return }
+        household.activate(member)
+        training.load(file: .applicationSupport(named: Household.fileName(for: member)), isPrimaryUser: member.isPrimary)
+        let stored = defaults.integer(forKey: Keys.dailyGoalMinutes(for: member))
+        dailyGoalMinutes = stored > 0 ? stored : AppModel.defaultDailyGoalMinutes
+        selectedTab = .today
+        Task { await refreshReminder() }
+    }
+
+    /// Removes someone and their data. If it was the active person, the device owner takes over.
+    func removePerson(_ member: HouseholdMember) {
+        guard !member.isPrimary else { return }
+        if household.active.id == member.id { switchPerson(to: household.household.primary) }
+        household.remove(member)
+        defaults.removeObject(forKey: Keys.dailyGoalMinutes(for: member))
+    }
+
     private enum Keys {
-        static let dailyGoalMinutes = "dailyGoalMinutes"
+        /// The owner keeps the original key, so their goal carries over.
+        static func dailyGoalMinutes(for member: HouseholdMember) -> String {
+            member.isPrimary ? "dailyGoalMinutes" : "dailyGoalMinutes.\(member.id.uuidString)"
+        }
     }
 }

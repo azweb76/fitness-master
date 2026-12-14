@@ -11,6 +11,7 @@ struct FitnessMasterApp: App {
                 .environmentObject(appModel.training)
                 .environmentObject(appModel.health)
                 .environmentObject(appModel.cloud)
+                .environmentObject(appModel.household)
         }
     }
 }

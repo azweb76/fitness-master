@@ -21,7 +21,8 @@ final class AppModelTests: XCTestCase {
     private func makeModel() -> AppModel {
         let defaults = UserDefaults(suiteName: suite)!
         let store = TrainingStore(file: JSONFileStore(url: folder.appendingPathComponent("training.json")))
-        return AppModel(defaults: defaults, training: store)
+        let household = HouseholdStore(file: JSONFileStore(url: folder.appendingPathComponent("household.json")))
+        return AppModel(defaults: defaults, training: store, household: household)
     }
 
     func testDailyGoalDefaultsAndPersists() {

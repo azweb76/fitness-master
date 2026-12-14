@@ -145,7 +145,7 @@ struct BenchmarkFlowView: View {
         Task {
             await health.refresh()
             let built = FitnessBenchmark.result(from: engine.log, date: engine.summary?.startedAt ?? Date(),
-                                                runWalkMeters: meters, restingHeartRate: health.restingHeartRate)
+                                                runWalkMeters: meters, restingHeartRate: training.isPrimaryUser ? health.restingHeartRate : nil)
             result = built
             step = .result
         }

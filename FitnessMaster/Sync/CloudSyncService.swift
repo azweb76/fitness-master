@@ -66,7 +66,8 @@ final class CloudSyncService: ObservableObject {
     }
 
     func sync() async {
-        guard Self.isAvailable, isEnabled, !isSyncing else { return }
+        // Syncs the device owner's training only (it's their iCloud).
+        guard Self.isAvailable, isEnabled, !isSyncing, store.isPrimaryUser else { return }
         isSyncing = true
         defer { isSyncing = false }
         status = .syncing

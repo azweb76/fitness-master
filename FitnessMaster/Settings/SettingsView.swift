@@ -6,6 +6,7 @@ struct SettingsView: View {
     @EnvironmentObject private var training: TrainingStore
     @EnvironmentObject private var health: HealthService
     @EnvironmentObject private var cloud: CloudSyncService
+    @EnvironmentObject private var household: HouseholdStore
 
     @State private var confirmRebuild = false
     @State private var notificationsDenied = false
@@ -14,6 +15,16 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    NavigationLink {
+                        HouseholdView()
+                    } label: {
+                        LabeledContent("People", value: household.hasOthers ? household.active.name : "Just you")
+                    }
+                } footer: {
+                    Text("Add family members who share this device. Each person has their own plan.")
+                }
+
                 Section {
                     Picker("Daily goal", selection: $app.dailyGoalMinutes) {
                         ForEach(AppModel.goalOptions, id: \.self) { Text("\($0) min").tag($0) }

@@ -20,13 +20,13 @@ final class WatchConnector: NSObject {
         guard WCSession.isSupported() else { return }
         let session = WCSession.default
         guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
-              let message = try? WatchContext.make(from: store.data).message() else { return }
+              let message = try? WatchContext.make(from: store.primaryData()).message() else { return }
         try? session.updateApplicationContext(message)
     }
 
     fileprivate func receive(_ message: [String: Any]) {
         guard let workout = WatchWorkoutTransfer.workout(from: message) else { return }
-        store.record(workout)   // ignores duplicates
+        store.recordForPrimary(workout)   // the watch is the owner's; ignores duplicates
         pushContext()           // the next session moved on
     }
 }
