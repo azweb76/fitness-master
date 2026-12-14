@@ -22,13 +22,17 @@ struct ActiveWorkoutView: View {
     @State private var liveActivity = WorkoutLiveActivity()
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
+    /// Skip the preview when the person already saw the exercises and pressed Start.
+    private let startImmediately: Bool
     private let timer = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
 
     init(plan: WorkoutPlan,
          library: ExerciseLibrary = .bundled,
          units: UnitSystem,
+         startImmediately: Bool = false,
          history: @escaping (String) -> [LoggedSet] = { _ in [] },
          onClose: @escaping (WorkoutEngine?) -> Void) {
+        self.startImmediately = startImmediately
         self.library = library
         self.units = units
         self.history = history
@@ -80,7 +84,15 @@ struct ActiveWorkoutView: View {
         } message: {
             Text("Sets you've finished are saved. Discarding throws this workout away.")
         }
-        .onAppear { setIdleTimerDisabled(true) }
+        .onAppear {
+            setIdleTimerDisabled(true)
+            if startImmediately, case .notStarted = engine.phase {
+                let start = Date()
+                engine.start(at: start)
+                now = start
+                prepareInputs()
+            }
+        }
         .onDisappear {
             setIdleTimerDisabled(false)
             liveActivity.end()

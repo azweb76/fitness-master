@@ -22,6 +22,7 @@ struct RootView: View {
             ActiveWorkoutView(
                 plan: request.plan,
                 units: training.profile.units,
+                startImmediately: request.skipPreview,
                 history: { training.log.lastSets(of: $0) },
                 onClose: { engine in
                     if let engine {

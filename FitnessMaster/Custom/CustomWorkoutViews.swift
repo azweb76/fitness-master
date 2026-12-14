@@ -155,7 +155,7 @@ struct CustomWorkoutDetailView: View {
     }
 
     var body: some View {
-        SessionDetailView(plan: current.plan, isDone: false) { app.start(quick: current.plan) }
+        SessionDetailView(plan: current.plan, isDone: false) { app.start(quick: current.plan, skipPreview: true) }
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Menu {

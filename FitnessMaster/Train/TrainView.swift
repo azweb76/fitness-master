@@ -33,7 +33,7 @@ struct TrainView: View {
                 Section("Quick workouts") {
                     ForEach(Array(QuickWorkouts.all(equipment: training.profile.equipment).enumerated()), id: \.offset) { _, plan in
                         NavigationLink {
-                            SessionDetailView(plan: plan, isDone: false) { app.start(quick: plan) }
+                            SessionDetailView(plan: plan, isDone: false) { app.start(quick: plan, skipPreview: true) }
                         } label: {
                             VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                                 Text(plan.title)
@@ -73,7 +73,7 @@ struct TrainView: View {
                     ForEach(week.sessions) { session in
                         NavigationLink {
                             SessionDetailView(plan: session.plan, isDone: done.contains(session.id)) {
-                                app.start(session)
+                                app.start(session, skipPreview: true)
                             }
                         } label: {
                             HStack {

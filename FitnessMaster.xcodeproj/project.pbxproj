@@ -63,14 +63,14 @@
 /* Begin PBXFileReference section */
 		F1A000000000000000000011 /* FitnessMaster.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FitnessMaster.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F1A000000000000000000021 /* FitnessMasterTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FitnessMasterTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		F1A000000000000000000111 /* FitnessMasterWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FitnessMasterWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		F1A000000000000000000045 /* Widgets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Widgets.xcconfig; sourceTree = "<group>"; };
 		F1A000000000000000000041 /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
 		F1A000000000000000000042 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		F1A000000000000000000043 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		F1A000000000000000000044 /* Tests.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Tests.xcconfig; sourceTree = "<group>"; };
-		F1A000000000000000000211 /* FitnessMasterWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FitnessMasterWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F1A000000000000000000045 /* Widgets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Widgets.xcconfig; sourceTree = "<group>"; };
 		F1A000000000000000000046 /* Watch.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Watch.xcconfig; sourceTree = "<group>"; };
+		F1A000000000000000000111 /* FitnessMasterWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FitnessMasterWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F1A000000000000000000211 /* FitnessMasterWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FitnessMasterWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -140,13 +140,6 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		F1A000000000000000000113 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		F1A000000000000000000013 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -155,6 +148,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		F1A000000000000000000023 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F1A000000000000000000113 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -212,27 +212,6 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		F1A000000000000000000110 /* FitnessMasterWidgets */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = F1A000000000000000000160 /* Build configuration list for PBXNativeTarget "FitnessMasterWidgets" */;
-			buildPhases = (
-				F1A000000000000000000114 /* Sources */,
-				F1A000000000000000000113 /* Frameworks */,
-				F1A000000000000000000116 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				F1A000000000000000000130 /* FitnessMasterWidgets */,
-				F1A000000000000000000131 /* Shared */,
-			);
-			name = FitnessMasterWidgets;
-			productName = FitnessMasterWidgets;
-			productReference = F1A000000000000000000111 /* FitnessMasterWidgets.appex */;
-			productType = "com.apple.product-type.app-extension";
-		};
 		F1A000000000000000000010 /* FitnessMaster */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = F1A000000000000000000060 /* Build configuration list for PBXNativeTarget "FitnessMaster" */;
@@ -279,6 +258,27 @@
 			productName = FitnessMasterTests;
 			productReference = F1A000000000000000000021 /* FitnessMasterTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		F1A000000000000000000110 /* FitnessMasterWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F1A000000000000000000160 /* Build configuration list for PBXNativeTarget "FitnessMasterWidgets" */;
+			buildPhases = (
+				F1A000000000000000000114 /* Sources */,
+				F1A000000000000000000113 /* Frameworks */,
+				F1A000000000000000000116 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				F1A000000000000000000130 /* FitnessMasterWidgets */,
+				F1A000000000000000000131 /* Shared */,
+			);
+			name = FitnessMasterWidgets;
+			productName = FitnessMasterWidgets;
+			productReference = F1A000000000000000000111 /* FitnessMasterWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 		F1A000000000000000000210 /* FitnessMasterWatch */ = {
 			isa = PBXNativeTarget;
@@ -349,13 +349,6 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		F1A000000000000000000116 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		F1A000000000000000000014 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -364,6 +357,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		F1A000000000000000000024 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F1A000000000000000000116 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -380,13 +380,6 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		F1A000000000000000000114 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		F1A000000000000000000012 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -395,6 +388,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		F1A000000000000000000022 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F1A000000000000000000114 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -411,15 +411,15 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		F1A000000000000000000193 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = F1A000000000000000000110 /* FitnessMasterWidgets */;
-			targetProxy = F1A000000000000000000192 /* PBXContainerItemProxy */;
-		};
 		F1A000000000000000000091 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = F1A000000000000000000010 /* FitnessMaster */;
 			targetProxy = F1A000000000000000000090 /* PBXContainerItemProxy */;
+		};
+		F1A000000000000000000193 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F1A000000000000000000110 /* FitnessMasterWidgets */;
+			targetProxy = F1A000000000000000000192 /* PBXContainerItemProxy */;
 		};
 		F1A000000000000000000293 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -429,20 +429,6 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
-		F1A000000000000000000161 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReference = F1A000000000000000000045 /* Widgets.xcconfig */;
-			buildSettings = {
-			};
-			name = Debug;
-		};
-		F1A000000000000000000162 /* Release */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReference = F1A000000000000000000045 /* Widgets.xcconfig */;
-			buildSettings = {
-			};
-			name = Release;
-		};
 		F1A000000000000000000051 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -506,6 +492,20 @@
 			};
 			name = Release;
 		};
+		F1A000000000000000000161 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = F1A000000000000000000045 /* Widgets.xcconfig */;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		F1A000000000000000000162 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = F1A000000000000000000045 /* Widgets.xcconfig */;
+			buildSettings = {
+			};
+			name = Release;
+		};
 		F1A000000000000000000261 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = F1A000000000000000000046 /* Watch.xcconfig */;
@@ -523,15 +523,6 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		F1A000000000000000000160 /* Build configuration list for PBXNativeTarget "FitnessMasterWidgets" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				F1A000000000000000000161 /* Debug */,
-				F1A000000000000000000162 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
 		F1A000000000000000000050 /* Build configuration list for PBXProject "FitnessMaster" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -555,6 +546,15 @@
 			buildConfigurations = (
 				F1A000000000000000000071 /* Debug */,
 				F1A000000000000000000072 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F1A000000000000000000160 /* Build configuration list for PBXNativeTarget "FitnessMasterWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F1A000000000000000000161 /* Debug */,
+				F1A000000000000000000162 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

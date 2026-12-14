@@ -32,6 +32,8 @@ struct ActiveWorkoutRequest: Identifiable, Hashable {
     var programSessionID: UUID?
     var kind: SessionKind?
     var challengeDay: ChallengeDayRef?
+    /// Started from a screen that already showed the exercises (Train's session detail): skip the preview.
+    var skipPreview = false
 }
 
 /// Starts the benchmark flow, optionally as the program's re-test session.
@@ -80,11 +82,12 @@ final class AppModel: ObservableObject {
     static let defaultDailyGoalMinutes = 30
     static let goalOptions = [15, 20, 30, 45, 60]
 
-    func start(_ session: ProgramSession) {
+    func start(_ session: ProgramSession, skipPreview: Bool = false) {
         if session.kind == .benchmark {
             benchmark = BenchmarkRequest(programSessionID: session.id)
         } else {
-            activeWorkout = ActiveWorkoutRequest(plan: session.plan, programSessionID: session.id, kind: session.kind)
+            activeWorkout = ActiveWorkoutRequest(plan: session.plan, programSessionID: session.id, kind: session.kind,
+                                                 skipPreview: skipPreview)
         }
     }
 
@@ -98,8 +101,8 @@ final class AppModel: ObservableObject {
         start(next.session)
     }
 
-    func start(quick plan: WorkoutPlan) {
-        activeWorkout = ActiveWorkoutRequest(plan: plan)
+    func start(quick plan: WorkoutPlan, skipPreview: Bool = false) {
+        activeWorkout = ActiveWorkoutRequest(plan: plan, skipPreview: skipPreview)
     }
 
     func start(_ challenge: Challenge, day: ChallengeDay) {
