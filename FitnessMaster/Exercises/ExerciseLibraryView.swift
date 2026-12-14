@@ -79,9 +79,34 @@ struct ExerciseDetailView: View {
                     Label(cue, systemImage: "\(index + 1).circle")
                 }
             }
-            if exercise.defaultRestSeconds > 0 {
-                Section {
+            if let guide = FormGuides.guide(for: exercise.id) {
+                Section("Form notes") {
+                    LabeledContent("Works", value: guide.works)
+                    if let breathing = guide.breathing {
+                        Label(breathing, systemImage: "wind")
+                    }
+                }
+                Section("Common mistakes") {
+                    ForEach(guide.mistakes, id: \.self) { mistake in
+                        Label(mistake, systemImage: "exclamationmark.triangle")
+                            .symbolRenderingMode(.multicolor)
+                    }
+                }
+                if guide.easier != nil || guide.harder != nil {
+                    Section("Variations") {
+                        if let easier = guide.easier { LabeledContent("Easier", value: easier) }
+                        if let harder = guide.harder { LabeledContent("Harder", value: harder) }
+                    }
+                }
+            }
+            Section {
+                if exercise.defaultRestSeconds > 0 {
                     LabeledContent("Default rest", value: "\(exercise.defaultRestSeconds) s")
+                }
+                if let url = FormGuides.demoSearchURL(for: exercise) {
+                    Link(destination: url) {
+                        Label("Find a demo video", systemImage: "play.rectangle")
+                    }
                 }
             }
         }

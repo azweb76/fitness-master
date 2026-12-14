@@ -1,0 +1,145 @@
+import Foundation
+
+/// Form notes for one exercise: what it works, common mistakes, and easier / harder versions.
+struct FormGuide: Hashable, Sendable {
+    var works: String
+    var mistakes: [String]
+    var easier: String?
+    var harder: String?
+    var breathing: String?
+}
+
+enum FormGuides {
+    static func guide(for exerciseID: String) -> FormGuide? { all[exerciseID] }
+
+    /// Web search for a demo video ("<name> proper form"). The app doesn't bundle videos.
+    static func demoSearchURL(for exercise: Exercise) -> URL? {
+        var components = URLComponents(string: "https://www.youtube.com/results")
+        components?.queryItems = [URLQueryItem(name: "search_query", value: "\(exercise.name) proper form")]
+        return components?.url
+    }
+
+    static let all: [String: FormGuide] = [
+        "push-up": FormGuide(
+            works: "Chest, shoulders, triceps, core",
+            mistakes: ["Hips sagging or piking up", "Elbows flared straight out to the sides", "Half reps that stop short"],
+            easier: "Incline push-up on a counter or bench", harder: "Feet raised on a step, or a 3-second lower",
+            breathing: "In on the way down, out as you push"),
+        "incline-push-up": FormGuide(
+            works: "Chest, shoulders, triceps",
+            mistakes: ["Head reaching forward before the chest", "Hips bending at the bottom"],
+            easier: "Higher surface, like a wall", harder: "Lower surface, then floor push-ups",
+            breathing: "In on the way down, out as you push"),
+        "air-squat": FormGuide(
+            works: "Quads, glutes, hamstrings",
+            mistakes: ["Heels lifting", "Knees caving inward", "Chest dropping toward the knees"],
+            easier: "Squat to a chair and stand back up", harder: "Goblet squat, or pause 2 seconds at the bottom",
+            breathing: "In on the way down, out as you stand"),
+        "reverse-lunge": FormGuide(
+            works: "Glutes, quads, balance",
+            mistakes: ["Front knee collapsing inward", "Short step that drives the front knee far past the toes", "Leaning forward"],
+            easier: "Hold a counter for balance", harder: "Hold dumbbells, or a split squat with a pause"),
+        "glute-bridge": FormGuide(
+            works: "Glutes, hamstrings",
+            mistakes: ["Arching the low back instead of squeezing glutes", "Feet too far from the hips"],
+            easier: "Smaller range, 2-second hold", harder: "Single-leg bridge or a dumbbell on the hips",
+            breathing: "Out as you lift"),
+        "plank": FormGuide(
+            works: "Core, shoulders",
+            mistakes: ["Hips sagging", "Holding your breath", "Shoulders creeping toward the ears"],
+            easier: "Knees down, or hands on a bench", harder: "Lift one foot, or reach one arm forward",
+            breathing: "Short, steady breaths; keep the brace"),
+        "side-plank": FormGuide(
+            works: "Obliques, hips, shoulders",
+            mistakes: ["Hips dropping toward the floor", "Body rolling forward"],
+            easier: "Bottom knee down", harder: "Lift the top leg"),
+        "dead-bug": FormGuide(
+            works: "Deep core, coordination",
+            mistakes: ["Low back lifting off the floor", "Moving too fast"],
+            easier: "Move only the legs", harder: "Hold a light dumbbell overhead",
+            breathing: "Out as the arm and leg reach away"),
+        "goblet-squat": FormGuide(
+            works: "Quads, glutes, upper back",
+            mistakes: ["Dumbbell drifting away from the chest", "Heels lifting", "Rounding the back at the bottom"],
+            easier: "Lighter weight or squat to a box", harder: "Heavier weight, or 3-second lower"),
+        "db-rdl": FormGuide(
+            works: "Hamstrings, glutes, back",
+            mistakes: ["Rounding the back", "Squatting down instead of pushing hips back", "Weights drifting forward"],
+            easier: "Lighter weights, smaller range", harder: "Single-leg Romanian deadlift"),
+        "db-row": FormGuide(
+            works: "Upper back, lats, biceps",
+            mistakes: ["Twisting the torso to lift", "Shrugging the shoulder up", "Pulling to the chest instead of the hip"],
+            easier: "Lighter weight, pause at the top", harder: "Heavier weight, 3-second lower"),
+        "db-floor-press": FormGuide(
+            works: "Chest, triceps, shoulders",
+            mistakes: ["Elbows flared at 90°", "Bouncing elbows off the floor"],
+            easier: "Lighter weights", harder: "Pause with elbows on the floor"),
+        "db-shoulder-press": FormGuide(
+            works: "Shoulders, triceps, core",
+            mistakes: ["Arching the low back", "Pressing forward instead of straight up"],
+            easier: "Seated, or one arm at a time", harder: "Standing with heavier weights",
+            breathing: "Out as you press"),
+        "db-split-squat": FormGuide(
+            works: "Quads, glutes, balance",
+            mistakes: ["Front heel lifting", "Torso falling forward"],
+            easier: "No weights, hold a counter", harder: "Back foot raised on a bench"),
+        "barbell-back-squat": FormGuide(
+            works: "Quads, glutes, core",
+            mistakes: ["Knees caving in", "Chest collapsing at the bottom", "Heels lifting"],
+            easier: "Goblet squat", harder: "Add weight slowly; pause squats",
+            breathing: "Big breath and brace before each rep"),
+        "barbell-bench-press": FormGuide(
+            works: "Chest, shoulders, triceps",
+            mistakes: ["Bouncing the bar off the chest", "Feet off the floor", "Wrists bent back"],
+            easier: "Dumbbell floor press", harder: "Pause the bar on the chest",
+            breathing: "In on the way down, out as you press"),
+        "barbell-deadlift": FormGuide(
+            works: "Hamstrings, glutes, back, grip",
+            mistakes: ["Rounding the back", "Bar drifting away from the legs", "Leaning back at the top"],
+            easier: "Dumbbell Romanian deadlift", harder: "Add weight slowly",
+            breathing: "Brace before each pull"),
+        "lat-pulldown": FormGuide(
+            works: "Lats, upper back, biceps",
+            mistakes: ["Leaning far back", "Pulling behind the neck", "Letting the bar yank you up"],
+            easier: "Lighter weight", harder: "Pull-ups or assisted pull-ups"),
+        "seated-cable-row": FormGuide(
+            works: "Upper back, lats",
+            mistakes: ["Rocking the torso", "Shrugging the shoulders"],
+            easier: "Lighter weight", harder: "Pause with the handle at your stomach"),
+        "leg-press": FormGuide(
+            works: "Quads, glutes",
+            mistakes: ["Lower back peeling off the pad", "Knees caving in", "Locking the knees hard"],
+            easier: "Smaller range", harder: "Single-leg press"),
+        "brisk-walk": FormGuide(
+            works: "Heart and lungs, legs",
+            mistakes: ["Looking down at your feet", "Overstriding"],
+            easier: "Flat route, shorter time", harder: "Hills or a faster pace"),
+        "easy-run": FormGuide(
+            works: "Heart and lungs, legs",
+            mistakes: ["Starting too fast", "Long, heavy strides", "Tense shoulders"],
+            easier: "Walk breaks every few minutes", harder: "Longer runs before adding speed",
+            breathing: "You should be able to speak in short sentences"),
+        "run-walk-12min": FormGuide(
+            works: "Aerobic fitness test",
+            mistakes: ["Sprinting the first minutes and fading"],
+            easier: nil, harder: nil,
+            breathing: "Settle into a pace you can hold for all 12 minutes"),
+        "jumping-jacks": FormGuide(
+            works: "Warm-up, heart rate",
+            mistakes: ["Landing flat-footed and loud"],
+            easier: "Step-jacks (step out instead of jumping)", harder: "Faster, or seal jacks"),
+        "worlds-greatest-stretch": FormGuide(
+            works: "Hips, upper back, hamstrings",
+            mistakes: ["Rushing through the rotation"],
+            easier: "Back knee down", harder: "Hold each position for 2 breaths"),
+        "hip-flexor-stretch": FormGuide(
+            works: "Front of the hips",
+            mistakes: ["Arching the low back instead of squeezing the glute"],
+            easier: "Pad under the knee, smaller lunge", harder: "Reach the same-side arm overhead"),
+        "cat-cow": FormGuide(
+            works: "Spine mobility",
+            mistakes: ["Moving only the neck"],
+            easier: nil, harder: nil,
+            breathing: "In as you arch, out as you round"),
+    ]
+}

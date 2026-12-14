@@ -85,6 +85,16 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Siri's "Start today's workout": the next session of the plan, or Today if there's no plan yet.
+    func startTodaysWorkout() {
+        selectedTab = .today
+        guard activeWorkout == nil, benchmark == nil else { return }
+        guard training.data.hasCompletedOnboarding,
+              let program = training.data.program,
+              let next = training.log.nextSession(in: program) else { return }
+        start(next.session)
+    }
+
     func start(quick plan: WorkoutPlan) {
         activeWorkout = ActiveWorkoutRequest(plan: plan)
     }

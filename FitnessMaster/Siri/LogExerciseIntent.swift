@@ -67,5 +67,15 @@ struct FitnessMasterShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Log Exercise",
             systemImageName: "figure.strengthtraining.functional")
+        AppShortcut(
+            intent: StartWorkoutIntent(),
+            phrases: [
+                "Start today's workout in \(.applicationName)",
+                "Start my workout in \(.applicationName)",
+                "Start a workout with \(.applicationName)",
+                "Train with \(.applicationName)",
+            ],
+            shortTitle: "Start Today's Workout",
+            systemImageName: "figure.run")
     }
 }

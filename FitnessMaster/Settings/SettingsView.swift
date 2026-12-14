@@ -109,7 +109,8 @@ struct SettingsView: View {
 
                 Section {
                     SiriTipView(intent: LogExerciseIntent())
-                    Text("Try “Log push-ups in Fitness Master” or “Log a plank in Fitness Master”. Siri asks for reps or seconds, and the log counts toward your goal and streak.")
+                    SiriTipView(intent: StartWorkoutIntent())
+                    Text("Try “Start today's workout in Fitness Master” to jump into your next session, or “Log push-ups in Fitness Master” and “Log a plank in Fitness Master” to log without opening the app. Logs count toward your goal and streak.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } header: {

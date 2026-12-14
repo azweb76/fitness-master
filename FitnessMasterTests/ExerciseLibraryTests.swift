@@ -49,3 +49,22 @@ final class ExerciseLibraryTests: XCTestCase {
         }
     }
 }
+
+final class FormGuideTests: XCTestCase {
+    func testEveryBundledExerciseHasFormNotes() {
+        for exercise in ExerciseLibrary.bundled.exercises {
+            let guide = FormGuides.guide(for: exercise.id)
+            XCTAssertNotNil(guide, "No form notes for \(exercise.id)")
+            XCTAssertFalse(guide?.mistakes.isEmpty ?? true, exercise.id)
+        }
+        let ids = Set(ExerciseLibrary.bundled.exercises.map(\.id))
+        XCTAssertTrue(Set(FormGuides.all.keys).isSubset(of: ids), "Form notes for unknown exercises")
+    }
+
+    func testDemoSearchURLIsEncoded() throws {
+        let exercise = try XCTUnwrap(ExerciseLibrary.bundled.exercise(id: "worlds-greatest-stretch"))
+        let url = try XCTUnwrap(FormGuides.demoSearchURL(for: exercise))
+        XCTAssertTrue(url.absoluteString.hasPrefix("https://www.youtube.com/results?search_query="))
+        XCTAssertFalse(url.absoluteString.contains(" "))
+    }
+}

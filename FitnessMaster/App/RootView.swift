@@ -5,6 +5,7 @@ struct RootView: View {
     @EnvironmentObject private var training: TrainingStore
     @EnvironmentObject private var health: HealthService
     @Environment(\.scenePhase) private var scenePhase
+    @ObservedObject private var intents = IntentRouter.shared
 
     var body: some View {
         Group {
@@ -43,6 +44,13 @@ struct RootView: View {
             }
         }
         .task { await SiriIndexing.indexExercises() }
+        .onChange(of: intents.pending, initial: true) { _, request in
+            guard let request else { return }
+            intents.pending = nil
+            switch request {
+            case .startTodaysWorkout: app.startTodaysWorkout()
+            }
+        }
     }
 }
 
