@@ -10,8 +10,8 @@ TARGETED_DEVICE_FAMILY = 4
 SWIFT_VERSION = 5.0
 INFOPLIST_FILE = FitnessMasterWatch/Info.plist
 GENERATE_INFOPLIST_FILE = NO
-// The App Group is opt-in (paid team); see Config/Shared.xcconfig.
-FM_WATCH_ENTITLEMENTS = FitnessMasterWatch/FitnessMasterWatch.entitlements
+// App Group on (paid team); see Config/Shared.xcconfig to turn it off for a free team.
+FM_WATCH_ENTITLEMENTS = FitnessMasterWatch/FitnessMasterWatch-AppGroup.entitlements
 CODE_SIGN_ENTITLEMENTS = $(FM_WATCH_ENTITLEMENTS)
 CODE_SIGN_STYLE = Automatic
 DEVELOPMENT_TEAM = 672CH36BRP

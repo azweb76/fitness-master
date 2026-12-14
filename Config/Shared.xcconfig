@@ -11,16 +11,15 @@ SWIFT_VERSION = 5.0
 
 INFOPLIST_FILE = FitnessMaster/Info.plist
 GENERATE_INFOPLIST_FILE = NO
-// iCloud sync and the watch App Group need a paid Apple Developer Program team.
-// They're off by default so the app signs on a free personal team. With a paid team, create
-// Config/Local.xcconfig (git-ignored) with:
-//   DEVELOPMENT_TEAM = <paid team ID>
-//   FM_ENTITLEMENTS = FitnessMaster/FitnessMaster-iCloud.entitlements
-//   FM_EXTRA_CONDITIONS = ICLOUD_SYNC
-//   FM_WATCH_ENTITLEMENTS = FitnessMasterWatch/FitnessMasterWatch-AppGroup.entitlements
-//   FM_WATCH_WIDGET_ENTITLEMENTS = FitnessMasterWatchWidgets/FitnessMasterWatchWidgets-AppGroup.entitlements
-FM_ENTITLEMENTS = FitnessMaster/FitnessMaster.entitlements
-FM_EXTRA_CONDITIONS =
+// iCloud sync and the watch App Group are on: team 672CH36BRP is a paid Apple Developer Program
+// team. To sign on a free personal team instead, create Config/Local.xcconfig (git-ignored) with:
+//   FM_ENTITLEMENTS = FitnessMaster/FitnessMaster.entitlements
+//   FM_EXTRA_CONDITIONS =
+//   FM_WATCH_ENTITLEMENTS = FitnessMasterWatch/FitnessMasterWatch.entitlements
+//   FM_WATCH_WIDGET_ENTITLEMENTS = FitnessMasterWatchWidgets/FitnessMasterWatchWidgets.entitlements
+// (the watch complication then has no goal/streak data; a free team may also refuse to sign it).
+FM_ENTITLEMENTS = FitnessMaster/FitnessMaster-iCloud.entitlements
+FM_EXTRA_CONDITIONS = ICLOUD_SYNC
 CODE_SIGN_ENTITLEMENTS = $(FM_ENTITLEMENTS)
 CODE_SIGN_STYLE = Automatic
 DEVELOPMENT_TEAM = 672CH36BRP

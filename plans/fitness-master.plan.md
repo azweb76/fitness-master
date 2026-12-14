@@ -158,8 +158,8 @@ todos:
     content: "Watch: complication / Smart Stack widget (goal ring, streak, next session). Done: FitnessMasterWatchWidgets extension + App Group (goal/streak data needs the App Group, opt-in until the paid team is active)."
     status: completed
   - id: p5-paid-team-switch
-    content: "When the paid developer team is active (Dan, 2026-12-14; activation takes up to 48 h): switch DEVELOPMENT_TEAM, re-enable iCloud + App Group by default (today they're opt-in via Config/Local.xcconfig, see Config/Shared.xcconfig). Without the App Group the complication is a plain launcher. The watch complication (FitnessMasterWatchWidgets) is NOT embedded in the watch app on the free team (Dan's watch app wouldn't install): re-add the 'Embed Foundation Extensions' phase (F1A…315) and dependency (F1A…393) to the FitnessMasterWatch target."
-    status: pending
+    content: "Paid team switch. Done 2026-12-14: team 672CH36BRP is now paid (same ID); iCloud + App Group on by default (Local.xcconfig turns them off for a free team); watch complication embedded again; TestFlight via scripts/testflight.sh."
+    status: completed
   - id: p5-pelvic-tilt-benefits
     content: "Pelvic tilt (Dan): pelvic tilts, hollow hold, reverse crunch, glute bridge march, couch stretch; 'Pelvic tilt fix · 10 min' routine; 'How it helps' for every exercise; purpose line on every routine."
     status: completed
