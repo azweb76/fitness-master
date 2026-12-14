@@ -19,6 +19,7 @@ struct ActiveWorkoutView: View {
     @State private var weight: Double = 0
     @State private var rpe: Int?
     @State private var confirmEnd = false
+    @State private var liveActivity = WorkoutLiveActivity()
 
     private let timer = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
 
@@ -67,6 +68,7 @@ struct ActiveWorkoutView: View {
         .onReceive(timer) { date in
             now = date
             engine.tick(now: date)
+            liveActivity.update(engine: engine, now: date)
         }
         .onChange(of: engine.currentPosition) { _, _ in prepareInputs() }
         .sensoryFeedback(.success, trigger: engine.finishedSetCount)
@@ -78,7 +80,10 @@ struct ActiveWorkoutView: View {
             Text("Sets you've finished are saved. Discarding throws this workout away.")
         }
         .onAppear { setIdleTimerDisabled(true) }
-        .onDisappear { setIdleTimerDisabled(false) }
+        .onDisappear {
+            setIdleTimerDisabled(false)
+            liveActivity.end()
+        }
         .interactiveDismissDisabled()
     }
 

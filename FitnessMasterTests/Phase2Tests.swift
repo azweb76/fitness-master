@@ -317,3 +317,50 @@ final class ProgressStatsTests: XCTestCase {
         XCTAssertEqual(result.map(\.sets), [2, 1])
     }
 }
+
+final class LiveActivitySnapshotTests: XCTestCase {
+    let t0 = Date(timeIntervalSinceReferenceDate: 70_000_000)
+
+    func plan() -> WorkoutPlan {
+        WorkoutPlan(title: "S", blocks: [
+            .straightSets("push-up", count: 2, target: .reps(10), recovery: .rest(60)),
+            .straightSets("easy-run", count: 2, target: .duration(seconds: 60), recovery: .walk(30)),
+        ])
+    }
+
+    func testWorkingRestingAndPaused() {
+        var engine = WorkoutEngine(plan: plan())
+        XCTAssertNil(WorkoutActivitySnapshot(engine: engine, now: t0))
+        engine.start(at: t0)
+        let working = WorkoutActivitySnapshot(engine: engine, now: t0)!
+        XCTAssertEqual(working.exerciseName, "Push-up")
+        XCTAssertEqual(working.detail, "Set 1 of 2 · 10 reps")
+        XCTAssertNil(working.timerEnd)
+        XCTAssertEqual(working.setsTotal, 4)
+
+        engine.completeSet(SetResult(reps: 10), at: t0 + 20)
+        let resting = WorkoutActivitySnapshot(engine: engine, now: t0 + 30)!
+        XCTAssertTrue(resting.isResting)
+        XCTAssertEqual(resting.exerciseName, "Rest")
+        XCTAssertEqual(resting.timerEnd, t0 + 80)
+        XCTAssertEqual(resting.setsDone, 1)
+
+        engine.pause(at: t0 + 40)
+        let paused = WorkoutActivitySnapshot(engine: engine, now: t0 + 100)!
+        XCTAssertTrue(paused.isPaused)
+        XCTAssertNil(paused.timerEnd)
+        XCTAssertEqual(paused.pausedRemaining, 40)
+    }
+
+    func testWalkRecoveryAndFinish() {
+        var engine = WorkoutEngine(plan: plan())
+        engine.start(at: t0)
+        engine.skipExercise(at: t0)
+        engine.tick(now: t0 + 60)   // run 1 done → walk
+        let walk = WorkoutActivitySnapshot(engine: engine, now: t0 + 61)!
+        XCTAssertEqual(walk.exerciseName, "Walk")
+        XCTAssertEqual(walk.symbol, "figure.walk")
+        engine.end(at: t0 + 70)
+        XCTAssertNil(WorkoutActivitySnapshot(engine: engine, now: t0 + 70))
+    }
+}

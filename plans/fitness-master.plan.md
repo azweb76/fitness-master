@@ -99,7 +99,7 @@ todos:
     status: completed
   - id: p2-live-activity
     content: "Phase 2: Live Activity / Dynamic Island rest timer and current exercise."
-    status: pending
+    status: completed
   - id: p2-more-programs
     content: "Phase 2: More programs (Build, Peak; gym variant)."
     status: completed
