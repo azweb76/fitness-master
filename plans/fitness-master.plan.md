@@ -45,11 +45,14 @@ todos:
     content: "Phase 1: WorkoutEngine state machine (warm-up → set → rest → next → cool-down; timed + rep-based + interval run/walk) with unit tests."
     status: completed
   - id: p1-benchmark
-    content: "Phase 1: Fitness benchmark (push-ups max, plank hold, squats in 60s, 12-min walk/run distance or 1-mile time, resting HR from Health if allowed) → placement band; retake flow."
+    content: "Phase 1: Fitness benchmark logic: tests (push-ups max, plank hold, squats in 60s, 12-min run/walk distance, resting HR), levels 1–5 per area, weak areas, re-test comparison (≥3 of 5 improved), runnable benchmark plan."
+    status: completed
+  - id: p1-benchmark-ui
+    content: "Phase 1: Benchmark flow UI (runs FitnessBenchmark.plan on the active workout screen, distance entry, placement summary, retake)."
     status: pending
   - id: p1-program-generator
     content: "Phase 1: Foundations program (4-week block) mixing strength days and walk/run days; ProgramGenerator from benchmark + goal + equipment; progressive-overload rules unit-tested."
-    status: pending
+    status: completed
   - id: p1-active-workout-ui
     content: "Phase 1: Active workout screen: current exercise, big rounded number, one-tap Done set, rest timer bar on material, next up, pause/skip, portrait + landscape."
     status: pending
@@ -145,5 +148,5 @@ Every feature has a phase. Nothing ships out of phase; later work stays here unt
 
 ## Next up
 1. Phase 0 decisions use provisional defaults (see project-preferences.md); Dan can override any.
-2. `p1-benchmark` and `p1-program-generator` (pure Swift on top of the engine), then `p1-active-workout-ui`.
+2. `p1-active-workout-ui`, then `p1-benchmark-ui` and `p1-persistence` so a benchmark can produce a saved program.
 3. HealthKit spike and app icon in parallel.

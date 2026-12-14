@@ -1,0 +1,42 @@
+import Foundation
+
+enum SessionKind: String, Codable, Hashable, Sendable {
+    case strengthA, strengthB, cardio, easy, benchmark
+
+    var title: String {
+        switch self {
+        case .strengthA: return "Strength A"
+        case .strengthB: return "Strength B"
+        case .cardio: return "Run / walk"
+        case .easy: return "Easy walk + mobility"
+        case .benchmark: return "Re-test"
+        }
+    }
+}
+
+struct ProgramSession: Codable, Hashable, Identifiable, Sendable {
+    var id: UUID = UUID()
+    var kind: SessionKind
+    var plan: WorkoutPlan
+}
+
+struct ProgramWeek: Codable, Hashable, Sendable {
+    var number: Int
+    var isDeload: Bool
+    var sessions: [ProgramSession]
+}
+
+struct Program: Codable, Hashable, Identifiable, Sendable {
+    var id: UUID = UUID()
+    var title: String
+    var weeks: [ProgramWeek]
+}
+
+/// What the generator works from.
+struct ProgramInputs: Codable, Hashable, Sendable {
+    var benchmark: BenchmarkResult
+    var equipment: Set<Equipment>
+    var dailyGoalMinutes: Int
+    /// Training days per week, 3…6.
+    var daysPerWeek: Int = 4
+}

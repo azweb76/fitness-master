@@ -128,6 +128,16 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
     /// Log the current set as done and move to its recovery (or the next set).
     mutating func completeSet(_ result: SetResult, at now: Date) {
         guard !isPaused, case .working(let position, let since) = phase else { return }
+        var result = result
+        switch set(at: position).target {
+        case .duration, .maxDuration:
+            // Timed sets ended by hand log the time actually held.
+            if result.durationSeconds == nil {
+                result.durationSeconds = Int(max(0, now.timeIntervalSince(since)).rounded())
+            }
+        case .reps, .maxReps, .repsInTime:
+            break
+        }
         record(position, result: result, skipped: false, from: since, to: now)
         advance(after: position, at: now, recovery: set(at: position).recovery)
     }
