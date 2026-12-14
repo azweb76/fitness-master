@@ -1,7 +1,7 @@
 // FitnessMaster shared build settings (Debug + Release)
 
 PRODUCT_NAME = FitnessMaster
-PRODUCT_BUNDLE_IDENTIFIER = com.danclayton.FitnessMaster
+PRODUCT_BUNDLE_IDENTIFIER = com.danclayton.ArizonaFit
 MARKETING_VERSION = 1.0
 CURRENT_PROJECT_VERSION = 1
 IPHONEOS_DEPLOYMENT_TARGET = 17.0

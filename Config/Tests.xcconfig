@@ -1,5 +1,5 @@
 // FitnessMasterTests target
-PRODUCT_BUNDLE_IDENTIFIER = com.danclayton.FitnessMasterTests
+PRODUCT_BUNDLE_IDENTIFIER = com.danclayton.ArizonaFitTests
 IPHONEOS_DEPLOYMENT_TARGET = 17.0
 TARGETED_DEVICE_FAMILY = 1,2
 SWIFT_VERSION = 5.0

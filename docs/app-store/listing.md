@@ -8,7 +8,7 @@ Copy for App Store Connect. Limits are checked by `docs/app-store/check-lengths.
 | --- | --- |
 | Name (≤30) | Arizona Fit |
 | Subtitle (≤30) | Your coach for strength & runs |
-| Bundle ID | com.danclayton.FitnessMaster (watch: com.danclayton.FitnessMaster.watchkitapp) |
+| Bundle ID | com.danclayton.ArizonaFit (watch: com.danclayton.ArizonaFit.watchkitapp) |
 | Primary category | Health & Fitness |
 | Secondary category | Lifestyle |
 | Age rating | 4+ (no objectionable content) |

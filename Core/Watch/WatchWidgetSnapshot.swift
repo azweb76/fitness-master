@@ -5,7 +5,7 @@ struct WatchWidgetSnapshot: Codable, Hashable, Sendable {
     var today: WatchToday?
     var nextTitle: String?
 
-    static let appGroup = "group.com.danclayton.FitnessMaster"
+    static let appGroup = "group.com.danclayton.ArizonaFit"
     static let key = "watchWidgetSnapshot"
 
     static let placeholder = WatchWidgetSnapshot(

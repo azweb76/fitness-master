@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Archive Arizona Fit (iPhone app + embedded watch app and widgets) and upload it to
 # App Store Connect for TestFlight. Needs: the paid team signed in under Xcode → Settings →
-# Accounts, and the app created in App Store Connect with bundle ID com.danclayton.FitnessMaster.
+# Accounts, and the app created in App Store Connect with bundle ID com.danclayton.ArizonaFit.
 # Xcode bumps the build number on upload (manageAppVersionAndBuildNumber).
 set -euo pipefail
 cd "$(dirname "$0")/.."

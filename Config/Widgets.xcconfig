@@ -1,6 +1,6 @@
 // FitnessMasterWidgets extension (Live Activity)
 PRODUCT_NAME = FitnessMasterWidgets
-PRODUCT_BUNDLE_IDENTIFIER = com.danclayton.FitnessMaster.Widgets
+PRODUCT_BUNDLE_IDENTIFIER = com.danclayton.ArizonaFit.Widgets
 MARKETING_VERSION = 1.0
 CURRENT_PROJECT_VERSION = 1
 IPHONEOS_DEPLOYMENT_TARGET = 17.0

@@ -1,6 +1,6 @@
 // FitnessMasterWatch: watchOS app (single target), embedded in the iPhone app
 PRODUCT_NAME = FitnessMasterWatch
-PRODUCT_BUNDLE_IDENTIFIER = com.danclayton.FitnessMaster.watchkitapp
+PRODUCT_BUNDLE_IDENTIFIER = com.danclayton.ArizonaFit.watchkitapp
 MARKETING_VERSION = 1.0
 CURRENT_PROJECT_VERSION = 1
 SDKROOT = watchos

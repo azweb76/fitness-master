@@ -12,7 +12,7 @@ Personal fitness coach for iPhone. The body is the instrument; the phone is the 
 
 Apple Health is in `FitnessMaster/FitnessMaster.entitlements`; automatic signing picks it up for team `672CH36BRP`, including a free personal team.
 
-iCloud sync and the watch App Group (which feeds the complication's goal ring) are on by default: team 672CH36BRP is a paid Apple Developer Program team. The app signs with the CloudKit container `iCloud.com.danclayton.FitnessMaster` and the App Group `group.com.danclayton.FitnessMaster`, and shows the iCloud toggle in Settings. To sign on a free personal team instead, create `Config/Local.xcconfig` (git-ignored) with:
+iCloud sync and the watch App Group (which feeds the complication's goal ring) are on by default: team 672CH36BRP is a paid Apple Developer Program team. The app signs with the CloudKit container `iCloud.com.danclayton.ArizonaFit` and the App Group `group.com.danclayton.ArizonaFit`, and shows the iCloud toggle in Settings. To sign on a free personal team instead, create `Config/Local.xcconfig` (git-ignored) with:
 
 ```
 DEVELOPMENT_TEAM = <free team ID>

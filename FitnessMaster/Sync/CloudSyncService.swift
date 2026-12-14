@@ -24,7 +24,7 @@ final class CloudSyncService: ObservableObject {
         }
     }
 
-    static let containerID = "iCloud.com.danclayton.FitnessMaster"
+    static let containerID = "iCloud.com.danclayton.ArizonaFit"
 
     /// iCloud is built in only when the app is signed with the iCloud entitlement
     /// (a paid developer team; see Config/Shared.xcconfig). Without it, CloudKit calls would crash.
