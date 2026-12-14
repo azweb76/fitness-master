@@ -1,0 +1,120 @@
+import Foundation
+
+/// Read-only questions about training history. Pure; pass a Calendar to fix the time zone in tests.
+struct TrainingLog: Sendable {
+    let workouts: [CompletedWorkout]
+    var calendar: Calendar = .current
+
+    init(workouts: [CompletedWorkout], calendar: Calendar = .current) {
+        self.workouts = workouts.sorted { $0.date < $1.date }
+        self.calendar = calendar
+    }
+
+    // MARK: Minutes and goal days
+
+    func minutes(on day: Date) -> Double {
+        workouts.filter { calendar.isDate($0.date, inSameDayAs: day) }.reduce(0) { $0 + $1.minutes }
+    }
+
+    func goalMet(on day: Date, goalMinutes: Int) -> Bool {
+        minutes(on: day) >= Double(goalMinutes)
+    }
+
+    /// Days where trained minutes reached the goal.
+    func goalDays(goalMinutes: Int) -> [Date] {
+        let days = Set(workouts.map { calendar.startOfDay(for: $0.date) })
+        return days.filter { goalMet(on: $0, goalMinutes: goalMinutes) }.sorted()
+    }
+
+    /// Goal days in a row, allowing one rest day between them (programs train 3–6 days a week).
+    /// The streak is alive while the last goal day is today, yesterday or the day before.
+    func streak(goalMinutes: Int, now: Date) -> Int {
+        let days = goalDays(goalMinutes: goalMinutes)
+        guard let last = days.last else { return 0 }
+        let today = calendar.startOfDay(for: now)
+        guard dayGap(from: last, to: today) <= 2 else { return 0 }
+        var count = 1
+        var index = days.count - 1
+        while index > 0, dayGap(from: days[index - 1], to: days[index]) <= 2 {
+            count += 1
+            index -= 1
+        }
+        return count
+    }
+
+    func goalDaysThisMonth(goalMinutes: Int, now: Date) -> Int {
+        goalDays(goalMinutes: goalMinutes).filter { calendar.isDate($0, equalTo: now, toGranularity: .month) }.count
+    }
+
+    /// Minutes per week for the last `weeks` weeks, oldest first, keyed by week start.
+    func weeklyMinutes(weeks: Int, now: Date) -> [(weekStart: Date, minutes: Double)] {
+        guard let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)?.start else { return [] }
+        return (0..<max(weeks, 0)).reversed().compactMap { offset in
+            guard let start = calendar.date(byAdding: .weekOfYear, value: -offset, to: thisWeek),
+                  let interval = calendar.dateInterval(of: .weekOfYear, for: start) else { return nil }
+            let minutes = workouts.filter { interval.contains($0.date) }.reduce(0) { $0 + $1.minutes }
+            return (start, minutes)
+        }
+    }
+
+    private func dayGap(from earlier: Date, to later: Date) -> Int {
+        calendar.dateComponents([.day], from: calendar.startOfDay(for: earlier), to: calendar.startOfDay(for: later)).day ?? .max
+    }
+
+    // MARK: Program position
+
+    var completedSessionIDs: Set<UUID> { Set(workouts.compactMap(\.programSessionID)) }
+
+    /// First program session not yet done, with its week number. Nil when the block is finished.
+    func nextSession(in program: Program) -> (week: Int, session: ProgramSession)? {
+        let done = completedSessionIDs
+        for week in program.weeks {
+            if let session = week.sessions.first(where: { !done.contains($0.id) }) {
+                return (week.number, session)
+            }
+        }
+        return nil
+    }
+
+    func progress(in program: Program) -> (done: Int, total: Int) {
+        let ids = program.weeks.flatMap { $0.sessions.map(\.id) }
+        let done = completedSessionIDs
+        return (ids.filter(done.contains).count, ids.count)
+    }
+
+    /// The most recent logged sets of an exercise, from its latest workout. For progression and prefill.
+    func lastSets(of exerciseID: String) -> [LoggedSet] {
+        for workout in workouts.reversed() {
+            let sets = workout.log.filter { $0.exerciseID == exerciseID }
+            if !sets.isEmpty { return sets }
+        }
+        return []
+    }
+
+    // MARK: Personal records
+
+    struct PersonalRecord: Hashable, Sendable {
+        var exerciseID: String
+        var bestReps: Int?
+        var bestWeight: Double?
+        var longestSeconds: Int?
+        var date: Date
+    }
+
+    func personalRecords() -> [PersonalRecord] {
+        var records: [String: PersonalRecord] = [:]
+        for workout in workouts {
+            for set in workout.log where !set.skipped {
+                guard let result = set.result else { continue }
+                var record = records[set.exerciseID] ?? PersonalRecord(exerciseID: set.exerciseID, date: workout.date)
+                var improved = false
+                if let reps = result.reps, reps > (record.bestReps ?? 0) { record.bestReps = reps; improved = true }
+                if let weight = result.weight, weight > (record.bestWeight ?? 0) { record.bestWeight = weight; improved = true }
+                if let seconds = result.durationSeconds, seconds > (record.longestSeconds ?? 0) { record.longestSeconds = seconds; improved = true }
+                if improved { record.date = workout.date }
+                records[set.exerciseID] = record
+            }
+        }
+        return records.values.sorted { $0.date > $1.date }
+    }
+}

@@ -197,4 +197,16 @@ final class WorkoutEngineTests: XCTestCase {
         let decoded = try JSONDecoder().decode(WorkoutEngine.self, from: data)
         XCTAssertEqual(decoded, engine)
     }
+
+    func testElapsedFreezesWhilePaused() {
+        var engine = WorkoutEngine(plan: WorkoutPlan(title: "Hold", blocks: [PlannedBlock("plank", sets: [PlannedSet(.maxDuration)])]))
+        engine.start(at: t0)
+        XCTAssertEqual(engine.elapsedSeconds(at: at(10)), 10)
+        engine.pause(at: at(10))
+        XCTAssertEqual(engine.elapsedSeconds(at: at(50)), 10)
+        engine.resume(at: at(50))
+        XCTAssertEqual(engine.elapsedSeconds(at: at(55)), 15)
+        engine.completeSet(SetResult(), at: at(55))
+        XCTAssertEqual(engine.log.first?.result?.durationSeconds, 15)
+    }
 }

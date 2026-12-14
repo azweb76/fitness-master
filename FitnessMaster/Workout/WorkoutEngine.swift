@@ -113,6 +113,15 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
         }
     }
 
+    /// Seconds spent on the current set so far (for open-ended holds). Frozen while paused.
+    func elapsedSeconds(at now: Date) -> TimeInterval? {
+        guard case .working(_, let since) = phase else { return nil }
+        return max(0, (pausedAt ?? now).timeIntervalSince(since))
+    }
+
+    /// Sets logged as done or skipped so far.
+    var finishedSetCount: Int { log.count }
+
     // MARK: Commands
 
     mutating func start(at now: Date) {
