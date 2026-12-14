@@ -130,19 +130,25 @@ todos:
     content: "Phase 3: Dogfood acceptance."
     status: pending
 
-  # Phase 4+ — explicit backlog only
+  # Phase 4
   - id: p4-backlog-household
-    content: "Phase 4+: Household profiles."
-    status: pending
+    content: "Phase 4: Household profiles. Done: Settings → People, switcher on Today, a training file per person; Apple Health, Watch and iCloud stay the device owner's."
+    status: completed
   - id: p4-backlog-form-video
-    content: "Phase 4+: Exercise how-to videos / form notes per exercise."
-    status: pending
+    content: "Phase 4: Form notes per exercise (works, common mistakes, easier/harder, breathing) and a demo-video search link. Done."
+    status: completed
   - id: p4-backlog-shortcuts
-    content: "Phase 4+: Siri / Shortcuts ('Start today's workout')."
-    status: pending
+    content: "Phase 4: Siri / Shortcuts 'Start today's workout'. Done: StartWorkoutIntent App Shortcut."
+    status: completed
+  - id: p4-custom-workouts
+    content: "Phase 4: Custom workouts (Dan, 2026-12-14). Done: build/edit/delete/start from the exercise library; counts toward goal and streak; synced and on the watch."
+    status: completed
   - id: p4-backlog-app-store
-    content: "Phase 4+: App Store listing and review packaging."
-    status: pending
+    content: "Phase 4: App Store listing and review packaging. Done: docs/app-store (listing, privacy policy, release checklist). Submitting needs a paid Apple Developer Program team."
+    status: completed
+  - id: p4-exercises-nav-fix
+    content: "Bug: tapping an exercise in Train → Exercises showed the list again. Fixed 1cb7b65."
+    status: completed
 ---
 
 # Fitness Master — Implementation Plan
@@ -153,8 +159,8 @@ Todos above are the source of truth; tick them off as they ship. Design and open
 Every feature has a phase. Nothing ships out of phase; later work stays here until the prior phase passes dogfood.
 
 ## Status (2026-12-14)
-Phases 1 and 2 are built (Dan asked to continue past the Phase 1 dogfood). Open: `p1-testflight-dogfood` and `p2-dogfood` (Dan on device). Phase 3 is next.
+Phases 1–4 are built (Dan asked to continue past dogfood). Open: dogfood of each phase on device; App Store submission needs a paid developer team.
 
 ## Next up
-1. Dan: dogfood Phases 1–2 on device.
-2. Phase 3: Apple Watch companion, iCloud sync, iPad layout.
+1. Dan: dogfood Phases 1–4 on device (iPhone, iPad, Watch).
+2. When ready to ship: paid Apple Developer Program, then docs/app-store/release-checklist.md.
