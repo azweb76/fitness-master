@@ -364,3 +364,76 @@ final class LiveActivitySnapshotTests: XCTestCase {
         XCTAssertNil(WorkoutActivitySnapshot(engine: engine, now: t0 + 70))
     }
 }
+
+final class TrainingMergeTests: XCTestCase {
+    let t = Date(timeIntervalSince1970: 1_800_000_000)
+
+    func workout(_ minutesAfter: Double) -> CompletedWorkout {
+        let date = t.addingTimeInterval(minutesAfter * 60)
+        return CompletedWorkout(title: "W\(Int(minutesAfter))",
+                                summary: WorkoutSummary(startedAt: date, endedAt: date, activeSeconds: 600,
+                                                        completedSets: 1, skippedSets: 0, volume: 0, endedEarly: false),
+                                log: [])
+    }
+
+    func testUnionsWorkoutsAndBenchmarksAndHonoursDeletes() {
+        let shared = workout(0)
+        let onPhone = workout(10)
+        let onPad = workout(20)
+        var phone = TrainingData()
+        phone.workouts = [shared, onPhone]
+        phone.benchmarks = [BenchmarkResult(date: t, pushUps: 10)]
+        var pad = TrainingData()
+        pad.hasCompletedOnboarding = true
+        pad.workouts = [shared, onPad]
+        pad.deletedWorkoutIDs = [onPhone.id]
+        pad.benchmarks = [BenchmarkResult(date: t + 100, pushUps: 12)]
+
+        let merged = TrainingMerge.merge(local: phone, remote: pad)
+        XCTAssertTrue(merged.hasCompletedOnboarding)
+        XCTAssertEqual(merged.workouts.map(\.id), [shared.id, onPad.id])
+        XCTAssertEqual(merged.benchmarks.count, 2)
+        XCTAssertEqual(merged.deletedWorkoutIDs, [onPhone.id])
+    }
+
+    func testNewerProfileProgramAndChallengesWin() {
+        var local = TrainingData()
+        local.profile.daysPerWeek = 3
+        local.profileUpdatedAt = t
+        local.programStartedAt = t + 50
+        local.program = Program(title: "Local", weeks: [])
+        local.challenges = [ChallengeEnrollment(challengeID: "plank-ladder", startedAt: t)]
+        local.challengesUpdatedAt = t + 10
+
+        var remote = TrainingData()
+        remote.profile.daysPerWeek = 5
+        remote.profileUpdatedAt = t + 1
+        remote.programStartedAt = t
+        remote.program = Program(title: "Remote", weeks: [])
+        remote.challenges = []
+        remote.challengesUpdatedAt = t + 20
+
+        let merged = TrainingMerge.merge(local: local, remote: remote)
+        XCTAssertEqual(merged.profile.daysPerWeek, 5)
+        XCTAssertEqual(merged.program?.title, "Local")
+        XCTAssertTrue(merged.challenges.isEmpty)
+    }
+
+    func testIdempotentAndOrderIndependentForWorkouts() {
+        var a = TrainingData(); a.workouts = [workout(5), workout(1)]
+        var b = TrainingData(); b.workouts = [workout(3)]
+        let ab = TrainingMerge.merge(local: a, remote: b)
+        XCTAssertEqual(TrainingMerge.merge(local: a, remote: ab), ab)
+        XCTAssertEqual(ab.workouts.map(\.date), TrainingMerge.merge(local: b, remote: a).workouts.map(\.date))
+        XCTAssertEqual(ab.workouts.map(\.date), ab.workouts.map(\.date).sorted())
+    }
+
+    func testRoundTripsThroughSyncEncoding() throws {
+        var data = TrainingData()
+        data.workouts = [workout(0)]
+        data.deletedWorkoutIDs = [UUID()]
+        data.profileUpdatedAt = t
+        let encoded = try JSONFileStore<TrainingData>.encode(data)
+        XCTAssertEqual(try JSONFileStore<TrainingData>.decode(encoded), data)
+    }
+}

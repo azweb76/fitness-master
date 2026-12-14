@@ -1,0 +1,54 @@
+import Foundation
+
+/// Merges two copies of TrainingData (this device and iCloud) without losing work:
+/// workouts and benchmarks are unioned by id (deletions win), the newer program / profile /
+/// challenge list wins. Deterministic and idempotent: merge(a, merge(a, b)) == merge(a, b).
+enum TrainingMerge {
+    static func merge(local: TrainingData, remote: TrainingData) -> TrainingData {
+        var merged = local
+        merged.hasCompletedOnboarding = local.hasCompletedOnboarding || remote.hasCompletedOnboarding
+
+        if newer(remote.profileUpdatedAt, than: local.profileUpdatedAt) {
+            merged.profile = remote.profile
+            merged.profileUpdatedAt = remote.profileUpdatedAt
+        }
+
+        merged.benchmarks = union(local.benchmarks, remote.benchmarks, id: \.id).sorted { $0.date < $1.date }
+
+        merged.deletedWorkoutIDs = local.deletedWorkoutIDs.union(remote.deletedWorkoutIDs)
+        merged.workouts = union(local.workouts, remote.workouts, id: \.id)
+            .filter { !merged.deletedWorkoutIDs.contains($0.id) }
+            .sorted { $0.date == $1.date ? $0.id.uuidString < $1.id.uuidString : $0.date < $1.date }
+
+        if newer(remote.programStartedAt, than: local.programStartedAt) {
+            merged.program = remote.program
+            merged.programStartedAt = remote.programStartedAt
+        }
+
+        if newer(remote.challengesUpdatedAt, than: local.challengesUpdatedAt) {
+            merged.challenges = remote.challenges
+            merged.challengesUpdatedAt = remote.challengesUpdatedAt
+        }
+        return merged
+    }
+
+    /// True when `a` is strictly later than `b` (nil is the oldest).
+    private static func newer(_ a: Date?, than b: Date?) -> Bool {
+        switch (a, b) {
+        case (nil, _): return false
+        case (.some, nil): return true
+        case let (a?, b?): return a > b
+        }
+    }
+
+    /// Local first, then remote items with new ids.
+    private static func union<T, ID: Hashable>(_ local: [T], _ remote: [T], id: KeyPath<T, ID>) -> [T] {
+        var seen = Set(local.map { $0[keyPath: id] })
+        var result = local
+        for item in remote where !seen.contains(item[keyPath: id]) {
+            seen.insert(item[keyPath: id])
+            result.append(item)
+        }
+        return result
+    }
+}

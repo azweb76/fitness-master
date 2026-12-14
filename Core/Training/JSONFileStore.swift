@@ -33,6 +33,9 @@ struct JSONFileStore<Value: Codable>: Sendable {
         }
     }
 
+    static func encode(_ value: Value) throws -> Data { try encoder.encode(value) }
+    static func decode(_ data: Data) throws -> Value { try decoder.decode(Value.self, from: data) }
+
     private static var encoder: JSONEncoder {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
