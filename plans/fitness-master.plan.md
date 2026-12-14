@@ -155,8 +155,11 @@ todos:
     content: "Watch: pause/resume, last-3-seconds haptics, distance/pace/calories, finish stats, goal ring + streak on home, quick log, always-on mode."
     status: completed
   - id: p5-watch-complication
-    content: "Watch: complication / Smart Stack widget (goal ring, streak, next session). Done: FitnessMasterWatchWidgets extension + App Group (Dan moved to a paid developer team 2026-12-14; iCloud now on by default)."
+    content: "Watch: complication / Smart Stack widget (goal ring, streak, next session). Done: FitnessMasterWatchWidgets extension + App Group (goal/streak data needs the App Group, opt-in until the paid team is active)."
     status: completed
+  - id: p5-paid-team-switch
+    content: "When the paid developer team is active (Dan, 2026-12-14; activation takes up to 48 h): switch DEVELOPMENT_TEAM, re-enable iCloud + App Group by default (today they're opt-in via Config/Local.xcconfig, see Config/Shared.xcconfig). Without the App Group the complication is a plain launcher."
+    status: pending
   - id: p5-desk-flexibility
     content: "Desk-reset and flexibility/balance exercises with form notes; routines (Desk reset 5 min, Posture fix, Flexibility 15 min, Hips & balance); Today desk-break card; optional weekday desk-break notifications."
     status: completed

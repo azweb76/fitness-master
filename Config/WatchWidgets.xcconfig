@@ -10,9 +10,13 @@ TARGETED_DEVICE_FAMILY = 4
 SWIFT_VERSION = 5.0
 INFOPLIST_FILE = FitnessMasterWatchWidgets/Info.plist
 GENERATE_INFOPLIST_FILE = NO
-CODE_SIGN_ENTITLEMENTS = FitnessMasterWatchWidgets/FitnessMasterWatchWidgets.entitlements
+// The App Group is opt-in (paid team); see Config/Shared.xcconfig.
+FM_WATCH_WIDGET_ENTITLEMENTS = FitnessMasterWatchWidgets/FitnessMasterWatchWidgets.entitlements
+CODE_SIGN_ENTITLEMENTS = $(FM_WATCH_WIDGET_ENTITLEMENTS)
 CODE_SIGN_STYLE = Automatic
 DEVELOPMENT_TEAM = 672CH36BRP
 SKIP_INSTALL = YES
 APPLICATION_EXTENSION_API_ONLY = YES
 LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks @executable_path/../../Frameworks
+
+#include? "Local.xcconfig"

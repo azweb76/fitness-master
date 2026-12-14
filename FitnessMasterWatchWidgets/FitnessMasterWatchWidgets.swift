@@ -58,6 +58,12 @@ struct GoalComplicationView: View {
 
     var body: some View {
         switch family {
+        case .accessoryCircular where today == nil:
+            // No shared data (App Group off on a free team): a plain launcher.
+            ZStack {
+                AccessoryWidgetBackground()
+                Image(systemName: "figure.strengthtraining.functional").font(.title3)
+            }
         case .accessoryCircular:
             Gauge(value: progress) {
                 Image(systemName: "figure.strengthtraining.functional")
