@@ -92,6 +92,7 @@ struct SettingsView: View {
                     }
                 }
 
+                if CloudSyncService.isAvailable {
                 Section {
                     Toggle("Sync with iCloud", isOn: $cloud.isEnabled)
                     if cloud.isEnabled {
@@ -103,6 +104,7 @@ struct SettingsView: View {
                     Text("iCloud")
                 } footer: {
                     Text("Keeps your plan, benchmarks and workouts the same on your iPhone and iPad, using your private iCloud storage.")
+                }
                 }
 
                 Section {

@@ -2,7 +2,7 @@
 
 Personal fitness coach for iPhone. The body is the instrument; the phone is the coach, plan, and progress log. Native SwiftUI iOS app (iPhone + iPad), sibling to [PianoMaster](https://github.com/azweb76/piano-master) with the same Apple-HIG design system.
 
-**Status:** Phases 1 and 2 built. Phase 1: onboarding, fitness benchmark, 4-week plan, guided workouts with set logging, streak + daily goal, Progress, Apple Health (including Workout-app workouts), local storage. Phase 2: Build/Peak blocks and gym variant, weak-area focus sessions, re-test reminders, 30-day challenges, Siri "Log exercise", daily reminder, Live Activity, richer Progress (balance, pace, heart-rate zones). Phase 3: Apple Watch app (run sessions with heart rate and rest haptics, synced with the phone), opt-in iCloud sync between iPhone and iPad, iPad sidebar layout. Next: dogfood, then the Phase 4+ backlog.
+**Status:** Phases 1 and 2 built. Phase 1: onboarding, fitness benchmark, 4-week plan, guided workouts with set logging, streak + daily goal, Progress, Apple Health (including Workout-app workouts), local storage. Phase 2: Build/Peak blocks and gym variant, weak-area focus sessions, re-test reminders, 30-day challenges, Siri "Log exercise", daily reminder, Live Activity, richer Progress (balance, pace, heart-rate zones). Phase 3: Apple Watch app (run sessions with heart rate and rest haptics, synced with the phone), opt-in iCloud sync between iPhone and iPad (needs a paid developer team), iPad sidebar layout. Next: dogfood, then the Phase 4+ backlog.
 
 ## Open in Xcode
 
@@ -10,7 +10,16 @@ Personal fitness coach for iPhone. The body is the instrument; the phone is the 
 2. Select an iPhone / iPad simulator or device (iOS 17+)
 3. Run. On first launch: onboarding → benchmark (or "Later") → Today
 
-Apple Health and iCloud (CloudKit container `iCloud.com.danclayton.FitnessMaster`) are in `FitnessMaster/FitnessMaster.entitlements`; automatic signing picks them up for team `672CH36BRP`. On a first device build, Xcode may ask to register the iCloud container.
+Apple Health is in `FitnessMaster/FitnessMaster.entitlements`; automatic signing picks it up for team `672CH36BRP`, including a free personal team.
+
+iCloud sync is off by default because personal teams can't sign the iCloud capability. With a paid Apple Developer Program team, create `Config/Local.xcconfig` (git-ignored) with:
+
+```
+FM_ENTITLEMENTS = FitnessMaster/FitnessMaster-iCloud.entitlements
+FM_EXTRA_CONDITIONS = ICLOUD_SYNC
+```
+
+That signs with the CloudKit container `iCloud.com.danclayton.FitnessMaster` and shows the iCloud toggle in Settings.
 
 The Apple Watch app is the `FitnessMasterWatch` target (watchOS 10+). It is embedded in the iPhone app and shares the `Core/` folder (pure logic: engine, programs, training log). Run the `FitnessMasterWatch` scheme on a paired watch simulator; open the iPhone app once so it sends the plan to the watch.
 

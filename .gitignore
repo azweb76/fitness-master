@@ -2,3 +2,4 @@ FitnessMaster.xcodeproj/project.xcworkspace/
 .DS_Store
 xcuserdata/
 DerivedData/
+Config/Local.xcconfig

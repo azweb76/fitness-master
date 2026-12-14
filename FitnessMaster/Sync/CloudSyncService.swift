@@ -25,6 +25,14 @@ final class CloudSyncService: ObservableObject {
     }
 
     static let containerID = "iCloud.com.danclayton.FitnessMaster"
+
+    /// iCloud is built in only when the app is signed with the iCloud entitlement
+    /// (a paid developer team; see Config/Shared.xcconfig). Without it, CloudKit calls would crash.
+    #if ICLOUD_SYNC
+    static let isAvailable = true
+    #else
+    static let isAvailable = false
+    #endif
     private static let enabledKey = "iCloudSyncEnabled"
     private static let recordID = CKRecord.ID(recordName: "training")
 
@@ -43,12 +51,12 @@ final class CloudSyncService: ObservableObject {
 
     init(store: TrainingStore) {
         self.store = store
-        self.isEnabled = UserDefaults.standard.bool(forKey: Self.enabledKey)
+        self.isEnabled = Self.isAvailable && UserDefaults.standard.bool(forKey: Self.enabledKey)
     }
 
     /// Syncs a few seconds after a local change, so a burst of changes is one upload.
     func scheduleSync() {
-        guard isEnabled else { return }
+        guard Self.isAvailable, isEnabled else { return }
         pending?.cancel()
         pending = Task { [weak self] in
             try? await Task.sleep(for: .seconds(3))
@@ -58,7 +66,7 @@ final class CloudSyncService: ObservableObject {
     }
 
     func sync() async {
-        guard isEnabled, !isSyncing else { return }
+        guard Self.isAvailable, isEnabled, !isSyncing else { return }
         isSyncing = true
         defer { isSyncing = false }
         status = .syncing
