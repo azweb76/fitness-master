@@ -16,7 +16,7 @@ struct WatchHomeView: View {
                     Section("Up next") { row(next) }
                 }
                 if let quick = model.context?.quick, !quick.isEmpty {
-                    Section("Quick workouts") {
+                    Section("Workouts") {
                         ForEach(quick) { row($0) }
                     }
                 }

@@ -156,6 +156,31 @@ final class TrainingStore: ObservableObject {
         }
     }
 
+    // MARK: Custom workouts
+
+    /// Adds or updates a workout the person built.
+    func saveCustom(_ workout: CustomWorkout, now: Date = Date()) {
+        var workout = workout
+        workout.name = workout.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        workout.items = workout.items.map(\.clamped)
+        workout.updatedAt = now
+        update {
+            if let index = $0.customWorkouts.firstIndex(where: { $0.id == workout.id }) {
+                $0.customWorkouts[index] = workout
+            } else {
+                $0.customWorkouts.append(workout)
+            }
+            $0.customWorkouts.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        }
+    }
+
+    func deleteCustom(id: UUID) {
+        update {
+            $0.customWorkouts.removeAll { $0.id == id }
+            $0.deletedCustomWorkoutIDs.insert(id)
+        }
+    }
+
     // MARK: Sync
 
     /// Called after every local change (iCloud sync and the watch listen here).

@@ -519,3 +519,75 @@ final class HouseholdTests: XCTestCase {
         XCTAssertEqual(Household.load(from: file).members.count, 1)
     }
 }
+
+final class CustomWorkoutTests: XCTestCase {
+    private let library = ExerciseLibrary.bundled
+
+    private func sample() throws -> CustomWorkout {
+        let pushUp = try XCTUnwrap(library.exercise(id: "push-up"))
+        let plank = try XCTUnwrap(library.exercise(id: "plank"))
+        return CustomWorkout(name: " Lunch burner ", items: [CustomItem(exercise: pushUp), CustomItem(exercise: plank)])
+    }
+
+    func testDefaultsFromExercise() throws {
+        let item = CustomItem(exercise: try XCTUnwrap(library.exercise(id: "plank")))
+        XCTAssertEqual(item.sets, 3)
+        XCTAssertEqual(item.goal, .seconds(30))
+        let run = CustomItem(exercise: try XCTUnwrap(library.exercise(id: "easy-run")))
+        XCTAssertEqual(run.sets, 1)
+        XCTAssertEqual(run.goal, .seconds(600))
+    }
+
+    func testPlanHasAllSetsAndNoTrailingRest() throws {
+        let workout = try sample()
+        let plan = workout.plan
+        XCTAssertEqual(plan.title, "Lunch burner")
+        XCTAssertEqual(plan.id, workout.id)
+        XCTAssertEqual(plan.totalSets, 6)
+        XCTAssertEqual(plan.blocks[0].sets[0].target, .reps(10))
+        XCTAssertEqual(plan.blocks[1].sets[0].target, .duration(seconds: 30))
+        XCTAssertEqual(plan.blocks.last?.sets.last?.recovery.seconds, 0)
+        XCTAssertGreaterThan(plan.blocks[0].sets.last?.recovery.seconds ?? 0, 0)
+    }
+
+    func testClampsValues() {
+        let item = CustomItem(exerciseID: "push-up", sets: 50, goal: .reps(0), weight: -5, restSeconds: 9999).clamped
+        XCTAssertEqual(item.sets, 10)
+        XCTAssertEqual(item.goal, .reps(1))
+        XCTAssertNil(item.weight)
+        XCTAssertEqual(item.restSeconds, 600)
+    }
+
+    func testValidityAndRunsInEngine() throws {
+        XCTAssertFalse(CustomWorkout(name: "  ", items: try sample().items).isValid)
+        XCTAssertFalse(CustomWorkout(name: "Empty", items: []).isValid)
+        var engine = WorkoutEngine(plan: try sample().plan)
+        engine.start(at: Date(timeIntervalSinceReferenceDate: 0))
+        XCTAssertEqual(engine.currentBlock?.exerciseID, "push-up")
+    }
+
+    func testMergeKeepsNewerEditAndHonorsDeletes() throws {
+        var a = TrainingData(), b = TrainingData()
+        var shared = try sample()
+        shared.updatedAt = Date(timeIntervalSinceReferenceDate: 10)
+        var edited = shared
+        edited.name = "Renamed"
+        edited.updatedAt = Date(timeIntervalSinceReferenceDate: 20)
+        a.customWorkouts = [shared]
+        b.customWorkouts = [edited, CustomWorkout(name: "Gone", items: [])]
+        b.deletedCustomWorkoutIDs = []
+        var merged = TrainingMerge.merge(local: a, remote: b)
+        XCTAssertEqual(merged.customWorkouts.map(\.name), ["Gone", "Renamed"])
+
+        a.deletedCustomWorkoutIDs = [b.customWorkouts[1].id]
+        merged = TrainingMerge.merge(local: a, remote: b)
+        XCTAssertEqual(merged.customWorkouts.map(\.name), ["Renamed"])
+    }
+
+    func testWatchContextIncludesCustomWorkouts() throws {
+        var data = TrainingData()
+        data.customWorkouts = [try sample()]
+        let context = WatchContext.make(from: data)
+        XCTAssertEqual(context.quick.first?.title, "Lunch burner")
+    }
+}

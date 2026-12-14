@@ -29,7 +29,10 @@ struct WatchContext: Codable, Hashable, Sendable {
                                       programSessionID: found.session.id,
                                       kind: found.session.kind)
         }
-        let quick = QuickWorkouts.all(equipment: data.profile.equipment).map {
+        let custom = data.customWorkouts.map {
+            WatchWorkoutOption(title: $0.plan.title, detail: "Your workout · \($0.plan.totalSets) sets", plan: $0.plan)
+        }
+        let quick = custom + QuickWorkouts.all(equipment: data.profile.equipment).map {
             WatchWorkoutOption(title: $0.title, detail: "\($0.totalSets) sets", plan: $0)
         }
         return WatchContext(next: next, quick: quick, units: data.profile.units)

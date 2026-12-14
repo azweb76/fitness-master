@@ -81,6 +81,9 @@ struct TrainingData: Codable, Hashable, Sendable {
     var deletedWorkoutIDs: Set<UUID> = []
     var profileUpdatedAt: Date?
     var challengesUpdatedAt: Date?
+    /// Workouts the person built themselves, and ones they deleted (for sync).
+    var customWorkouts: [CustomWorkout] = []
+    var deletedCustomWorkoutIDs: Set<UUID> = []
 
     init() {}
 
@@ -97,6 +100,8 @@ struct TrainingData: Codable, Hashable, Sendable {
         deletedWorkoutIDs = try c.decodeIfPresent(Set<UUID>.self, forKey: .deletedWorkoutIDs) ?? []
         profileUpdatedAt = try c.decodeIfPresent(Date.self, forKey: .profileUpdatedAt)
         challengesUpdatedAt = try c.decodeIfPresent(Date.self, forKey: .challengesUpdatedAt)
+        customWorkouts = try c.decodeIfPresent([CustomWorkout].self, forKey: .customWorkouts) ?? []
+        deletedCustomWorkoutIDs = try c.decodeIfPresent(Set<UUID>.self, forKey: .deletedCustomWorkoutIDs) ?? []
     }
 
     var baselineBenchmark: BenchmarkResult? { benchmarks.min { $0.date < $1.date } }

@@ -1,0 +1,179 @@
+import SwiftUI
+
+/// Build or edit a workout: name, exercises from the library, and sets / reps or time / rest for each.
+struct CustomWorkoutEditor: View {
+    @EnvironmentObject private var training: TrainingStore
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var workout: CustomWorkout
+    @State private var pickingExercise = false
+    private let isNew: Bool
+    private let library = ExerciseLibrary.bundled
+
+    init(workout: CustomWorkout? = nil) {
+        _workout = State(initialValue: workout ?? CustomWorkout(name: "", items: []))
+        isNew = workout == nil
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Workout name", text: $workout.name)
+                        .textInputAutocapitalization(.words)
+                }
+
+                Section {
+                    ForEach($workout.items) { $item in
+                        CustomItemEditor(item: $item, exercise: library.exercise(id: item.exerciseID),
+                                         units: training.profile.units)
+                    }
+                    .onDelete { workout.items.remove(atOffsets: $0) }
+                    .onMove { workout.items.move(fromOffsets: $0, toOffset: $1) }
+                    Button("Add exercise", systemImage: "plus.circle.fill") { pickingExercise = true }
+                } header: {
+                    Text("Exercises")
+                } footer: {
+                    if !workout.items.isEmpty {
+                        Text("About \(Int((WorkoutEstimate.seconds(for: workout.plan) / 60).rounded())) min · \(workout.plan.totalSets) sets")
+                    }
+                }
+            }
+            .navigationTitle(isNew ? "New workout" : "Edit workout")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        training.saveCustom(workout)
+                        dismiss()
+                    }
+                    .disabled(!workout.isValid)
+                }
+                if !workout.items.isEmpty {
+                    ToolbarItem(placement: .bottomBar) { EditButton() }
+                }
+            }
+            .sheet(isPresented: $pickingExercise) {
+                ExercisePicker(equipment: training.profile.equipment) { exercise in
+                    workout.items.append(CustomItem(exercise: exercise))
+                }
+            }
+        }
+    }
+}
+
+/// One exercise's settings inside the editor.
+private struct CustomItemEditor: View {
+    @Binding var item: CustomItem
+    let exercise: Exercise?
+    let units: UnitSystem
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DesignTokens.spaceXS) {
+            Label(exercise?.name ?? item.exerciseID, systemImage: exercise?.symbol ?? "figure.mixed.cardio")
+                .font(.headline)
+                .symbolRenderingMode(.hierarchical)
+            Stepper("Sets: \(item.sets)", value: $item.sets, in: CustomItem.setRange)
+            switch item.goal {
+            case .reps(let reps):
+                Stepper("Reps: \(reps)", value: Binding(get: { reps }, set: { item.goal = .reps($0) }),
+                        in: CustomItem.repRange)
+            case .seconds(let seconds):
+                Stepper("Time: \(ActiveWorkoutView.clock(TimeInterval(seconds)))",
+                        value: Binding(get: { seconds }, set: { item.goal = .seconds($0) }),
+                        in: CustomItem.secondsRange, step: seconds >= 120 ? 60 : 5)
+            }
+            if exercise?.isWeighted == true {
+                Stepper("Weight: \(item.weight.map { Self.number($0) + " " + units.weightUnit } ?? "—")",
+                        value: Binding(get: { item.weight ?? 0 }, set: { item.weight = $0 > 0 ? $0 : nil }),
+                        in: 0...1000, step: units.weightIncrement)
+            }
+            Stepper("Rest: \(item.restSeconds) s", value: $item.restSeconds, in: CustomItem.restRange, step: 15)
+        }
+        .padding(.vertical, DesignTokens.spaceXXS)
+    }
+
+    static func number(_ value: Double) -> String {
+        value.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(value)) : String(format: "%.1f", value)
+    }
+}
+
+/// Pick an exercise from the library (what your equipment allows first).
+struct ExercisePicker: View {
+    let equipment: Set<Equipment>
+    let onPick: (Exercise) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var search = ""
+    private let library = ExerciseLibrary.bundled
+
+    private var matches: [Exercise] {
+        let available = library.available(with: equipment)
+        guard !search.isEmpty else { return available }
+        return available.filter { $0.name.localizedCaseInsensitiveContains(search) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(ExerciseKind.allCases, id: \.self) { kind in
+                    let items = matches.filter { $0.kind == kind }
+                    if !items.isEmpty {
+                        Section(kind.title) {
+                            ForEach(items) { exercise in
+                                Button {
+                                    onPick(exercise)
+                                    dismiss()
+                                } label: {
+                                    ExerciseRow(exercise: exercise).foregroundStyle(.primary)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .searchable(text: $search)
+            .navigationTitle("Add exercise")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        }
+    }
+}
+
+/// A saved custom workout: its exercises, Start, Edit and Delete.
+struct CustomWorkoutDetailView: View {
+    let workout: CustomWorkout
+    @EnvironmentObject private var app: AppModel
+    @EnvironmentObject private var training: TrainingStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var editing = false
+    @State private var confirmDelete = false
+
+    /// The latest saved copy (it changes after an edit).
+    private var current: CustomWorkout {
+        training.data.customWorkouts.first { $0.id == workout.id } ?? workout
+    }
+
+    var body: some View {
+        SessionDetailView(plan: current.plan, isDone: false) { app.start(quick: current.plan) }
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        Button("Edit", systemImage: "pencil") { editing = true }
+                        Button("Delete", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                    } label: {
+                        Image(systemName: "ellipsis.circle").accessibilityLabel("More")
+                    }
+                }
+            }
+            .sheet(isPresented: $editing) { CustomWorkoutEditor(workout: current) }
+            .confirmationDialog("Delete \(current.name)?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Delete workout", role: .destructive) {
+                    training.deleteCustom(id: current.id)
+                    dismiss()
+                }
+            } message: {
+                Text("Workouts you already did with it stay in your history.")
+            }
+    }
+}

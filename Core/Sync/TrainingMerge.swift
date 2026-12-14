@@ -29,6 +29,18 @@ enum TrainingMerge {
             merged.challenges = remote.challenges
             merged.challengesUpdatedAt = remote.challengesUpdatedAt
         }
+
+        // Custom workouts: the newer edit of each wins; deletions win over edits.
+        merged.deletedCustomWorkoutIDs = local.deletedCustomWorkoutIDs.union(remote.deletedCustomWorkoutIDs)
+        var customs = Dictionary(local.customWorkouts.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        for workout in remote.customWorkouts {
+            if let mine = customs[workout.id], mine.updatedAt >= workout.updatedAt { continue }
+            customs[workout.id] = workout
+        }
+        merged.customWorkouts = customs.values
+            .filter { !merged.deletedCustomWorkoutIDs.contains($0.id) }
+            .sorted { $0.name == $1.name ? $0.id.uuidString < $1.id.uuidString
+                                         : $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         return merged
     }
 

@@ -3,11 +3,32 @@ import SwiftUI
 struct TrainView: View {
     @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var training: TrainingStore
+    @State private var creatingWorkout = false
 
     var body: some View {
         NavigationStack {
             List {
                 programSections
+
+                Section {
+                    ForEach(training.data.customWorkouts) { workout in
+                        NavigationLink {
+                            CustomWorkoutDetailView(workout: workout)
+                        } label: {
+                            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                                Text(workout.name)
+                                Text(SessionText.outline(workout.plan)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                        }
+                    }
+                    Button("New workout", systemImage: "plus") { creatingWorkout = true }
+                } header: {
+                    Text("Your workouts")
+                } footer: {
+                    if training.data.customWorkouts.isEmpty {
+                        Text("Build your own from the exercise library. It counts toward your goal and streak.")
+                    }
+                }
 
                 Section("Quick workouts") {
                     ForEach(Array(QuickWorkouts.all(equipment: training.profile.equipment).enumerated()), id: \.offset) { _, plan in
@@ -37,6 +58,7 @@ struct TrainView: View {
             }
             .listStyle(.insetGrouped)
             .navigationTitle("Train")
+            .sheet(isPresented: $creatingWorkout) { CustomWorkoutEditor() }
         }
     }
 
