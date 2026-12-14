@@ -118,14 +118,14 @@ todos:
 
   # Phase 3
   - id: p3-watch
-    content: "Phase 3: Apple Watch companion (start/follow workout, HR during sets, haptic rest end)."
-    status: pending
+    content: "Phase 3: Apple Watch companion (start/follow workout, HR during sets, haptic rest end). Done: FitnessMasterWatch target sharing Core; next session + quick workouts from the phone over WatchConnectivity; finished workouts sent back and saved to Health from the watch."
+    status: completed
   - id: p3-icloud
-    content: "Phase 3: iCloud sync."
-    status: pending
+    content: "Phase 3: iCloud sync. Done: opt-in in Settings; CloudKit private DB record merged with TrainingMerge (union workouts/benchmarks, delete tombstones, newest profile/program/challenges)."
+    status: completed
   - id: p3-ipad
-    content: "Phase 3: iPad layout."
-    status: pending
+    content: "Phase 3: iPad layout. Done: sidebar (NavigationSplitView) at regular width; wide workout layout."
+    status: completed
   - id: p3-dogfood
     content: "Phase 3: Dogfood acceptance."
     status: pending

@@ -2,7 +2,7 @@
 
 Personal fitness coach for iPhone. The body is the instrument; the phone is the coach, plan, and progress log. Native SwiftUI iOS app (iPhone + iPad), sibling to [PianoMaster](https://github.com/azweb76/piano-master) with the same Apple-HIG design system.
 
-**Status:** Phases 1 and 2 built. Phase 1: onboarding, fitness benchmark, 4-week plan, guided workouts with set logging, streak + daily goal, Progress, Apple Health (including Workout-app workouts), local storage. Phase 2: Build/Peak blocks and gym variant, weak-area focus sessions, re-test reminders, 30-day challenges, Siri "Log exercise", daily reminder, Live Activity, richer Progress (balance, pace, heart-rate zones). Next: dogfood, then Phase 3 (Apple Watch, iCloud, iPad).
+**Status:** Phases 1 and 2 built. Phase 1: onboarding, fitness benchmark, 4-week plan, guided workouts with set logging, streak + daily goal, Progress, Apple Health (including Workout-app workouts), local storage. Phase 2: Build/Peak blocks and gym variant, weak-area focus sessions, re-test reminders, 30-day challenges, Siri "Log exercise", daily reminder, Live Activity, richer Progress (balance, pace, heart-rate zones). Phase 3: Apple Watch app (run sessions with heart rate and rest haptics, synced with the phone), opt-in iCloud sync between iPhone and iPad, iPad sidebar layout. Next: dogfood, then the Phase 4+ backlog.
 
 ## Open in Xcode
 
@@ -10,7 +10,9 @@ Personal fitness coach for iPhone. The body is the instrument; the phone is the 
 2. Select an iPhone / iPad simulator or device (iOS 17+)
 3. Run. On first launch: onboarding → benchmark (or "Later") → Today
 
-Apple Health needs the HealthKit capability, which is in `FitnessMaster/FitnessMaster.entitlements`; automatic signing picks it up for team `672CH36BRP`.
+Apple Health and iCloud (CloudKit container `iCloud.com.danclayton.FitnessMaster`) are in `FitnessMaster/FitnessMaster.entitlements`; automatic signing picks them up for team `672CH36BRP`. On a first device build, Xcode may ask to register the iCloud container.
+
+The Apple Watch app is the `FitnessMasterWatch` target (watchOS 10+). It is embedded in the iPhone app and shares the `Core/` folder (pure logic: engine, programs, training log). Run the `FitnessMasterWatch` scheme on a paired watch simulator; open the iPhone app once so it sends the plan to the watch.
 
 ## Tests
 
@@ -23,7 +25,8 @@ Apple Health needs the HealthKit capability, which is in `FitnessMaster/FitnessM
 | 0 | Scaffold (done), design decisions, HealthKit spike |
 | 1 | MVP — built; dogfood pending. See [design](docs/fitness-master-design.md) §6 |
 | 2 | Depth — built: programs, focus, challenges, Siri, reminder, Live Activity, richer Progress |
-| 3+ | Backlog |
+| 3 | Apple Watch app, iCloud sync, iPad layout — built; dogfood pending |
+| 4+ | Backlog |
 
 ## Docs
 
