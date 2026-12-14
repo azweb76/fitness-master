@@ -11,6 +11,9 @@ struct ProgressRootView: View {
             List {
                 benchmarkSection
                 minutesSection
+                balanceSection
+                paceSection
+                zonesSection
                 recordsSection
                 historySection
             }
@@ -80,6 +83,79 @@ struct ProgressRootView: View {
             Text("Minutes per week")
         } footer: {
             Text("Dashed line: \(Int(goalPerWeek)) min (\(training.profile.daysPerWeek) days × \(app.dailyGoalMinutes) min).")
+        }
+    }
+
+    // MARK: Balance, pace, effort
+
+    private var stats: ProgressStats {
+        ProgressStats(log: training.log(including: health.externalWorkouts))
+    }
+
+    @ViewBuilder
+    private var balanceSection: some View {
+        let patterns = stats.setsByPattern(days: 28, now: Date())
+        if !patterns.isEmpty {
+            Section {
+                Chart {
+                    ForEach(patterns) { item in
+                        BarMark(x: .value("Sets", item.sets), y: .value("Movement", item.pattern.title))
+                            .foregroundStyle(DesignTokens.accent)
+                            .cornerRadius(4)
+                    }
+                }
+                .frame(height: CGFloat(patterns.count) * 32 + 24)
+                .accessibilityLabel("Sets per movement, last 4 weeks")
+            } header: {
+                Text("Balance · last 4 weeks")
+            } footer: {
+                Text("Completed sets per movement pattern in FitnessMaster workouts.")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var paceSection: some View {
+        let paces = stats.runPaces(days: 90, now: Date())
+        let units = training.profile.units
+        if paces.count >= 2 {
+            Section {
+                Chart {
+                    ForEach(paces) { point in
+                        LineMark(x: .value("Date", point.date), y: .value("Pace", point.secondsPerKm / 60))
+                        PointMark(x: .value("Date", point.date), y: .value("Pace", point.secondsPerKm / 60))
+                    }
+                }
+                .chartYScale(domain: .automatic(includesZero: false, reversed: true))
+                .frame(height: 160)
+                .accessibilityLabel("Run pace over the last 90 days")
+                if let latest = paces.last {
+                    LabeledContent("Latest", value: ProgressStats.pace(latest.secondsPerKm, units: units))
+                }
+                if let best = paces.min(by: { $0.secondsPerKm < $1.secondsPerKm }) {
+                    LabeledContent("Best", value: ProgressStats.pace(best.secondsPerKm, units: units))
+                }
+            } header: {
+                Text("Run pace · 90 days")
+            } footer: {
+                Text("From runs recorded in the Workout app. Higher on the chart is faster.")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var zonesSection: some View {
+        let counts = stats.zoneCounts(days: 28, now: Date(), maxHeartRate: health.maxHeartRate)
+        if !counts.isEmpty {
+            Section {
+                ForEach(1...5, id: \.self) { zone in
+                    LabeledContent("Zone \(zone) · \(HeartRateZones.title(zone))", value: "\(counts[zone] ?? 0)")
+                }
+            } header: {
+                Text("Effort · last 4 weeks")
+            } footer: {
+                Text("Workouts by average heart rate, from Apple Health. Zones use 220 minus your age.")
+            }
         }
     }
 

@@ -105,7 +105,7 @@ todos:
     status: completed
   - id: p2-richer-progress
     content: "Phase 2: Richer Progress: volume per muscle group, pace trends, HR zones from Health."
-    status: pending
+    status: completed
   - id: p2-notifications
     content: "Phase 2: Gentle daily reminder at a chosen time (opt-in)."
     status: completed

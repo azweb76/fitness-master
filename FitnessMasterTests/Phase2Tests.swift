@@ -269,3 +269,51 @@ final class ReminderTextTests: XCTestCase {
         XCTAssertEqual(ReminderText.body(nextSession: nil, week: nil, streak: 1, goalMinutes: 20), "Get your 20 minutes in today.")
     }
 }
+
+final class ProgressStatsTests: XCTestCase {
+    let now = Date(timeIntervalSinceReferenceDate: 60_000_000)
+
+    func external(daysAgo: Double, minutes: Double, meters: Double?, hr: Double?, run: Bool) -> ExternalWorkout {
+        let start = now.addingTimeInterval(-daysAgo * 86_400)
+        return ExternalWorkout(id: UUID(), activityName: run ? "Run" : "Cycle", symbol: "figure.run", sourceName: "Workout",
+                               startDate: start, endDate: start.addingTimeInterval(minutes * 60),
+                               durationSeconds: minutes * 60, distanceMeters: meters, activeCalories: nil,
+                               averageHeartRate: hr, isRun: run)
+    }
+
+    func testZones() {
+        XCTAssertEqual(HeartRateZones.maxHeartRate(age: 40), 180)
+        XCTAssertEqual(HeartRateZones.zone(averageHeartRate: 100, maxHeartRate: 180), 1)
+        XCTAssertEqual(HeartRateZones.zone(averageHeartRate: 130, maxHeartRate: 180), 3)
+        XCTAssertEqual(HeartRateZones.zone(averageHeartRate: 170, maxHeartRate: 180), 5)
+    }
+
+    func testPacesAndZoneCounts() {
+        let log = TrainingLog(workouts: [], external: [
+            external(daysAgo: 10, minutes: 30, meters: 5000, hr: 150, run: true),   // 6:00 /km
+            external(daysAgo: 3, minutes: 25, meters: 5000, hr: 160, run: true),    // 5:00 /km
+            external(daysAgo: 2, minutes: 60, meters: 20000, hr: 120, run: false),  // ride, no pace
+            external(daysAgo: 100, minutes: 30, meters: 5000, hr: 150, run: true),  // too old
+        ])
+        let stats = ProgressStats(log: log)
+        XCTAssertEqual(stats.runPaces(days: 90, now: now).map(\.secondsPerKm), [360, 300])
+        XCTAssertEqual(stats.zoneCounts(days: 28, now: now, maxHeartRate: 180), [4: 2, 2: 1])
+        XCTAssertTrue(stats.zoneCounts(days: 28, now: now, maxHeartRate: nil).isEmpty)
+        XCTAssertEqual(ProgressStats.pace(300, units: .metric), "5:00 /km")
+        XCTAssertEqual(ProgressStats.pace(300, units: .imperial), "8:03 /mi")
+    }
+
+    func testSetsByPattern() {
+        let set = { (id: String) in
+            LoggedSet(position: WorkoutPosition(block: 0, set: 0), exerciseID: id, target: .reps(10),
+                      result: SetResult(reps: 10), skipped: false, startedAt: self.now, endedAt: self.now)
+        }
+        let workout = CompletedWorkout(title: "W", summary: WorkoutSummary(startedAt: now, endedAt: now, activeSeconds: 600,
+                                                                           completedSets: 3, skippedSets: 0, volume: 0, endedEarly: false),
+                                       log: [set("push-up"), set("push-up"), set("goblet-squat")])
+        let stats = ProgressStats(log: TrainingLog(workouts: [workout]))
+        let result = stats.setsByPattern(days: 28, now: now)
+        XCTAssertEqual(result.map(\.pattern), [.push, .squat])
+        XCTAssertEqual(result.map(\.sets), [2, 1])
+    }
+}

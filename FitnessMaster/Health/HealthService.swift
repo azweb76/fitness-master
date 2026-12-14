@@ -11,6 +11,8 @@ final class HealthService: ObservableObject {
     @Published private(set) var restingHeartRate: Int?
     /// Workouts recorded by other apps in the last `externalWindowDays` days. FitnessMaster's own are excluded.
     @Published private(set) var externalWorkouts: [ExternalWorkout] = []
+    /// From the Health profile's birthday, for heart-rate zones.
+    @Published private(set) var age: Int?
     @Published private(set) var hasRequestedAccess: Bool
 
     let isAvailable = HKHealthStore.isHealthDataAvailable()
@@ -34,6 +36,7 @@ final class HealthService: ObservableObject {
             HKQuantityType(.distanceWalkingRunning),
             HKQuantityType(.vo2Max),
             HKQuantityType(.activeEnergyBurned),
+            HKCharacteristicType(.dateOfBirth),
         ]
     }
 
@@ -59,6 +62,15 @@ final class HealthService: ObservableObject {
         stepsToday = await stepCountToday().map { Int($0.rounded()) }
         restingHeartRate = await latestRestingHeartRate().map { Int($0.rounded()) }
         externalWorkouts = await otherAppWorkouts()
+        age = readAge()
+    }
+
+    var maxHeartRate: Double? { age.map(HeartRateZones.maxHeartRate(age:)) }
+
+    private func readAge() -> Int? {
+        guard let birthday = try? store.dateOfBirthComponents(),
+              let date = Calendar.current.date(from: birthday) else { return nil }
+        return Calendar.current.dateComponents([.year], from: date, to: Date()).year
     }
 
     /// Saves a finished workout to Health. Write access can be off; failures are ignored.
@@ -125,6 +137,7 @@ final class HealthService: ObservableObject {
             ?? workout.statistics(for: HKQuantityType(.distanceCycling))?.sumQuantity()
             ?? workout.statistics(for: HKQuantityType(.distanceSwimming))?.sumQuantity()
         let energy = workout.statistics(for: HKQuantityType(.activeEnergyBurned))?.sumQuantity()
+        let heartRate = workout.statistics(for: HKQuantityType(.heartRate))?.averageQuantity()
         return ExternalWorkout(
             id: workout.uuid,
             activityName: info.name,
@@ -134,7 +147,9 @@ final class HealthService: ObservableObject {
             endDate: workout.endDate,
             durationSeconds: workout.duration,
             distanceMeters: distance?.doubleValue(for: .meter()),
-            activeCalories: energy?.doubleValue(for: .kilocalorie()))
+            activeCalories: energy?.doubleValue(for: .kilocalorie()),
+            averageHeartRate: heartRate?.doubleValue(for: HKUnit.count().unitDivided(by: .minute())),
+            isRun: workout.workoutActivityType == .running)
     }
 
     static func activityInfo(_ type: HKWorkoutActivityType) -> (name: String, symbol: String) {

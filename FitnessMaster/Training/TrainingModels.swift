@@ -109,8 +109,16 @@ struct ExternalWorkout: Codable, Hashable, Identifiable, Sendable {
     var durationSeconds: TimeInterval
     var distanceMeters: Double?
     var activeCalories: Double?
+    var averageHeartRate: Double? = nil
+    var isRun: Bool = false
 
     var minutes: Double { durationSeconds / 60 }
+
+    /// Seconds per km for runs with a real distance.
+    var paceSecondsPerKm: Double? {
+        guard isRun, let meters = distanceMeters, meters >= 500, durationSeconds > 0 else { return nil }
+        return durationSeconds / (meters / 1000)
+    }
 }
 
 /// One row in a merged workout history.
