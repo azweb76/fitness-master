@@ -10,23 +10,23 @@ todos:
     content: "Phase 0: Decide MVP focus → general fitness, strength + walk/run cardio (2026-12-14)."
     status: completed
   - id: p0-decide-equipment
-    content: "Phase 0: Decide equipment for MVP programs: bodyweight only, home dumbbells, or full gym (affects exercise library + benchmark)."
-    status: pending
+    content: "Phase 0: Decide equipment for MVP programs: bodyweight only, home dumbbells, or full gym (affects exercise library + benchmark). → provisional default recorded in project-preferences.md (2026-12-14)."
+    status: completed
   - id: p0-decide-healthkit
-    content: "Phase 0: Decide HealthKit scope for MVP: read only (workouts, HR, steps, VO2max), read + write completed workouts, or skip."
-    status: pending
+    content: "Phase 0: Decide HealthKit scope for MVP: read only (workouts, HR, steps, VO2max), read + write completed workouts, or skip. → provisional default recorded in project-preferences.md (2026-12-14)."
+    status: completed
   - id: p0-decide-watch
-    content: "Phase 0: Decide whether an Apple Watch companion is MVP or Phase 3 (proposed: Phase 3)."
-    status: pending
+    content: "Phase 0: Decide whether an Apple Watch companion is MVP or Phase 3 (proposed: Phase 3). → provisional default recorded in project-preferences.md (2026-12-14)."
+    status: completed
   - id: p0-decide-goal
-    content: "Phase 0: Confirm daily goal default (proposed 30 min; options 15/20/30/45/60)."
-    status: pending
+    content: "Phase 0: Confirm daily goal default (proposed 30 min; options 15/20/30/45/60). → provisional default recorded in project-preferences.md (2026-12-14)."
+    status: completed
   - id: p0-decide-accent
-    content: "Phase 0: Confirm accent color: PianoMaster blue (current) or a fitness green/orange."
-    status: pending
+    content: "Phase 0: Confirm accent color: PianoMaster blue (current) or a fitness green/orange. → provisional default recorded in project-preferences.md (2026-12-14)."
+    status: completed
   - id: p0-decide-persistence
-    content: "Phase 0: Pick local persistence: SwiftData vs JSON-in-Application-Support like PianoMaster."
-    status: pending
+    content: "Phase 0: Pick local persistence: SwiftData vs JSON-in-Application-Support like PianoMaster. → provisional default recorded in project-preferences.md (2026-12-14)."
+    status: completed
   - id: p0-healthkit-spike
     content: "Phase 0: HealthKit spike on device (if in scope): auth flow, read workouts/HR/steps, write an HKWorkout, notes under internal/."
     status: pending
@@ -40,10 +40,10 @@ todos:
     status: pending
   - id: p1-exercise-library
     content: "Phase 1: Exercise model + bundled library (strength + walk/run), SF Symbol, short how-to, equipment tags."
-    status: pending
+    status: completed
   - id: p1-workout-engine
     content: "Phase 1: WorkoutEngine state machine (warm-up → set → rest → next → cool-down; timed + rep-based + interval run/walk) with unit tests."
-    status: pending
+    status: completed
   - id: p1-benchmark
     content: "Phase 1: Fitness benchmark (push-ups max, plank hold, squats in 60s, 12-min walk/run distance or 1-mile time, resting HR from Health if allowed) → placement band; retake flow."
     status: pending
@@ -144,6 +144,6 @@ Todos above are the source of truth; tick them off as they ship. Design and open
 Every feature has a phase. Nothing ships out of phase; later work stays here until the prior phase passes dogfood.
 
 ## Next up
-1. Answer the Phase 0 decisions (equipment, HealthKit, Watch, goal, accent, persistence).
-2. HealthKit spike (if in scope) and app icon.
-3. Phase 1 starts with `p1-exercise-library` and `p1-workout-engine` (pure Swift, testable), then UI.
+1. Phase 0 decisions use provisional defaults (see project-preferences.md); Dan can override any.
+2. `p1-benchmark` and `p1-program-generator` (pure Swift on top of the engine), then `p1-active-workout-ui`.
+3. HealthKit spike and app icon in parallel.

@@ -1,0 +1,107 @@
+import SwiftUI
+
+/// Browse the bundled exercises, grouped by kind.
+struct ExerciseLibraryView: View {
+    let library: ExerciseLibrary
+    @State private var showDumbbells = true
+
+    private var visible: [Exercise] {
+        library.available(with: showDumbbells ? [.dumbbells] : [])
+    }
+
+    var body: some View {
+        List {
+            Section {
+                Toggle("Include dumbbell exercises", isOn: $showDumbbells)
+            }
+            ForEach(ExerciseKind.allCases, id: \.self) { kind in
+                let items = visible.filter { $0.kind == kind }
+                if !items.isEmpty {
+                    Section(kind.title) {
+                        ForEach(items) { exercise in
+                            NavigationLink(value: exercise) {
+                                ExerciseRow(exercise: exercise)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .navigationTitle("Exercises")
+        .navigationDestination(for: Exercise.self) { ExerciseDetailView(exercise: $0) }
+    }
+}
+
+struct ExerciseRow: View {
+    let exercise: Exercise
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                Text(exercise.name)
+                Text(exercise.subtitle)
+                    .font(DesignTokens.TypeStyle.caption)
+                    .foregroundStyle(.secondary)
+            }
+        } icon: {
+            Image(systemName: exercise.symbol)
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(DesignTokens.accent)
+        }
+    }
+}
+
+struct ExerciseDetailView: View {
+    let exercise: Exercise
+
+    var body: some View {
+        List {
+            Section {
+                VStack(spacing: DesignTokens.spaceSM) {
+                    Image(systemName: exercise.symbol)
+                        .font(.system(size: 56))
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(DesignTokens.accent)
+                        .accessibilityHidden(true)
+                    Text(exercise.subtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, DesignTokens.spaceSM)
+            }
+            Section("How to") {
+                ForEach(Array(exercise.cues.enumerated()), id: \.offset) { index, cue in
+                    Label(cue, systemImage: "\(index + 1).circle")
+                }
+            }
+            if exercise.defaultRestSeconds > 0 {
+                Section {
+                    LabeledContent("Default rest", value: "\(exercise.defaultRestSeconds) s")
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .navigationTitle(exercise.name)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+extension ExerciseKind {
+    var title: String {
+        switch self {
+        case .strength: return "Strength"
+        case .cardio: return "Cardio"
+        case .mobility: return "Mobility"
+        }
+    }
+}
+
+extension Exercise {
+    var subtitle: String {
+        let gear = isBodyweight ? "Bodyweight" : equipment.map(\.displayName).sorted().joined(separator: ", ")
+        let measure = metric == .reps ? "Reps" : "Timed"
+        return "\(gear) · \(measure)"
+    }
+}

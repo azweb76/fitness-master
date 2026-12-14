@@ -1,0 +1,200 @@
+import XCTest
+@testable import FitnessMaster
+
+final class WorkoutEngineTests: XCTestCase {
+    let t0 = Date(timeIntervalSinceReferenceDate: 1_000_000)
+
+    func at(_ seconds: TimeInterval) -> Date { t0.addingTimeInterval(seconds) }
+
+    /// 2 push-up sets (60 s rest) → plank 30 s (no rest) → 2× run 60 s with 30 s walk.
+    func samplePlan() -> WorkoutPlan {
+        WorkoutPlan(title: "Sample", blocks: [
+            .straightSets("push-up", count: 2, target: .reps(10), recovery: .rest(60)),
+            PlannedBlock("plank", sets: [PlannedSet(.duration(seconds: 30))]),
+            .straightSets("easy-run", count: 2, target: .duration(seconds: 60), recovery: .walk(30)),
+        ])
+    }
+
+    func testStartsOnFirstSet() {
+        var engine = WorkoutEngine(plan: samplePlan())
+        XCTAssertEqual(engine.phase, .notStarted)
+        engine.start(at: t0)
+        XCTAssertEqual(engine.phase, .working(WorkoutPosition(block: 0, set: 0), since: t0))
+        XCTAssertEqual(engine.upNext, WorkoutPosition(block: 0, set: 1))
+        XCTAssertNil(engine.remainingSeconds(at: at(5)))
+    }
+
+    func testCompleteSetRestsThenAdvancesOnTick() {
+        var engine = WorkoutEngine(plan: samplePlan())
+        engine.start(at: t0)
+        engine.completeSet(SetResult(reps: 10), at: at(20))
+        XCTAssertEqual(engine.phase, .resting(next: WorkoutPosition(block: 0, set: 1), until: at(80), kind: .rest))
+        XCTAssertEqual(engine.remainingSeconds(at: at(50)), 30)
+
+        engine.tick(now: at(79))
+        if case .resting = engine.phase {} else { XCTFail("still resting") }
+        engine.tick(now: at(80))
+        XCTAssertEqual(engine.phase, .working(WorkoutPosition(block: 0, set: 1), since: at(80)))
+        XCTAssertEqual(engine.log.count, 1)
+        XCTAssertEqual(engine.log[0].result?.reps, 10)
+    }
+
+    func testSkipRestStartsNextSetNow() {
+        var engine = WorkoutEngine(plan: samplePlan())
+        engine.start(at: t0)
+        engine.completeSet(SetResult(reps: 10), at: at(20))
+        engine.skipRest(at: at(25))
+        XCTAssertEqual(engine.phase, .working(WorkoutPosition(block: 0, set: 1), since: at(25)))
+    }
+
+    func testAdjustRestNeverGoesBelowNow() {
+        var engine = WorkoutEngine(plan: samplePlan())
+        engine.start(at: t0)
+        engine.completeSet(SetResult(reps: 10), at: at(0))
+        engine.adjustRest(by: 15, at: at(10))
+        XCTAssertEqual(engine.remainingSeconds(at: at(10)), 65)
+        engine.adjustRest(by: -500, at: at(10))
+        XCTAssertEqual(engine.remainingSeconds(at: at(10)), 0)
+    }
+
+    func testTimedSetEndsItselfAndLogsFullDuration() {
+        var engine = WorkoutEngine(plan: samplePlan())
+        engine.start(at: t0)
+        engine.completeSet(SetResult(reps: 10), at: at(0))
+        engine.skipRest(at: at(0))
+        engine.completeSet(SetResult(reps: 8), at: at(10))   // last push-up set → rest 60 → plank
+        engine.tick(now: at(70))
+        XCTAssertEqual(engine.phase, .working(WorkoutPosition(block: 1, set: 0), since: at(70)))
+        XCTAssertEqual(engine.remainingSeconds(at: at(80)), 20)
+
+        engine.tick(now: at(100))   // plank done at 100, no recovery → run starts at 100
+        XCTAssertEqual(engine.phase, .working(WorkoutPosition(block: 2, set: 0), since: at(100)))
+        XCTAssertEqual(engine.log.last?.result?.durationSeconds, 30)
+        XCTAssertEqual(engine.log.last?.endedAt, at(100))
+    }
+
+    func testLateTickCatchesUpThroughIntervalsAndWalkRecovery() {
+        var engine = WorkoutEngine(plan: WorkoutPlan(title: "Intervals", blocks: [
+            .straightSets("easy-run", count: 3, target: .duration(seconds: 60), recovery: .walk(30)),
+        ]))
+        engine.start(at: t0)
+        engine.tick(now: at(70))
+        XCTAssertEqual(engine.phase, .resting(next: WorkoutPosition(block: 0, set: 1), until: at(90), kind: .walk))
+        // App was backgrounded; one late tick covers run 2, walk 2 and run 3.
+        engine.tick(now: at(500))
+        XCTAssertTrue(engine.isFinished)
+        XCTAssertEqual(engine.log.count, 3)
+        XCTAssertEqual(engine.summary?.endedAt, at(240))
+        XCTAssertEqual(engine.summary?.activeSeconds, 240)
+    }
+
+    func testRepsInTimeWaitsForRepCount() {
+        var engine = WorkoutEngine(plan: WorkoutPlan(title: "Squat test", blocks: [
+            PlannedBlock("air-squat", sets: [PlannedSet(.repsInTime(seconds: 60))]),
+        ]))
+        engine.start(at: t0)
+        engine.tick(now: at(61))
+        XCTAssertEqual(engine.remainingSeconds(at: at(61)), 0)
+        XCTAssertFalse(engine.isFinished)
+        engine.completeSet(SetResult(reps: 34), at: at(65))
+        XCTAssertTrue(engine.isFinished)
+        XCTAssertEqual(engine.log.first?.result?.reps, 34)
+    }
+
+    func testPauseFreezesClockAndResumeShiftsIt() {
+        var engine = WorkoutEngine(plan: samplePlan())
+        engine.start(at: t0)
+        engine.completeSet(SetResult(reps: 10), at: at(0))   // rest until 60
+        engine.pause(at: at(20))
+        XCTAssertTrue(engine.isPaused)
+        XCTAssertEqual(engine.remainingSeconds(at: at(200)), 40)
+        engine.tick(now: at(200))
+        engine.completeSet(SetResult(reps: 1), at: at(200))   // ignored while paused
+        if case .resting = engine.phase {} else { XCTFail("should still be resting") }
+
+        engine.resume(at: at(120))   // paused 100 s
+        XCTAssertEqual(engine.phase, .resting(next: WorkoutPosition(block: 0, set: 1), until: at(160), kind: .rest))
+        XCTAssertEqual(engine.pausedSeconds, 100)
+    }
+
+    func testSkipSetSkipsItsRecovery() {
+        var engine = WorkoutEngine(plan: samplePlan())
+        engine.start(at: t0)
+        engine.skipSet(at: at(5))
+        XCTAssertEqual(engine.phase, .working(WorkoutPosition(block: 0, set: 1), since: at(5)))
+        XCTAssertTrue(engine.log[0].skipped)
+        XCTAssertNil(engine.log[0].result)
+    }
+
+    func testSkipExerciseSkipsRemainingSets() {
+        var engine = WorkoutEngine(plan: samplePlan())
+        engine.start(at: t0)
+        engine.skipExercise(at: at(5))
+        XCTAssertEqual(engine.phase, .working(WorkoutPosition(block: 1, set: 0), since: at(5)))
+        XCTAssertEqual(engine.log.count, 2)
+        XCTAssertTrue(engine.log.allSatisfy(\.skipped))
+    }
+
+    func testSkipExerciseWhileRestingSkipsUpcomingExercise() {
+        var engine = WorkoutEngine(plan: samplePlan())
+        engine.start(at: t0)
+        engine.completeSet(SetResult(reps: 10), at: at(0))
+        engine.skipRest(at: at(0))
+        engine.completeSet(SetResult(reps: 10), at: at(10))  // resting before plank
+        engine.skipExercise(at: at(15))
+        XCTAssertEqual(engine.phase, .working(WorkoutPosition(block: 2, set: 0), since: at(15)))
+        XCTAssertEqual(engine.log.last?.exerciseID, "plank")
+        XCTAssertEqual(engine.log.last?.skipped, true)
+    }
+
+    func testFinishSummaryCountsVolumeAndSkips() {
+        var engine = WorkoutEngine(plan: WorkoutPlan(title: "Goblet", blocks: [
+            .straightSets("goblet-squat", count: 3, target: .reps(10), weight: 25, recovery: .rest(90)),
+        ]))
+        engine.start(at: t0)
+        engine.completeSet(SetResult(reps: 10, weight: 25), at: at(30))
+        engine.skipRest(at: at(30))
+        engine.completeSet(SetResult(reps: 8, weight: 30, rpe: 8), at: at(60))
+        engine.skipRest(at: at(60))
+        engine.skipSet(at: at(65))
+        let summary = try! XCTUnwrap(engine.summary)
+        XCTAssertEqual(summary.completedSets, 2)
+        XCTAssertEqual(summary.skippedSets, 1)
+        XCTAssertEqual(summary.volume, 10 * 25 + 8 * 30)
+        XCTAssertEqual(summary.activeSeconds, 65)
+        XCTAssertFalse(summary.endedEarly)
+    }
+
+    func testEndEarlyWhilePausedExcludesPausedTime() {
+        var engine = WorkoutEngine(plan: samplePlan())
+        engine.start(at: t0)
+        engine.pause(at: at(10))
+        engine.end(at: at(110))
+        let summary = try! XCTUnwrap(engine.summary)
+        XCTAssertTrue(summary.endedEarly)
+        XCTAssertEqual(summary.activeSeconds, 10)
+        XCTAssertEqual(summary.completedSets, 0)
+    }
+
+    func testEmptyBlocksAreSkippedAndEmptyPlanFinishesImmediately() {
+        var engine = WorkoutEngine(plan: WorkoutPlan(title: "Gaps", blocks: [
+            PlannedBlock("push-up", sets: []),
+            PlannedBlock("plank", sets: [PlannedSet(.maxDuration)]),
+        ]))
+        engine.start(at: t0)
+        XCTAssertEqual(engine.phase, .working(WorkoutPosition(block: 1, set: 0), since: t0))
+
+        var empty = WorkoutEngine(plan: WorkoutPlan(title: "Empty", blocks: []))
+        empty.start(at: t0)
+        XCTAssertTrue(empty.isFinished)
+    }
+
+    func testEngineRoundTripsThroughJSON() throws {
+        var engine = WorkoutEngine(plan: samplePlan())
+        engine.start(at: t0)
+        engine.completeSet(SetResult(reps: 10), at: at(20))
+        let data = try JSONEncoder().encode(engine)
+        let decoded = try JSONDecoder().decode(WorkoutEngine.self, from: data)
+        XCTAssertEqual(decoded, engine)
+    }
+}

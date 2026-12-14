@@ -5,3 +5,12 @@ Locked decisions only. Proposals and open questions live in [fitness-master-desi
 - Visual design matches PianoMaster: native SwiftUI, SF Pro, system materials, HIG restraint, same accent. (2026-12-14)
 - Repository mirrors PianoMaster's layout: `Config/*.xcconfig`, feature folders under `FitnessMaster/`, `docs/`, `plans/`. (2026-12-14)
 - MVP focus is general fitness: bodyweight/dumbbell strength plus walk/run cardio; the benchmark tests both. (2026-12-14)
+
+## Provisional defaults (2026-12-14, change any of these)
+
+- Equipment for MVP programs: bodyweight plus home dumbbells (both supported; dumbbell exercises hidden when you have none). (provisional)
+- HealthKit in MVP: read workouts / heart rate / steps and write completed workouts. (provisional)
+- Apple Watch companion: Phase 3. (provisional)
+- Daily goal default: 30 minutes. (provisional)
+- Accent color: PianoMaster blue. (provisional)
+- Persistence: JSON files on device, like PianoMaster; engine types are Codable. (provisional)

@@ -3,17 +3,25 @@ import SwiftUI
 struct TrainView: View {
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: DesignTokens.spaceMD) {
+            List {
+                Section {
                     ComingSoonCard(
-                        symbol: "figure.strengthtraining.traditional",
-                        title: "Workouts",
-                        detail: "Guided sessions and your plan library live here."
+                        symbol: "calendar",
+                        title: "Your program",
+                        detail: "Your Foundations plan will appear here after the benchmark."
                     )
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
                 }
-                .padding(DesignTokens.spaceMD)
+                Section("Library") {
+                    NavigationLink {
+                        ExerciseLibraryView(library: .bundled)
+                    } label: {
+                        Label("Exercises", systemImage: "list.bullet.rectangle")
+                    }
+                }
             }
-            .background(DesignTokens.groupedBackground.ignoresSafeArea())
+            .listStyle(.insetGrouped)
             .navigationTitle("Train")
         }
     }
