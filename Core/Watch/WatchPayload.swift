@@ -56,10 +56,10 @@ struct WatchContext: Codable, Hashable, Sendable {
                                       kind: found.session.kind)
         }
         let custom = data.customWorkouts.map {
-            WatchWorkoutOption(title: $0.plan.title, detail: "Your workout · \($0.plan.totalSets) sets", plan: $0.plan)
+            WatchWorkoutOption(title: $0.plan.title, detail: "Your workout · \(Plural.count($0.plan.totalSets, "set"))", plan: $0.plan)
         }
         let quick = custom + (QuickWorkouts.all(equipment: data.profile.equipment) + QuickWorkouts.recovery()).map {
-            WatchWorkoutOption(title: $0.title, detail: "\($0.totalSets) sets", plan: $0)
+            WatchWorkoutOption(title: $0.title, detail: Plural.count($0.totalSets, "set"), plan: $0)
         }
         var context = WatchContext(next: next, quick: quick, units: data.profile.units)
         context.today = WatchToday(day: Calendar.current.startOfDay(for: now), minutes: fullLog.minutes(on: now), goalMinutes: goalMinutes,

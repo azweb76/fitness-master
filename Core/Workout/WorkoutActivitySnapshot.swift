@@ -53,7 +53,7 @@ struct WorkoutActivitySnapshot: Hashable, Sendable {
 
     static func describe(_ target: SetTarget) -> String {
         switch target {
-        case .reps(let count): return "\(count) reps"
+        case .reps(let count): return Plural.count(count, "rep")
         case .duration(let seconds): return String(format: "%d:%02d", seconds / 60, seconds % 60)
         case .maxReps: return "max reps"
         case .maxDuration: return "max hold"

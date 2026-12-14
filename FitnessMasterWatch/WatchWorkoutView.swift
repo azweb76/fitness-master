@@ -163,7 +163,7 @@ struct WatchWorkoutView: View {
         ScrollView {
             VStack(spacing: 8) {
                 Image(systemName: "checkmark.circle.fill").font(.largeTitle).foregroundStyle(.green)
-                Text("\(summary.activeSeconds / 60) min · \(summary.completedSets) sets").font(.headline)
+                Text("\(summary.activeSeconds / 60) min · \(Plural.count(summary.completedSets, "set"))").font(.headline)
                 VStack(alignment: .leading, spacing: 4) {
                     if let average = health.averageHeartRate {
                         Label("\(Int(average)) bpm average", systemImage: "heart.fill").foregroundStyle(.red)

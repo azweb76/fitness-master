@@ -207,7 +207,7 @@ enum ChallengeText {
         if day.isRest { return "Rest" }
         if let blocks = day.blocks {
             let minutes = Int((WorkoutEstimate.seconds(for: WorkoutPlan(title: "", blocks: blocks)) / 60).rounded())
-            return "\(blocks.count) exercises · about \(minutes) min"
+            return "\(Plural.count(blocks.count, "exercise")) · about \(minutes) min"
         }
         let target = ActiveWorkoutView.describe(day.target)
         return day.sets > 1 ? "\(day.sets) × \(target)" : target

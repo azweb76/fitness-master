@@ -303,7 +303,7 @@ struct ActiveWorkoutView: View {
             }
             ProgressView(value: Double(engine.finishedSetCount), total: Double(max(engine.plan.totalSets, 1)))
             HStack {
-                Text("\(engine.finishedSetCount) of \(engine.plan.totalSets) sets")
+                Text("\(engine.finishedSetCount) of \(Plural.count(engine.plan.totalSets, "set"))")
                 Spacer()
                 if let next = engine.upNext {
                     let block = engine.plan.blocks[next.block]
@@ -395,7 +395,7 @@ struct ActiveWorkoutView: View {
 
     static func describe(_ target: SetTarget) -> String {
         switch target {
-        case .reps(let count): return "\(count) reps"
+        case .reps(let count): return Plural.count(count, "rep")
         case .duration(let seconds): return clock(TimeInterval(seconds))
         case .maxReps: return "Max reps"
         case .maxDuration: return "Max hold"

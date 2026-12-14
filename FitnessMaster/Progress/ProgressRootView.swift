@@ -82,7 +82,7 @@ struct ProgressRootView: View {
         } header: {
             Text("Minutes per week")
         } footer: {
-            Text("Dashed line: \(Int(goalPerWeek)) min (\(training.profile.daysPerWeek) days × \(app.dailyGoalMinutes) min).")
+            Text("Dashed line: \(Int(goalPerWeek)) min (\(Plural.count(training.profile.daysPerWeek, "day")) × \(app.dailyGoalMinutes) min).")
         }
     }
 
@@ -260,7 +260,7 @@ struct HistoryRow: View {
         var parts = [entry.date.formatted(date: .abbreviated, time: .shortened), "\(Int(entry.minutes.rounded())) min"]
         switch entry {
         case .app(let workout):
-            parts.append("\(workout.summary.completedSets) sets")
+            parts.append(Plural.count(workout.summary.completedSets, "set"))
         case .health(let workout):
             if let meters = workout.distanceMeters, meters > 0 {
                 parts.append(String(format: "%.2f %@", units.displayDistance(meters: meters), units.distanceUnit))
@@ -303,7 +303,7 @@ enum RecordText {
     static func describe(_ record: TrainingLog.PersonalRecord, units: UnitSystem) -> String {
         var parts: [String] = []
         if let weight = record.bestWeight { parts.append("\(ActiveWorkoutView.number(weight)) \(units.weightUnit)") }
-        if let reps = record.bestReps { parts.append("\(reps) reps") }
+        if let reps = record.bestReps { parts.append(Plural.count(reps, "rep")) }
         if let seconds = record.longestSeconds { parts.append(ActiveWorkoutView.clock(TimeInterval(seconds))) }
         return parts.joined(separator: " · ")
     }

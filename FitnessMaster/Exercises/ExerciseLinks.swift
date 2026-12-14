@@ -97,7 +97,7 @@ struct WorkoutLogDetailView: View {
     static func describe(_ set: LoggedSet, units: UnitSystem) -> String {
         if set.skipped { return "Skipped" }
         var parts: [String] = []
-        if let reps = set.result?.reps { parts.append("\(reps) reps") }
+        if let reps = set.result?.reps { parts.append(Plural.count(reps, "rep")) }
         if let seconds = set.result?.durationSeconds { parts.append(ActiveWorkoutView.clock(TimeInterval(seconds))) }
         if let weight = set.result?.weight { parts.append("\(ActiveWorkoutView.number(weight)) \(units.weightUnit)") }
         return parts.isEmpty ? "Done" : parts.joined(separator: " · ")

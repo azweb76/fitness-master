@@ -44,7 +44,7 @@ struct CustomWorkoutEditor: View {
                     Text("Exercises")
                 } footer: {
                     if !workout.items.isEmpty {
-                        Text("Turn on “Superset with next” to do two or more exercises back to back, resting only after each round. About \(Int((WorkoutEstimate.seconds(for: workout.plan) / 60).rounded())) min · \(workout.plan.totalSets) sets")
+                        Text("Turn on “Superset with next” to do two or more exercises back to back, resting only after each round. About \(Int((WorkoutEstimate.seconds(for: workout.plan) / 60).rounded())) min · \(Plural.count(workout.plan.totalSets, "set"))")
                     }
                 }
             }

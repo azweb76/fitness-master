@@ -117,3 +117,12 @@ final class RoutinePurposeTests: XCTestCase {
         }
     }
 }
+
+final class PluralTests: XCTestCase {
+    func testCounts() {
+        XCTAssertEqual(Plural.count(1, "set"), "1 set")
+        XCTAssertEqual(Plural.count(0, "set"), "0 sets")
+        XCTAssertEqual(Plural.count(3, "rep"), "3 reps")
+        XCTAssertEqual(Plural.count(2, "person", "people"), "2 people")
+    }
+}
