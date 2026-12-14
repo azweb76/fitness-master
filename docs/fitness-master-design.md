@@ -69,14 +69,14 @@ Full-screen: **Benchmark**, **Active workout** (current exercise, big rounded nu
 | Phase | Scope |
 | --- | --- |
 | 0 | Scaffold (done), HealthKit read/write spike |
-| 1 MVP | Onboarding, benchmark, one Foundations program (bodyweight + dumbbells), guided workout, set logging, streak + daily goal, Progress basics, local storage |
+| 1 MVP | Onboarding, benchmark (strength + cardio tests), one Foundations program mixing strength days (bodyweight + dumbbells) and walk/run days, guided workout, set logging, streak + daily goal, Progress basics, local storage |
 | 2 | Weak-area sessions, challenges, Live Activity rest timer, more programs (gym), richer charts |
 | 3 | Apple Watch companion (HR during sets), iCloud sync, iPad layout |
 | 4+ | Backlog |
 
 ## 7. ❓ Open questions for Dan
 
-1. **Focus:** general fitness (strength + cardio), strength-first, cardio/running-first, or mobility/weight-loss?
+1. ~~**Focus**~~ — **Decided:** general fitness, strength + cardio (2026-12-14).
 2. **Equipment:** bodyweight only, home dumbbells, or full gym?
 3. **HealthKit:** read only, read + write workouts, or skip in MVP?
 4. **Apple Watch:** needed in MVP or later?
