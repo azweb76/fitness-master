@@ -3,6 +3,8 @@ import Foundation
 /// Form notes for one exercise: what it works, common mistakes, and easier / harder versions.
 struct FormGuide: Hashable, Sendable {
     var works: String
+    /// Why it's worth doing: what it improves in everyday life (from ExerciseBenefits).
+    var helps: String = ""
     var mistakes: [String]
     var easier: String?
     var harder: String?
@@ -10,7 +12,11 @@ struct FormGuide: Hashable, Sendable {
 }
 
 enum FormGuides {
-    static func guide(for exerciseID: String) -> FormGuide? { all[exerciseID] }
+    static func guide(for exerciseID: String) -> FormGuide? {
+        guard var guide = all[exerciseID] else { return nil }
+        guide.helps = ExerciseBenefits.helps[exerciseID] ?? ""
+        return guide
+    }
 
     /// Web search for a demo video ("<name> proper form"). The app doesn't bundle videos.
     static func demoSearchURL(for exercise: Exercise) -> URL? {
@@ -241,5 +247,28 @@ enum FormGuides {
             works: "Balance, ankles, hips",
             mistakes: ["Locking the standing knee", "Looking down"],
             easier: "Fingertip on a wall", harder: "Close your eyes, or stand on a pillow"),
+        // Pelvic tilt
+        "posterior-pelvic-tilt": FormGuide(
+            works: "Deep abs and glutes; pelvis control",
+            mistakes: ["Pushing with the feet or lifting the hips", "Holding your breath"],
+            easier: "Smaller tilt, shorter holds", harder: "Hold the tilt while straightening one leg",
+            breathing: "Breathe out as you flatten the back"),
+        "couch-stretch": FormGuide(
+            works: "Hip flexors and quads, deeper than a kneeling stretch",
+            mistakes: ["Arching the low back", "Leaning the torso forward to avoid the stretch"],
+            easier: "Knee further from the wall, hands on a chair", harder: "Torso upright, squeeze the glute harder",
+            breathing: "Slow breaths; ease in, never force"),
+        "hollow-hold": FormGuide(
+            works: "Deep abs that hold the pelvis in a neutral tilt",
+            mistakes: ["Low back lifting off the floor", "Neck straining forward"],
+            easier: "Knees bent, arms by your sides", harder: "Arms overhead, legs lower"),
+        "reverse-crunch": FormGuide(
+            works: "Lower abs; pulls the pelvis into a posterior tilt",
+            mistakes: ["Swinging the legs for momentum", "Dropping the hips back down fast"],
+            easier: "Smaller range", harder: "Legs straighter, pause at the top"),
+        "glute-bridge-march": FormGuide(
+            works: "Glutes and hip stability",
+            mistakes: ["Hips dropping or tilting to one side", "Arching the low back"],
+            easier: "Regular glute bridge", harder: "Single-leg glute bridge"),
     ]
 }

@@ -140,6 +140,9 @@ struct SessionDetailView: View {
     var body: some View {
         List {
             Section {
+                if let purpose = QuickWorkouts.purpose(of: plan.title) {
+                    Text(purpose).foregroundStyle(.secondary)
+                }
                 LabeledContent("About", value: "\(Int((WorkoutEstimate.seconds(for: plan) / 60).rounded())) min")
                 LabeledContent("Sets", value: "\(plan.totalSets)")
                 if isDone {

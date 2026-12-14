@@ -703,3 +703,30 @@ final class WatchWidgetSnapshotTests: XCTestCase {
         XCTAssertEqual(tomorrow.today?.streak, 4)
     }
 }
+
+final class SittingChallengeTests: XCTestCase {
+    func testSittingChallengesBuildRoutinesFromKnownExercises() {
+        let library = ExerciseLibrary.bundled
+        for challenge in [ChallengeCatalog.pelvicTiltFix, ChallengeCatalog.postureReset, ChallengeCatalog.hipMobility, ChallengeCatalog.deskBreaks] {
+            XCTAssertEqual(challenge.days.count, 30)
+            XCTAssertFalse(challenge.helps.isEmpty, challenge.id)
+            XCTAssertNotNil(library.exercise(id: challenge.exerciseID), challenge.id)
+            for day in challenge.trainingDays {
+                let plan = challenge.plan(for: day)
+                XCTAssertGreaterThan(plan.blocks.count, 1, "\(challenge.id) day \(day.number)")
+                XCTAssertTrue(plan.blocks.allSatisfy { library.exercise(id: $0.exerciseID) != nil }, challenge.id)
+                XCTAssertLessThanOrEqual(WorkoutEstimate.seconds(for: plan) / 60, 16, challenge.id)
+            }
+        }
+    }
+
+    func testRoutinesProgressWeekByWeek() throws {
+        let challenge = ChallengeCatalog.pelvicTiltFix
+        let first = challenge.plan(for: try XCTUnwrap(challenge.day(1)))
+        let last = challenge.plan(for: try XCTUnwrap(challenge.day(29)))
+        XCTAssertGreaterThan(WorkoutEstimate.seconds(for: last), WorkoutEstimate.seconds(for: first))
+        XCTAssertTrue(last.blocks.contains { $0.exerciseID == "glute-bridge-march" })
+        XCTAssertTrue(ChallengeCatalog.all.allSatisfy { !$0.helps.isEmpty })
+        XCTAssertEqual(Set(ChallengeCatalog.all.map(\.id)).count, ChallengeCatalog.all.count)
+    }
+}

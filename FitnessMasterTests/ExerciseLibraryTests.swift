@@ -56,6 +56,7 @@ final class FormGuideTests: XCTestCase {
             let guide = FormGuides.guide(for: exercise.id)
             XCTAssertNotNil(guide, "No form notes for \(exercise.id)")
             XCTAssertFalse(guide?.mistakes.isEmpty ?? true, exercise.id)
+            XCTAssertFalse(guide?.helps.isEmpty ?? true, "No 'how it helps' for \(exercise.id)")
         }
         let ids = Set(ExerciseLibrary.bundled.exercises.map(\.id))
         XCTAssertTrue(Set(FormGuides.all.keys).isSubset(of: ids), "Form notes for unknown exercises")
@@ -105,5 +106,14 @@ final class ExerciseGroupingTests: XCTestCase {
         XCTAssertTrue(groups[1].exercises.contains { $0.id == "goblet-squat" })
         XCTAssertTrue(groups[2].exercises.contains { $0.id == "barbell-deadlift" })
         XCTAssertTrue(groups[0].exercises.allSatisfy(\.isBodyweight))
+    }
+}
+
+final class RoutinePurposeTests: XCTestCase {
+    func testEveryReadyMadeRoutineHasAPurpose() {
+        let plans = QuickWorkouts.all(equipment: []) + QuickWorkouts.all(equipment: [.dumbbells]) + QuickWorkouts.recovery()
+        for plan in plans {
+            XCTAssertNotNil(QuickWorkouts.purpose(of: plan.title), plan.title)
+        }
     }
 }

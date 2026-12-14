@@ -107,6 +107,11 @@ struct ExerciseDetailView: View {
                 }
             }
             if let guide = FormGuides.guide(for: exercise.id) {
+                if !guide.helps.isEmpty {
+                    Section("How it helps") {
+                        Text(guide.helps)
+                    }
+                }
                 Section("Form notes") {
                     LabeledContent("Works", value: guide.works)
                     if let breathing = guide.breathing {

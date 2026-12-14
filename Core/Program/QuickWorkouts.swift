@@ -69,6 +69,14 @@ enum QuickWorkouts {
                 hold("deep-squat-hold", 30, sets: 2, rest: 15),
                 hold("childs-pose", 60),
             ]),
+            WorkoutPlan(title: "Pelvic tilt fix · 10 min", blocks: [
+                reps("posterior-pelvic-tilt", 12, sets: 2, rest: 10),
+                reps("dead-bug", 10, sets: 2, rest: 20),
+                reps("glute-bridge-march", 12, sets: 2, rest: 20),
+                hold("hollow-hold", 20, sets: 2, rest: 20),
+                hold("couch-stretch", 60, sets: 2),
+                hold("hip-flexor-stretch", 60),
+            ]),
             WorkoutPlan(title: "Hips & balance · 10 min", blocks: [
                 reps("hip-90-90", 8, sets: 2, rest: 15),
                 hold("single-leg-balance", 60, sets: 2, rest: 10),
@@ -80,5 +88,22 @@ enum QuickWorkouts {
     }
 
     static let deskResetTitle = "Desk reset · 5 min"
+
+    /// What each ready-made routine is for, shown above its exercises.
+    static func purpose(of title: String) -> String? {
+        let purposes: [String: String] = [
+            "Quick core · 10 min": "Core endurance that steadies your spine for lifting, carrying and sitting tall.",
+            "Quick full body · 15 min": "A short strength session for legs, push, pull and core when time is tight.",
+            "Quick bodyweight · 15 min": "A short strength session for legs, push, pull and core with no equipment.",
+            "Run / walk · 20 min": "Builds aerobic fitness with easy run intervals and walk breaks.",
+            "Mobility · 10 min": "Loosens the spine and hips; a good warm-up or rest-day session.",
+            deskResetTitle: "Undoes a few hours of sitting: neck, shoulders, chest, hips and wrists, standing up.",
+            "Posture fix · 8 min": "For rounded shoulders and a forward head: opens the chest and strengthens the upper back.",
+            "Flexibility · 15 min": "A full-body stretch for hamstrings, quads, hips and back. Best after a workout or in the evening.",
+            "Pelvic tilt fix · 10 min": "For a forward-tilted pelvis (arched low back, belly pushed out): stretches tight hip flexors and strengthens glutes and deep abs.",
+            "Hips & balance · 10 min": "Hip rotation, deep squat and single-leg balance to keep hips mobile and steady.",
+        ]
+        return purposes[title]
+    }
     static var deskReset: WorkoutPlan { recovery()[0] }
 }

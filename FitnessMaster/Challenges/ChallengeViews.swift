@@ -83,6 +83,10 @@ struct ChallengeDetailView: View {
         List {
             Section {
                 Text(challenge.summary).foregroundStyle(.secondary)
+                if !challenge.helps.isEmpty {
+                    Label(challenge.helps, systemImage: "lightbulb")
+                        .font(.subheadline)
+                }
                 if let progress {
                     LabeledContent("Day", value: "\(progress.calendarDay) of \(challenge.days.count)")
                     LabeledContent("Done", value: "\(progress.completedDays.count) of \(challenge.trainingDays.count)")
@@ -180,6 +184,10 @@ private struct DayCell: View {
 enum ChallengeText {
     static func describe(_ day: ChallengeDay) -> String {
         if day.isRest { return "Rest" }
+        if let blocks = day.blocks {
+            let minutes = Int((WorkoutEstimate.seconds(for: WorkoutPlan(title: "", blocks: blocks)) / 60).rounded())
+            return "\(blocks.count) exercises · about \(minutes) min"
+        }
         let target = ActiveWorkoutView.describe(day.target)
         return day.sets > 1 ? "\(day.sets) × \(target)" : target
     }

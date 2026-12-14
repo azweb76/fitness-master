@@ -160,6 +160,12 @@ todos:
   - id: p5-paid-team-switch
     content: "When the paid developer team is active (Dan, 2026-12-14; activation takes up to 48 h): switch DEVELOPMENT_TEAM, re-enable iCloud + App Group by default (today they're opt-in via Config/Local.xcconfig, see Config/Shared.xcconfig). Without the App Group the complication is a plain launcher."
     status: pending
+  - id: p5-pelvic-tilt-benefits
+    content: "Pelvic tilt (Dan): pelvic tilts, hollow hold, reverse crunch, glute bridge march, couch stretch; 'Pelvic tilt fix · 10 min' routine; 'How it helps' for every exercise; purpose line on every routine."
+    status: completed
+  - id: p5-sitting-challenges
+    content: "Sitting challenges (Dan): Pelvic tilt fix, Posture reset, Hip mobility 30, Desk break habit — 30-day routines that build weekly, each with 'how it helps'."
+    status: completed
   - id: p5-desk-flexibility
     content: "Desk-reset and flexibility/balance exercises with form notes; routines (Desk reset 5 min, Posture fix, Flexibility 15 min, Hips & balance); Today desk-break card; optional weekday desk-break notifications."
     status: completed
