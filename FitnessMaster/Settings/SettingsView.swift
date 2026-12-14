@@ -5,6 +5,7 @@ struct SettingsView: View {
     @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var training: TrainingStore
     @EnvironmentObject private var health: HealthService
+    @EnvironmentObject private var cloud: CloudSyncService
 
     @State private var confirmRebuild = false
     @State private var notificationsDenied = false
@@ -92,6 +93,19 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Toggle("Sync with iCloud", isOn: $cloud.isEnabled)
+                    if cloud.isEnabled {
+                        LabeledContent("Status", value: cloud.status.text)
+                        Button("Sync now") { Task { await cloud.sync() } }
+                            .disabled(cloud.status == .syncing)
+                    }
+                } header: {
+                    Text("iCloud")
+                } footer: {
+                    Text("Keeps your plan, benchmarks and workouts the same on your iPhone and iPad, using your private iCloud storage.")
+                }
+
+                Section {
                     SiriTipView(intent: LogExerciseIntent())
                     Text("Try “Log push-ups in Fitness Master” or “Log a plank in Fitness Master”. Siri asks for reps or seconds, and the log counts toward your goal and streak.")
                         .font(.footnote)
@@ -156,7 +170,7 @@ struct PrivacyView: View {
     var body: some View {
         List {
             Section {
-                Text("Fitness Master has no account and collects no data. Your benchmarks, plan and workouts are stored only on this device.")
+                Text("Fitness Master has no account and collects no data. Your benchmarks, plan and workouts are stored on this device, and in your own private iCloud storage if you turn on iCloud sync. Fitness Master can't see your iCloud data; only your devices signed in to your Apple Account can.")
                 Text("If you connect Apple Health, Fitness Master reads steps, resting heart rate and workouts recorded by other apps to show on Today and Progress and count toward your goal, and saves finished workouts to Health. Health data is never sent anywhere.")
             }
         }

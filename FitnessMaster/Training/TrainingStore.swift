@@ -30,11 +30,15 @@ final class TrainingStore: ObservableObject {
         update {
             $0.profile = profile
             $0.hasCompletedOnboarding = true
+            $0.profileUpdatedAt = Date()
         }
     }
 
     func updateProfile(_ change: (inout TrainingProfile) -> Void) {
-        update { change(&$0.profile) }
+        update {
+            change(&$0.profile)
+            $0.profileUpdatedAt = Date()
+        }
     }
 
     /// Saves a benchmark and starts a block from it. A re-test at the end of a finished block
@@ -78,11 +82,15 @@ final class TrainingStore: ObservableObject {
         update {
             $0.challenges.removeAll { $0.challengeID == challenge.id }
             $0.challenges.append(ChallengeEnrollment(challengeID: challenge.id, startedAt: now))
+            $0.challengesUpdatedAt = now
         }
     }
 
     func leave(_ challenge: Challenge) {
-        update { $0.challenges.removeAll { $0.challengeID == challenge.id } }
+        update {
+            $0.challenges.removeAll { $0.challengeID == challenge.id }
+            $0.challengesUpdatedAt = Date()
+        }
     }
 
     func progress(for challenge: Challenge, now: Date = Date()) -> ChallengeProgress? {
@@ -98,20 +106,38 @@ final class TrainingStore: ObservableObject {
 
     // MARK: Workouts
 
+    /// Adds a workout. Ignores one already saved (the watch may send the same workout twice).
     func record(_ workout: CompletedWorkout) {
+        guard !data.workouts.contains(where: { $0.id == workout.id }),
+              !data.deletedWorkoutIDs.contains(workout.id) else { return }
         update { $0.workouts.append(workout) }
     }
 
     func deleteWorkout(id: UUID) {
-        update { $0.workouts.removeAll { $0.id == id } }
+        update {
+            $0.workouts.removeAll { $0.id == id }
+            $0.deletedWorkoutIDs.insert(id)   // so iCloud sync doesn't bring it back
+        }
+    }
+
+    // MARK: Sync
+
+    /// Called after every local change (iCloud sync and the watch listen here).
+    var onChange: (() -> Void)?
+
+    /// Replaces the data with a merged copy from iCloud. Doesn't call `onChange`, so it doesn't echo back.
+    func replaceAll(with merged: TrainingData) {
+        guard merged != data else { return }
+        update(notify: false) { $0 = merged }
     }
 
     func resetAll() {
         update { $0 = TrainingData() }
     }
 
-    private func update(_ change: (inout TrainingData) -> Void) {
+    private func update(notify: Bool = true, _ change: (inout TrainingData) -> Void) {
         change(&data)
+        if notify { onChange?() }
         do {
             try file.save(data)
         } catch {

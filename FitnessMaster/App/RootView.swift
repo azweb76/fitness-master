@@ -38,6 +38,7 @@ struct RootView: View {
             if scenePhase == .active {
                 await health.refresh()
                 await app.refreshReminder()
+                await app.cloud.sync()
             }
         }
         .task { await SiriIndexing.indexExercises() }
