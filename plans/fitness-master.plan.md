@@ -90,19 +90,19 @@ todos:
   # Phase 2
   - id: p2-weak-areas
     content: "Phase 2: Weak areas (core endurance, push strength, leg strength, cardio base) from benchmark + missed targets → short focus sessions on Today."
-    status: pending
+    status: completed
   - id: p2-retest-cadence
     content: "Phase 2: Re-test reminder every 4 weeks with before/after comparison."
-    status: pending
+    status: completed
   - id: p2-challenges
     content: "Phase 2: Challenges (e.g. 30-day plank ladder, 100 push-ups) — the FitnessMaster take on PianoMaster's games."
-    status: pending
+    status: completed
   - id: p2-live-activity
     content: "Phase 2: Live Activity / Dynamic Island rest timer and current exercise."
     status: pending
   - id: p2-more-programs
     content: "Phase 2: More programs (Build, Peak; gym variant)."
-    status: pending
+    status: completed
   - id: p2-richer-progress
     content: "Phase 2: Richer Progress: volume per muscle group, pace trends, HR zones from Health."
     status: pending
@@ -111,7 +111,7 @@ todos:
     status: pending
   - id: p2-siri-log-exercise
     content: "Phase 2: Log an exercise with Siri (\"Log 20 push-ups in FitnessMaster\", \"I held a plank for 90 seconds\"). LogExerciseIntent (App Intents) with ExerciseEntity (IndexedEntity, so Siri / Spotlight match exercises by meaning), reps / duration / weight parameters, saved as a CompletedWorkout that counts toward goal and streak; AppShortcutsProvider phrases so it works with Siri on iOS 17+. Adopt an App Schema action when Apple ships a matching domain (iOS 27 schemas cover mail, messages, photos, tasks…; no workout domain confirmed yet), and add view annotations for on-screen exercises. Test with AppIntentsTesting."
-    status: pending
+    status: completed
   - id: p2-dogfood
     content: "Phase 2: Dogfood acceptance before Phase 3."
     status: pending

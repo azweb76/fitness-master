@@ -37,6 +37,7 @@ struct RootView: View {
         .task(id: scenePhase) {
             if scenePhase == .active { await health.refresh() }
         }
+        .task { await SiriIndexing.indexExercises() }
     }
 }
 

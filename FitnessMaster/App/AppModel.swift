@@ -39,7 +39,7 @@ final class AppModel: ObservableObject {
          training: TrainingStore? = nil,
          health: HealthService? = nil) {
         self.defaults = defaults
-        self.training = training ?? TrainingStore()
+        self.training = training ?? TrainingStore.shared
         self.health = health ?? HealthService(defaults: defaults)
         let stored = defaults.integer(forKey: Keys.dailyGoalMinutes)
         self.dailyGoalMinutes = stored > 0 ? stored : AppModel.defaultDailyGoalMinutes

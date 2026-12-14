@@ -6,6 +6,9 @@ import Combine
 final class TrainingStore: ObservableObject {
     @Published private(set) var data: TrainingData
 
+    /// The app's store. Siri intents use it too, so a log from Siri shows up immediately and isn't overwritten.
+    static let shared = TrainingStore()
+
     private let file: JSONFileStore<TrainingData>
     private let generator = ProgramGenerator()
 

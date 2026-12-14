@@ -215,3 +215,46 @@ final class MigrationTests: XCTestCase {
         XCTAssertNil(data.program)
     }
 }
+
+final class QuickLogTests: XCTestCase {
+    let end = Date(timeIntervalSinceReferenceDate: 50_000_000)
+    let library = ExerciseLibrary.bundled
+
+    func testRepsLogBuildsWorkout() {
+        let workout = QuickLog.workout(exercise: library.exercise(id: "push-up")!, sets: 1, reps: 20, seconds: nil,
+                                       weight: nil, endingAt: end)
+        XCTAssertEqual(workout.title, "20 Push-up")
+        XCTAssertEqual(workout.log.count, 1)
+        XCTAssertEqual(workout.log[0].result?.reps, 20)
+        XCTAssertEqual(workout.summary.endedAt, end)
+        XCTAssertEqual(workout.summary.activeSeconds, 60)   // 60 s floor
+        XCTAssertNil(workout.programSessionID)
+    }
+
+    func testTimedAndWeightedSets() {
+        let plank = QuickLog.workout(exercise: library.exercise(id: "plank")!, sets: 1, reps: nil, seconds: 90,
+                                     weight: nil, endingAt: end)
+        XCTAssertEqual(plank.title, "Plank 1:30")
+        XCTAssertEqual(plank.log[0].result?.durationSeconds, 90)
+        XCTAssertEqual(plank.minutes, 1.5)
+
+        let goblet = QuickLog.workout(exercise: library.exercise(id: "goblet-squat")!, sets: 3, reps: 10, seconds: nil,
+                                      weight: 30, endingAt: end)
+        XCTAssertEqual(goblet.title, "3 × 10 Goblet squat")
+        XCTAssertEqual(goblet.log.count, 3)
+        XCTAssertEqual(goblet.summary.volume, 900)
+        XCTAssertEqual(goblet.summary.activeSeconds, 30 * 3 + 60 * 2)
+        XCTAssertTrue(goblet.log.allSatisfy { $0.result?.weight == 30 })
+    }
+
+    func testMatcherFindsSpokenNames() {
+        XCTAssertEqual(ExerciseMatcher.matches("pushups").first?.id, "push-up")
+        XCTAssertEqual(ExerciseMatcher.matches("Push ups").first?.id, "push-up")
+        XCTAssertEqual(ExerciseMatcher.matches("squats").first?.id, "air-squat")
+        XCTAssertEqual(ExerciseMatcher.matches("plank").first?.id, "plank")
+        XCTAssertEqual(ExerciseMatcher.matches("jog").first?.id, "easy-run")
+        XCTAssertEqual(ExerciseMatcher.matches("lunges").first?.id, "reverse-lunge")
+        XCTAssertTrue(ExerciseMatcher.matches("goblet").contains { $0.id == "goblet-squat" })
+        XCTAssertTrue(ExerciseMatcher.matches("").isEmpty)
+    }
+}

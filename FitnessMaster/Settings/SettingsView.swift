@@ -1,4 +1,5 @@
 import SwiftUI
+import AppIntents
 
 struct SettingsView: View {
     @EnvironmentObject private var app: AppModel
@@ -70,6 +71,15 @@ struct SettingsView: View {
                     Text("Apple Health")
                 } footer: {
                     Text("Reads steps, resting heart rate and workouts from other apps (like Workout on iPhone or Apple Watch), which count toward your goal and streak. Saves finished workouts.")
+                }
+
+                Section {
+                    SiriTipView(intent: LogExerciseIntent())
+                    Text("Try “Log push-ups in FitnessMaster” or “Log a plank in FitnessMaster”. Siri asks for reps or seconds, and the log counts toward your goal and streak.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                } header: {
+                    Text("Siri")
                 }
 
                 Section("About") {
