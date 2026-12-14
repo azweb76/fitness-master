@@ -39,7 +39,7 @@ The Apple Watch app is the `FitnessMasterWatch` target (watchOS 10+). It is embe
 | 2 | Depth — built: programs, focus, challenges, Siri, reminder, Live Activity, richer Progress |
 | 3 | Apple Watch app, iCloud sync, iPad layout — built; dogfood pending |
 | 4 | Custom workouts, household profiles, form notes, Siri start, App Store packaging — built |
-| 5 | Watch improvements, desk reset & flexibility, equipment grouping, supersets — built |
+| 5 | Watch improvements, desk reset & flexibility, equipment grouping, supersets, heart rate (Watch / Bluetooth strap) — built |
 
 ## Docs
 

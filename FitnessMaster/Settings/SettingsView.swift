@@ -86,6 +86,8 @@ struct SettingsView: View {
                     Text("Reads steps, resting heart rate and workouts from other apps (like Workout on iPhone or Apple Watch), which count toward your goal and streak. Saves finished workouts.")
                 }
 
+                HeartRateSettingsSection(heartRate: app.heartRate, health: health)
+
                 Section {
                     Toggle("Daily reminder", isOn: Binding(
                         get: { training.profile.reminder.isEnabled },

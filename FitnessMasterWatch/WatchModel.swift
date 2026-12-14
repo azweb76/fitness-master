@@ -80,6 +80,16 @@ extension WatchModel: WCSessionDelegate {
         Task { @MainActor in self.receive(message) }
     }
 
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        guard message[HeartRateRelay.stopKey] != nil else { return }
+        Task { @MainActor in HeartRateRelaySession.shared.stop() }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+        guard userInfo[HeartRateRelay.stopKey] != nil else { return }
+        Task { @MainActor in HeartRateRelaySession.shared.stop() }
+    }
+
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         Task { @MainActor in self.receive(applicationContext) }
     }

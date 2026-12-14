@@ -23,6 +23,8 @@ struct ActiveWorkoutView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     @State private var infoExercise: Exercise?
+    /// Live heart rate from the watch or a Bluetooth strap (nil in the benchmark).
+    private let heartRate: LiveHeartRate?
 
     /// Skip the preview when the person already saw the exercises and pressed Start.
     private let startImmediately: Bool
@@ -32,9 +34,11 @@ struct ActiveWorkoutView: View {
          library: ExerciseLibrary = .bundled,
          units: UnitSystem,
          startImmediately: Bool = false,
+         heartRate: LiveHeartRate? = nil,
          history: @escaping (String) -> [LoggedSet] = { _ in [] },
          onClose: @escaping (WorkoutEngine?) -> Void) {
         self.startImmediately = startImmediately
+        self.heartRate = heartRate
         self.library = library
         self.units = units
         self.history = history
@@ -301,6 +305,7 @@ struct ActiveWorkoutView: View {
             if engine.isPaused {
                 Text("Paused").font(.subheadline.weight(.semibold)).foregroundStyle(DesignTokens.partial)
             }
+            if let heartRate { LiveHeartRateBadge(heartRate: heartRate) }
             ProgressView(value: Double(engine.finishedSetCount), total: Double(max(engine.plan.totalSets, 1)))
             HStack {
                 Text("\(engine.finishedSetCount) of \(Plural.count(engine.plan.totalSets, "set"))")

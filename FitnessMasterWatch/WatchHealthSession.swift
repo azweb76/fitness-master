@@ -24,10 +24,14 @@ final class WatchHealthSession: NSObject, ObservableObject {
     }
 
     func start(kind: SessionKind?, at date: Date) async {
-        await requestAuthorization()
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = Self.activityType(for: kind)
         configuration.locationType = kind == .cardio || kind == .easy ? .outdoor : .indoor
+        await start(configuration: configuration, at: date)
+    }
+
+    func start(configuration: HKWorkoutConfiguration, at date: Date) async {
+        await requestAuthorization()
         do {
             let session = try HKWorkoutSession(healthStore: store, configuration: configuration)
             let builder = session.associatedWorkoutBuilder()

@@ -41,7 +41,26 @@ final class HealthService: ObservableObject {
     }
 
     private var shareTypes: Set<HKSampleType> {
-        [HKObjectType.workoutType()]
+        // Heart rate: live readings from a Bluetooth strap or the watch are saved with the workout.
+        [HKObjectType.workoutType(), HKQuantityType(.heartRate)]
+    }
+
+    /// Heart-rate readings in a time window (any source: watch, strap, other apps), oldest first.
+    func heartRateSamples(from start: Date, to end: Date) async -> [HeartRateSample] {
+        guard isAvailable, hasRequestedAccess else { return [] }
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.quantitySample(type: HKQuantityType(.heartRate),
+                                         predicate: HKQuery.predicateForSamples(withStart: start, end: end))],
+            sortDescriptors: [SortDescriptor(\.startDate)],
+            limit: 2000)
+        let unit = HKUnit.count().unitDivided(by: .minute())
+        do {
+            return try await descriptor.result(for: store).map {
+                HeartRateSample(date: $0.startDate, bpm: $0.quantity.doubleValue(for: unit))
+            }
+        } catch {
+            return []
+        }
     }
 
     /// Shows the system Health sheet (only the first time iOS asks).
@@ -74,7 +93,8 @@ final class HealthService: ObservableObject {
     }
 
     /// Saves a finished workout to Health. Write access can be off; failures are ignored.
-    func save(_ workout: CompletedWorkout) async {
+    /// `heartRate`: live readings from the workout, saved with it when write access allows.
+    func save(_ workout: CompletedWorkout, heartRate: [HeartRateSample] = []) async {
         guard isAvailable, hasRequestedAccess,
               store.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized else { return }
         let configuration = HKWorkoutConfiguration()
@@ -83,6 +103,15 @@ final class HealthService: ObservableObject {
         let builder = HKWorkoutBuilder(healthStore: store, configuration: configuration, device: .local())
         do {
             try await builder.beginCollection(at: workout.summary.startedAt)
+            let heartType = HKQuantityType(.heartRate)
+            if !heartRate.isEmpty, store.authorizationStatus(for: heartType) == .sharingAuthorized {
+                let unit = HKUnit.count().unitDivided(by: .minute())
+                let samples = heartRate.map {
+                    HKQuantitySample(type: heartType, quantity: HKQuantity(unit: unit, doubleValue: $0.bpm),
+                                     start: $0.date, end: $0.date)
+                }
+                try? await builder.addSamples(samples)
+            }
             try await builder.endCollection(at: workout.summary.endedAt)
             _ = try await builder.finishWorkout()
         } catch {

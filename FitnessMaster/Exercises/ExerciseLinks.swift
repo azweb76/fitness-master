@@ -74,6 +74,7 @@ struct WorkoutLogDetailView: View {
                 LabeledContent("Time", value: "\(Int(workout.minutes.rounded())) min")
                 LabeledContent("Sets", value: "\(workout.summary.completedSets)")
             }
+            WorkoutHeartRateSection(start: workout.summary.startedAt, end: workout.summary.endedAt, saved: workout.heartRate)
             ForEach(exerciseOrder, id: \.self) { id in
                 let exercise = ExerciseLibrary.bundled.exercise(id: id)
                 Section {

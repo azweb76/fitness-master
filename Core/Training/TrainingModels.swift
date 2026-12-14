@@ -75,6 +75,8 @@ struct CompletedWorkout: Codable, Hashable, Identifiable, Sendable {
     var log: [LoggedSet]
     /// Set when the workout was a challenge day.
     var challengeDay: ChallengeDayRef?
+    /// Live heart rate recorded during the workout (watch or Bluetooth strap), if any.
+    var heartRate: HeartRateStats?
 
     var date: Date { summary.startedAt }
     var minutes: Double { Double(summary.activeSeconds) / 60 }

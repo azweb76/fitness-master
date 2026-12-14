@@ -175,6 +175,9 @@ todos:
   - id: p5-supersets
     content: "Supersets in custom workouts ('Superset with next'); engine alternates rounds with rest after each round; shown on phone, watch and session detail."
     status: completed
+  - id: p5-heart-rate
+    content: "Heart rate (Dan): avg/max/min + chart for every past workout (Fitness Master and Apple Health) from HealthKit samples; live HR during phone workouts from Apple Watch (relay session, watch app opens) or a Bluetooth LE strap (Heart Rate Service 0x180D, paired in Settings > Heart rate); samples saved to Health with the workout."
+    status: completed
 ---
 
 # Fitness Master — Implementation Plan

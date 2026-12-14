@@ -77,21 +77,22 @@ struct TodayView: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 ForEach(today) { entry in
-                    if case .app(let workout) = entry {
-                        NavigationLink {
+                    NavigationLink {
+                        switch entry {
+                        case .app(let workout):
                             WorkoutLogDetailView(workout: workout, units: training.profile.units)
-                        } label: {
-                            HStack {
-                                HistoryRow(entry: entry, units: training.profile.units)
-                                Spacer()
-                                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
-                            }
-                            .contentShape(Rectangle())
+                        case .health(let workout):
+                            HealthWorkoutDetailView(workout: workout, units: training.profile.units)
                         }
-                        .buttonStyle(.plain)
-                    } else {
-                        HistoryRow(entry: entry, units: training.profile.units)
+                    } label: {
+                        HStack {
+                            HistoryRow(entry: entry, units: training.profile.units)
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+                        }
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                 }
             }
             .fmCard()

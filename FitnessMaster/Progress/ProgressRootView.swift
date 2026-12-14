@@ -205,8 +205,12 @@ struct ProgressRootView: View {
                             .swipeActions {
                                 Button("Delete", role: .destructive) { training.deleteWorkout(id: workout.id) }
                             }
-                    case .health:
-                        HistoryRow(entry: entry, units: training.profile.units)
+                    case .health(let workout):
+                        NavigationLink {
+                            HealthWorkoutDetailView(workout: workout, units: training.profile.units)
+                        } label: {
+                            HistoryRow(entry: entry, units: training.profile.units)
+                        }
                     }
                 }
             } header: {

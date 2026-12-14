@@ -730,3 +730,46 @@ final class SittingChallengeTests: XCTestCase {
         XCTAssertEqual(Set(ChallengeCatalog.all.map(\.id)).count, ChallengeCatalog.all.count)
     }
 }
+
+final class HeartRateTests: XCTestCase {
+    func testParsesUInt8AndUInt16Measurements() {
+        XCTAssertEqual(HeartRateMeasurement.bpm(from: [0x00, 72]), 72)
+        XCTAssertEqual(HeartRateMeasurement.bpm(from: [0x01, 0x2C, 0x01]), 300)
+        XCTAssertEqual(HeartRateMeasurement.bpm(from: [0x16, 150, 0x00, 0x00]), 150)   // with RR intervals
+        XCTAssertNil(HeartRateMeasurement.bpm(from: []))
+        XCTAssertNil(HeartRateMeasurement.bpm(from: [0x01, 0x2C]))
+    }
+
+    func testStatsIgnoreGlitches() throws {
+        let t = Date(timeIntervalSinceReferenceDate: 0)
+        let stats = try XCTUnwrap(HeartRateStats(samples: [
+            HeartRateSample(date: t, bpm: 100), HeartRateSample(date: t + 5, bpm: 140),
+            HeartRateSample(date: t + 10, bpm: 0), HeartRateSample(date: t + 15, bpm: 255),
+        ]))
+        XCTAssertEqual(stats.average, 120)
+        XCTAssertEqual(stats.max, 140)
+        XCTAssertEqual(stats.min, 100)
+        XCTAssertNil(HeartRateStats(samples: []))
+    }
+
+    func testRecorderThrottles() {
+        let t = Date(timeIntervalSinceReferenceDate: 0)
+        var recorder = HeartRateRecorder()
+        recorder.add(100, at: t)
+        recorder.add(101, at: t + 1)
+        recorder.add(102, at: t + 2)
+        recorder.add(5, at: t + 10)
+        XCTAssertEqual(recorder.samples.map(\.bpm), [100, 102])
+        XCTAssertEqual(recorder.stats?.average, 101)
+    }
+
+    func testOldWorkoutsDecodeWithoutHeartRate() throws {
+        let summary = WorkoutSummary(startedAt: Date(timeIntervalSinceReferenceDate: 0), endedAt: Date(timeIntervalSinceReferenceDate: 60),
+                                     activeSeconds: 60, completedSets: 1, skippedSets: 0, volume: 0, endedEarly: false)
+        var workout = CompletedWorkout(title: "T", summary: summary, log: [])
+        let data = try JSONFileStore<CompletedWorkout>.encode(workout)
+        XCTAssertNil(try JSONFileStore<CompletedWorkout>.decode(data).heartRate)
+        workout.heartRate = HeartRateStats(average: 120, max: 150, min: 90)
+        XCTAssertEqual(try JSONFileStore<CompletedWorkout>.decode(JSONFileStore<CompletedWorkout>.encode(workout)), workout)
+    }
+}

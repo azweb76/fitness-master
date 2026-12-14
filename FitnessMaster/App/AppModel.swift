@@ -50,9 +50,19 @@ final class AppModel: ObservableObject {
     let cloud: CloudSyncService
     let watch: WatchConnector
     let household: HouseholdStore
+    let heartRate: LiveHeartRate
 
     @Published var selectedTab: AppTab = .today
-    @Published var activeWorkout: ActiveWorkoutRequest?
+    @Published var activeWorkout: ActiveWorkoutRequest? {
+        didSet {
+            // Live heart rate runs while a workout screen is open.
+            if oldValue == nil, let request = activeWorkout {
+                heartRate.start(kind: request.kind)
+            } else if activeWorkout == nil, oldValue != nil {
+                heartRate.stop()
+            }
+        }
+    }
     @Published var benchmark: BenchmarkRequest?
     @Published var dailyGoalMinutes: Int {
         didSet { defaults.set(dailyGoalMinutes, forKey: Keys.dailyGoalMinutes(for: household.active)) }
@@ -70,6 +80,7 @@ final class AppModel: ObservableObject {
         self.health = health ?? HealthService(defaults: defaults)
         self.cloud = CloudSyncService(store: self.training)
         self.watch = WatchConnector(store: self.training)
+        self.heartRate = LiveHeartRate(defaults: defaults)
         let stored = defaults.integer(forKey: Keys.dailyGoalMinutes(for: self.household.active))
         self.dailyGoalMinutes = stored > 0 ? stored : AppModel.defaultDailyGoalMinutes
         let health = self.health
@@ -78,6 +89,10 @@ final class AppModel: ObservableObject {
             return stored > 0 ? stored : AppModel.defaultDailyGoalMinutes
         }
         self.watch.ownerExternalWorkouts = { health.externalWorkouts }
+        let liveHeartRate = self.heartRate
+        self.watch.onHeartRate = { liveHeartRate.receive($0) }
+        let relayWatch = self.watch
+        self.heartRate.stopWatchRelay = { relayWatch.stopHeartRateRelay() }
         let cloud = self.cloud, watch = self.watch
         self.training.onChange = {
             cloud.scheduleSync()
@@ -136,11 +151,13 @@ final class AppModel: ObservableObject {
         guard let summary = engine.summary, summary.completedSets > 0 else { return }
         // A challenge day only counts when every set was done.
         let challenge = summary.skippedSets == 0 && !summary.endedEarly ? challengeDay : nil
-        let workout = CompletedWorkout(programSessionID: programSessionID, kind: kind,
+        let heartSamples = heartRate.stop()
+        var workout = CompletedWorkout(programSessionID: programSessionID, kind: kind,
                                        title: engine.plan.title, summary: summary, log: engine.log,
                                        challengeDay: challenge)
+        workout.heartRate = HeartRateStats(samples: heartSamples)
         training.record(workout)
-        if training.isPrimaryUser { Task { await health.save(workout) } }
+        if training.isPrimaryUser { Task { await health.save(workout, heartRate: heartSamples) } }
     }
 
     /// Reschedules the daily reminder with an up-to-date message.
