@@ -45,13 +45,13 @@ struct TodayView: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(Int(minutes)) of \(goal) minutes today")
             VStack(alignment: .leading, spacing: DesignTokens.spaceXS) {
-                Label("\(log.streak(goalMinutes: goal, now: now))-day streak", systemImage: "flame.fill")
+                Label("\(log.streak(now: now))-day streak", systemImage: "flame.fill")
                     .font(.headline)
                     .foregroundStyle(DesignTokens.partial)
                 Text("\(log.goalDaysThisMonth(goalMinutes: goal, now: now)) goal days this month")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                Text("One rest day between workouts keeps the streak.")
+                Text("Any workout counts, including the Workout app. One rest day between keeps it going.")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
             }

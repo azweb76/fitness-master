@@ -1,7 +1,7 @@
 import Foundation
 
 /// Read-only questions about training history. Pure; pass a Calendar to fix the time zone in tests.
-/// Workouts from other apps (Apple Workout app, Watch) count toward minutes, goal days and streak;
+/// Workouts from other apps (Apple Workout app, Watch) count toward minutes, goal days and the streak;
 /// program progress, records and progression use FitnessMaster workouts only.
 struct TrainingLog: Sendable {
     let workouts: [CompletedWorkout]
@@ -44,10 +44,15 @@ struct TrainingLog: Sendable {
         return days.filter { goalMet(on: $0, goalMinutes: goalMinutes) }.sorted()
     }
 
-    /// Goal days in a row, allowing one rest day between them (programs train 3–6 days a week).
-    /// The streak is alive while the last goal day is today, yesterday or the day before.
-    func streak(goalMinutes: Int, now: Date) -> Int {
-        let days = goalDays(goalMinutes: goalMinutes)
+    /// Days with at least one workout from any source (FitnessMaster, Workout app, Watch, …), any length.
+    var workoutDays: [Date] {
+        Set(timedEntries.map { calendar.startOfDay(for: $0.date) }).sorted()
+    }
+
+    /// Workout days in a row, from any source and of any length, allowing one rest day between them
+    /// (programs train 3–6 days a week). Alive while the last workout day is today, yesterday or the day before.
+    func streak(now: Date) -> Int {
+        let days = workoutDays
         guard let last = days.last else { return 0 }
         let today = calendar.startOfDay(for: now)
         guard dayGap(from: last, to: today) <= 2 else { return 0 }

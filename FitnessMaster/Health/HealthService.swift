@@ -18,7 +18,7 @@ final class HealthService: ObservableObject {
     private let store = HKHealthStore()
     private let defaults: UserDefaults
     private static let requestedKey = "healthAccessRequested"
-    static let externalWindowDays = 120
+    static let externalWindowDays = 365
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults

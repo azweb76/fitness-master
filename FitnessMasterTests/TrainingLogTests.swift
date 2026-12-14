@@ -30,22 +30,22 @@ final class TrainingLogTests: XCTestCase {
     }
 
     func testStreakAllowsOneRestDay() {
-        // Goal days: 1, 3, 4, 6 (one rest day between) → streak 4 while alive.
+        // Workout days: 1, 3, 4, 6 (one rest day between) → streak 4 while alive.
         let log = TrainingLog(workouts: [1, 3, 4, 6].map { workout(on: day($0), minutes: 30) }, calendar: calendar)
-        XCTAssertEqual(log.streak(goalMinutes: 30, now: day(6, hour: 20)), 4)
-        XCTAssertEqual(log.streak(goalMinutes: 30, now: day(8)), 4)   // rest day 7, still alive on 8
-        XCTAssertEqual(log.streak(goalMinutes: 30, now: day(9)), 0)   // two days missed
+        XCTAssertEqual(log.streak(now: day(6, hour: 20)), 4)
+        XCTAssertEqual(log.streak(now: day(8)), 4)   // rest day 7, still alive on 8
+        XCTAssertEqual(log.streak(now: day(9)), 0)   // two days missed
     }
 
     func testStreakBreaksOnTwoMissedDays() {
         let log = TrainingLog(workouts: [1, 2, 5, 6].map { workout(on: day($0), minutes: 30) }, calendar: calendar)
-        XCTAssertEqual(log.streak(goalMinutes: 30, now: day(6)), 2)
-        XCTAssertEqual(TrainingLog(workouts: [], calendar: calendar).streak(goalMinutes: 30, now: day(6)), 0)
+        XCTAssertEqual(log.streak(now: day(6)), 2)
+        XCTAssertEqual(TrainingLog(workouts: [], calendar: calendar).streak(now: day(6)), 0)
     }
 
-    func testShortWorkoutsDontCountTowardStreak() {
+    func testShortWorkoutsCountTowardStreakButNotGoalDays() {
         let log = TrainingLog(workouts: [workout(on: day(5), minutes: 30), workout(on: day(6), minutes: 5)], calendar: calendar)
-        XCTAssertEqual(log.streak(goalMinutes: 30, now: day(6)), 1)
+        XCTAssertEqual(log.streak(now: day(6)), 2)
         XCTAssertEqual(log.goalDaysThisMonth(goalMinutes: 30, now: day(6)), 1)
     }
 
@@ -72,8 +72,20 @@ final class TrainingLogTests: XCTestCase {
         XCTAssertEqual(log.minutes(on: day(9)), 30)
         XCTAssertEqual(log.workoutCount(on: day(9)), 2)
         XCTAssertEqual(log.goalDays(goalMinutes: 30).count, 3)
-        XCTAssertEqual(log.streak(goalMinutes: 30, now: day(9)), 3)
+        XCTAssertEqual(log.streak(now: day(9)), 3)
         XCTAssertEqual(log.weeklyMinutes(weeks: 1, now: day(9)).first?.minutes, 95)
+    }
+
+    /// A streak built only from Workout-app workouts across past days, including short ones.
+    func testStreakFromHealthWorkoutsOnlyAcrossPastDays() {
+        let log = TrainingLog(workouts: [],
+                              external: [external(on: day(1), minutes: 12), external(on: day(2), minutes: 45),
+                                         external(on: day(4), minutes: 20), external(on: day(5), minutes: 8),
+                                         external(on: day(6, hour: 6), minutes: 25)],
+                              calendar: calendar)
+        XCTAssertEqual(log.streak(now: day(6, hour: 21)), 5)
+        XCTAssertEqual(log.streak(now: day(7)), 5)
+        XCTAssertEqual(log.goalDays(goalMinutes: 30).count, 1)
     }
 
     func testHistoryMergesNewestFirstButRecordsUseAppWorkoutsOnly() {
