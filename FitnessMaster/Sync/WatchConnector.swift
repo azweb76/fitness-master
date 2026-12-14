@@ -13,6 +13,15 @@ final class WatchConnector: NSObject {
     var onHeartRate: (Double) -> Void = { _ in }
     /// The watch app started measuring heart rate.
     var onHeartRateRelayStarted: () -> Void = {}
+    /// Reps the watch has counted in the current set.
+    var onRepCount: (Int) -> Void = { _ in }
+
+    /// A live message for the open watch app (dropped if the watch isn't reachable).
+    func sendLive(_ message: [String: Any]) {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated, WCSession.default.isReachable else { return }
+        WCSession.default.sendMessage(message, replyHandler: nil, errorHandler: nil)
+    }
+
     /// The watch app became reachable (for example, it was just opened).
     var onReachable: () -> Void = {}
 
@@ -85,6 +94,9 @@ extension WatchConnector: WCSessionDelegate {
     }
 
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        if let reps = message[RepCountRelay.repsKey] as? Int {
+            Task { @MainActor in self.onRepCount(reps) }
+        }
         if message[HeartRateRelay.startedKey] != nil {
             Task { @MainActor in self.onHeartRateRelayStarted() }
         }

@@ -94,6 +94,12 @@ extension WatchModel: WCSessionDelegate {
             let location = message[HeartRateRelay.locationKey] as? Int ?? HKWorkoutSessionLocationType.indoor.rawValue
             Task { @MainActor in HeartRateRelaySession.shared.start(activityType: activity, locationType: location) }
         }
+        if let exerciseID = message[RepCountRelay.startKey] as? String {
+            Task { @MainActor in HeartRateRelaySession.shared.startCounting(exerciseID: exerciseID) }
+        }
+        if message[RepCountRelay.stopKey] != nil {
+            Task { @MainActor in HeartRateRelaySession.shared.stopCounting() }
+        }
         guard message[HeartRateRelay.stopKey] != nil else { return }
         Task { @MainActor in HeartRateRelaySession.shared.stop() }
     }

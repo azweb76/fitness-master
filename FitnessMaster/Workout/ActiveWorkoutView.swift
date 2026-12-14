@@ -23,6 +23,8 @@ struct ActiveWorkoutView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     @State private var infoExercise: Exercise?
+    /// True once the stepper changed reps in this set: the watch's count stops overwriting it.
+    @State private var repsAdjusted = false
     /// Live heart rate from the watch or a Bluetooth strap (nil in the benchmark).
     private let heartRate: LiveHeartRate?
 
@@ -82,6 +84,10 @@ struct ActiveWorkoutView: View {
             liveActivity.update(engine: engine, now: date)
         }
         .onChange(of: engine.currentPosition) { _, _ in prepareInputs() }
+        .onChange(of: countingKey) { _, key in updateWatchCounting(key) }
+        .onReceive(heartRate?.$watchReps.eraseToAnyPublisher() ?? Empty().eraseToAnyPublisher()) { counted in
+            if let counted, counted > 0, !repsAdjusted { reps = counted }
+        }
         .sensoryFeedback(.success, trigger: engine.finishedSetCount)
         .confirmationDialog("End workout?", isPresented: $confirmEnd, titleVisibility: .visible) {
             Button("End and save") { engine.end(at: Date()) }
@@ -195,9 +201,10 @@ struct ActiveWorkoutView: View {
     @ViewBuilder
     private func repEntry(exercise: Exercise?) -> some View {
         VStack(spacing: DesignTokens.spaceSM) {
-            Stepper(value: $reps, in: 0...500) {
+            Stepper(value: stepperReps, in: 0...500) {
                 LabeledContent("Reps done", value: "\(reps)")
             }
+            if let heartRate { WatchRepCountNote(heartRate: heartRate, adjusted: repsAdjusted) }
             if exercise?.isWeighted == true {
                 Stepper(value: $weight, in: 0...1000, step: units.weightIncrement) {
                     LabeledContent("Weight", value: "\(Self.number(weight)) \(units.weightUnit)")
@@ -341,7 +348,38 @@ struct ActiveWorkoutView: View {
         }
     }
 
+    /// The stepper's binding: any change means the person is setting the count themselves.
+    private var stepperReps: Binding<Int> {
+        Binding(get: { reps }, set: { value in
+            if value != reps { repsAdjusted = true }
+            reps = value
+        })
+    }
+
+    /// The rep set being worked on right now (nil while resting, paused or timing).
+    private var countingKey: String? {
+        guard !engine.isPaused, case .working(let position, _) = engine.phase else { return nil }
+        let block = engine.plan.blocks[position.block]
+        guard needsRepEntry(block.sets[position.set].target) else { return nil }
+        return "\(position.block).\(position.set).\(block.exerciseID)"
+    }
+
+    /// Asks the watch to count this set's reps (when Apple Watch is the heart-rate source).
+    private func updateWatchCounting(_ key: String?) {
+        guard let heartRate else { return }
+        repsAdjusted = false
+        guard let key, let exerciseID = key.split(separator: ".", maxSplits: 2).last.map(String.init) else {
+            heartRate.endRepSet()
+            return
+        }
+        heartRate.beginRepSet(exerciseID: exerciseID)
+        if heartRate.watchReps != nil { reps = 0 }   // counts up live
+    }
+
     private func completeSet(exercise: Exercise?, target: SetTarget) {
+        // Nothing counted and nothing entered: fall back to the target, as without counting.
+        if heartRate?.watchReps == 0, !repsAdjusted, case .reps(let planned) = target { reps = planned }
+        heartRate?.endRepSet()
         var result = SetResult(rpe: rpe)
         if needsRepEntry(target) { result.reps = reps }
         if exercise?.isWeighted == true { result.weight = weight }
@@ -562,6 +600,22 @@ struct WorkoutSummaryView: View {
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
             .padding(DesignTokens.spaceMD)
+        }
+    }
+}
+
+/// Under the reps stepper while the watch counts: "Apple Watch is counting".
+struct WatchRepCountNote: View {
+    @ObservedObject var heartRate: LiveHeartRate
+    let adjusted: Bool
+
+    var body: some View {
+        if heartRate.watchReps != nil {
+            Label(adjusted ? "Your count (Apple Watch counting paused)" : "Apple Watch is counting · adjust if it's off",
+                  systemImage: "applewatch.radiowaves.left.and.right")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

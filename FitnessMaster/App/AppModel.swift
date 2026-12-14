@@ -97,6 +97,8 @@ final class AppModel: ObservableObject {
         self.heartRate.requestWatchRelay = { relayWatch.requestHeartRateRelay(activityType: $0, locationType: $1) }
         self.watch.onHeartRateRelayStarted = { liveHeartRate.watchDidStart() }
         self.watch.onReachable = { liveHeartRate.watchBecameReachable() }
+        self.watch.onRepCount = { liveHeartRate.receiveRepCount($0) }
+        self.heartRate.sendToWatch = { relayWatch.sendLive($0) }
         let cloud = self.cloud, watch = self.watch
         self.training.onChange = {
             cloud.scheduleSync()

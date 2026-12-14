@@ -178,6 +178,9 @@ todos:
   - id: p5-heart-rate
     content: "Heart rate (Dan): avg/max/min + chart for every past workout (Fitness Master and Apple Health) from HealthKit samples; live HR during phone workouts from Apple Watch (relay session, watch app opens) or a Bluetooth LE strap (Heart Rate Service 0x180D, paired in Settings > Heart rate); samples saved to Health with the workout."
     status: completed
+  - id: p5-rep-counting
+    content: "Automatic rep counting (Dan): Apple Watch device motion (50 Hz) counts reps live for squats, lunges, hinges, presses, curls, rows (vertical wrist motion) and push-ups (forearm tilt). Watch workouts: live count, Crown corrects. Phone workouts (Apple Watch heart-rate source + 'Count reps with Apple Watch'): watch counts each set, phone stepper fills in live and can be corrected; nothing counted falls back to the target. Heart straps have no accelerometer access via the standard profile. Later: tune thresholds from real sets; CMBatchedSensorManager (800 Hz) on Series 8+."
+    status: completed
 ---
 
 # Fitness Master — Implementation Plan

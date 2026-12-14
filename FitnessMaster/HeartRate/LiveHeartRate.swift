@@ -12,6 +12,12 @@ final class LiveHeartRate: ObservableObject {
     }
     @Published private(set) var bpm: Double?
     @Published private(set) var isRunning = false
+    /// Count reps with Apple Watch motion during phone workouts (needs the Apple Watch source).
+    @Published var countRepsWithWatch: Bool {
+        didSet { defaults.set(countRepsWithWatch, forKey: Self.countRepsKey) }
+    }
+    /// Reps the watch has counted in the current set; nil when the watch isn't counting.
+    @Published private(set) var watchReps: Int?
     /// What's happening with the watch before the first reading (or why nothing arrives).
     @Published private(set) var status: String?
 
@@ -20,6 +26,9 @@ final class LiveHeartRate: ObservableObject {
     private let defaults: UserDefaults
     private let healthStore = HKHealthStore()
     private static let sourceKey = "heartRateSource"
+    private static let countRepsKey = "countRepsWithWatch"
+    /// Sends a live message to the watch app (set by AppModel).
+    var sendToWatch: ([String: Any]) -> Void = { _ in }
     /// Sends "stop" to the watch (set by AppModel through the watch connection).
     var stopWatchRelay: () -> Void = {}
     /// Why the watch can't stream (not paired, app not installed), set by AppModel.
@@ -29,10 +38,13 @@ final class LiveHeartRate: ObservableObject {
     private var watchConfiguration: HKWorkoutConfiguration?
     private var lastReading: Date?
     private var watchdog: Task<Void, Never>?
+    /// The watch app is running and talking to us in this workout.
+    private var watchLive = false
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         self.source = defaults.string(forKey: Self.sourceKey).flatMap(HeartRateSource.init(rawValue:)) ?? .off
+        self.countRepsWithWatch = defaults.object(forKey: Self.countRepsKey) as? Bool ?? true
         self.bluetooth = BluetoothHeartRateMonitor(defaults: defaults)
         bluetooth.onReading = { [weak self] value in self?.receive(value) }
     }
@@ -41,6 +53,7 @@ final class LiveHeartRate: ObservableObject {
     func start(kind: SessionKind?) {
         guard source != .off else { return }
         recorder = HeartRateRecorder()
+        watchLive = false
         bpm = nil
         isRunning = true
         switch source {
@@ -101,7 +114,9 @@ final class LiveHeartRate: ObservableObject {
 
     /// The watch app confirmed it's measuring.
     func watchDidStart() {
-        guard isRunning, source == .appleWatch, bpm == nil else { return }
+        guard isRunning, source == .appleWatch else { return }
+        watchLive = true
+        guard bpm == nil else { return }
         status = "Apple Watch is measuring…"
     }
 
@@ -111,11 +126,38 @@ final class LiveHeartRate: ObservableObject {
         launchWatchApp()
     }
 
+    /// True when this exercise's reps can be counted by the watch right now.
+    func canCountReps(exerciseID: String) -> Bool {
+        guard isRunning, source == .appleWatch, countRepsWithWatch, watchLive,
+              let exercise = ExerciseLibrary.bundled.exercise(id: exerciseID) else { return false }
+        return RepCountProfile.forExercise(exercise) != nil
+    }
+
+    /// A rep set started on the phone: ask the watch to count it.
+    func beginRepSet(exerciseID: String) {
+        guard canCountReps(exerciseID: exerciseID) else { endRepSet(); return }
+        watchReps = 0
+        sendToWatch([RepCountRelay.startKey: exerciseID])
+    }
+
+    /// The set ended (done, skipped, rest or pause).
+    func endRepSet() {
+        guard watchReps != nil else { return }
+        watchReps = nil
+        sendToWatch([RepCountRelay.stopKey: true])
+    }
+
+    func receiveRepCount(_ count: Int) {
+        guard watchReps != nil else { return }   // a late count from a set that already ended
+        watchReps = count
+    }
+
     /// A reading from either source.
     func receive(_ value: Double, at date: Date = Date()) {
         guard isRunning else { return }
         bpm = value
         lastReading = date
+        if source == .appleWatch { watchLive = true }
         status = nil
         recorder.add(value, at: date)
     }
@@ -124,6 +166,8 @@ final class LiveHeartRate: ObservableObject {
     @discardableResult
     func stop() -> [HeartRateSample] {
         guard isRunning else { return [] }
+        endRepSet()
+        watchLive = false
         isRunning = false
         bpm = nil
         status = nil

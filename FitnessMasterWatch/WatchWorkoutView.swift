@@ -14,6 +14,9 @@ struct WatchWorkoutView: View {
     @State private var confirmEnd = false
     @State private var lastCountdown: Int?
     @StateObject private var health = WatchHealthSession()
+    @StateObject private var repTracker = MotionRepTracker()
+    /// True once the Crown changed reps in this set: the motion count stops overwriting it.
+    @State private var repsAdjusted = false
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
     private let library = ExerciseLibrary.bundled
 
@@ -43,6 +46,10 @@ struct WatchWorkoutView: View {
                 }
                 .onChange(of: context.date) { _, now in tick(now) }
             }
+            .onChange(of: countingKey) { _, key in updateCounting(key) }
+            .onChange(of: repTracker.count) { _, counted in
+                if let counted, counted > 0, !repsAdjusted { reps = Double(counted) }
+            }
             .navigationTitle(option.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -66,6 +73,7 @@ struct WatchWorkoutView: View {
             health.reset()
             engine.start(at: now)
             prepareReps()
+            updateCounting(countingKey)
             await health.start(kind: option.kind, at: now)
         }
         .confirmationDialog("End workout?", isPresented: $confirmEnd) {
@@ -132,7 +140,12 @@ struct WatchWorkoutView: View {
                     Text("\(Int(reps)) reps")
                         .font(.system(.title2, design: .rounded).monospacedDigit())
                         .focusable()
-                        .digitalCrownRotation($reps, from: 0, through: 200, by: 1, sensitivity: .medium)
+                        .digitalCrownRotation(crownReps, from: 0, through: 200, by: 1, sensitivity: .medium)
+                    if repTracker.count != nil {
+                        Label(repsAdjusted ? "Your count" : "Counting reps · Crown to fix", systemImage: "waveform.path")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 stats
                 Button(primaryLabel(target)) { complete(target) }
@@ -240,6 +253,9 @@ struct WatchWorkoutView: View {
 
     private func complete(_ target: SetTarget) {
         var result = SetResult()
+        // Nothing detected and nothing entered: fall back to the target, as without counting.
+        if repTracker.count == 0, !repsAdjusted, case .reps(let planned) = target { reps = Double(planned) }
+        repTracker.stop()
         if needsReps(target) { result.reps = Int(reps) }
         if let position = engine.currentPosition {
             result.weight = engine.plan.blocks[position.block].sets[position.set].weight
@@ -255,6 +271,7 @@ struct WatchWorkoutView: View {
     }
 
     private func discard() {
+        repTracker.stop()
         Task {
             await health.end(at: Date(), save: false)
             onClose(nil)
@@ -262,12 +279,40 @@ struct WatchWorkoutView: View {
     }
 
     private func close() {
+        repTracker.stop()
         guard let summary = engine.summary else { onClose(nil); return }
         let done = summary.completedSets > 0
         Task {
             await health.end(at: summary.endedAt, save: done)
             onClose(done ? CompletedWorkout(programSessionID: option.programSessionID, kind: option.kind,
                                             title: engine.plan.title, summary: summary, log: engine.log) : nil)
+        }
+    }
+
+    /// The Crown's binding: any turn means the person is setting the count themselves.
+    private var crownReps: Binding<Double> {
+        Binding(get: { reps }, set: { value in
+            if value != reps { repsAdjusted = true }
+            reps = value
+        })
+    }
+
+    /// Identifies the rep set being worked on right now (nil while resting, paused or timing).
+    private var countingKey: String? {
+        guard !engine.isPaused, case .working(let position, _) = engine.phase else { return nil }
+        let block = engine.plan.blocks[position.block]
+        guard needsReps(block.sets[position.set].target) else { return nil }
+        return "\(position.block).\(position.set).\(block.exerciseID)"
+    }
+
+    private func updateCounting(_ key: String?) {
+        guard let key, let exerciseID = key.split(separator: ".", maxSplits: 2).last.map(String.init) else {
+            repTracker.stop()
+            return
+        }
+        repsAdjusted = false
+        if repTracker.start(exerciseID: exerciseID) {
+            reps = 0   // counts up live
         }
     }
 

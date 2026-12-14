@@ -15,7 +15,23 @@ final class HeartRateRelaySession: ObservableObject {
 
     @Published private(set) var isActive = false
     let health = WatchHealthSession()
+    /// Counts reps for the phone's current set (the phone says when a set starts and ends).
+    let reps = MotionRepTracker()
     private var cancellable: AnyCancellable?
+
+    init() {
+        reps.onRep = { count in Self.send([RepCountRelay.repsKey: count]) }
+    }
+
+    /// The phone started a rep set: count it (only while the workout session runs, so the app stays awake).
+    func startCounting(exerciseID: String) {
+        guard isActive else { return }
+        reps.start(exerciseID: exerciseID)
+    }
+
+    func stopCounting() {
+        reps.stop()
+    }
 
     func start(configuration: HKWorkoutConfiguration) {
         guard !isActive else { return }
@@ -49,6 +65,7 @@ final class HeartRateRelaySession: ObservableObject {
         guard isActive else { return }
         isActive = false
         cancellable = nil
+        reps.stop()
         Task { await health.end(at: Date(), save: false) }
         WKInterfaceDevice.current().play(.stop)
     }
@@ -71,10 +88,12 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate {
 struct HeartRateRelayView: View {
     @ObservedObject var relay: HeartRateRelaySession
     @ObservedObject var health: WatchHealthSession
+    @ObservedObject var reps: MotionRepTracker
 
     init(relay: HeartRateRelaySession) {
         self.relay = relay
         self.health = relay.health
+        self.reps = relay.reps
     }
 
     var body: some View {
@@ -85,6 +104,10 @@ struct HeartRateRelayView: View {
                 .symbolEffect(.pulse, isActive: health.heartRate != nil)
             Text(health.heartRate.map { "\(Int($0)) bpm" } ?? "Measuring…")
                 .font(.system(.title, design: .rounded).monospacedDigit())
+            if let count = reps.count {
+                Label(Plural.count(count, "rep"), systemImage: "waveform.path")
+                    .font(.headline.monospacedDigit())
+            }
             if let error = health.startError {
                 Text("Couldn't measure: \(error)").font(.footnote).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

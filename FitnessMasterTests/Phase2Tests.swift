@@ -773,3 +773,67 @@ final class HeartRateTests: XCTestCase {
         XCTAssertEqual(try JSONFileStore<CompletedWorkout>.decode(JSONFileStore<CompletedWorkout>.encode(workout)), workout)
     }
 }
+
+final class RepCounterTests: XCTestCase {
+    private let rate = 50.0
+
+    /// Vertical motion: `reps` sine cycles of `period` seconds, with a little noise.
+    private func vertical(reps: Int, period: Double, amplitude: Double, noise: Double = 0.01) -> [MotionReading] {
+        var generator = SystemRandomNumberGenerator()
+        let samples = Int(Double(reps) * period * rate) + Int(rate)   // plus a still second at the end
+        return (0..<samples).map { i in
+            let t = Double(i) / rate
+            let moving = t < Double(reps) * period
+            let up = moving ? -amplitude * sin(2 * .pi * t / period) : 0
+            let jitter = Double.random(in: -noise...noise, using: &generator)
+            // Gravity points down (-y); user acceleration "up" is +y.
+            return MotionReading(time: t, userAcceleration: MotionVector(x: jitter, y: up + jitter, z: 0),
+                                 gravity: MotionVector(x: 0, y: -1, z: 0))
+        }
+    }
+
+    func testCountsVerticalReps() {
+        var counter = RepCounter(profile: .vertical)
+        for reading in vertical(reps: 10, period: 2, amplitude: 0.3) { counter.add(reading) }
+        XCTAssertTrue((9...10).contains(counter.count), "counted \(counter.count)")
+    }
+
+    func testCountsFastLightReps() {
+        var counter = RepCounter(profile: .vertical)
+        for reading in vertical(reps: 12, period: 1.1, amplitude: 0.12) { counter.add(reading) }
+        XCTAssertTrue((11...12).contains(counter.count), "counted \(counter.count)")
+    }
+
+    func testIgnoresJiggle() {
+        var counter = RepCounter(profile: .vertical)
+        for reading in vertical(reps: 0, period: 2, amplitude: 0, noise: 0.03) { counter.add(reading) }
+        for reading in vertical(reps: 5, period: 2, amplitude: 0.02).map({ r -> MotionReading in var r = r; r.time += 1; return r }) {
+            counter.add(reading)
+        }
+        XCTAssertEqual(counter.count, 0)
+    }
+
+    func testCountsPushUpTilt() {
+        var counter = RepCounter(profile: .tilt)
+        let period = 2.0
+        for i in 0..<Int(8 * period * rate) {
+            let t = Double(i) / rate
+            let angle = 0.15 * sin(2 * .pi * t / period)   // forearm tilts about 9°
+            let gravity = MotionVector(x: sin(angle), y: 0, z: -cos(angle))
+            counter.add(MotionReading(time: t, userAcceleration: .zero, gravity: gravity))
+        }
+        XCTAssertTrue((7...8).contains(counter.count), "counted \(counter.count)")
+    }
+
+    func testProfiles() {
+        let library = ExerciseLibrary.bundled
+        let strength = library.exercises.filter { $0.kind == .strength && $0.metric == .reps }
+        XCTAssertFalse(strength.compactMap(RepCountProfile.forExercise).isEmpty)
+        for exercise in library.exercises where exercise.metric == .duration {
+            XCTAssertNil(RepCountProfile.forExercise(exercise), exercise.id)
+        }
+        if let pushUp = library.exercises.first(where: { $0.pattern == .push && $0.isBodyweight && $0.metric == .reps }) {
+            XCTAssertEqual(RepCountProfile.forExercise(pushUp)?.signal, .tilt)
+        }
+    }
+}
