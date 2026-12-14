@@ -1,30 +1,149 @@
 ---
 name: FitnessMaster implementation
-overview: "Features ship in numbered phases, same as PianoMaster. Phase 0 scaffold + HealthKit spike → Phase 1 MVP (benchmark, Foundations program, guided workout, streak) → Phase 2 (weak areas, challenges, Live Activity) → Phase 3 (Watch, iCloud, iPad)."
+overview: "All FitnessMaster features ship in numbered phases, same as PianoMaster. Phase 0 scaffold + design decisions + HealthKit spike → Phase 1 MVP (general fitness: strength + walk/run cardio; onboarding, benchmark, Foundations program, guided workout, set logging, streak + daily goal, Progress basics, local storage) → Phase 2 (weak-area sessions, challenges, Live Activity rest timer, more programs, richer Progress) → Phase 3 (Apple Watch, iCloud, iPad layout). No feature ships outside its phase; later work stays backlog until prior dogfood acceptance."
 todos:
+  # Phase 0 — scaffold, decisions, spikes
   - id: p0-scaffold
-    content: "Phase 0: Repo + Xcode project mirroring PianoMaster (xcconfigs, design tokens, tab shell, tests target)."
+    content: "Phase 0: Repo + Xcode project mirroring PianoMaster (xcconfigs, DesignTokens, Today/Train/Progress/Settings shell, tests target). Builds and tests clean on Dan's Mac."
     status: completed
-  - id: p0-design-review
-    content: "Phase 0: Dan answers open questions in docs/fitness-master-design.md §7; lock answers in project-preferences.md."
+  - id: p0-decide-focus
+    content: "Phase 0: Decide MVP focus → general fitness, strength + walk/run cardio (2026-12-14)."
+    status: completed
+  - id: p0-decide-equipment
+    content: "Phase 0: Decide equipment for MVP programs: bodyweight only, home dumbbells, or full gym (affects exercise library + benchmark)."
+    status: pending
+  - id: p0-decide-healthkit
+    content: "Phase 0: Decide HealthKit scope for MVP: read only (workouts, HR, steps, VO2max), read + write completed workouts, or skip."
+    status: pending
+  - id: p0-decide-watch
+    content: "Phase 0: Decide whether an Apple Watch companion is MVP or Phase 3 (proposed: Phase 3)."
+    status: pending
+  - id: p0-decide-goal
+    content: "Phase 0: Confirm daily goal default (proposed 30 min; options 15/20/30/45/60)."
+    status: pending
+  - id: p0-decide-accent
+    content: "Phase 0: Confirm accent color: PianoMaster blue (current) or a fitness green/orange."
+    status: pending
+  - id: p0-decide-persistence
+    content: "Phase 0: Pick local persistence: SwiftData vs JSON-in-Application-Support like PianoMaster."
     status: pending
   - id: p0-healthkit-spike
-    content: "Phase 0: HealthKit read/write spike on device (if HealthKit is in scope)."
+    content: "Phase 0: HealthKit spike on device (if in scope): auth flow, read workouts/HR/steps, write an HKWorkout, notes under internal/."
+    status: pending
+  - id: p0-app-icon
+    content: "Phase 0: App icon (1024) in the PianoMaster style."
+    status: pending
+
+  # Phase 1 — MVP
+  - id: p1-onboarding
+    content: "Phase 1: Onboarding: value pitch → daily goal → equipment → optional Health permission → benchmark."
+    status: pending
+  - id: p1-exercise-library
+    content: "Phase 1: Exercise model + bundled library (strength + walk/run), SF Symbol, short how-to, equipment tags."
     status: pending
   - id: p1-workout-engine
-    content: "Phase 1: WorkoutEngine state machine + unit tests."
+    content: "Phase 1: WorkoutEngine state machine (warm-up → set → rest → next → cool-down; timed + rep-based + interval run/walk) with unit tests."
     status: pending
   - id: p1-benchmark
-    content: "Phase 1: Fitness benchmark flow + placement."
+    content: "Phase 1: Fitness benchmark (push-ups max, plank hold, squats in 60s, 12-min walk/run distance or 1-mile time, resting HR from Health if allowed) → placement band; retake flow."
     status: pending
-  - id: p1-program
-    content: "Phase 1: Foundations program + ProgramGenerator with progressive overload tests."
+  - id: p1-program-generator
+    content: "Phase 1: Foundations program (4-week block) mixing strength days and walk/run days; ProgramGenerator from benchmark + goal + equipment; progressive-overload rules unit-tested."
     status: pending
-  - id: p1-today-progress
-    content: "Phase 1: Today session card, streak/goal, Progress basics."
+  - id: p1-active-workout-ui
+    content: "Phase 1: Active workout screen: current exercise, big rounded number, one-tap Done set, rest timer bar on material, next up, pause/skip, portrait + landscape."
+    status: pending
+  - id: p1-set-logging
+    content: "Phase 1: Set logging (reps, weight, time, RPE) with sensible prefill from last session."
+    status: pending
+  - id: p1-today
+    content: "Phase 1: Today tab: session card, daily-goal ring (system style), streak, Start here after benchmark."
+    status: pending
+  - id: p1-train
+    content: "Phase 1: Train tab: program week view, exercise library browser, quick workout."
+    status: pending
+  - id: p1-progress
+    content: "Phase 1: Progress tab: benchmark history, personal records, weekly minutes (Swift Charts)."
+    status: pending
+  - id: p1-persistence
+    content: "Phase 1: Local persistence for profile, program, sessions, benchmarks."
+    status: pending
+  - id: p1-healthkit
+    content: "Phase 1: HealthKit integration per p0-decide-healthkit."
+    status: pending
+  - id: p1-settings
+    content: "Phase 1: Settings: goal, equipment, units (lb/kg, mi/km), rest defaults, Health permissions, About/Privacy; developer tools hidden in Release."
+    status: pending
+  - id: p1-privacy
+    content: "Phase 1: Privacy manifest + Health usage strings; no accounts or analytics."
+    status: pending
+  - id: p1-testflight-dogfood
+    content: "Phase 1: TestFlight build; dogfood 4 weeks; success = goal most days + re-test beats 3 of 5 benchmark tests."
+    status: pending
+
+  # Phase 2
+  - id: p2-weak-areas
+    content: "Phase 2: Weak areas (core endurance, push strength, leg strength, cardio base) from benchmark + missed targets → short focus sessions on Today."
+    status: pending
+  - id: p2-retest-cadence
+    content: "Phase 2: Re-test reminder every 4 weeks with before/after comparison."
+    status: pending
+  - id: p2-challenges
+    content: "Phase 2: Challenges (e.g. 30-day plank ladder, 100 push-ups) — the FitnessMaster take on PianoMaster's games."
+    status: pending
+  - id: p2-live-activity
+    content: "Phase 2: Live Activity / Dynamic Island rest timer and current exercise."
+    status: pending
+  - id: p2-more-programs
+    content: "Phase 2: More programs (Build, Peak; gym variant)."
+    status: pending
+  - id: p2-richer-progress
+    content: "Phase 2: Richer Progress: volume per muscle group, pace trends, HR zones from Health."
+    status: pending
+  - id: p2-notifications
+    content: "Phase 2: Gentle daily reminder at a chosen time (opt-in)."
+    status: pending
+  - id: p2-dogfood
+    content: "Phase 2: Dogfood acceptance before Phase 3."
+    status: pending
+
+  # Phase 3
+  - id: p3-watch
+    content: "Phase 3: Apple Watch companion (start/follow workout, HR during sets, haptic rest end)."
+    status: pending
+  - id: p3-icloud
+    content: "Phase 3: iCloud sync."
+    status: pending
+  - id: p3-ipad
+    content: "Phase 3: iPad layout."
+    status: pending
+  - id: p3-dogfood
+    content: "Phase 3: Dogfood acceptance."
+    status: pending
+
+  # Phase 4+ — explicit backlog only
+  - id: p4-backlog-household
+    content: "Phase 4+: Household profiles."
+    status: pending
+  - id: p4-backlog-form-video
+    content: "Phase 4+: Exercise how-to videos / form notes per exercise."
+    status: pending
+  - id: p4-backlog-shortcuts
+    content: "Phase 4+: Siri / Shortcuts ('Start today's workout')."
+    status: pending
+  - id: p4-backlog-app-store
+    content: "Phase 4+: App Store listing and review packaging."
     status: pending
 ---
 
-# FitnessMaster plan
+# FitnessMaster — Implementation Plan
 
-See the design doc for scope. Todos above are the source of truth.
+Todos above are the source of truth; tick them off as they ship. Design and open questions: [docs/fitness-master-design.md](../docs/fitness-master-design.md). Locked decisions: [docs/project-preferences.md](../docs/project-preferences.md).
+
+## Phasing principle (Dan)
+Every feature has a phase. Nothing ships out of phase; later work stays here until the prior phase passes dogfood.
+
+## Next up
+1. Answer the Phase 0 decisions (equipment, HealthKit, Watch, goal, accent, persistence).
+2. HealthKit spike (if in scope) and app icon.
+3. Phase 1 starts with `p1-exercise-library` and `p1-workout-engine` (pure Swift, testable), then UI.

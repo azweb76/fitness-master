@@ -14,7 +14,7 @@ Personal fitness coach for iPhone. The body is the instrument; the phone is the 
 
 | Phase | Scope |
 | --- | --- |
-| 0 | Design + scaffold (this repo), HealthKit spike if chosen |
+| 0 | Scaffold (done), design decisions, HealthKit spike |
 | 1 | MVP — see [design](docs/fitness-master-design.md) §6 (draft) |
 | 2+ | Backlog until Phase 1 passes dogfood |
 
