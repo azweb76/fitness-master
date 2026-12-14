@@ -1,0 +1,217 @@
+import XCTest
+@testable import FitnessMaster
+
+final class ProgramLevelTests: XCTestCase {
+    let generator = ProgramGenerator()
+    let benchmark = BenchmarkResult(date: Date(timeIntervalSinceReferenceDate: 0), pushUps: 20, plankSeconds: 70,
+                                    squatsIn60: 35, runWalkMeters: 2100)
+
+    func inputs(_ equipment: Set<Equipment>, goal: Int = 60) -> ProgramInputs {
+        ProgramInputs(benchmark: benchmark, equipment: equipment, dailyGoalMinutes: goal, daysPerWeek: 4)
+    }
+
+    func testLevelsChainAndTitles() {
+        XCTAssertEqual(ProgramLevel.foundations.next, .build)
+        XCTAssertEqual(ProgramLevel.build.next, .peak)
+        XCTAssertEqual(ProgramLevel.peak.next, .peak)
+        for level in ProgramLevel.allCases {
+            let program = generator.program(level, inputs([.dumbbells]))
+            XCTAssertEqual(program.title, level.title)
+            XCTAssertEqual(program.resolvedLevel, level)
+            XCTAssertEqual(program.weeks.last?.sessions.last?.kind, .benchmark)
+        }
+    }
+
+    func testBuildHasMoreVolumeThanFoundations() {
+        func totalSets(_ level: ProgramLevel) -> Int {
+            generator.program(level, inputs([.dumbbells])).weeks.flatMap(\.sessions)
+                .filter { $0.kind == .strengthA }.map(\.plan.totalSets).reduce(0, +)
+        }
+        XCTAssertGreaterThan(totalSets(.build), totalSets(.foundations))
+    }
+
+    func testPeakLowersRepsOnWeightedLifts() {
+        func gobletReps(_ level: ProgramLevel) -> Int? {
+            let block = generator.program(level, inputs([.dumbbells])).weeks[0].sessions[0].plan.blocks
+                .first { $0.exerciseID == "goblet-squat" }
+            if case .reps(let reps) = block?.sets.first?.target { return reps }
+            return nil
+        }
+        XCTAssertLessThan(gobletReps(.peak)!, gobletReps(.foundations)!)
+    }
+
+    func testCardioGetsHarderByLevel() {
+        func firstRun(_ level: ProgramLevel) -> Int {
+            let cardio = generator.program(level, inputs([])).weeks[0].sessions.first { $0.kind == .cardio }!
+            let run = cardio.plan.blocks.first { $0.exerciseID == ExerciseLibrary.ID.easyRun }!
+            if case .duration(let seconds) = run.sets[0].target { return seconds }
+            return 0
+        }
+        XCTAssertLessThan(firstRun(.foundations), firstRun(.build))
+    }
+
+    func testGymVariantUsesGymLifts() {
+        let program = generator.program(.build, inputs([.gym]))
+        let ids = Set(program.weeks.flatMap { $0.sessions.flatMap { $0.plan.blocks.map(\.exerciseID) } })
+        XCTAssertTrue(ids.isSuperset(of: ["barbell-back-squat", "barbell-bench-press", "barbell-deadlift",
+                                          "lat-pulldown", "leg-press", "seated-cable-row"]))
+        let owned: Set<Equipment> = [.gym, .dumbbells, .bench, .pullUpBar]
+        for id in ids {
+            XCTAssertTrue(ExerciseLibrary.bundled.exercise(id: id)?.isAvailable(with: owned) ?? false, id)
+        }
+    }
+
+    func testOldProgramWithoutLevelDecodesAsFoundations() throws {
+        var program = generator.foundations(inputs([]))
+        program.level = nil
+        let data = try JSONEncoder().encode(program)
+        let decoded = try JSONDecoder().decode(Program.self, from: data)
+        XCTAssertEqual(decoded.resolvedLevel, .foundations)
+    }
+}
+
+final class WeakAreaTests: XCTestCase {
+    let now = Date(timeIntervalSinceReferenceDate: 10_000_000)
+
+    func workout(daysAgo: Double, sets: [LoggedSet]) -> CompletedWorkout {
+        let date = now.addingTimeInterval(-daysAgo * 86_400)
+        return CompletedWorkout(title: "W", summary: WorkoutSummary(startedAt: date, endedAt: date, activeSeconds: 1800,
+                                                                    completedSets: sets.count, skippedSets: 0, volume: 0,
+                                                                    endedEarly: false), log: sets)
+    }
+
+    func set(_ id: String, target: SetTarget, reps: Int? = nil, seconds: Int? = nil, skipped: Bool = false) -> LoggedSet {
+        LoggedSet(position: WorkoutPosition(block: 0, set: 0), exerciseID: id, target: target,
+                  result: skipped ? nil : SetResult(reps: reps, durationSeconds: seconds),
+                  skipped: skipped, startedAt: now, endedAt: now)
+    }
+
+    func testBenchmarkDrivesRankingWithoutHistory() {
+        let benchmark = BenchmarkResult(date: now, pushUps: 30, plankSeconds: 20, squatsIn60: 45, runWalkMeters: 2500)
+        let ranked = WeakAreaAnalyzer().rank(benchmark: benchmark, workouts: [], now: now)
+        XCTAssertEqual(ranked.first?.area, .coreEndurance)
+        XCTAssertEqual(ranked.first?.level, 1)
+    }
+
+    func testRecentMissesPullAnAreaDown() {
+        let benchmark = BenchmarkResult(date: now, pushUps: 20, plankSeconds: 70, squatsIn60: 35, runWalkMeters: 2100) // all 3
+        let misses = workout(daysAgo: 2, sets: [
+            set("push-up", target: .reps(12), reps: 8),
+            set("push-up", target: .reps(12), skipped: true),
+            set("goblet-squat", target: .reps(10), reps: 10),
+        ])
+        let old = workout(daysAgo: 30, sets: [set("plank", target: .duration(seconds: 60), seconds: 10)])
+        let ranked = WeakAreaAnalyzer().rank(benchmark: benchmark, workouts: [misses, old], now: now)
+        XCTAssertEqual(ranked.first?.area, .pushStrength)
+        XCTAssertEqual(ranked.first?.missedSets, 2)
+        XCTAssertEqual(ranked.first { $0.area == .coreEndurance }?.totalSets, 0) // outside window
+    }
+
+    func testMissedTargetRules() {
+        XCTAssertTrue(WeakAreaAnalyzer.missedTarget(set("plank", target: .duration(seconds: 40), seconds: 30)))
+        XCTAssertFalse(WeakAreaAnalyzer.missedTarget(set("plank", target: .duration(seconds: 40), seconds: 40)))
+        XCTAssertFalse(WeakAreaAnalyzer.missedTarget(set("push-up", target: .maxReps, reps: 1)))
+    }
+
+    func testFocusPlansUseAvailableExercisesAndAreShort() {
+        for equipment in [Set<Equipment>(), [.dumbbells]] {
+            for area in FitnessArea.allCases {
+                for level in 1...5 {
+                    let plan = FocusSessions.plan(for: area, level: level, equipment: equipment)
+                    XCTAssertLessThanOrEqual(WorkoutEstimate.seconds(for: plan), 16 * 60, "\(area) L\(level)")
+                    for block in plan.blocks {
+                        let exercise = ExerciseLibrary.bundled.exercise(id: block.exerciseID)
+                        XCTAssertTrue(exercise?.isAvailable(with: equipment) ?? false, block.exerciseID)
+                    }
+                }
+            }
+        }
+    }
+
+    func testRetestSchedule() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertEqual(RetestSchedule.status(lastBenchmark: nil, now: start, calendar: calendar), .notTaken)
+        XCTAssertEqual(RetestSchedule.status(lastBenchmark: start, now: start + 10 * 86_400, calendar: calendar), .upcoming(daysLeft: 18))
+        XCTAssertEqual(RetestSchedule.status(lastBenchmark: start, now: start + 28 * 86_400, calendar: calendar), .due(daysOver: 0))
+    }
+}
+
+final class ChallengeTests: XCTestCase {
+    var calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }()
+    let start = Date(timeIntervalSince1970: 1_800_000_000)
+
+    func testCatalogShapes() {
+        for challenge in ChallengeCatalog.all {
+            XCTAssertEqual(challenge.days.count, 30)
+            XCTAssertEqual(challenge.days.filter(\.isRest).map(\.number), [7, 14, 21, 28])
+            XCTAssertNotNil(ExerciseLibrary.bundled.exercise(id: challenge.exerciseID), challenge.id)
+        }
+        XCTAssertEqual(ChallengeCatalog.plankLadder.day(1)?.target, .duration(seconds: 20))
+        XCTAssertEqual(ChallengeCatalog.plankLadder.day(30)?.target, .duration(seconds: 136))
+        XCTAssertEqual(ChallengeCatalog.pushUps100.day(30)?.target, .reps(22))   // 107 / 5 rounded up
+        XCTAssertEqual(ChallengeCatalog.pushUps100.day(30)?.sets, 5)
+        XCTAssertEqual(ChallengeCatalog.pushUps100.plan(for: ChallengeCatalog.pushUps100.day(1)!).totalSets, 5)
+    }
+
+    func done(_ day: Int, of id: String) -> CompletedWorkout {
+        CompletedWorkout(title: "C", summary: WorkoutSummary(startedAt: start, endedAt: start, activeSeconds: 300,
+                                                             completedSets: 1, skippedSets: 0, volume: 0, endedEarly: false),
+                         log: [], challengeDay: ChallengeDayRef(challengeID: id, day: day))
+    }
+
+    func testProgressCatchUpAndBehind() {
+        let enrollment = ChallengeEnrollment(challengeID: "plank-ladder", startedAt: start)
+        let workouts = [done(1, of: "plank-ladder"), done(2, of: "plank-ladder"), done(1, of: "push-ups-100")]
+        let progress = ChallengeProgress(challenge: ChallengeCatalog.plankLadder, enrollment: enrollment,
+                                         workouts: workouts, now: start + 5 * 86_400, calendar: calendar)
+        XCTAssertEqual(progress.calendarDay, 6)
+        XCTAssertEqual(progress.completedDays, [1, 2])
+        XCTAssertEqual(progress.nextDay?.number, 3)
+        XCTAssertEqual(progress.daysBehind, 4)
+        XCTAssertFalse(progress.isComplete)
+        XCTAssertEqual(progress.fractionComplete, 2.0 / 26.0, accuracy: 0.0001)
+    }
+
+    func testRestDayAndCompletion() {
+        let enrollment = ChallengeEnrollment(challengeID: "plank-ladder", startedAt: start)
+        let restDay = ChallengeProgress(challenge: ChallengeCatalog.plankLadder, enrollment: enrollment,
+                                        workouts: [], now: start + 6 * 86_400, calendar: calendar)
+        XCTAssertTrue(restDay.isRestDayToday)
+
+        let all = ChallengeCatalog.plankLadder.trainingDays.map { done($0.number, of: "plank-ladder") }
+        let finished = ChallengeProgress(challenge: ChallengeCatalog.plankLadder, enrollment: enrollment,
+                                         workouts: all, now: start + 90 * 86_400, calendar: calendar)
+        XCTAssertTrue(finished.isComplete)
+        XCTAssertEqual(finished.calendarDay, 30)
+    }
+}
+
+final class MigrationTests: XCTestCase {
+    /// JSON saved by the Phase 1 build (no challenges, no reminder, no challengeDay, no program level).
+    func testPhase1SaveStillLoads() throws {
+        let json = """
+        {"benchmarks":[],"hasCompletedOnboarding":true,
+         "profile":{"daysPerWeek":5,"equipment":["dumbbells"],"units":"metric"},
+         "workouts":[{"id":"7C9E6679-7425-40DE-944B-E07FC1F90AE7","title":"Strength A",
+           "summary":{"startedAt":"2026-12-10T14:00:00Z","endedAt":"2026-12-10T14:30:00Z","activeSeconds":1800,
+                      "completedSets":10,"skippedSets":0,"volume":0,"endedEarly":false},"log":[]}]}
+        """
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let data = try decoder.decode(TrainingData.self, from: Data(json.utf8))
+        XCTAssertTrue(data.hasCompletedOnboarding)
+        XCTAssertEqual(data.profile.daysPerWeek, 5)
+        XCTAssertEqual(data.profile.units, .metric)
+        XCTAssertFalse(data.profile.reminder.isEnabled)
+        XCTAssertEqual(data.workouts.count, 1)
+        XCTAssertNil(data.workouts[0].challengeDay)
+        XCTAssertTrue(data.challenges.isEmpty)
+        XCTAssertNil(data.program)
+    }
+}

@@ -107,6 +107,26 @@ private extension ExerciseLibrary {
                  equipment: [.dumbbells], weighted: true, rest: 75,
                  cues: ["Staggered stance", "Back knee toward floor", "Switch legs each set"]),
 
+        // Gym (barbell / machines)
+        strength("barbell-back-squat", "Barbell back squat", symbol: "figure.strengthtraining.traditional", pattern: .squat,
+                 equipment: [.gym], weighted: true, rest: 120,
+                 cues: ["Bar on upper back, brace", "Sit down between your hips", "Drive up through mid-foot"]),
+        strength("barbell-bench-press", "Bench press", symbol: "figure.strengthtraining.traditional", pattern: .push,
+                 equipment: [.gym], weighted: true, rest: 120,
+                 cues: ["Shoulder blades pinched", "Lower bar to mid-chest", "Feet planted, press up"]),
+        strength("barbell-deadlift", "Deadlift", symbol: "figure.strengthtraining.traditional", pattern: .hinge,
+                 equipment: [.gym], weighted: true, rest: 150,
+                 cues: ["Bar over mid-foot", "Flat back, push the floor away", "Lock out with glutes"]),
+        strength("lat-pulldown", "Lat pulldown", symbol: "figure.strengthtraining.functional", pattern: .pull,
+                 equipment: [.gym], weighted: true, rest: 75,
+                 cues: ["Grip just outside shoulders", "Pull bar to upper chest", "Control it back up"]),
+        strength("seated-cable-row", "Seated cable row", symbol: "figure.rower", pattern: .pull,
+                 equipment: [.gym], weighted: true, rest: 75,
+                 cues: ["Tall chest", "Pull handle to your stomach", "Squeeze shoulder blades"]),
+        strength("leg-press", "Leg press", symbol: "figure.strengthtraining.traditional", pattern: .squat,
+                 equipment: [.gym], weighted: true, rest: 90,
+                 cues: ["Feet shoulder-width on the plate", "Lower until knees reach 90°", "Don't lock knees hard"]),
+
         // Cardio
         cardio(ID.briskWalk, "Brisk walk", symbol: "figure.walk",
                cues: ["Pace where talking takes effort", "Swing arms", "Tall posture"]),

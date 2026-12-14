@@ -26,10 +26,34 @@ struct ProgramWeek: Codable, Hashable, Sendable {
     var sessions: [ProgramSession]
 }
 
+/// Four-week blocks in order. After Peak, Peak repeats from the newest benchmark.
+enum ProgramLevel: String, Codable, CaseIterable, Hashable, Sendable {
+    case foundations, build, peak
+
+    var title: String {
+        switch self {
+        case .foundations: return "Foundations"
+        case .build: return "Build"
+        case .peak: return "Peak"
+        }
+    }
+
+    var next: ProgramLevel {
+        switch self {
+        case .foundations: return .build
+        case .build, .peak: return .peak
+        }
+    }
+}
+
 struct Program: Codable, Hashable, Identifiable, Sendable {
     var id: UUID = UUID()
     var title: String
     var weeks: [ProgramWeek]
+    /// Nil in data saved before Phase 2 (those programs were Foundations).
+    var level: ProgramLevel?
+
+    var resolvedLevel: ProgramLevel { level ?? .foundations }
 }
 
 /// What the generator works from.

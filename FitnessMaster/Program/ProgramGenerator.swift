@@ -1,6 +1,6 @@
 import Foundation
 
-/// Builds the 4-week Foundations block from benchmark + equipment + daily goal.
+/// Builds 4-week blocks (Foundations → Build → Peak) from benchmark + equipment + daily goal.
 /// Deterministic: the same inputs always give the same program (IDs aside).
 struct ProgramGenerator: Sendable {
     var library: ExerciseLibrary = .bundled
@@ -10,6 +10,10 @@ struct ProgramGenerator: Sendable {
     static let weekLoad: [Double] = [1.0, 1.1, 1.2, 0.8]
 
     func foundations(_ inputs: ProgramInputs) -> Program {
+        program(.foundations, inputs)
+    }
+
+    func program(_ level: ProgramLevel, _ inputs: ProgramInputs) -> Program {
         let days = min(max(inputs.daysPerWeek, 3), 6)
         let goal = max(inputs.dailyGoalMinutes, 15)
         let levels = inputs.benchmark.levels
@@ -22,11 +26,12 @@ struct ProgramGenerator: Sendable {
                 let plan: WorkoutPlan
                 switch kind {
                 case .strengthA, .strengthB:
-                    plan = strengthSession(kind, week: number, load: load, deload: deload,
+                    plan = strengthSession(kind, programLevel: level, week: number, load: load, deload: deload,
                                            inputs: inputs, levels: levels, goalMinutes: goal)
                 case .cardio:
                     plan = cardioSession(week: number, load: load,
-                                         level: levels[.cardioBase] ?? 1, goalMinutes: goal)
+                                         level: min((levels[.cardioBase] ?? 1) + Self.cardioBump(level), 5),
+                                         goalMinutes: goal)
                 case .easy:
                     plan = easySession(goalMinutes: goal)
                 case .benchmark:
@@ -40,7 +45,26 @@ struct ProgramGenerator: Sendable {
             }
             return ProgramWeek(number: number, isDeload: deload, sessions: sessions)
         }
-        return Program(title: "Foundations", weeks: weeks)
+        return Program(title: level.title, weeks: weeks, level: level)
+    }
+
+    /// Build and Peak start cardio as if the benchmark were one / two levels higher.
+    static func cardioBump(_ level: ProgramLevel) -> Int {
+        switch level {
+        case .foundations: return 0
+        case .build: return 1
+        case .peak: return 2
+        }
+    }
+
+    /// Working sets per exercise by block and week (deload weeks always 2).
+    static func sets(_ level: ProgramLevel, week: Int, deload: Bool) -> Int {
+        if deload { return 2 }
+        switch level {
+        case .foundations: return week == 1 ? 2 : 3
+        case .build: return week == 3 ? 4 : 3
+        case .peak: return 4
+        }
     }
 
     /// Alternate strength and cardio; extra days become easy days.
@@ -56,20 +80,25 @@ struct ProgramGenerator: Sendable {
     // MARK: Strength
 
     private func strengthSession(
-        _ kind: SessionKind, week: Int, load: Double, deload: Bool,
+        _ kind: SessionKind, programLevel: ProgramLevel, week: Int, load: Double, deload: Bool,
         inputs: ProgramInputs, levels: [FitnessArea: Int], goalMinutes: Int
     ) -> WorkoutPlan {
-        let owned = inputs.equipment
+        // A gym has dumbbells, benches and bars too.
+        let gym = inputs.equipment.contains(.gym)
+        let owned = gym ? inputs.equipment.union([.dumbbells, .bench, .pullUpBar]) : inputs.equipment
         let dumbbells = owned.contains(.dumbbells)
         let push = levels[.pushStrength] ?? 1
         let core = levels[.coreEndurance] ?? 1
         let legs = levels[.legStrength] ?? 1
-        let sets = deload ? 2 : (week == 1 ? 2 : 3)
+        let sets = Self.sets(programLevel, week: week, deload: deload)
+        let repBump = programLevel == .build ? 2 : 0
 
         var main: [PlannedBlock] = []
         func add(_ id: String, reps: Int) {
             guard let exercise = library.exercise(id: id), exercise.isAvailable(with: owned) else { return }
-            let target = scaledReps(reps, load: load)
+            // Peak goes heavier on loaded lifts (fewer reps, more weight); bodyweight work keeps volume.
+            let base = programLevel == .peak && exercise.isWeighted ? max(reps - 4, 5) : reps + repBump
+            let target = scaledReps(base, load: load)
             main.append(.straightSets(id, count: sets, target: .reps(target),
                                       recovery: .rest(exercise.defaultRestSeconds)))
         }
@@ -86,14 +115,19 @@ struct ProgramGenerator: Sendable {
 
         switch kind {
         case .strengthA:
-            add(dumbbells ? "goblet-squat" : ExerciseLibrary.ID.airSquat, reps: repsForLevel(legs))
-            add(pushID, reps: pushReps)
-            add("db-row", reps: repsForLevel(push))
+            add(gym ? "barbell-back-squat" : dumbbells ? "goblet-squat" : ExerciseLibrary.ID.airSquat, reps: repsForLevel(legs))
+            if gym { add("barbell-bench-press", reps: repsForLevel(push)) } else { add(pushID, reps: pushReps) }
+            add(gym ? "seated-cable-row" : "db-row", reps: repsForLevel(push))
             addHold(ExerciseLibrary.ID.plank, seconds: plankHold)
         default:
-            add(dumbbells ? "db-rdl" : "glute-bridge", reps: repsForLevel(legs))
-            add(dumbbells ? "db-floor-press" : pushID, reps: dumbbells ? repsForLevel(push) : pushReps)
-            add(dumbbells ? "db-split-squat" : "reverse-lunge", reps: repsForLevel(legs))
+            add(gym ? "barbell-deadlift" : dumbbells ? "db-rdl" : "glute-bridge", reps: repsForLevel(legs))
+            if gym {
+                add("lat-pulldown", reps: repsForLevel(push))
+                add("leg-press", reps: repsForLevel(legs))
+            } else {
+                add(dumbbells ? "db-floor-press" : pushID, reps: dumbbells ? repsForLevel(push) : pushReps)
+                add(dumbbells ? "db-split-squat" : "reverse-lunge", reps: repsForLevel(legs))
+            }
             if dumbbells { add("db-shoulder-press", reps: repsForLevel(push)) }
             add("dead-bug", reps: repsForLevel(core))
         }

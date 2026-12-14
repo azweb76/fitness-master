@@ -20,10 +20,36 @@ enum UnitSystem: String, Codable, CaseIterable, Hashable, Sendable {
     }
 }
 
+/// Opt-in daily nudge.
+struct ReminderSettings: Codable, Hashable, Sendable {
+    var isEnabled = false
+    var hour = 7
+    var minute = 0
+}
+
 struct TrainingProfile: Codable, Hashable, Sendable {
     var equipment: Set<Equipment> = [.dumbbells]
     var daysPerWeek: Int = 4
     var units: UnitSystem = .imperial
+    var reminder = ReminderSettings()
+
+    init(equipment: Set<Equipment> = [.dumbbells], daysPerWeek: Int = 4, units: UnitSystem = .imperial,
+         reminder: ReminderSettings = ReminderSettings()) {
+        self.equipment = equipment
+        self.daysPerWeek = daysPerWeek
+        self.units = units
+        self.reminder = reminder
+    }
+
+    // Missing keys (older saves) fall back to defaults.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let defaults = TrainingProfile()
+        equipment = try c.decodeIfPresent(Set<Equipment>.self, forKey: .equipment) ?? defaults.equipment
+        daysPerWeek = try c.decodeIfPresent(Int.self, forKey: .daysPerWeek) ?? defaults.daysPerWeek
+        units = try c.decodeIfPresent(UnitSystem.self, forKey: .units) ?? defaults.units
+        reminder = try c.decodeIfPresent(ReminderSettings.self, forKey: .reminder) ?? defaults.reminder
+    }
 }
 
 /// A finished workout as saved on device.
@@ -35,6 +61,8 @@ struct CompletedWorkout: Codable, Hashable, Identifiable, Sendable {
     var title: String
     var summary: WorkoutSummary
     var log: [LoggedSet]
+    /// Set when the workout was a challenge day.
+    var challengeDay: ChallengeDayRef?
 
     var date: Date { summary.startedAt }
     var minutes: Double { Double(summary.activeSeconds) / 60 }
@@ -48,6 +76,21 @@ struct TrainingData: Codable, Hashable, Sendable {
     var program: Program?
     var programStartedAt: Date?
     var workouts: [CompletedWorkout] = []
+    var challenges: [ChallengeEnrollment] = []
+
+    init() {}
+
+    // Missing keys (older saves) fall back to defaults so an app update never loses data.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        hasCompletedOnboarding = try c.decodeIfPresent(Bool.self, forKey: .hasCompletedOnboarding) ?? false
+        profile = try c.decodeIfPresent(TrainingProfile.self, forKey: .profile) ?? TrainingProfile()
+        benchmarks = try c.decodeIfPresent([BenchmarkResult].self, forKey: .benchmarks) ?? []
+        program = try c.decodeIfPresent(Program.self, forKey: .program)
+        programStartedAt = try c.decodeIfPresent(Date.self, forKey: .programStartedAt)
+        workouts = try c.decodeIfPresent([CompletedWorkout].self, forKey: .workouts) ?? []
+        challenges = try c.decodeIfPresent([ChallengeEnrollment].self, forKey: .challenges) ?? []
+    }
 
     var baselineBenchmark: BenchmarkResult? { benchmarks.min { $0.date < $1.date } }
     var latestBenchmark: BenchmarkResult? { benchmarks.max { $0.date < $1.date } }
