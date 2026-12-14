@@ -1,10 +1,10 @@
-# FitnessMaster — Product & Technical Design (DRAFT)
+# FitnessMaster — Product & Technical Design
 
 **Owner:** Dan Clayton
 **Platform:** iPhone first (iOS 17+), iPad layout later; Apple Watch optional later
 **Sibling app:** PianoMaster. Same design system, same phased approach, same "coach + log" model.
 
-> Status: proposal for review. Items marked **❓ Open** need Dan's call before Phase 1 is locked. Once decided they move to `project-preferences.md`.
+> Status: Phase 1 built (2026-12-14). Decisions live in `project-preferences.md`; §7 questions were answered with provisional defaults there.
 
 ---
 

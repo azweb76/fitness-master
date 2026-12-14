@@ -24,6 +24,10 @@
 	<false/>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.healthcare-fitness</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>FitnessMaster reads your steps and resting heart rate to show your day and your benchmark progress.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>FitnessMaster saves the workouts you finish to Apple Health.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

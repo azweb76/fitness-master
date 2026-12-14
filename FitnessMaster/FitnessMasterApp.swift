@@ -8,6 +8,8 @@ struct FitnessMasterApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(appModel)
+                .environmentObject(appModel.training)
+                .environmentObject(appModel.health)
         }
     }
 }

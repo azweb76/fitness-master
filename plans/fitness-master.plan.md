@@ -28,16 +28,16 @@ todos:
     content: "Phase 0: Pick local persistence: SwiftData vs JSON-in-Application-Support like PianoMaster. → provisional default recorded in project-preferences.md (2026-12-14)."
     status: completed
   - id: p0-healthkit-spike
-    content: "Phase 0: HealthKit spike on device (if in scope): auth flow, read workouts/HR/steps, write an HKWorkout, notes under internal/."
-    status: pending
+    content: "Phase 0: HealthKit spike folded into p1-healthkit (HealthService: auth, steps, resting HR, HKWorkoutBuilder save). Needs on-device check by Dan."
+    status: completed
   - id: p0-app-icon
     content: "Phase 0: App icon (1024) in the PianoMaster style."
-    status: pending
+    status: completed
 
   # Phase 1 — MVP
   - id: p1-onboarding
     content: "Phase 1: Onboarding: value pitch → daily goal → equipment → optional Health permission → benchmark."
-    status: pending
+    status: completed
   - id: p1-exercise-library
     content: "Phase 1: Exercise model + bundled library (strength + walk/run), SF Symbol, short how-to, equipment tags."
     status: completed
@@ -49,37 +49,37 @@ todos:
     status: completed
   - id: p1-benchmark-ui
     content: "Phase 1: Benchmark flow UI (runs FitnessBenchmark.plan on the active workout screen, distance entry, placement summary, retake)."
-    status: pending
+    status: completed
   - id: p1-program-generator
     content: "Phase 1: Foundations program (4-week block) mixing strength days and walk/run days; ProgramGenerator from benchmark + goal + equipment; progressive-overload rules unit-tested."
     status: completed
   - id: p1-active-workout-ui
     content: "Phase 1: Active workout screen: current exercise, big rounded number, one-tap Done set, rest timer bar on material, next up, pause/skip, portrait + landscape."
-    status: pending
+    status: completed
   - id: p1-set-logging
     content: "Phase 1: Set logging (reps, weight, time, RPE) with sensible prefill from last session."
-    status: pending
+    status: completed
   - id: p1-today
     content: "Phase 1: Today tab: session card, daily-goal ring (system style), streak, Start here after benchmark."
-    status: pending
+    status: completed
   - id: p1-train
     content: "Phase 1: Train tab: program week view, exercise library browser, quick workout."
-    status: pending
+    status: completed
   - id: p1-progress
     content: "Phase 1: Progress tab: benchmark history, personal records, weekly minutes (Swift Charts)."
-    status: pending
+    status: completed
   - id: p1-persistence
     content: "Phase 1: Local persistence for profile, program, sessions, benchmarks."
-    status: pending
+    status: completed
   - id: p1-healthkit
     content: "Phase 1: HealthKit integration per p0-decide-healthkit."
-    status: pending
+    status: completed
   - id: p1-settings
     content: "Phase 1: Settings: goal, equipment, units (lb/kg, mi/km), rest defaults, Health permissions, About/Privacy; developer tools hidden in Release."
-    status: pending
+    status: completed
   - id: p1-privacy
     content: "Phase 1: Privacy manifest + Health usage strings; no accounts or analytics."
-    status: pending
+    status: completed
   - id: p1-testflight-dogfood
     content: "Phase 1: TestFlight build; dogfood 4 weeks; success = goal most days + re-test beats 3 of 5 benchmark tests."
     status: pending
@@ -146,7 +146,9 @@ Todos above are the source of truth; tick them off as they ship. Design and open
 ## Phasing principle (Dan)
 Every feature has a phase. Nothing ships out of phase; later work stays here until the prior phase passes dogfood.
 
+## Status (2026-12-14)
+Phase 1 is built: everything except `p1-testflight-dogfood`, which is Dan's 4-week dogfood on device. Phase 2 stays backlog until that passes.
+
 ## Next up
-1. Phase 0 decisions use provisional defaults (see project-preferences.md); Dan can override any.
-2. `p1-active-workout-ui`, then `p1-benchmark-ui` and `p1-persistence` so a benchmark can produce a saved program.
-3. HealthKit spike and app icon in parallel.
+1. Dan: build in Xcode, run the onboarding → benchmark → first workout path, then dogfood.
+2. Phase 2 starts after dogfood: weak-area sessions, re-test reminders, challenges, Live Activity.

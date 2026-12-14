@@ -46,14 +46,20 @@ struct TrainingLog: Sendable {
         goalDays(goalMinutes: goalMinutes).filter { calendar.isDate($0, equalTo: now, toGranularity: .month) }.count
     }
 
-    /// Minutes per week for the last `weeks` weeks, oldest first, keyed by week start.
-    func weeklyMinutes(weeks: Int, now: Date) -> [(weekStart: Date, minutes: Double)] {
+    struct WeekTotal: Hashable, Identifiable, Sendable {
+        var weekStart: Date
+        var minutes: Double
+        var id: Date { weekStart }
+    }
+
+    /// Minutes per week for the last `weeks` weeks, oldest first.
+    func weeklyMinutes(weeks: Int, now: Date) -> [WeekTotal] {
         guard let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)?.start else { return [] }
         return (0..<max(weeks, 0)).reversed().compactMap { offset in
             guard let start = calendar.date(byAdding: .weekOfYear, value: -offset, to: thisWeek),
                   let interval = calendar.dateInterval(of: .weekOfYear, for: start) else { return nil }
             let minutes = workouts.filter { interval.contains($0.date) }.reduce(0) { $0 + $1.minutes }
-            return (start, minutes)
+            return WeekTotal(weekStart: start, minutes: minutes)
         }
     }
 

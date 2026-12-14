@@ -2,6 +2,45 @@ import SwiftUI
 
 struct RootView: View {
     @EnvironmentObject private var app: AppModel
+    @EnvironmentObject private var training: TrainingStore
+    @EnvironmentObject private var health: HealthService
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        Group {
+            if training.data.hasCompletedOnboarding {
+                MainTabView()
+            } else {
+                OnboardingFlowView()
+            }
+        }
+        .tint(DesignTokens.accent)
+        .fullScreenCover(item: $app.activeWorkout) { request in
+            ActiveWorkoutView(
+                plan: request.plan,
+                units: training.profile.units,
+                history: { training.log.lastSets(of: $0) },
+                onClose: { engine in
+                    if let engine {
+                        app.finish(engine, programSessionID: request.programSessionID, kind: request.kind)
+                    }
+                    app.activeWorkout = nil
+                })
+        }
+        .fullScreenCover(item: $app.benchmark) { request in
+            BenchmarkFlowView(request: request) { app.benchmark = nil }
+                .environmentObject(app)
+                .environmentObject(training)
+                .environmentObject(health)
+        }
+        .task(id: scenePhase) {
+            if scenePhase == .active { await health.refresh() }
+        }
+    }
+}
+
+struct MainTabView: View {
+    @EnvironmentObject private var app: AppModel
 
     var body: some View {
         TabView(selection: $app.selectedTab) {
@@ -21,11 +60,10 @@ struct RootView: View {
                 .tabItem { Label("Settings", systemImage: "gearshape.fill") }
                 .tag(AppTab.settings)
         }
-        .tint(DesignTokens.accent)
     }
 }
 
-/// Shared placeholder for screens still in design.
+/// Shared empty-state card.
 struct ComingSoonCard: View {
     let symbol: String
     let title: String

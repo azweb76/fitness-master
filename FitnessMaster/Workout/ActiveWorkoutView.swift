@@ -1,0 +1,500 @@
+import SwiftUI
+import Combine
+#if canImport(UIKit)
+import UIKit
+#endif
+
+/// Full-screen guided workout: one exercise, one big number, one primary action.
+struct ActiveWorkoutView: View {
+    let library: ExerciseLibrary
+    let units: UnitSystem
+    /// Last logged sets for an exercise, for prefilling reps and weight.
+    let history: (String) -> [LoggedSet]
+    /// Called with the finished engine after the summary, or nil when discarded.
+    let onClose: (WorkoutEngine?) -> Void
+
+    @State private var engine: WorkoutEngine
+    @State private var now = Date()
+    @State private var reps = 0
+    @State private var weight: Double = 0
+    @State private var rpe: Int?
+    @State private var confirmEnd = false
+
+    private let timer = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
+
+    init(plan: WorkoutPlan,
+         library: ExerciseLibrary = .bundled,
+         units: UnitSystem,
+         history: @escaping (String) -> [LoggedSet] = { _ in [] },
+         onClose: @escaping (WorkoutEngine?) -> Void) {
+        self.library = library
+        self.units = units
+        self.history = history
+        self.onClose = onClose
+        _engine = State(initialValue: WorkoutEngine(plan: plan))
+    }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                switch engine.phase {
+                case .notStarted:
+                    WorkoutPreview(plan: engine.plan, library: library) {
+                        let start = Date()
+                        engine.start(at: start)
+                        now = start
+                        prepareInputs()
+                    }
+                case .working(let position, _):
+                    workingView(position)
+                case .resting(let next, _, let kind):
+                    restingView(next: next, kind: kind)
+                case .finished(let summary):
+                    WorkoutSummaryView(summary: summary, title: engine.plan.title, units: units) {
+                        onClose(engine)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(DesignTokens.groupedBackground.ignoresSafeArea())
+            .navigationTitle(engine.isFinished ? "" : engine.plan.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { toolbar }
+            .safeAreaInset(edge: .bottom) {
+                if isRunning { progressBar }
+            }
+        }
+        .onReceive(timer) { date in
+            now = date
+            engine.tick(now: date)
+        }
+        .onChange(of: engine.currentPosition) { _, _ in prepareInputs() }
+        .sensoryFeedback(.success, trigger: engine.finishedSetCount)
+        .confirmationDialog("End workout?", isPresented: $confirmEnd, titleVisibility: .visible) {
+            Button("End and save") { engine.end(at: Date()) }
+            Button("Discard workout", role: .destructive) { onClose(nil) }
+            Button("Keep going", role: .cancel) {}
+        } message: {
+            Text("Sets you've finished are saved. Discarding throws this workout away.")
+        }
+        .onAppear { setIdleTimerDisabled(true) }
+        .onDisappear { setIdleTimerDisabled(false) }
+        .interactiveDismissDisabled()
+    }
+
+    // MARK: Working
+
+    @ViewBuilder
+    private func workingView(_ position: WorkoutPosition) -> some View {
+        let block = engine.plan.blocks[position.block]
+        let planned = block.sets[position.set]
+        let exercise = library.exercise(id: block.exerciseID)
+        ScrollView {
+            VStack(spacing: DesignTokens.spaceLG) {
+                ExerciseHeader(exercise: exercise, fallbackName: block.exerciseID, section: block.section,
+                               setNumber: position.set + 1, setCount: block.sets.count)
+
+                targetDisplay(planned.target)
+
+                if needsRepEntry(planned.target) {
+                    repEntry(exercise: exercise)
+                }
+
+                if let cue = exercise?.cues.first {
+                    Text(cue)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+
+                VStack(spacing: DesignTokens.spaceSM) {
+                    Button {
+                        completeSet(exercise: exercise, target: planned.target)
+                    } label: {
+                        Text(primaryLabel(planned.target))
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .disabled(engine.isPaused)
+
+                    Button("Skip set") { engine.skipSet(at: Date()) }
+                        .disabled(engine.isPaused)
+                }
+                .padding(.horizontal, DesignTokens.spaceMD)
+            }
+            .padding(DesignTokens.spaceMD)
+        }
+    }
+
+    @ViewBuilder
+    private func targetDisplay(_ target: SetTarget) -> some View {
+        VStack(spacing: DesignTokens.spaceXXS) {
+            switch target {
+            case .reps(let count):
+                BigNumber(text: "\(count)")
+                Text("reps").font(.title3).foregroundStyle(.secondary)
+            case .maxReps:
+                BigNumber(text: "Max")
+                Text("as many good reps as you can").font(.title3).foregroundStyle(.secondary)
+            case .duration, .repsInTime:
+                BigNumber(text: Self.clock(engine.remainingSeconds(at: now) ?? 0))
+                Text(target.isRepsInTime ? "count your reps" : "remaining").font(.title3).foregroundStyle(.secondary)
+            case .maxDuration:
+                BigNumber(text: Self.clock(engine.elapsedSeconds(at: now) ?? 0))
+                Text("hold as long as you can").font(.title3).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private func repEntry(exercise: Exercise?) -> some View {
+        VStack(spacing: DesignTokens.spaceSM) {
+            Stepper(value: $reps, in: 0...500) {
+                LabeledContent("Reps done", value: "\(reps)")
+            }
+            if exercise?.isWeighted == true {
+                Stepper(value: $weight, in: 0...1000, step: units.weightIncrement) {
+                    LabeledContent("Weight", value: "\(Self.number(weight)) \(units.weightUnit)")
+                }
+            }
+            Picker("Effort", selection: $rpe) {
+                Text("Effort —").tag(Int?.none)
+                ForEach(5...10, id: \.self) { value in
+                    Text("RPE \(value)").tag(Int?.some(value))
+                }
+            }
+            .pickerStyle(.menu)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .fmCard()
+    }
+
+    // MARK: Resting
+
+    @ViewBuilder
+    private func restingView(next: WorkoutPosition, kind: Recovery.Kind) -> some View {
+        let block = engine.plan.blocks[next.block]
+        let exercise = library.exercise(id: block.exerciseID)
+        VStack(spacing: DesignTokens.spaceLG) {
+            Spacer(minLength: DesignTokens.spaceMD)
+            Label(kind == .walk ? "Walk" : "Rest", systemImage: kind == .walk ? "figure.walk" : "pause.circle")
+                .font(.title2.weight(.semibold))
+                .symbolRenderingMode(.hierarchical)
+            BigNumber(text: Self.clock(engine.remainingSeconds(at: now) ?? 0))
+            HStack(spacing: DesignTokens.spaceMD) {
+                Button("−15 s") { engine.adjustRest(by: -15, at: Date()) }
+                    .buttonStyle(.bordered)
+                Button("+15 s") { engine.adjustRest(by: 15, at: Date()) }
+                    .buttonStyle(.bordered)
+            }
+            .disabled(engine.isPaused)
+            Button {
+                engine.skipRest(at: Date())
+            } label: {
+                Text("Start next set").font(.headline).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .disabled(engine.isPaused)
+            .padding(.horizontal, DesignTokens.spaceMD)
+
+            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                Text("Up next").font(.caption).foregroundStyle(.secondary)
+                Label("\(exercise?.name ?? block.exerciseID) · set \(next.set + 1) of \(block.sets.count)",
+                      systemImage: exercise?.symbol ?? "figure.mixed.cardio")
+                Text(Self.describe(block.sets[next.set].target)).font(.subheadline).foregroundStyle(.secondary)
+            }
+            .fmCard()
+            .padding(.horizontal, DesignTokens.spaceMD)
+            Spacer()
+        }
+        .padding(DesignTokens.spaceMD)
+    }
+
+    // MARK: Chrome
+
+    private var isRunning: Bool {
+        switch engine.phase {
+        case .working, .resting: return true
+        case .notStarted, .finished: return false
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            if engine.isFinished {
+                EmptyView()
+            } else if isRunning {
+                Button("End") { confirmEnd = true }
+            } else {
+                Button("Cancel") { onClose(nil) }
+            }
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            if isRunning {
+                Button {
+                    if engine.isPaused { engine.resume(at: Date()) } else { engine.pause(at: Date()) }
+                } label: {
+                    Image(systemName: engine.isPaused ? "play.fill" : "pause.fill")
+                }
+                .accessibilityLabel(engine.isPaused ? "Resume" : "Pause")
+            }
+        }
+    }
+
+    private var progressBar: some View {
+        VStack(spacing: DesignTokens.spaceXS) {
+            if engine.isPaused {
+                Text("Paused").font(.subheadline.weight(.semibold)).foregroundStyle(DesignTokens.partial)
+            }
+            ProgressView(value: Double(engine.finishedSetCount), total: Double(max(engine.plan.totalSets, 1)))
+            HStack {
+                Text("\(engine.finishedSetCount) of \(engine.plan.totalSets) sets")
+                Spacer()
+                if let next = engine.upNext {
+                    let block = engine.plan.blocks[next.block]
+                    Text("Next: \(library.exercise(id: block.exerciseID)?.name ?? block.exerciseID)")
+                        .lineLimit(1)
+                }
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+        .padding(DesignTokens.spaceMD)
+        .background(.regularMaterial)
+    }
+
+    // MARK: Actions
+
+    private func needsRepEntry(_ target: SetTarget) -> Bool {
+        switch target {
+        case .reps, .maxReps, .repsInTime: return true
+        case .duration, .maxDuration: return false
+        }
+    }
+
+    private func primaryLabel(_ target: SetTarget) -> String {
+        switch target {
+        case .reps, .maxReps: return "Done set"
+        case .repsInTime: return "Save reps"
+        case .duration: return "End early"
+        case .maxDuration: return "Stop"
+        }
+    }
+
+    private func completeSet(exercise: Exercise?, target: SetTarget) {
+        var result = SetResult(rpe: rpe)
+        if needsRepEntry(target) { result.reps = reps }
+        if exercise?.isWeighted == true { result.weight = weight }
+        engine.completeSet(result, at: Date())
+    }
+
+    /// Prefills reps from the target and weight from the plan or last time (with progression).
+    private func prepareInputs() {
+        guard let position = engine.currentPosition else { return }
+        let block = engine.plan.blocks[position.block]
+        let planned = block.sets[position.set]
+        switch planned.target {
+        case .reps(let count): reps = count
+        default: reps = 0
+        }
+        rpe = nil
+        if let earlier = engine.log.last(where: { $0.exerciseID == block.exerciseID && !$0.skipped }),
+           let used = earlier.result?.weight {
+            weight = used
+        } else if let suggested = planned.weight {
+            weight = suggested
+        } else if let next = Progression.nextWeight(for: block.exerciseID, lastSession: history(block.exerciseID),
+                                                    increment: units.weightIncrement) {
+            weight = next
+        } else {
+            weight = units == .imperial ? 15 : 7.5
+        }
+    }
+
+    private func setIdleTimerDisabled(_ disabled: Bool) {
+        #if canImport(UIKit)
+        UIApplication.shared.isIdleTimerDisabled = disabled
+        #endif
+    }
+
+    // MARK: Formatting
+
+    static func clock(_ seconds: TimeInterval) -> String {
+        let total = Int(seconds.rounded(.up))
+        return String(format: "%d:%02d", total / 60, total % 60)
+    }
+
+    static func number(_ value: Double) -> String {
+        value.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(value)) : String(format: "%.1f", value)
+    }
+
+    static func describe(_ target: SetTarget) -> String {
+        switch target {
+        case .reps(let count): return "\(count) reps"
+        case .duration(let seconds): return clock(TimeInterval(seconds))
+        case .maxReps: return "Max reps"
+        case .maxDuration: return "Max hold"
+        case .repsInTime(let seconds): return "Reps in \(clock(TimeInterval(seconds)))"
+        }
+    }
+}
+
+private extension SetTarget {
+    var isRepsInTime: Bool {
+        if case .repsInTime = self { return true }
+        return false
+    }
+}
+
+// MARK: - Pieces
+
+struct BigNumber: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 88, weight: .semibold, design: .rounded))
+            .monospacedDigit()
+            .minimumScaleFactor(0.5)
+            .lineLimit(1)
+            .contentTransition(.numericText())
+    }
+}
+
+struct ExerciseHeader: View {
+    let exercise: Exercise?
+    let fallbackName: String
+    let section: WorkoutSection
+    let setNumber: Int
+    let setCount: Int
+
+    var body: some View {
+        VStack(spacing: DesignTokens.spaceXS) {
+            Text(section.title.uppercased())
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+            Image(systemName: exercise?.symbol ?? "figure.mixed.cardio")
+                .font(.system(size: 44))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(DesignTokens.accent)
+                .accessibilityHidden(true)
+            Text(exercise?.name ?? fallbackName)
+                .font(DesignTokens.TypeStyle.hero)
+                .multilineTextAlignment(.center)
+            Text("Set \(setNumber) of \(setCount)")
+                .font(.headline)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+extension WorkoutSection {
+    var title: String {
+        switch self {
+        case .warmUp: return "Warm-up"
+        case .main: return "Workout"
+        case .coolDown: return "Cool-down"
+        }
+    }
+}
+
+/// Before starting: what's in the session.
+struct WorkoutPreview: View {
+    let plan: WorkoutPlan
+    let library: ExerciseLibrary
+    let onStart: () -> Void
+
+    var body: some View {
+        List {
+            Section {
+                LabeledContent("About", value: "\(Int((WorkoutEstimate.seconds(for: plan) / 60).rounded())) min")
+                LabeledContent("Sets", value: "\(plan.totalSets)")
+            }
+            Section("Exercises") {
+                ForEach(Array(plan.blocks.enumerated()), id: \.offset) { _, block in
+                    let exercise = library.exercise(id: block.exerciseID)
+                    Label {
+                        VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                            Text(exercise?.name ?? block.exerciseID)
+                            Text(PlanText.sets(block))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: exercise?.symbol ?? "figure.mixed.cardio")
+                            .symbolRenderingMode(.hierarchical)
+                            .foregroundStyle(DesignTokens.accent)
+                    }
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .safeAreaInset(edge: .bottom) {
+            Button(action: onStart) {
+                Text("Start").font(.headline).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .padding(DesignTokens.spaceMD)
+            .background(.regularMaterial)
+        }
+    }
+}
+
+enum PlanText {
+    /// "3 × 10 reps", "5 × 1:00 · walk 1:30", "Max reps".
+    static func sets(_ block: PlannedBlock) -> String {
+        guard let first = block.sets.first else { return "" }
+        let target = ActiveWorkoutView.describe(first.target)
+        var text = block.sets.count > 1 ? "\(block.sets.count) × \(target)" : target
+        if first.recovery.kind == .walk, first.recovery.seconds > 0 {
+            text += " · walk \(ActiveWorkoutView.clock(TimeInterval(first.recovery.seconds)))"
+        }
+        return text
+    }
+}
+
+struct WorkoutSummaryView: View {
+    let summary: WorkoutSummary
+    let title: String
+    let units: UnitSystem
+    let onDone: () -> Void
+
+    var body: some View {
+        VStack(spacing: DesignTokens.spaceLG) {
+            Spacer(minLength: DesignTokens.spaceMD)
+            Image(systemName: summary.endedEarly ? "checkmark.circle" : "checkmark.seal.fill")
+                .font(.system(size: 56))
+                .foregroundStyle(DesignTokens.complete)
+                .symbolRenderingMode(.hierarchical)
+                .accessibilityHidden(true)
+            Text(summary.endedEarly ? "Workout saved" : "Workout complete")
+                .font(.title.weight(.bold))
+            Text(title).foregroundStyle(.secondary)
+            VStack(spacing: DesignTokens.spaceSM) {
+                LabeledContent("Time", value: ActiveWorkoutView.clock(TimeInterval(summary.activeSeconds)))
+                LabeledContent("Sets done", value: "\(summary.completedSets)")
+                if summary.skippedSets > 0 {
+                    LabeledContent("Skipped", value: "\(summary.skippedSets)")
+                }
+                if summary.volume > 0 {
+                    LabeledContent("Volume", value: "\(Int(summary.volume)) \(units.weightUnit)")
+                }
+            }
+            .fmCard()
+            .padding(.horizontal, DesignTokens.spaceMD)
+            Spacer()
+            Button(action: onDone) {
+                Text("Done").font(.headline).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .padding(DesignTokens.spaceMD)
+        }
+    }
+}
