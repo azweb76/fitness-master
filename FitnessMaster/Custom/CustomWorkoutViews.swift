@@ -7,6 +7,7 @@ struct CustomWorkoutEditor: View {
 
     @State private var workout: CustomWorkout
     @State private var pickingExercise = false
+    @FocusState private var nameFocused: Bool
     private let isNew: Bool
     private let library = ExerciseLibrary.bundled
 
@@ -21,6 +22,9 @@ struct CustomWorkoutEditor: View {
                 Section {
                     TextField("Workout name", text: $workout.name)
                         .textInputAutocapitalization(.words)
+                        .submitLabel(.done)
+                        .focused($nameFocused)
+                        .onSubmit { nameFocused = false }
                 }
 
                 Section {
@@ -32,7 +36,10 @@ struct CustomWorkoutEditor: View {
                     }
                     .onDelete { workout.items.remove(atOffsets: $0) }
                     .onMove { workout.items.move(fromOffsets: $0, toOffset: $1) }
-                    Button("Add exercise", systemImage: "plus.circle.fill") { pickingExercise = true }
+                    Button("Add exercise", systemImage: "plus.circle.fill") {
+                        nameFocused = false
+                        pickingExercise = true
+                    }
                 } header: {
                     Text("Exercises")
                 } footer: {
@@ -41,6 +48,7 @@ struct CustomWorkoutEditor: View {
                     }
                 }
             }
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle(isNew ? "New workout" : "Edit workout")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -54,6 +62,10 @@ struct CustomWorkoutEditor: View {
                 }
                 if !workout.items.isEmpty {
                     ToolbarItem(placement: .bottomBar) { EditButton() }
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { nameFocused = false }
                 }
             }
             .sheet(isPresented: $pickingExercise) {
