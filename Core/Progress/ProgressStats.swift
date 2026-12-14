@@ -31,7 +31,7 @@ struct ProgressStats: Sendable {
         var id: MovementPattern { pattern }
     }
 
-    /// Completed sets per movement pattern in the last `days` days (FitnessMaster workouts).
+    /// Completed sets per movement pattern in the last `days` days (ArizonaFit workouts).
     func setsByPattern(days: Int, now: Date) -> [PatternSets] {
         let cutoff = now.addingTimeInterval(-TimeInterval(days) * 86_400)
         var counts: [MovementPattern: Int] = [:]

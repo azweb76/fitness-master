@@ -153,7 +153,7 @@ final class HealthService: ObservableObject {
         do {
             let workouts = try await descriptor.result(for: store)
             return workouts
-                .filter { !$0.sourceRevision.source.bundleIdentifier.hasPrefix(ownBundleID) }   // also skips the watch app (…FitnessMaster.watchkitapp)
+                .filter { !$0.sourceRevision.source.bundleIdentifier.hasPrefix(ownBundleID) }   // also skips the watch app (…ArizonaFit.watchkitapp)
                 .map(Self.external(from:))
         } catch {
             return []

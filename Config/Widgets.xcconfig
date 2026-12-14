@@ -1,12 +1,12 @@
-// FitnessMasterWidgets extension (Live Activity)
-PRODUCT_NAME = FitnessMasterWidgets
+// ArizonaFitWidgets extension (Live Activity)
+PRODUCT_NAME = ArizonaFitWidgets
 PRODUCT_BUNDLE_IDENTIFIER = com.danclayton.ArizonaFit.Widgets
 MARKETING_VERSION = 1.0
 CURRENT_PROJECT_VERSION = 1
 IPHONEOS_DEPLOYMENT_TARGET = 17.0
 TARGETED_DEVICE_FAMILY = 1,2
 SWIFT_VERSION = 5.0
-INFOPLIST_FILE = FitnessMasterWidgets/Info.plist
+INFOPLIST_FILE = ArizonaFitWidgets/Info.plist
 GENERATE_INFOPLIST_FILE = NO
 CODE_SIGN_STYLE = Automatic
 DEVELOPMENT_TEAM = 672CH36BRP

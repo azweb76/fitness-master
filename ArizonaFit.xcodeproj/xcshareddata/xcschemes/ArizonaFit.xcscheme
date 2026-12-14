@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "F1A000000000000000000010"
-               BuildableName = "FitnessMaster.app"
-               BlueprintName = "FitnessMaster"
-               ReferencedContainer = "container:FitnessMaster.xcodeproj">
+               BuildableName = "ArizonaFit.app"
+               BlueprintName = "ArizonaFit"
+               ReferencedContainer = "container:ArizonaFit.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -35,9 +35,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "F1A000000000000000000020"
-               BuildableName = "FitnessMasterTests.xctest"
-               BlueprintName = "FitnessMasterTests"
-               ReferencedContainer = "container:FitnessMaster.xcodeproj">
+               BuildableName = "ArizonaFitTests.xctest"
+               BlueprintName = "ArizonaFitTests"
+               ReferencedContainer = "container:ArizonaFit.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -57,9 +57,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "F1A000000000000000000010"
-            BuildableName = "FitnessMaster.app"
-            BlueprintName = "FitnessMaster"
-            ReferencedContainer = "container:FitnessMaster.xcodeproj">
+            BuildableName = "ArizonaFit.app"
+            BlueprintName = "ArizonaFit"
+            ReferencedContainer = "container:ArizonaFit.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -74,9 +74,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "F1A000000000000000000010"
-            BuildableName = "FitnessMaster.app"
-            BlueprintName = "FitnessMaster"
-            ReferencedContainer = "container:FitnessMaster.xcodeproj">
+            BuildableName = "ArizonaFit.app"
+            BlueprintName = "ArizonaFit"
+            ReferencedContainer = "container:ArizonaFit.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

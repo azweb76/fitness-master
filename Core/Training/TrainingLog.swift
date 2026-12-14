@@ -2,7 +2,7 @@ import Foundation
 
 /// Read-only questions about training history. Pure; pass a Calendar to fix the time zone in tests.
 /// Workouts from other apps (Apple Workout app, Watch) count toward minutes, goal days and the streak;
-/// program progress, records and progression use FitnessMaster workouts only.
+/// program progress, records and progression use ArizonaFit workouts only.
 struct TrainingLog: Sendable {
     let workouts: [CompletedWorkout]
     let external: [ExternalWorkout]
@@ -44,7 +44,7 @@ struct TrainingLog: Sendable {
         return days.filter { goalMet(on: $0, goalMinutes: goalMinutes) }.sorted()
     }
 
-    /// Days with at least one workout from any source (FitnessMaster, Workout app, Watch, …), any length.
+    /// Days with at least one workout from any source (ArizonaFit, Workout app, Watch, …), any length.
     var workoutDays: [Date] {
         Set(timedEntries.map { calendar.startOfDay(for: $0.date) }).sorted()
     }

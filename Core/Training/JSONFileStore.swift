@@ -8,11 +8,11 @@ struct JSONFileStore<Value: Codable>: Sendable {
         self.url = url
     }
 
-    /// `Application Support/FitnessMaster/<name>`.
+    /// `Application Support/ArizonaFit/<name>`.
     static func applicationSupport(named name: String) -> JSONFileStore {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
-        return JSONFileStore(url: base.appendingPathComponent("FitnessMaster", isDirectory: true).appendingPathComponent(name))
+        return JSONFileStore(url: base.appendingPathComponent("ArizonaFit", isDirectory: true).appendingPathComponent(name))
     }
 
     func load() throws -> Value? {

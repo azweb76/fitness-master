@@ -118,7 +118,7 @@ todos:
 
   # Phase 3
   - id: p3-watch
-    content: "Phase 3: Apple Watch companion (start/follow workout, HR during sets, haptic rest end). Done: FitnessMasterWatch target sharing Core; next session + quick workouts from the phone over WatchConnectivity; finished workouts sent back and saved to Health from the watch."
+    content: "Phase 3: Apple Watch companion (start/follow workout, HR during sets, haptic rest end). Done: ArizonaFitWatch target sharing Core; next session + quick workouts from the phone over WatchConnectivity; finished workouts sent back and saved to Health from the watch."
     status: completed
   - id: p3-icloud
     content: "Phase 3: iCloud sync. Done: opt-in in Settings; CloudKit private DB record merged with TrainingMerge (union workouts/benchmarks, delete tombstones, newest profile/program/challenges)."
@@ -155,7 +155,7 @@ todos:
     content: "Watch: pause/resume, last-3-seconds haptics, distance/pace/calories, finish stats, goal ring + streak on home, quick log, always-on mode."
     status: completed
   - id: p5-watch-complication
-    content: "Watch: complication / Smart Stack widget (goal ring, streak, next session). Done: FitnessMasterWatchWidgets extension + App Group (goal/streak data needs the App Group, opt-in until the paid team is active)."
+    content: "Watch: complication / Smart Stack widget (goal ring, streak, next session). Done: ArizonaFitWatchWidgets extension + App Group (goal/streak data needs the App Group, opt-in until the paid team is active)."
     status: completed
   - id: p5-paid-team-switch
     content: "Paid team switch. Done 2026-12-14: team 672CH36BRP is now paid (same ID); iCloud + App Group on by default (Local.xcconfig turns them off for a free team); watch complication embedded again; TestFlight via scripts/testflight.sh."

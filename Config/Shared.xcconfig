@@ -1,6 +1,6 @@
-// FitnessMaster shared build settings (Debug + Release)
+// ArizonaFit shared build settings (Debug + Release)
 
-PRODUCT_NAME = FitnessMaster
+PRODUCT_NAME = ArizonaFit
 PRODUCT_BUNDLE_IDENTIFIER = com.danclayton.ArizonaFit
 MARKETING_VERSION = 1.0
 CURRENT_PROJECT_VERSION = 1
@@ -9,16 +9,16 @@ TARGETED_DEVICE_FAMILY = 1,2
 SUPPORTED_PLATFORMS = iphoneos iphonesimulator
 SWIFT_VERSION = 5.0
 
-INFOPLIST_FILE = FitnessMaster/Info.plist
+INFOPLIST_FILE = ArizonaFit/Info.plist
 GENERATE_INFOPLIST_FILE = NO
 // iCloud sync and the watch App Group are on: team 672CH36BRP is a paid Apple Developer Program
 // team. To sign on a free personal team instead, create Config/Local.xcconfig (git-ignored) with:
-//   FM_ENTITLEMENTS = FitnessMaster/FitnessMaster.entitlements
+//   FM_ENTITLEMENTS = ArizonaFit/ArizonaFit.entitlements
 //   FM_EXTRA_CONDITIONS =
-//   FM_WATCH_ENTITLEMENTS = FitnessMasterWatch/FitnessMasterWatch.entitlements
-//   FM_WATCH_WIDGET_ENTITLEMENTS = FitnessMasterWatchWidgets/FitnessMasterWatchWidgets.entitlements
+//   FM_WATCH_ENTITLEMENTS = ArizonaFitWatch/ArizonaFitWatch.entitlements
+//   FM_WATCH_WIDGET_ENTITLEMENTS = ArizonaFitWatchWidgets/ArizonaFitWatchWidgets.entitlements
 // (the watch complication then has no goal/streak data; a free team may also refuse to sign it).
-FM_ENTITLEMENTS = FitnessMaster/FitnessMaster-iCloud.entitlements
+FM_ENTITLEMENTS = ArizonaFit/ArizonaFit-iCloud.entitlements
 FM_EXTRA_CONDITIONS = ICLOUD_SYNC
 CODE_SIGN_ENTITLEMENTS = $(FM_ENTITLEMENTS)
 CODE_SIGN_STYLE = Automatic

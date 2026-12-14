@@ -6,29 +6,29 @@ Personal fitness coach for iPhone. The body is the instrument; the phone is the 
 
 ## Open in Xcode
 
-1. Open `FitnessMaster.xcodeproj` on macOS with Xcode 16+ (the project uses synchronized folders, so new files under `FitnessMaster/` are picked up automatically)
+1. Open `ArizonaFit.xcodeproj` on macOS with Xcode 16+ (the project uses synchronized folders, so new files under `ArizonaFit/` are picked up automatically)
 2. Select an iPhone / iPad simulator or device (iOS 17+)
 3. Run. On first launch: onboarding → benchmark (or "Later") → Today
 
-Apple Health is in `FitnessMaster/FitnessMaster.entitlements`; automatic signing picks it up for team `672CH36BRP`, including a free personal team.
+Apple Health is in `ArizonaFit/ArizonaFit.entitlements`; automatic signing picks it up for team `672CH36BRP`, including a free personal team.
 
 iCloud sync and the watch App Group (which feeds the complication's goal ring) are on by default: team 672CH36BRP is a paid Apple Developer Program team. The app signs with the CloudKit container `iCloud.com.danclayton.ArizonaFit` and the App Group `group.com.danclayton.ArizonaFit`, and shows the iCloud toggle in Settings. To sign on a free personal team instead, create `Config/Local.xcconfig` (git-ignored) with:
 
 ```
 DEVELOPMENT_TEAM = <free team ID>
-FM_ENTITLEMENTS = FitnessMaster/FitnessMaster.entitlements
+FM_ENTITLEMENTS = ArizonaFit/ArizonaFit.entitlements
 FM_EXTRA_CONDITIONS =
-FM_WATCH_ENTITLEMENTS = FitnessMasterWatch/FitnessMasterWatch.entitlements
-FM_WATCH_WIDGET_ENTITLEMENTS = FitnessMasterWatchWidgets/FitnessMasterWatchWidgets.entitlements
+FM_WATCH_ENTITLEMENTS = ArizonaFitWatch/ArizonaFitWatch.entitlements
+FM_WATCH_WIDGET_ENTITLEMENTS = ArizonaFitWatchWidgets/ArizonaFitWatchWidgets.entitlements
 ```
 
 TestFlight: run `scripts/testflight.sh` (see [docs/app-store/release-checklist.md](docs/app-store/release-checklist.md)).
 
-The Apple Watch app is the `FitnessMasterWatch` target (watchOS 10+). It is embedded in the iPhone app and shares the `Core/` folder (pure logic: engine, programs, training log). Run the `FitnessMasterWatch` scheme on a paired watch simulator; open the iPhone app once so it sends the plan to the watch. The `FitnessMasterWatchWidgets` extension (embedded in the watch app) adds watch-face complications and a Smart Stack widget: goal ring, streak and next workout.
+The Apple Watch app is the `ArizonaFitWatch` target (watchOS 10+). It is embedded in the iPhone app and shares the `Core/` folder (pure logic: engine, programs, training log). Run the `ArizonaFitWatch` scheme on a paired watch simulator; open the iPhone app once so it sends the plan to the watch. The `ArizonaFitWatchWidgets` extension (embedded in the watch app) adds watch-face complications and a Smart Stack widget: goal ring, streak and next workout.
 
 ## Tests
 
-`FitnessMasterTests` covers the engine, benchmark, program generator, training log and persistence (⌘U). The pure-Swift parts also run on Linux in a Swift 6 container.
+`ArizonaFitTests` covers the engine, benchmark, program generator, training log and persistence (⌘U). The pure-Swift parts also run on Linux in a Swift 6 container.
 
 ## Phase map
 

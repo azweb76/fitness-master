@@ -6,12 +6,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
-OUT="${TMPDIR:-/tmp}/FitnessMaster-testflight"
-ARCHIVE="$OUT/FitnessMaster.xcarchive"
+OUT="${TMPDIR:-/tmp}/ArizonaFit-testflight"
+ARCHIVE="$OUT/ArizonaFit.xcarchive"
 rm -rf "$OUT"; mkdir -p "$OUT"
 
 xcodebuild archive \
-  -project FitnessMaster.xcodeproj -scheme FitnessMaster -configuration Release \
+  -project ArizonaFit.xcodeproj -scheme ArizonaFit -configuration Release \
   -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
   -allowProvisioningUpdates
 

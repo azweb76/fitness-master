@@ -1,5 +1,5 @@
 import XCTest
-@testable import FitnessMaster
+@testable import ArizonaFit
 
 final class WorkoutEngineTests: XCTestCase {
     let t0 = Date(timeIntervalSinceReferenceDate: 1_000_000)

@@ -82,7 +82,7 @@ struct CompletedWorkout: Codable, Hashable, Identifiable, Sendable {
     var minutes: Double { Double(summary.activeSeconds) / 60 }
 }
 
-/// Everything FitnessMaster keeps on device, saved as one JSON file.
+/// Everything ArizonaFit keeps on device, saved as one JSON file.
 struct TrainingData: Codable, Hashable, Sendable {
     var hasCompletedOnboarding = false
     var profile = TrainingProfile()
@@ -123,7 +123,7 @@ struct TrainingData: Codable, Hashable, Sendable {
 }
 
 /// A workout recorded by another app (Apple Workout app, Watch, …) and read from Apple Health.
-/// Not stored by FitnessMaster; re-read from Health on refresh.
+/// Not stored by ArizonaFit; re-read from Health on refresh.
 struct ExternalWorkout: Codable, Hashable, Identifiable, Sendable {
     /// HealthKit sample UUID.
     var id: UUID

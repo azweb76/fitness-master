@@ -2,7 +2,7 @@ import SwiftUI
 import WidgetKit
 
 @main
-struct FitnessMasterWatchWidgetsBundle: WidgetBundle {
+struct ArizonaFitWatchWidgetsBundle: WidgetBundle {
     var body: some Widget {
         GoalComplication()
     }
@@ -38,7 +38,7 @@ struct GoalProvider: TimelineProvider {
 /// Daily goal ring, streak and next workout: circular, corner, inline and Smart Stack (rectangular).
 struct GoalComplication: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "FitnessMasterGoal", provider: GoalProvider()) { entry in
+        StaticConfiguration(kind: "ArizonaFitGoal", provider: GoalProvider()) { entry in
             GoalComplicationView(entry: entry)
                 .containerBackground(.fill.tertiary, for: .widget)
         }

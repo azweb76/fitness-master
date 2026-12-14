@@ -2,7 +2,7 @@ import SwiftUI
 import WidgetKit
 
 @main
-struct FitnessMasterWidgetsBundle: WidgetBundle {
+struct ArizonaFitWidgetsBundle: WidgetBundle {
     var body: some Widget {
         WorkoutLiveActivityWidget()
     }

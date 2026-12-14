@@ -54,7 +54,7 @@ struct LogExerciseIntent: AppIntent {
     }
 }
 
-struct FitnessMasterShortcuts: AppShortcutsProvider {
+struct ArizonaFitShortcuts: AppShortcutsProvider {
     @AppShortcutsBuilder
     static var appShortcuts: [AppShortcut] {
         AppShortcut(

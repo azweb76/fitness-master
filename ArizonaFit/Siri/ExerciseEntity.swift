@@ -46,6 +46,6 @@ enum SiriIndexing {
         if #available(iOS 18.0, *) {
             try? await CSSearchableIndex.default().indexAppEntities(ExerciseEntity.all)
         }
-        FitnessMasterShortcuts.updateAppShortcutParameters()
+        ArizonaFitShortcuts.updateAppShortcutParameters()
     }
 }

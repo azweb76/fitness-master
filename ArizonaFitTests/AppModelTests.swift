@@ -1,5 +1,5 @@
 import XCTest
-@testable import FitnessMaster
+@testable import ArizonaFit
 
 @MainActor
 final class AppModelTests: XCTestCase {

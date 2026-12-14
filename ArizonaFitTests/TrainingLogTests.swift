@@ -1,5 +1,5 @@
 import XCTest
-@testable import FitnessMaster
+@testable import ArizonaFit
 
 final class TrainingLogTests: XCTestCase {
     var calendar: Calendar = {

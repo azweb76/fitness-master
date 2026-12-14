@@ -1,5 +1,5 @@
-// FitnessMasterWatchWidgets: watch-face complications and Smart Stack widget, embedded in the watch app
-PRODUCT_NAME = FitnessMasterWatchWidgets
+// ArizonaFitWatchWidgets: watch-face complications and Smart Stack widget, embedded in the watch app
+PRODUCT_NAME = ArizonaFitWatchWidgets
 PRODUCT_BUNDLE_IDENTIFIER = com.danclayton.ArizonaFit.watchkitapp.Widgets
 MARKETING_VERSION = 1.0
 CURRENT_PROJECT_VERSION = 1
@@ -8,10 +8,10 @@ SUPPORTED_PLATFORMS = watchos watchsimulator
 WATCHOS_DEPLOYMENT_TARGET = 10.0
 TARGETED_DEVICE_FAMILY = 4
 SWIFT_VERSION = 5.0
-INFOPLIST_FILE = FitnessMasterWatchWidgets/Info.plist
+INFOPLIST_FILE = ArizonaFitWatchWidgets/Info.plist
 GENERATE_INFOPLIST_FILE = NO
 // App Group on (paid team); see Config/Shared.xcconfig to turn it off for a free team.
-FM_WATCH_WIDGET_ENTITLEMENTS = FitnessMasterWatchWidgets/FitnessMasterWatchWidgets-AppGroup.entitlements
+FM_WATCH_WIDGET_ENTITLEMENTS = ArizonaFitWatchWidgets/ArizonaFitWatchWidgets-AppGroup.entitlements
 CODE_SIGN_ENTITLEMENTS = $(FM_WATCH_WIDGET_ENTITLEMENTS)
 CODE_SIGN_STYLE = Automatic
 DEVELOPMENT_TEAM = 672CH36BRP
