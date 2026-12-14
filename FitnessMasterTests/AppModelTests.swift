@@ -35,7 +35,9 @@ final class AppModelTests: XCTestCase {
     func testBenchmarkBuildsProgramAndPersists() {
         let model = makeModel()
         model.training.completeOnboarding(profile: TrainingProfile(equipment: [], daysPerWeek: 3, units: .metric))
-        let result = BenchmarkResult(date: Date(), pushUps: 12, plankSeconds: 45, squatsIn60: 30, runWalkMeters: 2000)
+        // The store saves dates as ISO 8601, which keeps whole seconds only.
+        let now = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down))
+        let result = BenchmarkResult(date: now, pushUps: 12, plankSeconds: 45, squatsIn60: 30, runWalkMeters: 2000)
         model.training.recordBenchmark(result, goalMinutes: 30)
 
         let reloaded = makeModel().training
