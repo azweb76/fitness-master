@@ -25,4 +25,27 @@ enum ReminderScheduler {
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
         try? await center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
     }
+
+    static let deskBreakPrefix = "desk-break-"
+
+    /// Replaces the weekly desk-break nudges to match `settings`.
+    static func applyDeskBreaks(_ settings: DeskBreakSettings) async {
+        let center = UNUserNotificationCenter.current()
+        let pending = await center.pendingNotificationRequests()
+        center.removePendingNotificationRequests(withIdentifiers:
+            pending.map(\.identifier).filter { $0.hasPrefix(deskBreakPrefix) })
+        for slot in DeskBreakSchedule.slots(for: settings) {
+            let content = UNMutableNotificationContent()
+            content.title = DeskBreakSchedule.title
+            content.body = DeskBreakSchedule.body(for: slot)
+            content.sound = .default
+            var components = DateComponents()
+            components.weekday = slot.weekday
+            components.hour = slot.hour
+            components.minute = slot.minute
+            let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
+            let id = "\(deskBreakPrefix)\(slot.weekday)-\(slot.hour)-\(slot.minute)"
+            try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+        }
+    }
 }

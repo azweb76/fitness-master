@@ -27,11 +27,22 @@ struct ReminderSettings: Codable, Hashable, Sendable {
     var minute = 0
 }
 
+/// Optional nudges to get up from the desk on workdays (Monday to Friday).
+struct DeskBreakSettings: Codable, Hashable, Sendable {
+    var isEnabled = false
+    var intervalMinutes = 90
+    var startHour = 9
+    var endHour = 17
+
+    static let intervalOptions = [60, 90, 120]
+}
+
 struct TrainingProfile: Codable, Hashable, Sendable {
     var equipment: Set<Equipment> = [.dumbbells]
     var daysPerWeek: Int = 4
     var units: UnitSystem = .imperial
     var reminder = ReminderSettings()
+    var deskBreaks = DeskBreakSettings()
 
     init(equipment: Set<Equipment> = [.dumbbells], daysPerWeek: Int = 4, units: UnitSystem = .imperial,
          reminder: ReminderSettings = ReminderSettings()) {
@@ -49,6 +60,7 @@ struct TrainingProfile: Codable, Hashable, Sendable {
         daysPerWeek = try c.decodeIfPresent(Int.self, forKey: .daysPerWeek) ?? defaults.daysPerWeek
         units = try c.decodeIfPresent(UnitSystem.self, forKey: .units) ?? defaults.units
         reminder = try c.decodeIfPresent(ReminderSettings.self, forKey: .reminder) ?? defaults.reminder
+        deskBreaks = try c.decodeIfPresent(DeskBreakSettings.self, forKey: .deskBreaks) ?? defaults.deskBreaks
     }
 }
 

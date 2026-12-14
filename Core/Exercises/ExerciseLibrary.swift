@@ -62,9 +62,10 @@ private extension ExerciseLibrary {
                  cues: cues, defaultRestSeconds: rest)
     }
 
-    static func mobility(_ id: String, _ name: String, cues: [String]) -> Exercise {
-        Exercise(id: id, name: name, symbol: "figure.flexibility", kind: .mobility, pattern: .mobility,
-                 equipment: [], metric: .duration, isWeighted: false,
+    static func mobility(_ id: String, _ name: String, symbol: String = "figure.flexibility",
+                         metric: ExerciseMetric = .duration, cues: [String]) -> Exercise {
+        Exercise(id: id, name: name, symbol: symbol, kind: .mobility, pattern: .mobility,
+                 equipment: [], metric: metric, isWeighted: false,
                  cues: cues, defaultRestSeconds: 0)
     }
 
@@ -144,5 +145,55 @@ private extension ExerciseLibrary {
                  cues: ["Half-kneel", "Squeeze back glute", "Shift hips forward gently"]),
         mobility("cat-cow", "Cat-cow",
                  cues: ["On hands and knees", "Round, then arch slowly", "Breathe with each move"]),
+
+        // Desk reset: undo hours of sitting. Standing or in a chair, no floor needed.
+        mobility("chin-tuck", "Chin tucks", symbol: "person.crop.circle", metric: .reps,
+                 cues: ["Sit or stand tall", "Glide your chin straight back (make a double chin)", "Hold 2 seconds, release"]),
+        mobility("neck-side-stretch", "Neck side stretch", symbol: "person.crop.circle",
+                 cues: ["Ear toward shoulder", "Keep the other shoulder down", "Half the time on each side"]),
+        mobility("shoulder-rolls", "Shoulder rolls", symbol: "figure.stand", metric: .reps,
+                 cues: ["Shrug up, roll back and down", "Big, slow circles", "Finish with shoulders down and back"]),
+        mobility("doorway-chest-stretch", "Doorway chest stretch", symbol: "figure.stand",
+                 cues: ["Forearms on the door frame, elbows at shoulder height", "Step through gently", "Feel it across the chest"]),
+        mobility("wall-angels", "Wall angels", symbol: "figure.stand", metric: .reps,
+                 cues: ["Back, head and arms against a wall", "Slide arms up and down slowly", "Keep the low back touching"]),
+        mobility("seated-twist", "Seated twist", symbol: "figure.mind.and.body",
+                 cues: ["Sit tall, feet flat", "Rotate from the mid-back, hand on the chair", "Half the time each way"]),
+        mobility("chair-back-extension", "Chair back extension", symbol: "figure.mind.and.body", metric: .reps,
+                 cues: ["Hands behind head, upper back on the chair top", "Lean back over the chair", "Return slowly"]),
+        mobility("wrist-stretch", "Wrist stretches", symbol: "hand.raised",
+                 cues: ["Arm straight, palm up, pull fingers back gently", "Then palm down", "Switch hands halfway"]),
+        mobility("standing-hip-flexor-stretch", "Standing hip flexor stretch", symbol: "figure.walk",
+                 cues: ["Staggered stance, tuck your pelvis", "Squeeze the back glute", "Half the time on each side"]),
+        mobility("glute-squeeze", "Standing glute squeezes", symbol: "figure.stand", metric: .reps,
+                 cues: ["Stand tall", "Squeeze glutes hard for 2 seconds", "Wakes up hips after sitting"]),
+        mobility("calf-raise", "Calf raises", symbol: "figure.stand", metric: .reps,
+                 cues: ["Hold the desk for balance", "Rise onto your toes", "Lower slowly"]),
+        mobility("seated-figure-four", "Seated figure-four stretch", symbol: "figure.mind.and.body",
+                 cues: ["Ankle on the opposite knee", "Lean forward with a straight back", "Half the time on each side"]),
+
+        // Flexibility and balance
+        mobility("hamstring-stretch", "Hamstring stretch",
+                 cues: ["Heel on a low step, leg straight", "Hinge forward from the hips", "Half the time on each side"]),
+        mobility("quad-stretch", "Standing quad stretch", symbol: "figure.stand",
+                 cues: ["Hold a wall, pull heel to glute", "Knees together, hips forward", "Half the time on each side"]),
+        mobility("pigeon-stretch", "Pigeon stretch", symbol: "figure.yoga",
+                 cues: ["Front shin across, back leg long", "Square the hips", "Half the time on each side"]),
+        mobility("butterfly-stretch", "Butterfly stretch", symbol: "figure.mind.and.body",
+                 cues: ["Soles together, sit tall", "Let knees drop", "Lean forward gently"]),
+        mobility("cobra-stretch", "Cobra stretch", symbol: "figure.yoga",
+                 cues: ["Lie face down, hands under shoulders", "Press chest up, hips down", "Shoulders away from ears"]),
+        mobility("childs-pose", "Child's pose", symbol: "figure.yoga",
+                 cues: ["Knees wide, hips to heels", "Reach arms forward", "Breathe into your back"]),
+        mobility("thread-the-needle", "Thread the needle", symbol: "figure.yoga",
+                 cues: ["On hands and knees", "Slide one arm under, shoulder to floor", "Half the time on each side"]),
+        mobility("downward-dog", "Downward dog", symbol: "figure.yoga",
+                 cues: ["Hips high, hands pressing", "Heels toward the floor", "Pedal the feet to start"]),
+        mobility("deep-squat-hold", "Deep squat hold", symbol: "figure.cross.training",
+                 cues: ["Feet a bit wider than hips", "Sink low, chest up", "Hold a doorframe if needed"]),
+        mobility("hip-90-90", "90/90 hip switches", symbol: "figure.flexibility", metric: .reps,
+                 cues: ["Sit with both knees bent at 90°", "Rotate both knees to the other side", "Sit tall, move slowly"]),
+        mobility("single-leg-balance", "Single-leg balance", symbol: "figure.stand",
+                 cues: ["Stand on one foot, soft knee", "Eyes on a fixed point", "Half the time on each side"]),
     ]
 }

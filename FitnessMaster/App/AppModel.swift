@@ -151,6 +151,7 @@ final class AppModel: ObservableObject {
                                      streak: training.log(including: health.externalWorkouts).streak(now: Date()),
                                      goalMinutes: dailyGoalMinutes)
         await ReminderScheduler.apply(settings, body: body)
+        await ReminderScheduler.applyDeskBreaks(training.profile.deskBreaks)
     }
 
     // MARK: Household

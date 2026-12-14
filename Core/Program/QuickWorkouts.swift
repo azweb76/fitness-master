@@ -30,4 +30,55 @@ enum QuickWorkouts {
             ]),
         ]
     }
+
+    /// Desk-reset, posture and flexibility routines. Everything is bodyweight; the desk ones need no floor.
+    static func recovery() -> [WorkoutPlan] {
+        func hold(_ id: String, _ seconds: Int, sets: Int = 1, rest: Int = 0) -> PlannedBlock {
+            .straightSets(id, count: sets, target: .duration(seconds: seconds), recovery: .rest(rest))
+        }
+        func reps(_ id: String, _ count: Int, sets: Int = 1, rest: Int = 0) -> PlannedBlock {
+            .straightSets(id, count: sets, target: .reps(count), recovery: .rest(rest))
+        }
+        return [
+            WorkoutPlan(title: deskResetTitle, blocks: [
+                reps("chin-tuck", 10),
+                reps("shoulder-rolls", 10),
+                hold("doorway-chest-stretch", 30),
+                hold("seated-twist", 40),
+                hold("standing-hip-flexor-stretch", 40),
+                hold("wrist-stretch", 30),
+                reps("glute-squeeze", 15),
+                reps("calf-raise", 15),
+            ]),
+            WorkoutPlan(title: "Posture fix · 8 min", blocks: [
+                reps("wall-angels", 10, sets: 2, rest: 15),
+                reps("chin-tuck", 10, sets: 2, rest: 10),
+                reps("chair-back-extension", 10, sets: 2, rest: 15),
+                hold("doorway-chest-stretch", 30, sets: 2, rest: 10),
+                hold("neck-side-stretch", 40),
+                hold("thread-the-needle", 40, sets: 2),
+            ]),
+            WorkoutPlan(title: "Flexibility · 15 min", blocks: [
+                hold("cat-cow", 60),
+                hold("hamstring-stretch", 60, sets: 2),
+                hold("quad-stretch", 60, sets: 2),
+                hold("pigeon-stretch", 60, sets: 2),
+                hold("butterfly-stretch", 60),
+                hold("cobra-stretch", 30, sets: 2, rest: 10),
+                hold("downward-dog", 30, sets: 2, rest: 10),
+                hold("deep-squat-hold", 30, sets: 2, rest: 15),
+                hold("childs-pose", 60),
+            ]),
+            WorkoutPlan(title: "Hips & balance · 10 min", blocks: [
+                reps("hip-90-90", 8, sets: 2, rest: 15),
+                hold("single-leg-balance", 60, sets: 2, rest: 10),
+                hold("deep-squat-hold", 30, sets: 2, rest: 15),
+                hold("seated-figure-four", 60),
+                hold("hip-flexor-stretch", 60, sets: 2),
+            ]),
+        ]
+    }
+
+    static let deskResetTitle = "Desk reset · 5 min"
+    static var deskReset: WorkoutPlan { recovery()[0] }
 }

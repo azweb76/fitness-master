@@ -43,6 +43,23 @@ struct TrainView: View {
                     }
                 }
 
+                Section {
+                    ForEach(Array(QuickWorkouts.recovery().enumerated()), id: \.offset) { _, plan in
+                        NavigationLink {
+                            SessionDetailView(plan: plan, isDone: false) { app.start(quick: plan, skipPreview: true) }
+                        } label: {
+                            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                                Text(plan.title)
+                                Text(SessionText.outline(plan)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Desk reset & flexibility")
+                } footer: {
+                    Text("Short routines to undo sitting and loosen up. No equipment; the desk ones need no floor.")
+                }
+
                 Section("Library") {
                     NavigationLink {
                         ChallengesListView()

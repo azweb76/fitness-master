@@ -15,6 +15,7 @@ struct TodayView: View {
                     sessionCard
                     challengeCards
                     focusCard
+                    deskResetCard
                     if training.isPrimaryUser, health.hasRequestedAccess, health.stepsToday != nil || health.restingHeartRate != nil {
                         healthCard
                     }
@@ -178,6 +179,38 @@ struct TodayView: View {
                     app.start(quick: focus.plan)
                 }
                 .buttonStyle(.bordered)
+            }
+            .fmCard()
+        }
+    }
+
+    // MARK: Desk reset
+
+    /// On workdays during desk hours (or when desk breaks are on), until today's desk reset is done.
+    @ViewBuilder
+    private var deskResetCard: some View {
+        let now = Date()
+        let calendar = Calendar.current
+        let settings = training.profile.deskBreaks
+        let hour = calendar.component(.hour, from: now)
+        let isWorkday = DeskBreakSchedule.workdays.contains(calendar.component(.weekday, from: now))
+        let inHours = hour >= settings.startHour && hour < settings.endHour
+        let doneToday = training.data.workouts.contains {
+            $0.title == QuickWorkouts.deskResetTitle && calendar.isDate($0.date, inSameDayAs: now)
+        }
+        if isWorkday, inHours, !doneToday {
+            let plan = QuickWorkouts.deskReset
+            VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
+                Text("EXTRA · DESK BREAK")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Label("5-minute desk reset", systemImage: "figure.stand")
+                    .font(.headline)
+                Text("Neck, shoulders, hips and wrists. No floor needed.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Button("Start") { app.start(quick: plan) }
+                    .buttonStyle(.bordered)
             }
             .fmCard()
         }

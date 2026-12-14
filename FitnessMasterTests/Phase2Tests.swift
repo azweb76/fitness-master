@@ -629,3 +629,29 @@ final class WatchTodayTests: XCTestCase {
         XCTAssertTrue(context.exerciseIDs.isEmpty)
     }
 }
+
+final class DeskBreakScheduleTests: XCTestCase {
+    func testOffMeansNoSlots() {
+        XCTAssertTrue(DeskBreakSchedule.slots(for: DeskBreakSettings()).isEmpty)
+    }
+
+    func testWorkdaySlotsEvery90Minutes() {
+        let settings = DeskBreakSettings(isEnabled: true, intervalMinutes: 90, startHour: 9, endHour: 17)
+        let slots = DeskBreakSchedule.slots(for: settings)
+        let monday = slots.filter { $0.weekday == 2 }.map { "\($0.hour):\($0.minute)" }
+        XCTAssertEqual(monday, ["10:30", "12:0", "13:30", "15:0", "16:30"])
+        XCTAssertEqual(Set(slots.map(\.weekday)), Set(2...6))
+        XCTAssertEqual(slots.count, 25)
+    }
+
+    func testCapsSlotCount() {
+        let settings = DeskBreakSettings(isEnabled: true, intervalMinutes: 15, startHour: 0, endHour: 24)
+        XCTAssertEqual(DeskBreakSchedule.slots(for: settings).count, DeskBreakSchedule.maxSlots)
+    }
+
+    func testOldProfileDecodesWithDeskBreaksOff() throws {
+        let profile = try JSONFileStore<TrainingProfile>.decode(#"{"daysPerWeek":3}"#.data(using: .utf8)!)
+        XCTAssertFalse(profile.deskBreaks.isEnabled)
+        XCTAssertEqual(profile.daysPerWeek, 3)
+    }
+}

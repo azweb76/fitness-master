@@ -68,3 +68,29 @@ final class FormGuideTests: XCTestCase {
         XCTAssertFalse(url.absoluteString.contains(" "))
     }
 }
+
+final class RecoveryRoutineTests: XCTestCase {
+    func testRoutinesUseKnownBodyweightExercises() {
+        let library = ExerciseLibrary.bundled
+        for plan in QuickWorkouts.recovery() {
+            XCTAssertFalse(plan.blocks.isEmpty, plan.title)
+            for block in plan.blocks {
+                let exercise = library.exercise(id: block.exerciseID)
+                XCTAssertNotNil(exercise, "\(plan.title): \(block.exerciseID)")
+                XCTAssertTrue(exercise?.isBodyweight ?? false, block.exerciseID)
+                for set in block.sets {
+                    switch (exercise?.metric, set.target) {
+                    case (.reps, .reps), (.duration, .duration): break
+                    default: XCTFail("\(block.exerciseID): target doesn't match its metric")
+                    }
+                }
+            }
+        }
+    }
+
+    func testDeskResetIsShort() {
+        let minutes = WorkoutEstimate.seconds(for: QuickWorkouts.deskReset) / 60
+        XCTAssertLessThanOrEqual(minutes, 7)
+        XCTAssertEqual(QuickWorkouts.deskReset.title, QuickWorkouts.deskResetTitle)
+    }
+}

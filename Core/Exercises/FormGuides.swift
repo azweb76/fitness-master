@@ -141,5 +141,105 @@ enum FormGuides {
             mistakes: ["Moving only the neck"],
             easier: nil, harder: nil,
             breathing: "In as you arch, out as you round"),
+        // Desk reset
+        "chin-tuck": FormGuide(
+            works: "Deep neck muscles; undoes 'screen neck'",
+            mistakes: ["Tilting the head down instead of sliding it back"],
+            easier: "Do it with your head against a wall", harder: "Lying on your back, lift the head slightly while tucked"),
+        "neck-side-stretch": FormGuide(
+            works: "Side of the neck, upper traps",
+            mistakes: ["Shrugging the other shoulder up", "Pulling hard with the hand"],
+            easier: "No hand, just the head's weight", harder: "Reach the free hand toward the floor",
+            breathing: "Slow breaths out to relax deeper"),
+        "shoulder-rolls": FormGuide(
+            works: "Upper back and shoulders; eases desk tension",
+            mistakes: ["Tiny, fast circles"],
+            easier: "One shoulder at a time", harder: "Hold light weights"),
+        "doorway-chest-stretch": FormGuide(
+            works: "Chest and front of shoulders; opens hunched posture",
+            mistakes: ["Arching the low back", "Elbows above shoulder height"],
+            easier: "One arm at a time", harder: "Step a little further through",
+            breathing: "Breathe into the stretch"),
+        "wall-angels": FormGuide(
+            works: "Upper back, shoulder blades, posture",
+            mistakes: ["Low back peeling off the wall", "Forcing range that isn't there"],
+            easier: "Step feet further from the wall", harder: "Slower, with a 2-second hold at the top"),
+        "seated-twist": FormGuide(
+            works: "Mid-back rotation",
+            mistakes: ["Twisting only the neck", "Slumping"],
+            easier: "Smaller turn", harder: "Hold longer and breathe deeper",
+            breathing: "Turn a little more on each breath out"),
+        "chair-back-extension": FormGuide(
+            works: "Upper back extension; counters slouching",
+            mistakes: ["Bending from the low back", "Using a rolling chair without brakes"],
+            easier: "Smaller lean", harder: "Arms overhead"),
+        "wrist-stretch": FormGuide(
+            works: "Forearms and wrists; for typing and mouse use",
+            mistakes: ["Pulling hard enough to hurt"],
+            easier: "Bent elbow", harder: "Prayer and reverse-prayer stretch"),
+        "standing-hip-flexor-stretch": FormGuide(
+            works: "Front of the hips, tight from sitting",
+            mistakes: ["Arching the low back instead of tucking the pelvis"],
+            easier: "Shorter stance", harder: "Reach the same-side arm overhead"),
+        "glute-squeeze": FormGuide(
+            works: "Glutes; wakes them up after sitting",
+            mistakes: ["Squeezing the low back instead"],
+            easier: "Shorter holds", harder: "Glute bridge on the floor"),
+        "calf-raise": FormGuide(
+            works: "Calves, ankles, circulation",
+            mistakes: ["Bouncing quickly"],
+            easier: "Both hands on the desk", harder: "One leg at a time"),
+        "seated-figure-four": FormGuide(
+            works: "Outer hips and glutes",
+            mistakes: ["Rounding the back to reach further"],
+            easier: "Just sit with the ankle crossed", harder: "Lean further with a long spine"),
+
+        // Flexibility and balance
+        "hamstring-stretch": FormGuide(
+            works: "Back of the thighs",
+            mistakes: ["Rounding the back", "Locking the knee hard"],
+            easier: "Lower step, soft knee", harder: "Higher step",
+            breathing: "Ease forward on each breath out"),
+        "quad-stretch": FormGuide(
+            works: "Front of the thighs and hips",
+            mistakes: ["Knee drifting forward or out", "Arching the back"],
+            easier: "Strap or towel around the ankle", harder: "Tuck the pelvis for more hip stretch"),
+        "pigeon-stretch": FormGuide(
+            works: "Glutes and outer hips",
+            mistakes: ["Hips tilting to one side", "Forcing the knee"],
+            easier: "Pillow under the front hip, or figure-four on your back", harder: "Fold forward over the front leg"),
+        "butterfly-stretch": FormGuide(
+            works: "Inner thighs, hips",
+            mistakes: ["Pushing knees down with the hands", "Slumping"],
+            easier: "Feet further from the body", harder: "Heels closer, fold forward"),
+        "cobra-stretch": FormGuide(
+            works: "Abs, hip flexors, spine extension",
+            mistakes: ["Pinching the low back", "Shoulders hunched to the ears"],
+            easier: "On forearms (sphinx)", harder: "Straighter arms, if the back feels good"),
+        "childs-pose": FormGuide(
+            works: "Back, hips, shoulders; calms you down",
+            mistakes: ["Holding the breath"],
+            easier: "Pillow under the hips", harder: "Walk hands to one side for a side stretch",
+            breathing: "Long breaths into the back"),
+        "thread-the-needle": FormGuide(
+            works: "Upper back rotation, shoulders",
+            mistakes: ["Moving the hips instead of the upper back"],
+            easier: "Smaller reach", harder: "Top arm reaches overhead"),
+        "downward-dog": FormGuide(
+            works: "Hamstrings, calves, shoulders",
+            mistakes: ["Rounded back to get heels down", "Shoulders sinking to the ears"],
+            easier: "Bend the knees", harder: "Lift one leg"),
+        "deep-squat-hold": FormGuide(
+            works: "Hips, ankles, low back",
+            mistakes: ["Heels lifting", "Collapsing the chest"],
+            easier: "Hold a doorframe, or heels on a folded towel", harder: "Hands in prayer, elbows pushing knees out"),
+        "hip-90-90": FormGuide(
+            works: "Hip rotation both ways",
+            mistakes: ["Leaning back on the hands the whole time", "Rushing"],
+            easier: "Hands behind you for support", harder: "Hands free, chest tall"),
+        "single-leg-balance": FormGuide(
+            works: "Balance, ankles, hips",
+            mistakes: ["Locking the standing knee", "Looking down"],
+            easier: "Fingertip on a wall", harder: "Close your eyes, or stand on a pillow"),
     ]
 }

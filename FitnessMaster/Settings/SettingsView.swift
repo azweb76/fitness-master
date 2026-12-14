@@ -103,6 +103,33 @@ struct SettingsView: View {
                     }
                 }
 
+                Section {
+                    Toggle("Desk breaks", isOn: Binding(
+                        get: { training.profile.deskBreaks.isEnabled },
+                        set: { on in setDeskBreaks(on) }))
+                    if training.profile.deskBreaks.isEnabled {
+                        Picker("Every", selection: Binding(
+                            get: { training.profile.deskBreaks.intervalMinutes },
+                            set: { value in updateDeskBreaks { $0.intervalMinutes = value } })) {
+                            ForEach(DeskBreakSettings.intervalOptions, id: \.self) { minutes in
+                                Text(minutes % 60 == 0 ? "\(minutes / 60) h" : "\(minutes / 60) h \(minutes % 60) min").tag(minutes)
+                            }
+                        }
+                        Picker("From", selection: Binding(
+                            get: { training.profile.deskBreaks.startHour },
+                            set: { value in updateDeskBreaks { $0.startHour = min(value, $0.endHour - 1) } })) {
+                            ForEach(5...12, id: \.self) { Text(Self.hourText($0)).tag($0) }
+                        }
+                        Picker("Until", selection: Binding(
+                            get: { training.profile.deskBreaks.endHour },
+                            set: { value in updateDeskBreaks { $0.endHour = max(value, $0.startHour + 1) } })) {
+                            ForEach(13...22, id: \.self) { Text(Self.hourText($0)).tag($0) }
+                        }
+                    }
+                } footer: {
+                    Text("Weekday nudges to stand up and do the 5-minute desk reset.")
+                }
+
                 if CloudSyncService.isAvailable {
                 Section {
                     Toggle("Sync with iCloud", isOn: $cloud.isEnabled)
@@ -165,6 +192,29 @@ extension SettingsView {
                 }
                 Task { await app.refreshReminder() }
             })
+    }
+
+    private func setDeskBreaks(_ on: Bool) {
+        Task {
+            if on {
+                let allowed = await ReminderScheduler.requestPermission()
+                notificationsDenied = !allowed
+                guard allowed else { return }
+            }
+            updateDeskBreaks { $0.isEnabled = on }
+        }
+    }
+
+    private func updateDeskBreaks(_ change: @escaping (inout DeskBreakSettings) -> Void) {
+        training.updateProfile { change(&$0.deskBreaks) }
+        Task { await ReminderScheduler.applyDeskBreaks(training.profile.deskBreaks) }
+    }
+
+    static func hourText(_ hour: Int) -> String {
+        var components = DateComponents()
+        components.hour = hour
+        let date = Calendar.current.date(from: components) ?? Date()
+        return date.formatted(date: .omitted, time: .shortened)
     }
 
     private func setReminder(_ on: Bool) {
