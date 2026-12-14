@@ -15,7 +15,7 @@ final class TrainingStore: ObservableObject {
     }()
 
     /// The primary person's file (their Apple Health, Watch and iCloud).
-    static let primaryFile = JSONFileStore<TrainingData>.applicationSupport(named: "training.json")
+    nonisolated static let primaryFile = JSONFileStore<TrainingData>.applicationSupport(named: "training.json")
 
     private var file: JSONFileStore<TrainingData>
     private let generator = ProgramGenerator()
