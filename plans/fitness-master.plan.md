@@ -153,8 +153,8 @@ Todos above are the source of truth; tick them off as they ship. Design and open
 Every feature has a phase. Nothing ships out of phase; later work stays here until the prior phase passes dogfood.
 
 ## Status (2026-12-14)
-Phase 1 is built: everything except `p1-testflight-dogfood`, which is Dan's 4-week dogfood on device. Phase 2 stays backlog until that passes.
+Phases 1 and 2 are built (Dan asked to continue past the Phase 1 dogfood). Open: `p1-testflight-dogfood` and `p2-dogfood` (Dan on device). Phase 3 is next.
 
 ## Next up
-1. Dan: build in Xcode, run the onboarding → benchmark → first workout path, then dogfood.
-2. Phase 2 starts after dogfood: weak-area sessions, re-test reminders, challenges, Live Activity.
+1. Dan: dogfood Phases 1–2 on device.
+2. Phase 3: Apple Watch companion, iCloud sync, iPad layout.

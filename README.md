@@ -2,7 +2,7 @@
 
 Personal fitness coach for iPhone. The body is the instrument; the phone is the coach, plan, and progress log. Native SwiftUI iOS app (iPhone + iPad), sibling to [PianoMaster](https://github.com/azweb76/piano-master) with the same Apple-HIG design system.
 
-**Status:** Phase 1 (MVP) built: onboarding, fitness benchmark, 4-week Foundations plan, guided workouts with set logging, streak + daily goal, Progress charts, Apple Health, local storage. Next: dogfood on device, then Phase 2.
+**Status:** Phases 1 and 2 built. Phase 1: onboarding, fitness benchmark, 4-week plan, guided workouts with set logging, streak + daily goal, Progress, Apple Health (including Workout-app workouts), local storage. Phase 2: Build/Peak blocks and gym variant, weak-area focus sessions, re-test reminders, 30-day challenges, Siri "Log exercise", daily reminder, Live Activity, richer Progress (balance, pace, heart-rate zones). Next: dogfood, then Phase 3 (Apple Watch, iCloud, iPad).
 
 ## Open in Xcode
 
@@ -22,7 +22,8 @@ Apple Health needs the HealthKit capability, which is in `FitnessMaster/FitnessM
 | --- | --- |
 | 0 | Scaffold (done), design decisions, HealthKit spike |
 | 1 | MVP — built; dogfood pending. See [design](docs/fitness-master-design.md) §6 |
-| 2+ | Backlog until Phase 1 passes dogfood |
+| 2 | Depth — built: programs, focus, challenges, Siri, reminder, Live Activity, richer Progress |
+| 3+ | Backlog |
 
 ## Docs
 
