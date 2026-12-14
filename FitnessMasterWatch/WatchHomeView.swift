@@ -12,7 +12,7 @@ struct WatchHomeView: View {
                     TodayRingRow(today: today)
                 }
                 if model.context == nil {
-                    Text("Open Fitness Master on your iPhone to send your plan here.")
+                    Text("Open Arizona Fit on your iPhone to send your plan here.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -32,7 +32,7 @@ struct WatchHomeView: View {
                     }
                 }
             }
-            .navigationTitle("Fitness Master")
+            .navigationTitle("Arizona Fit")
         }
         .fullScreenCover(item: $model.active) { option in
             WatchWorkoutView(option: option, units: model.units) { workout in

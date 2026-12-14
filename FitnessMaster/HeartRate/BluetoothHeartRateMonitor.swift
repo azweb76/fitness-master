@@ -119,7 +119,7 @@ extension BluetoothHeartRateMonitor: CBCentralManagerDelegate {
                 if self.wantsScan { self.beginScan() }
                 if self.wantsConnection { self.connectSaved() }
             case .unauthorized:
-                self.state = .unavailable("Allow Bluetooth for Fitness Master in the Settings app.")
+                self.state = .unavailable("Allow Bluetooth for Arizona Fit in the Settings app.")
             case .poweredOff:
                 self.state = .unavailable("Turn on Bluetooth to use a heart-rate sensor.")
             case .unsupported:

@@ -40,7 +40,7 @@ struct HeartRateSettingsSection: View {
             case .off:
                 Text("Show your heart rate during phone workouts using your Apple Watch or a Bluetooth chest strap or armband.")
             case .appleWatch:
-                Text("When a workout starts on your iPhone, Fitness Master opens on your Apple Watch and sends your heart rate to the phone. Keep the watch app open. Rep counting uses the watch's motion sensors for exercises that move your wrist (squats, curls, presses, rows) and push-ups; check the count before you finish each set.")
+                Text("When a workout starts on your iPhone, Arizona Fit opens on your Apple Watch and sends your heart rate to the phone. Keep the watch app open. Rep counting uses the watch's motion sensors for exercises that move your wrist (squats, curls, presses, rows) and push-ups; check the count before you finish each set.")
             case .bluetooth:
                 Text("Works with standard Bluetooth heart-rate sensors (chest straps and armbands). Readings are saved with the workout and to Apple Health.")
             }

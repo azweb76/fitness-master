@@ -74,7 +74,7 @@ struct SettingsView: View {
                         Text("Health isn't available on this device.").foregroundStyle(.secondary)
                     } else if health.hasRequestedAccess {
                         Label("Connected", systemImage: "heart.fill").foregroundStyle(DesignTokens.missed)
-                        Text("Change what Fitness Master can read or write in the Health app → Sharing → Apps.")
+                        Text("Change what Arizona Fit can read or write in the Health app → Sharing → Apps.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     } else {
@@ -99,7 +99,7 @@ struct SettingsView: View {
                     Text("Reminder")
                 } footer: {
                     if notificationsDenied {
-                        Text("Notifications are off for Fitness Master. Turn them on in the Settings app → Notifications.")
+                        Text("Notifications are off for Arizona Fit. Turn them on in the Settings app → Notifications.")
                     } else {
                         Text("One gentle nudge a day with your next workout.")
                     }
@@ -150,7 +150,7 @@ struct SettingsView: View {
                 Section {
                     SiriTipView(intent: LogExerciseIntent())
                     SiriTipView(intent: StartWorkoutIntent())
-                    Text("Try “Start today's workout in Fitness Master” to jump into your next session, or “Log push-ups in Fitness Master” and “Log a plank in Fitness Master” to log without opening the app. Logs count toward your goal and streak.")
+                    Text("Try “Start today's workout in Arizona Fit” to jump into your next session, or “Log push-ups in Arizona Fit” and “Log a plank in Arizona Fit” to log without opening the app. Logs count toward your goal and streak.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } header: {
@@ -172,7 +172,7 @@ struct SettingsView: View {
             .confirmationDialog("Rebuild your plan?", isPresented: $confirmRebuild, titleVisibility: .visible) {
                 Button("Rebuild") { training.rebuildProgram(goalMinutes: app.dailyGoalMinutes) }
             }
-            .confirmationDialog("Erase all Fitness Master data?", isPresented: $confirmReset, titleVisibility: .visible) {
+            .confirmationDialog("Erase all Arizona Fit data?", isPresented: $confirmReset, titleVisibility: .visible) {
                 Button("Erase", role: .destructive) { training.resetAll() }
             }
         }
@@ -236,8 +236,8 @@ struct PrivacyView: View {
     var body: some View {
         List {
             Section {
-                Text("Fitness Master has no account and collects no data. Your benchmarks, plan and workouts are stored on this device, and in your own private iCloud storage if you turn on iCloud sync. Fitness Master can't see your iCloud data; only your devices signed in to your Apple Account can.")
-                Text("If you connect Apple Health, Fitness Master reads steps, resting heart rate and workouts recorded by other apps to show on Today and Progress and count toward your goal, and saves finished workouts to Health. Health data is never sent anywhere.")
+                Text("Arizona Fit has no account and collects no data. Your benchmarks, plan and workouts are stored on this device, and in your own private iCloud storage if you turn on iCloud sync. Arizona Fit can't see your iCloud data; only your devices signed in to your Apple Account can.")
+                Text("If you connect Apple Health, Arizona Fit reads steps, resting heart rate and workouts recorded by other apps to show on Today and Progress and count toward your goal, and saves finished workouts to Health. Health data is never sent anywhere.")
             }
         }
         .navigationTitle("Privacy")

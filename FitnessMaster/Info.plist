@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Fitness Master</string>
+	<string>Arizona Fit</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -25,11 +25,11 @@
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.healthcare-fitness</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Fitness Master reads your steps, resting heart rate and workouts from other apps such as Workout, so they count toward your daily goal and streak.</string>
+	<string>Arizona Fit reads your steps, resting heart rate and workouts from other apps such as Workout, so they count toward your daily goal and streak.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Fitness Master saves the workouts you finish to Apple Health, with heart rate from your watch or heart-rate sensor.</string>
+	<string>Arizona Fit saves the workouts you finish to Apple Health, with heart rate from your watch or heart-rate sensor.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Fitness Master connects to your Bluetooth heart-rate sensor to show your heart rate during workouts.</string>
+	<string>Arizona Fit connects to your Bluetooth heart-rate sensor to show your heart rate during workouts.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>LSRequiresIPhoneOS</key>

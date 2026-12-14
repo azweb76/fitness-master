@@ -73,7 +73,7 @@ struct MainTabView: View {
                         Label(tab.title, systemImage: tab.symbol).tag(tab)
                     }
                 }
-                .navigationTitle("Fitness Master")
+                .navigationTitle("Arizona Fit")
             } detail: {
                 content(for: app.selectedTab)
             }

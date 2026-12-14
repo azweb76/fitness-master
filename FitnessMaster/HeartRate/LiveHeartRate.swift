@@ -71,7 +71,7 @@ final class LiveHeartRate: ObservableObject {
                 status = problem
                 return
             }
-            status = "Opening Fitness Master on Apple Watch…"
+            status = "Opening Arizona Fit on Apple Watch…"
             launchWatchApp()
             startWatchdog()
         }
@@ -86,7 +86,7 @@ final class LiveHeartRate: ObservableObject {
             let reason = error?.localizedDescription ?? "Unknown error"
             Task { @MainActor in
                 guard let self, self.isRunning, self.lastReading == nil else { return }
-                self.status = "Couldn't open Fitness Master on Apple Watch (\(reason)). Open it on your watch."
+                self.status = "Couldn't open Arizona Fit on Apple Watch (\(reason)). Open it on your watch."
             }
         }
     }
@@ -106,7 +106,7 @@ final class LiveHeartRate: ObservableObject {
                 if attempt == 0 {
                     self.launchWatchApp()
                 } else {
-                    self.status = "No heart rate from Apple Watch. Open Fitness Master on your watch and make sure it's unlocked and on your wrist."
+                    self.status = "No heart rate from Apple Watch. Open Arizona Fit on your watch and make sure it's unlocked and on your wrist."
                 }
             }
         }

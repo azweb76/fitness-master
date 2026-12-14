@@ -42,7 +42,7 @@ struct GoalComplication: Widget {
             GoalComplicationView(entry: entry)
                 .containerBackground(.fill.tertiary, for: .widget)
         }
-        .configurationDisplayName("Fitness Master")
+        .configurationDisplayName("Arizona Fit")
         .description("Today's goal, your streak and the next workout.")
         .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryInline, .accessoryRectangular])
     }
@@ -87,7 +87,7 @@ struct GoalComplicationView: View {
     }
 
     private var inlineText: String {
-        guard let today else { return "Fitness Master" }
+        guard let today else { return "Arizona Fit" }
         return "\(minutesText)/\(today.goalMinutes) min · \(today.streak)🔥"
     }
 
@@ -96,7 +96,7 @@ struct GoalComplicationView: View {
             Gauge(value: progress) { EmptyView() } currentValueLabel: { Text(minutesText) }
                 .gaugeStyle(.accessoryCircularCapacity)
             VStack(alignment: .leading, spacing: 1) {
-                Text(today.map { "\(minutesText) of \($0.goalMinutes) min" } ?? "Fitness Master")
+                Text(today.map { "\(minutesText) of \($0.goalMinutes) min" } ?? "Arizona Fit")
                     .font(.headline)
                     .widgetAccentable()
                 Label("\(today?.streak ?? 0)-day streak", systemImage: "flame.fill")

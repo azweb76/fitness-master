@@ -109,7 +109,7 @@ struct ProgressRootView: View {
             } header: {
                 Text("Balance · last 4 weeks")
             } footer: {
-                Text("Completed sets per movement pattern in Fitness Master workouts.")
+                Text("Completed sets per movement pattern in Arizona Fit workouts.")
             }
         }
     }
@@ -224,7 +224,7 @@ struct ProgressRootView: View {
     }
 }
 
-/// One workout from Fitness Master or another app.
+/// One workout from Arizona Fit or another app.
 struct HistoryRow: View {
     let entry: HistoryEntry
     let units: UnitSystem

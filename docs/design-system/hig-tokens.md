@@ -1,4 +1,4 @@
-# Fitness Master design system
+# Arizona Fit design system
 
 Shared with PianoMaster: Apple-like / HIG restraint — Fitness / Health clarity, not neon gamification.
 

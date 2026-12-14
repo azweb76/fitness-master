@@ -12,10 +12,10 @@ final class IntentRouter: ObservableObject {
     @Published var pending: Request?
 }
 
-/// "Start today's workout in Fitness Master" → opens the app on the next session of the plan.
+/// "Start today's workout in Arizona Fit" → opens the app on the next session of the plan.
 struct StartWorkoutIntent: AppIntent {
     static let title: LocalizedStringResource = "Start Today's Workout"
-    static let description = IntentDescription("Opens Fitness Master and starts the next session of your plan.")
+    static let description = IntentDescription("Opens Arizona Fit and starts the next session of your plan.")
     static let openAppWhenRun = true
 
     @MainActor

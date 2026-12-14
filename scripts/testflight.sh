@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Archive Fitness Master (iPhone app + embedded watch app and widgets) and upload it to
+# Archive Arizona Fit (iPhone app + embedded watch app and widgets) and upload it to
 # App Store Connect for TestFlight. Needs: the paid team signed in under Xcode → Settings →
 # Accounts, and the app created in App Store Connect with bundle ID com.danclayton.FitnessMaster.
 # Xcode bumps the build number on upload (manageAppVersionAndBuildNumber).

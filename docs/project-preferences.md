@@ -1,13 +1,13 @@
-# Fitness Master preferences
+# Arizona Fit preferences
 
 Locked decisions only. Proposals and open questions live in [fitness-master-design.md](fitness-master-design.md).
 
 - Visual design matches PianoMaster: native SwiftUI, SF Pro, system materials, HIG restraint, same accent. (2026-12-14)
 - Repository mirrors PianoMaster's layout: `Config/*.xcconfig`, feature folders under `FitnessMaster/`, `docs/`, `plans/`. (2026-12-14)
 - MVP focus is general fitness: bodyweight/dumbbell strength plus walk/run cardio; the benchmark tests both. (2026-12-14)
-- Workouts recorded in the iPhone Workout app (or Watch / other apps) are read from Apple Health, shown in the app, and count toward the daily goal and streak; Fitness Master's own saved workouts are excluded to avoid double counting. (2026-12-14)
-- Streak counts any workout day from any source (Fitness Master or Apple Health / Workout app), any length, with one rest day allowed between; the daily goal is tracked separately as goal days. (2026-12-14)
-- The app's name is "Fitness Master" (with a space) everywhere people see it: home screen, Siri, permission prompts, in-app text and docs. Code, target, scheme and bundle identifiers stay `FitnessMaster`. (2026-12-14)
+- Workouts recorded in the iPhone Workout app (or Watch / other apps) are read from Apple Health, shown in the app, and count toward the daily goal and streak; Arizona Fit's own saved workouts are excluded to avoid double counting. (2026-12-14)
+- Streak counts any workout day from any source (Arizona Fit or Apple Health / Workout app), any length, with one rest day allowed between; the daily goal is tracked separately as goal days. (2026-12-14)
+- The app's name is "Arizona Fit" everywhere people see it: home screen, Siri, permission prompts, in-app text and docs (renamed from "Fitness Master" on 2026-12-14 because that name was taken on the App Store; the App Store Connect record is "Arizona Fit"). Code, target, scheme and bundle identifiers stay `FitnessMaster` / `com.danclayton.FitnessMaster` unless Dan decides otherwise. (2026-12-14)
 
 ## Provisional defaults (2026-12-14, change any of these)
 

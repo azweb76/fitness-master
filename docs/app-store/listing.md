@@ -1,4 +1,4 @@
-# App Store listing — Fitness Master
+# App Store listing — Arizona Fit
 
 Copy for App Store Connect. Limits are checked by `docs/app-store/check-lengths.py`.
 
@@ -6,7 +6,7 @@ Copy for App Store Connect. Limits are checked by `docs/app-store/check-lengths.
 
 | Field | Value |
 | --- | --- |
-| Name (≤30) | Fitness Master |
+| Name (≤30) | Arizona Fit |
 | Subtitle (≤30) | Your coach for strength & runs |
 | Bundle ID | com.danclayton.FitnessMaster (watch: com.danclayton.FitnessMaster.watchkitapp) |
 | Primary category | Health & Fitness |
@@ -26,7 +26,7 @@ workout,strength,running,plan,coach,benchmark,home,dumbbell,streak,interval,fitn
 
 ## Description (≤4000)
 
-Fitness Master is a personal coach for everyday strength and cardio. Start with a short benchmark, get a plan built around your results, and watch your numbers improve.
+Arizona Fit is a personal coach for everyday strength and cardio. Start with a short benchmark, get a plan built around your results, and watch your numbers improve.
 
 BENCHMARK, THEN A PLAN
 • A 15-minute fitness test: push-ups, plank, squats and a 12-minute run/walk
@@ -53,7 +53,7 @@ STAY ON TRACK
 • Daily goal ring, streak and weekly minutes
 • Workouts from Apple Health count toward your streak
 • Focus sessions for your weakest area
-• Siri: "Start today's workout in Fitness Master" or "Log 20 push-ups in Fitness Master"
+• Siri: "Start today's workout in Arizona Fit" or "Log 20 push-ups in Arizona Fit"
 • A gentle daily reminder with your next workout
 
 FOR THE WHOLE HOUSEHOLD
@@ -63,7 +63,7 @@ PRIVATE BY DESIGN
 • No account, no ads, no tracking
 • Your data stays on your device (and in your own iCloud if you turn on sync)
 
-Fitness Master is not a medical device. Check with a doctor before starting a new exercise program.
+Arizona Fit is not a medical device. Check with a doctor before starting a new exercise program.
 
 ## What's new (version 1.0)
 
@@ -91,4 +91,4 @@ Answer **Data Not Collected**. The app has no server, no analytics and no third-
 - No sign-in needed. On first launch: onboarding, then the benchmark (you can tap "Later").
 - HealthKit: reads steps, resting heart rate, workouts from other apps and date of birth (for heart-rate zones); writes workouts. Each use is explained in the permission text.
 - Apple Watch: open the iPhone app once so it sends the plan to the watch.
-- Siri: "Start today's workout in Fitness Master", "Log push-ups in Fitness Master".
+- Siri: "Start today's workout in Arizona Fit", "Log push-ups in Arizona Fit".

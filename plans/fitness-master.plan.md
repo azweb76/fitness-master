@@ -1,6 +1,6 @@
 ---
-name: Fitness Master implementation
-overview: "All Fitness Master features ship in numbered phases, same as PianoMaster. Phase 0 scaffold + design decisions + HealthKit spike → Phase 1 MVP (general fitness: strength + walk/run cardio; onboarding, benchmark, Foundations program, guided workout, set logging, streak + daily goal, Progress basics, local storage) → Phase 2 (weak-area sessions, challenges, Live Activity rest timer, more programs, richer Progress) → Phase 3 (Apple Watch, iCloud, iPad layout). No feature ships outside its phase; later work stays backlog until prior dogfood acceptance."
+name: Arizona Fit implementation
+overview: "All Arizona Fit features ship in numbered phases, same as PianoMaster. Phase 0 scaffold + design decisions + HealthKit spike → Phase 1 MVP (general fitness: strength + walk/run cardio; onboarding, benchmark, Foundations program, guided workout, set logging, streak + daily goal, Progress basics, local storage) → Phase 2 (weak-area sessions, challenges, Live Activity rest timer, more programs, richer Progress) → Phase 3 (Apple Watch, iCloud, iPad layout). No feature ships outside its phase; later work stays backlog until prior dogfood acceptance."
 todos:
   # Phase 0 — scaffold, decisions, spikes
   - id: p0-scaffold
@@ -75,7 +75,7 @@ todos:
     content: "Phase 1: HealthKit integration per p0-decide-healthkit."
     status: completed
   - id: p1-health-workouts
-    content: "Phase 1: Read workouts from other apps (Workout app, Watch) via HealthKit, excluding Fitness Master's own; show in Today and Progress history; count toward daily goal, streak and weekly minutes (not program progress or PRs)."
+    content: "Phase 1: Read workouts from other apps (Workout app, Watch) via HealthKit, excluding Arizona Fit's own; show in Today and Progress history; count toward daily goal, streak and weekly minutes (not program progress or PRs)."
     status: completed
   - id: p1-settings
     content: "Phase 1: Settings: goal, equipment, units (lb/kg, mi/km), rest defaults, Health permissions, About/Privacy; developer tools hidden in Release."
@@ -95,7 +95,7 @@ todos:
     content: "Phase 2: Re-test reminder every 4 weeks with before/after comparison."
     status: completed
   - id: p2-challenges
-    content: "Phase 2: Challenges (e.g. 30-day plank ladder, 100 push-ups) — the Fitness Master take on PianoMaster's games."
+    content: "Phase 2: Challenges (e.g. 30-day plank ladder, 100 push-ups) — the Arizona Fit take on PianoMaster's games."
     status: completed
   - id: p2-live-activity
     content: "Phase 2: Live Activity / Dynamic Island rest timer and current exercise."
@@ -110,7 +110,7 @@ todos:
     content: "Phase 2: Gentle daily reminder at a chosen time (opt-in)."
     status: completed
   - id: p2-siri-log-exercise
-    content: "Phase 2: Log an exercise with Siri (\"Log 20 push-ups in Fitness Master\", \"I held a plank for 90 seconds\"). LogExerciseIntent (App Intents) with ExerciseEntity (IndexedEntity, so Siri / Spotlight match exercises by meaning), reps / duration / weight parameters, saved as a CompletedWorkout that counts toward goal and streak; AppShortcutsProvider phrases so it works with Siri on iOS 17+. Adopt an App Schema action when Apple ships a matching domain (iOS 27 schemas cover mail, messages, photos, tasks…; no workout domain confirmed yet), and add view annotations for on-screen exercises. Test with AppIntentsTesting."
+    content: "Phase 2: Log an exercise with Siri (\"Log 20 push-ups in Arizona Fit\", \"I held a plank for 90 seconds\"). LogExerciseIntent (App Intents) with ExerciseEntity (IndexedEntity, so Siri / Spotlight match exercises by meaning), reps / duration / weight parameters, saved as a CompletedWorkout that counts toward goal and streak; AppShortcutsProvider phrases so it works with Siri on iOS 17+. Adopt an App Schema action when Apple ships a matching domain (iOS 27 schemas cover mail, messages, photos, tasks…; no workout domain confirmed yet), and add view annotations for on-screen exercises. Test with AppIntentsTesting."
     status: completed
   - id: p2-dogfood
     content: "Phase 2: Dogfood acceptance before Phase 3."
@@ -176,14 +176,14 @@ todos:
     content: "Supersets in custom workouts ('Superset with next'); engine alternates rounds with rest after each round; shown on phone, watch and session detail."
     status: completed
   - id: p5-heart-rate
-    content: "Heart rate (Dan): avg/max/min + chart for every past workout (Fitness Master and Apple Health) from HealthKit samples; live HR during phone workouts from Apple Watch (relay session, watch app opens) or a Bluetooth LE strap (Heart Rate Service 0x180D, paired in Settings > Heart rate); samples saved to Health with the workout."
+    content: "Heart rate (Dan): avg/max/min + chart for every past workout (Arizona Fit and Apple Health) from HealthKit samples; live HR during phone workouts from Apple Watch (relay session, watch app opens) or a Bluetooth LE strap (Heart Rate Service 0x180D, paired in Settings > Heart rate); samples saved to Health with the workout."
     status: completed
   - id: p5-rep-counting
     content: "Automatic rep counting (Dan): Apple Watch device motion (50 Hz) counts reps live for squats, lunges, hinges, presses, curls, rows (vertical wrist motion) and push-ups (forearm tilt). Watch workouts: live count, Crown corrects. Phone workouts (Apple Watch heart-rate source + 'Count reps with Apple Watch'): watch counts each set, phone stepper fills in live and can be corrected; nothing counted falls back to the target. Heart straps have no accelerometer access via the standard profile. Later: tune thresholds from real sets; CMBatchedSensorManager (800 Hz) on Series 8+."
     status: completed
 ---
 
-# Fitness Master — Implementation Plan
+# Arizona Fit — Implementation Plan
 
 Todos above are the source of truth; tick them off as they ship. Design and open questions: [docs/fitness-master-design.md](../docs/fitness-master-design.md). Locked decisions: [docs/project-preferences.md](../docs/project-preferences.md).
 

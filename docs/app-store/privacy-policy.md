@@ -1,8 +1,8 @@
-# Fitness Master Privacy Policy
+# Arizona Fit Privacy Policy
 
 _Last updated: December 14, 2026_
 
-Fitness Master doesn't collect, sell or share any personal data. There is no account, no advertising, no analytics and no tracking.
+Arizona Fit doesn't collect, sell or share any personal data. There is no account, no advertising, no analytics and no tracking.
 
 ## Data on your device
 
@@ -10,7 +10,7 @@ Your benchmarks, plan, workouts, custom workouts, household members and settings
 
 ## Apple Health
 
-If you connect Apple Health, Fitness Master reads your steps, resting heart rate, date of birth (to estimate heart-rate zones) and workouts recorded by other apps, and saves the workouts you finish. Health data never leaves your device through Fitness Master and is never used for advertising.
+If you connect Apple Health, Arizona Fit reads your steps, resting heart rate, date of birth (to estimate heart-rate zones) and workouts recorded by other apps, and saves the workouts you finish. Health data never leaves your device through Arizona Fit and is never used for advertising.
 
 ## iCloud
 
@@ -22,11 +22,11 @@ The iPhone and Apple Watch apps exchange your plan and finished workouts directl
 
 ## Siri
 
-Siri requests are handled by Apple. Fitness Master receives only the exercise and numbers needed to log it.
+Siri requests are handled by Apple. Arizona Fit receives only the exercise and numbers needed to log it.
 
 ## Children
 
-Fitness Master is not directed at children under 13 and collects no data from anyone.
+Arizona Fit is not directed at children under 13 and collects no data from anyone.
 
 ## Contact
 

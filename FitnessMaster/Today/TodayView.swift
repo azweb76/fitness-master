@@ -65,7 +65,7 @@ struct TodayView: View {
         .fmCard()
     }
 
-    // MARK: Today's workouts (Fitness Master + other apps)
+    // MARK: Today's workouts (Arizona Fit + other apps)
 
     @ViewBuilder
     private var todaysWorkouts: some View {
@@ -107,7 +107,7 @@ struct TodayView: View {
             VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
                 Label("Find your starting point", systemImage: "flag.checkered")
                     .font(DesignTokens.TypeStyle.title)
-                Text("Take the 25-minute benchmark and Fitness Master builds your four-week plan.")
+                Text("Take the 25-minute benchmark and Arizona Fit builds your four-week plan.")
                     .foregroundStyle(.secondary)
                 Button {
                     app.startBenchmark()

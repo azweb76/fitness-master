@@ -1,9 +1,9 @@
 import AppIntents
 
-/// "Log 20 push-ups in Fitness Master", "Log a plank in Fitness Master" → asks for what's missing, then saves.
+/// "Log 20 push-ups in Arizona Fit", "Log a plank in Arizona Fit" → asks for what's missing, then saves.
 struct LogExerciseIntent: AppIntent {
     static let title: LocalizedStringResource = "Log Exercise"
-    static let description = IntentDescription("Log reps or a timed hold to Fitness Master. It counts toward your daily goal and streak.")
+    static let description = IntentDescription("Log reps or a timed hold to Arizona Fit. It counts toward your daily goal and streak.")
     static let openAppWhenRun = false
 
     @Parameter(title: "Exercise")

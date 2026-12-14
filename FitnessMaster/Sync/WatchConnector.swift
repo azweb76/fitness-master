@@ -31,7 +31,7 @@ final class WatchConnector: NSObject {
         let session = WCSession.default
         guard session.activationState == .activated else { return nil }   // not known yet
         if !session.isPaired { return "No Apple Watch is paired with this iPhone." }
-        if !session.isWatchAppInstalled { return "Fitness Master isn't installed on your Apple Watch. Install it from the Watch app on iPhone." }
+        if !session.isWatchAppInstalled { return "Arizona Fit isn't installed on your Apple Watch. Install it from the Watch app on iPhone." }
         return nil
     }
 
