@@ -1,7 +1,19 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "· lighter week" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· semana más suave"
+          }
+        }
+      }
+    },
     "%@ · set %lld of %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -11,7 +23,11 @@
         }
       }
     },
+    "%@-day streak" : {
+
+    },
     "%lld active cal" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -22,6 +38,7 @@
       }
     },
     "%lld bpm" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -32,6 +49,7 @@
       }
     },
     "%lld bpm average" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -42,6 +60,7 @@
       }
     },
     "%lld goal days this month" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -52,6 +71,7 @@
       }
     },
     "%lld of %lld min" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -62,6 +82,7 @@
       }
     },
     "%lld of %lld min today" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -72,6 +93,7 @@
       }
     },
     "%lld of %lld minutes today" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -82,6 +104,7 @@
       }
     },
     "%lld of %lld sets" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -92,6 +115,7 @@
       }
     },
     "%lld reps" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -101,17 +125,8 @@
         }
       }
     },
-    "%lld+ sets" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld+ series"
-          }
-        }
-      }
-    },
     "%lld-day streak" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -122,6 +137,7 @@
       }
     },
     "%lld-day streak · %lld/%lld min" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -131,7 +147,19 @@
         }
       }
     },
+    "%lld+ sets" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld+ series"
+          }
+        }
+      }
+    },
     "+15 s" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -142,6 +170,7 @@
       }
     },
     "+30 s" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -151,7 +180,19 @@
         }
       }
     },
+    "−15 s" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "−15 s"
+          }
+        }
+      }
+    },
     "0" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -162,6 +203,7 @@
       }
     },
     "1 week" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -171,37 +213,8 @@
         }
       }
     },
-    "12 weeks" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "12 semanas"
-          }
-        }
-      }
-    },
-    "12-minute distance" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Distancia en 12 minutos"
-          }
-        }
-      }
-    },
-    "30 days" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "30 días"
-          }
-        }
-      }
-    },
     "4 weeks" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -212,6 +225,7 @@
       }
     },
     "5-minute desk reset" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -221,7 +235,41 @@
         }
       }
     },
+    "12 weeks" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "12 semanas"
+          }
+        }
+      }
+    },
+    "12-minute distance" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distancia en 12 minutos"
+          }
+        }
+      }
+    },
+    "30 days" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30 días"
+          }
+        }
+      }
+    },
     "About" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -232,6 +280,7 @@
       }
     },
     "About %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -242,6 +291,7 @@
       }
     },
     "About %lld min" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -252,6 +302,7 @@
       }
     },
     "Active calories" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -262,6 +313,7 @@
       }
     },
     "Add" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -272,6 +324,7 @@
       }
     },
     "Add exercise" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -282,6 +335,7 @@
       }
     },
     "Add family members who share this device. Each person has their own plan." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -292,6 +346,7 @@
       }
     },
     "Add measurement" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -302,6 +357,7 @@
       }
     },
     "Add person" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -312,6 +368,7 @@
       }
     },
     "All your workouts, sets, benchmarks and settings as JSON, plus CSV files of sets and workouts for a spreadsheet." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -322,6 +379,7 @@
       }
     },
     "All-time best" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -332,6 +390,7 @@
       }
     },
     "Any workout counts, including the Workout app. One rest day between keeps it going." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -342,6 +401,7 @@
       }
     },
     "Apple Health" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -352,6 +412,7 @@
       }
     },
     "Apple Watch" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -362,6 +423,7 @@
       }
     },
     "Apple Watch estimates VO2 max during outdoor walks, runs and hikes. Higher is fitter." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -372,6 +434,7 @@
       }
     },
     "Apple Watch is counting · adjust if it's off" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -382,6 +445,7 @@
       }
     },
     "Arizona Fit" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -392,6 +456,7 @@
       }
     },
     "Arizona Fit feedback" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -402,6 +467,7 @@
       }
     },
     "Arizona Fit has no account and collects no data. Your benchmarks, plan and workouts are stored on this device, and in your own private iCloud storage if you turn on iCloud sync. Arizona Fit can't see your iCloud data; only your devices signed in to your Apple Account can." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -411,7 +477,19 @@
         }
       }
     },
+    "as many good reps as you can" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tantas repeticiones buenas como puedas"
+          }
+        }
+      }
+    },
     "Back" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -422,6 +500,7 @@
       }
     },
     "Balance · last 4 weeks" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -432,6 +511,7 @@
       }
     },
     "Begin" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -442,6 +522,7 @@
       }
     },
     "Benchmark" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -451,17 +532,8 @@
         }
       }
     },
-    "Benchmark history" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Historial de evaluaciones"
-          }
-        }
-      }
-    },
     "Benchmark · %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -471,7 +543,19 @@
         }
       }
     },
+    "Benchmark history" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Historial de evaluaciones"
+          }
+        }
+      }
+    },
     "Best" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -482,6 +566,7 @@
       }
     },
     "Best set (reps)" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -492,6 +577,7 @@
       }
     },
     "Best set over time" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -502,6 +588,7 @@
       }
     },
     "Better on %lld of %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -512,6 +599,7 @@
       }
     },
     "Better than your first benchmark on %lld of %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -522,6 +610,7 @@
       }
     },
     "Block complete" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -532,6 +621,7 @@
       }
     },
     "Body composition" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -542,6 +632,7 @@
       }
     },
     "Build your own from the exercise library. It counts toward your goal and streak." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -552,6 +643,7 @@
       }
     },
     "Cancel" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -562,6 +654,7 @@
       }
     },
     "Cardio base" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -572,6 +665,7 @@
       }
     },
     "Cardio fitness" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -582,6 +676,7 @@
       }
     },
     "Challenges" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -592,6 +687,7 @@
       }
     },
     "Change in your lifts" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -602,6 +698,7 @@
       }
     },
     "Change what Arizona Fit can read or write in the Health app → Sharing → Apps." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -612,6 +709,7 @@
       }
     },
     "Changes apply to your next plan. Rebuild to apply them now." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -622,6 +720,7 @@
       }
     },
     "Close" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -632,6 +731,7 @@
       }
     },
     "Common mistakes" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -642,6 +742,7 @@
       }
     },
     "Completed sets per movement pattern in Arizona Fit workouts." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -652,6 +753,7 @@
       }
     },
     "Connect Apple Health" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -662,6 +764,7 @@
       }
     },
     "Connect Health" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -672,6 +775,7 @@
       }
     },
     "Connected" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -682,6 +786,7 @@
       }
     },
     "Consistency" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -692,6 +797,7 @@
       }
     },
     "Continue" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -702,6 +808,7 @@
       }
     },
     "Cool-down" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -712,6 +819,7 @@
       }
     },
     "Core endurance" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -722,6 +830,7 @@
       }
     },
     "Couldn't measure: %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -732,6 +841,7 @@
       }
     },
     "Couldn't save to Apple Health. Allow Arizona Fit to write body measurements in the Health app (Sharing > Apps)." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -742,6 +852,7 @@
       }
     },
     "Count reps with Apple Watch" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -751,7 +862,19 @@
         }
       }
     },
+    "count your reps" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cuenta tus repeticiones"
+          }
+        }
+      }
+    },
     "Counting reps · Crown to fix" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -762,6 +885,7 @@
       }
     },
     "Current" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -772,6 +896,7 @@
       }
     },
     "Daily goal" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -782,6 +907,7 @@
       }
     },
     "Daily reminder" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -792,6 +918,7 @@
       }
     },
     "Date" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -802,6 +929,7 @@
       }
     },
     "Day" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -812,6 +940,7 @@
       }
     },
     "Day %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -822,6 +951,7 @@
       }
     },
     "Days per week" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -832,6 +962,7 @@
       }
     },
     "Default rest" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -842,6 +973,7 @@
       }
     },
     "Delete" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -852,6 +984,7 @@
       }
     },
     "Delete %@?" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -862,6 +995,7 @@
       }
     },
     "Delete workout" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -872,6 +1006,7 @@
       }
     },
     "Desk breaks" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -882,6 +1017,7 @@
       }
     },
     "Desk reset & flexibility" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -892,6 +1028,7 @@
       }
     },
     "Developer" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -902,6 +1039,7 @@
       }
     },
     "Device owner · Apple Health, Watch and iCloud" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -912,6 +1050,7 @@
       }
     },
     "Discard" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -922,6 +1061,7 @@
       }
     },
     "Discard workout" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -932,6 +1072,7 @@
       }
     },
     "Distance" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -942,6 +1083,7 @@
       }
     },
     "Do day %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -952,6 +1094,7 @@
       }
     },
     "Do it again" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -962,6 +1105,7 @@
       }
     },
     "Do the run/walk outside or on a treadmill so you can read the distance." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -972,6 +1116,7 @@
       }
     },
     "Done" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -982,6 +1127,7 @@
       }
     },
     "Done set" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -991,27 +1137,8 @@
         }
       }
     },
-    "EXTRA · DESK BREAK" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "EXTRA · PAUSA ACTIVA"
-          }
-        }
-      }
-    },
-    "EXTRA · FOCUS" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "EXTRA · ENFOQUE"
-          }
-        }
-      }
-    },
     "Easier" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1022,6 +1149,7 @@
       }
     },
     "Edit" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1032,6 +1160,7 @@
       }
     },
     "Edit workout" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1042,6 +1171,7 @@
       }
     },
     "Efficiency" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1052,6 +1182,7 @@
       }
     },
     "Effort" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1061,17 +1192,8 @@
         }
       }
     },
-    "Effort · last 4 weeks" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esfuerzo · últimas 4 semanas"
-          }
-        }
-      }
-    },
     "Effort —" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1081,7 +1203,19 @@
         }
       }
     },
+    "Effort · last 4 weeks" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esfuerzo · últimas 4 semanas"
+          }
+        }
+      }
+    },
     "End" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1092,6 +1226,7 @@
       }
     },
     "End and save" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1102,6 +1237,7 @@
       }
     },
     "End early" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1112,6 +1248,7 @@
       }
     },
     "End workout?" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1122,6 +1259,7 @@
       }
     },
     "Erase" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1132,6 +1270,7 @@
       }
     },
     "Erase all Arizona Fit data?" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1142,6 +1281,7 @@
       }
     },
     "Estimated 1-rep max" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1152,6 +1292,7 @@
       }
     },
     "Estimated one-rep max over time" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1162,6 +1303,7 @@
       }
     },
     "Estimated time" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1172,6 +1314,7 @@
       }
     },
     "Every" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1182,6 +1325,7 @@
       }
     },
     "Everything is stored on your iPhone and in your own iCloud. Export it any time in Settings, and shake your phone to send feedback." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1192,6 +1336,7 @@
       }
     },
     "Exercise details and form video" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1202,6 +1347,7 @@
       }
     },
     "Exercises" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1211,7 +1357,30 @@
         }
       }
     },
+    "EXTRA · DESK BREAK" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EXTRA · PAUSA ACTIVA"
+          }
+        }
+      }
+    },
+    "EXTRA · FOCUS" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EXTRA · ENFOQUE"
+          }
+        }
+      }
+    },
     "Find your starting point" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1222,6 +1391,7 @@
       }
     },
     "Finish a strength workout and your trends show up here." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1232,6 +1402,7 @@
       }
     },
     "Finished workouts show up here, including ones from the Workout app when Apple Health is connected." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1242,6 +1413,7 @@
       }
     },
     "Fitness benchmark" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1252,6 +1424,7 @@
       }
     },
     "Focus" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1262,6 +1435,7 @@
       }
     },
     "Focus next week" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1272,6 +1446,7 @@
       }
     },
     "Focus this week: %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1282,6 +1457,7 @@
       }
     },
     "Forget sensor" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1292,6 +1468,7 @@
       }
     },
     "Form notes" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1302,6 +1479,7 @@
       }
     },
     "Four short tests show where you're starting. Your plan is built from the results, and you'll re-test every four weeks." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1312,6 +1490,7 @@
       }
     },
     "From" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1322,6 +1501,7 @@
       }
     },
     "From runs recorded in the Workout app. Higher on the chart is faster." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1332,6 +1512,7 @@
       }
     },
     "Front" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1342,6 +1523,7 @@
       }
     },
     "Get started" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1362,6 +1544,7 @@
       }
     },
     "Group by" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1372,6 +1555,7 @@
       }
     },
     "Guided workouts" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1382,6 +1566,7 @@
       }
     },
     "Harder" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1392,6 +1577,7 @@
       }
     },
     "Health isn't available on this device." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1402,6 +1588,7 @@
       }
     },
     "Heart rate" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1412,6 +1599,7 @@
       }
     },
     "Heart rate zones" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1422,6 +1610,7 @@
       }
     },
     "Heart-rate drop one minute after sets, over time" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1432,6 +1621,7 @@
       }
     },
     "Heart-rate sensor" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1441,7 +1631,19 @@
         }
       }
     },
+    "hold as long as you can" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aguanta todo lo que puedas"
+          }
+        }
+      }
+    },
     "How far did you go in 12 minutes?" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1452,6 +1654,7 @@
       }
     },
     "How far your heart rate falls in the minute after a hard set. A bigger drop over the weeks means better fitness." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1462,6 +1665,7 @@
       }
     },
     "How it helps" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1472,6 +1676,7 @@
       }
     },
     "How long do you want to train on a workout day? You can change this any time." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1482,6 +1687,7 @@
       }
     },
     "How to" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1492,6 +1698,7 @@
       }
     },
     "I have dumbbells" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1502,6 +1709,7 @@
       }
     },
     "I train at a gym" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1511,7 +1719,19 @@
         }
       }
     },
+    "iCloud" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud"
+          }
+        }
+      }
+    },
     "If you connect Apple Health, Arizona Fit reads steps, resting heart rate and workouts recorded by other apps to show on Today and Progress and count toward your goal, and saves finished workouts to Health. Health data is never sent anywhere." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1522,6 +1742,7 @@
       }
     },
     "Include recent activity" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1532,6 +1753,7 @@
       }
     },
     "Insights" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1542,6 +1764,7 @@
       }
     },
     "It's been four weeks since your last benchmark." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1552,6 +1775,7 @@
       }
     },
     "Just you" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1562,6 +1786,7 @@
       }
     },
     "Keep going" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1572,6 +1797,7 @@
       }
     },
     "Keeps your plan, benchmarks and workouts the same on your iPhone and iPad, using your private iCloud storage." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1581,17 +1807,19 @@
         }
       }
     },
-    "LAST WEEK" : {
+    "kg · km" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "LA SEMANA PASADA"
+            "value" : "kg · km"
           }
         }
       }
     },
     "Last 30 days" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1601,7 +1829,19 @@
         }
       }
     },
+    "LAST WEEK" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LA SEMANA PASADA"
+          }
+        }
+      }
+    },
     "Later" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1612,6 +1852,7 @@
       }
     },
     "Latest" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1622,6 +1863,7 @@
       }
     },
     "Latest · %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1631,7 +1873,19 @@
         }
       }
     },
+    "lb · mi" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lb · mi"
+          }
+        }
+      }
+    },
     "Leave" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1642,6 +1896,7 @@
       }
     },
     "Leave %@?" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1652,6 +1907,7 @@
       }
     },
     "Leave challenge" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1662,6 +1918,7 @@
       }
     },
     "Leg strength" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1672,6 +1929,7 @@
       }
     },
     "Levels (1–5)" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1682,6 +1940,7 @@
       }
     },
     "Library" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1692,6 +1951,7 @@
       }
     },
     "Live heart rate" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1702,6 +1962,7 @@
       }
     },
     "Log exercise" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1712,6 +1973,7 @@
       }
     },
     "Logged" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1722,6 +1984,7 @@
       }
     },
     "Looking for sensors…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1732,6 +1995,7 @@
       }
     },
     "Measurement" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1742,6 +2006,7 @@
       }
     },
     "Meters covered per heartbeat. When the same pace takes fewer beats, your aerobic fitness is improving." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1752,6 +2017,7 @@
       }
     },
     "Minutes" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1762,6 +2028,7 @@
       }
     },
     "Minutes in each heart-rate zone per week" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1772,6 +2039,7 @@
       }
     },
     "Minutes per week" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1782,6 +2050,7 @@
       }
     },
     "Minutes per zone · 12 weeks" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1792,6 +2061,7 @@
       }
     },
     "More" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1802,6 +2072,7 @@
       }
     },
     "Muscle balance" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1812,6 +2083,7 @@
       }
     },
     "Name" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1822,6 +2094,7 @@
       }
     },
     "Nearby sensors" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1832,6 +2105,7 @@
       }
     },
     "Neck, shoulders, hips and wrists. No floor needed." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1842,6 +2116,7 @@
       }
     },
     "Needs attention" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1852,6 +2127,7 @@
       }
     },
     "New records" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1862,6 +2138,7 @@
       }
     },
     "New workout" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1872,6 +2149,7 @@
       }
     },
     "Next" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1892,6 +2170,7 @@
       }
     },
     "No body measurements in Apple Health yet. Add one here, or use a smart scale that writes to Health." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1902,6 +2181,7 @@
       }
     },
     "No lifts yet" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1912,6 +2192,7 @@
       }
     },
     "No plan yet" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1922,6 +2203,7 @@
       }
     },
     "Not enough data for patterns yet. After about 10 strength workouts (and nights of sleep tracked in Apple Health), patterns show up here." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1932,6 +2214,7 @@
       }
     },
     "Not now" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1942,6 +2225,7 @@
       }
     },
     "Notifications are off for Arizona Fit. Turn them on in the Settings app → Notifications." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1951,7 +2235,30 @@
         }
       }
     },
+    "of %lld" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de %lld"
+          }
+        }
+      }
+    },
+    "of %lld min" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de %lld min"
+          }
+        }
+      }
+    },
     "One exercise at a time with timers, rest and form tips. Weights and reps are suggested from last time and how recovered you are." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1962,6 +2269,7 @@
       }
     },
     "One gentle nudge a day with your next workout." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1972,6 +2280,7 @@
       }
     },
     "Open Arizona Fit on your iPhone to send your plan here." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1982,6 +2291,7 @@
       }
     },
     "Open Arizona Fit to plan" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2002,6 +2312,7 @@
       }
     },
     "Opens a video search for “%@ proper form”." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2012,6 +2323,7 @@
       }
     },
     "Optional. Arizona Fit can read steps, resting heart rate and workouts from the Workout app (they count toward your goal), and save your workouts to Health. Nothing leaves your device." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2022,6 +2334,7 @@
       }
     },
     "Pace and heart rate" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2032,6 +2345,7 @@
       }
     },
     "Patterns" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2042,6 +2356,7 @@
       }
     },
     "Pause" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2052,6 +2367,7 @@
       }
     },
     "Paused" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2062,6 +2378,7 @@
       }
     },
     "People" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2072,6 +2389,7 @@
       }
     },
     "Performance compares each workout's lifts with your usual for the same exercises. Patterns are associations, not proof, and get more reliable with more workouts." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2082,6 +2400,7 @@
       }
     },
     "Period" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2092,6 +2411,7 @@
       }
     },
     "Personal records" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2102,6 +2422,7 @@
       }
     },
     "Plan" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2112,6 +2433,7 @@
       }
     },
     "Plans use only what you have." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2122,6 +2444,7 @@
       }
     },
     "Plateaus" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2132,6 +2455,7 @@
       }
     },
     "Prepare export" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2142,6 +2466,7 @@
       }
     },
     "Preview with sample data" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2152,6 +2477,7 @@
       }
     },
     "Privacy" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2162,6 +2488,7 @@
       }
     },
     "Program" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2172,6 +2499,7 @@
       }
     },
     "Progress" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2182,6 +2510,7 @@
       }
     },
     "Push strength" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2192,6 +2521,7 @@
       }
     },
     "Put the sensor on (most only switch on when they touch skin) and keep it close to your iPhone." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2202,6 +2532,7 @@
       }
     },
     "Quick workouts" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2211,27 +2542,8 @@
         }
       }
     },
-    "READINESS" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DISPOSICIÓN"
-          }
-        }
-      }
-    },
-    "RPE %lld" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "RPE %lld"
-          }
-        }
-      }
-    },
     "Rating" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2242,6 +2554,7 @@
       }
     },
     "Re-test due" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2252,6 +2565,7 @@
       }
     },
     "Readiness" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2261,7 +2575,19 @@
         }
       }
     },
+    "READINESS" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DISPOSICIÓN"
+          }
+        }
+      }
+    },
     "Readiness %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2272,6 +2598,7 @@
       }
     },
     "Readiness %lld of 100" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2282,6 +2609,7 @@
       }
     },
     "Readiness %lld of 100, %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2292,6 +2620,7 @@
       }
     },
     "Readiness compares last night's heart rate variability, your resting heart rate and sleep with your own normal over the previous 30 days. It's guidance, not a diagnosis." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2302,6 +2631,7 @@
       }
     },
     "Reads steps, resting heart rate and workouts from other apps (like Workout on iPhone or Apple Watch), which count toward your goal and streak. Saves finished workouts." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2312,6 +2642,7 @@
       }
     },
     "Rebuild" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2322,6 +2653,7 @@
       }
     },
     "Rebuild my plan" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2332,6 +2664,7 @@
       }
     },
     "Rebuild your plan?" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2342,6 +2675,7 @@
       }
     },
     "Rebuilding starts the four-week block again at week 1 from your latest benchmark. Your history is kept." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2352,6 +2686,7 @@
       }
     },
     "Recent app events: workouts started and finished, watch rep counts and heart-rate connection. No health readings, names or locations." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2362,6 +2697,7 @@
       }
     },
     "Recent workouts" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2372,6 +2708,7 @@
       }
     },
     "Record walks or runs with Apple Watch (with heart rate and distance) to see how your efficiency changes." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2382,6 +2719,7 @@
       }
     },
     "Recorded by" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2392,6 +2730,7 @@
       }
     },
     "Recovery after sets" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2402,6 +2741,7 @@
       }
     },
     "Relative to bodyweight" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2411,7 +2751,19 @@
         }
       }
     },
+    "remaining" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "restante"
+          }
+        }
+      }
+    },
     "Reminder" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2422,6 +2774,7 @@
       }
     },
     "Remove" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2432,6 +2785,7 @@
       }
     },
     "Remove and erase their data" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2442,6 +2796,7 @@
       }
     },
     "Rename" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2451,7 +2806,19 @@
         }
       }
     },
+    "reps" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "repeticiones"
+          }
+        }
+      }
+    },
     "Reps done" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2462,6 +2829,7 @@
       }
     },
     "Reset all data" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2472,6 +2840,7 @@
       }
     },
     "Rest" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2482,6 +2851,7 @@
       }
     },
     "Rest day. Back at it tomorrow." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2492,6 +2862,7 @@
       }
     },
     "Resting heart rate" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2502,6 +2873,7 @@
       }
     },
     "Resume" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2512,6 +2884,7 @@
       }
     },
     "Retake the benchmark" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2521,17 +2894,19 @@
         }
       }
     },
-    "Run pace over the last 90 days" : {
+    "RPE %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ritmo de carrera en los últimos 90 días"
+            "value" : "RPE %lld"
           }
         }
       }
     },
     "Run pace · 90 days" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2541,7 +2916,19 @@
         }
       }
     },
+    "Run pace over the last 90 days" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ritmo de carrera en los últimos 90 días"
+          }
+        }
+      }
+    },
     "Save" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2552,6 +2939,7 @@
       }
     },
     "Save reps" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2562,6 +2950,7 @@
       }
     },
     "See exercises" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2572,6 +2961,7 @@
       }
     },
     "Send by email" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2582,6 +2972,7 @@
       }
     },
     "Send feedback" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2592,6 +2983,7 @@
       }
     },
     "Send with…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2602,6 +2994,7 @@
       }
     },
     "Sending to iPhone" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2612,6 +3005,7 @@
       }
     },
     "Sensor" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2622,6 +3016,7 @@
       }
     },
     "Set %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2632,6 +3027,7 @@
       }
     },
     "Set %lld of %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2642,6 +3038,7 @@
       }
     },
     "Sets" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2652,6 +3049,7 @@
       }
     },
     "Sets done" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2662,6 +3060,7 @@
       }
     },
     "Sets per movement, last 4 weeks" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2672,6 +3071,7 @@
       }
     },
     "Sets per week" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2682,6 +3082,7 @@
       }
     },
     "Sets you've finished are saved. Discarding throws this workout away." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2692,6 +3093,7 @@
       }
     },
     "Settings" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2702,6 +3104,7 @@
       }
     },
     "Share" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2712,6 +3115,7 @@
       }
     },
     "Share export (%lld files)" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2722,6 +3126,7 @@
       }
     },
     "Short routines to undo sitting and loosen up. No equipment; the desk ones need no floor." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2732,6 +3137,7 @@
       }
     },
     "Show your heart rate during phone workouts using your Apple Watch or a Bluetooth chest strap or armband." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2742,6 +3148,7 @@
       }
     },
     "Since your first benchmark" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2752,6 +3159,7 @@
       }
     },
     "Siri" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2762,6 +3170,7 @@
       }
     },
     "Skip" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2772,6 +3181,7 @@
       }
     },
     "Skip rest" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2782,6 +3192,7 @@
       }
     },
     "Skip set" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2792,6 +3203,7 @@
       }
     },
     "Skipped" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2802,6 +3214,7 @@
       }
     },
     "Start" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2811,7 +3224,19 @@
         }
       }
     },
+    "Start · about %lld min" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empezar · unos %lld min"
+          }
+        }
+      }
+    },
     "Start %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2822,6 +3247,7 @@
       }
     },
     "Start again" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2832,6 +3258,7 @@
       }
     },
     "Start challenge" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2842,6 +3269,7 @@
       }
     },
     "Start my plan" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2852,6 +3280,7 @@
       }
     },
     "Start next set" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2862,6 +3291,7 @@
       }
     },
     "Start re-test" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2872,6 +3302,7 @@
       }
     },
     "Start workout" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2881,17 +3312,8 @@
         }
       }
     },
-    "Start · about %lld min" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empezar · unos %lld min"
-          }
-        }
-      }
-    },
     "Status" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2902,6 +3324,7 @@
       }
     },
     "Stop" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2911,7 +3334,19 @@
         }
       }
     },
+    "Strength · 90 days" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fuerza · 90 días"
+          }
+        }
+      }
+    },
     "Strength trends" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2922,6 +3357,7 @@
       }
     },
     "Strength trends, a muscle balance map, heart-rate zones, cardio fitness and a weekly report. Turn on sample data in Progress to look around before you have your own." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2931,17 +3367,8 @@
         }
       }
     },
-    "Strength · 90 days" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fuerza · 90 días"
-          }
-        }
-      }
-    },
     "Superset with next" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2952,6 +3379,7 @@
       }
     },
     "Sync now" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2962,6 +3390,7 @@
       }
     },
     "Sync with iCloud" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2971,17 +3400,8 @@
         }
       }
     },
-    "TODAY'S WORKOUTS" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ENTRENAMIENTOS DE HOY"
-          }
-        }
-      }
-    },
     "Take the 25-minute benchmark and Arizona Fit builds your four-week plan." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2992,6 +3412,7 @@
       }
     },
     "Take the benchmark" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3002,6 +3423,7 @@
       }
     },
     "Take the benchmark to build your four-week plan." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3012,6 +3434,7 @@
       }
     },
     "Take the tour" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3022,6 +3445,7 @@
       }
     },
     "Tap a person to switch. Each person has their own plan, workouts, goal and reminder. Apple Health, the watch and iCloud belong to the device owner." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3032,6 +3456,7 @@
       }
     },
     "Test connection" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3042,6 +3467,7 @@
       }
     },
     "Tests · about 25 minutes" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3052,6 +3478,7 @@
       }
     },
     "The benchmark takes about 25 minutes: push-ups, plank, squats and a 12-minute run/walk." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3062,6 +3489,7 @@
       }
     },
     "The muscles that got the fewest sets over the last 4 weeks." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3072,6 +3500,7 @@
       }
     },
     "Their plan and workout history are deleted from this device." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3082,6 +3511,7 @@
       }
     },
     "They'll set up their own plan with a short benchmark." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3092,6 +3522,7 @@
       }
     },
     "Time" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3102,6 +3533,7 @@
       }
     },
     "Tip: mention the exercise and how many reps you did if rep counting was off." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3112,6 +3544,7 @@
       }
     },
     "Today" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3122,6 +3555,7 @@
       }
     },
     "Today's goal, your streak and the next workout." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3131,7 +3565,19 @@
         }
       }
     },
+    "TODAY'S WORKOUTS" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ENTRENAMIENTOS DE HOY"
+          }
+        }
+      }
+    },
     "Total reps" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3142,6 +3588,7 @@
       }
     },
     "Train" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3152,6 +3599,7 @@
       }
     },
     "Train from your wrist, stream heart rate to your iPhone and let the watch count reps. Check the count before you finish each set." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3162,6 +3610,7 @@
       }
     },
     "Training" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3172,6 +3621,7 @@
       }
     },
     "Training minutes per week, last 8 weeks" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3182,6 +3632,7 @@
       }
     },
     "Training now" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3192,6 +3643,7 @@
       }
     },
     "Try “Start today's workout in Arizona Fit” to jump into your next session, or “Log push-ups in Arizona Fit” and “Log a plank in Arizona Fit” to log without opening the app. Logs count toward your goal and streak." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3202,6 +3654,7 @@
       }
     },
     "Units" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3212,6 +3665,7 @@
       }
     },
     "Until" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3222,6 +3676,7 @@
       }
     },
     "Up next" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3232,6 +3687,7 @@
       }
     },
     "Use your treadmill, watch or a map. Leave it empty to skip the cardio score." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3241,17 +3697,8 @@
         }
       }
     },
-    "VO2 max" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VO2 máx."
-          }
-        }
-      }
-    },
     "Value" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3262,6 +3709,7 @@
       }
     },
     "Variations" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3272,6 +3720,7 @@
       }
     },
     "Version" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3281,7 +3730,19 @@
         }
       }
     },
+    "VO2 max" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VO2 máx."
+          }
+        }
+      }
+    },
     "Volume" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3292,6 +3753,7 @@
       }
     },
     "Volume per session" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3301,17 +3763,8 @@
         }
       }
     },
-    "WEEK %lld · NEXT UP" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SEMANA %lld · A CONTINUACIÓN"
-          }
-        }
-      }
-    },
     "Walk" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3322,6 +3775,7 @@
       }
     },
     "Warm-up" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3332,6 +3786,7 @@
       }
     },
     "Watch a form video" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3341,7 +3796,19 @@
         }
       }
     },
+    "WEEK %lld · NEXT UP" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SEMANA %lld · A CONTINUACIÓN"
+          }
+        }
+      }
+    },
     "Week of %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3352,6 +3819,7 @@
       }
     },
     "Weekday nudges to stand up and do the 5-minute desk reset." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3362,6 +3830,7 @@
       }
     },
     "Weekly report" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3372,6 +3841,7 @@
       }
     },
     "Weekly reports" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3382,6 +3852,7 @@
       }
     },
     "Weight" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3392,6 +3863,7 @@
       }
     },
     "Weighted lifts show an estimated one-rep max (Epley formula, from sets of 12 reps or fewer). Bodyweight exercises show your best set." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3402,6 +3874,7 @@
       }
     },
     "What happened? What did you expect?" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3412,6 +3885,7 @@
       }
     },
     "When a workout starts on your iPhone, Arizona Fit opens on your Apple Watch and sends your heart rate to the phone. Keep the watch app open. Rep counting uses the watch's motion sensors for exercises that move your wrist (squats, curls, presses, rows) and push-ups; check the count before you finish each set." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3422,6 +3896,7 @@
       }
     },
     "Who's training" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3432,6 +3907,7 @@
       }
     },
     "Workout" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3442,6 +3918,7 @@
       }
     },
     "Workout complete" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3452,6 +3929,7 @@
       }
     },
     "Workout name" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3462,6 +3940,7 @@
       }
     },
     "Workout saved" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3472,6 +3951,7 @@
       }
     },
     "Workouts" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3482,6 +3962,7 @@
       }
     },
     "Workouts by average heart rate, from Apple Health. Zones use 220 minus your age." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3492,6 +3973,7 @@
       }
     },
     "Workouts from the Workout app and other apps come from Apple Health and count toward your goal and streak." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3502,6 +3984,7 @@
       }
     },
     "Workouts you already did with it stay in your history." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3512,6 +3995,7 @@
       }
     },
     "Works" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3522,6 +4006,7 @@
       }
     },
     "Works with standard Bluetooth heart-rate sensors (chest straps and armbands). Readings are saved with the workout and to Apple Health." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3532,6 +4017,7 @@
       }
     },
     "You can also shake your iPhone anywhere in the app to send feedback." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3542,6 +4028,7 @@
       }
     },
     "Your count" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3552,6 +4039,7 @@
       }
     },
     "Your count (Apple Watch counting paused)" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3562,6 +4050,7 @@
       }
     },
     "Your daily goal ring, streak and readiness score, plus the next workout in your plan. Any workout counts, including the Workout app." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3572,6 +4061,7 @@
       }
     },
     "Your data" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3582,6 +4072,7 @@
       }
     },
     "Your data stays yours" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3592,6 +4083,7 @@
       }
     },
     "Your first report appears the Monday after your first week of training." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3602,6 +4094,7 @@
       }
     },
     "Your goal, streak, readiness and next workout." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3612,6 +4105,7 @@
       }
     },
     "Your personal coach for strength and cardio. Take a short benchmark, follow a plan sized to your day, and re-test every four weeks." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3622,6 +4116,7 @@
       }
     },
     "Your plan" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3632,6 +4127,7 @@
       }
     },
     "Your sensor" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3642,6 +4138,7 @@
       }
     },
     "Your setup" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3652,6 +4149,7 @@
       }
     },
     "Your starting point" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3662,6 +4160,7 @@
       }
     },
     "Your workouts" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3672,6 +4171,7 @@
       }
     },
     "Your workouts stay in your history." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3682,131 +4182,12 @@
       }
     },
     "Zones use a maximum of %lld bpm (220 minus your age from Apple Health)." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Las zonas usan un máximo de %lld lpm (220 menos tu edad según Salud)."
-          }
-        }
-      }
-    },
-    "as many good reps as you can" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tantas repeticiones buenas como puedas"
-          }
-        }
-      }
-    },
-    "count your reps" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "cuenta tus repeticiones"
-          }
-        }
-      }
-    },
-    "hold as long as you can" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "aguanta todo lo que puedas"
-          }
-        }
-      }
-    },
-    "iCloud" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud"
-          }
-        }
-      }
-    },
-    "kg · km" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "kg · km"
-          }
-        }
-      }
-    },
-    "lb · mi" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "lb · mi"
-          }
-        }
-      }
-    },
-    "of %lld" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "de %lld"
-          }
-        }
-      }
-    },
-    "of %lld min" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "de %lld min"
-          }
-        }
-      }
-    },
-    "remaining" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "restante"
-          }
-        }
-      }
-    },
-    "reps" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "repeticiones"
-          }
-        }
-      }
-    },
-    "· lighter week" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "· semana más suave"
-          }
-        }
-      }
-    },
-    "−15 s" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "−15 s"
           }
         }
       }
