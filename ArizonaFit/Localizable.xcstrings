@@ -64,6 +64,16 @@
         }
       }
     },
+    "%@ %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
     "%@ bpm" : {
       "localizations" : {
         "es" : {
@@ -94,6 +104,39 @@
         }
       }
     },
+    "%@ min · %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ min · %2$@"
+          }
+        }
+      }
+    },
+    "%@ of %@ min" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ de %2$@ min"
+          }
+        }
+      }
+    },
+    "%@ of %@ min today" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ de %2$@ min hoy"
+          }
+        }
+      }
+    },
     "%@ of %@ sets" : {
       "localizations" : {
         "en" : {
@@ -106,6 +149,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ de %2$@ series"
+          }
+        }
+      }
+    },
+    "%@ reps" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ reps"
+          }
+        }
+      }
+    },
+    "%@-day streak" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Racha de %@ días"
+          }
+        }
+      }
+    },
+    "%@/%@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@/%2$@"
           }
         }
       }
@@ -190,6 +266,17 @@
         }
       }
     },
+    "%lld left" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "quedan %lld"
+          }
+        }
+      }
+    },
     "%lld of %lld min" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -241,6 +328,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld repeticiones"
+          }
+        }
+      }
+    },
+    "%lld reps · %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld reps · %2$@"
           }
         }
       }
@@ -311,6 +409,17 @@
         }
       }
     },
+    "♥ %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "♥ %@"
+          }
+        }
+      }
+    },
     "0" : {
       "localizations" : {
         "es" : {
@@ -321,12 +430,92 @@
         }
       }
     },
+    "0 more (all out)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "0 más (al máximo)"
+          }
+        }
+      }
+    },
+    "1" : {
+
+    },
+    "1 more" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 más"
+          }
+        }
+      }
+    },
     "1 week" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 semana"
+          }
+        }
+      }
+    },
+    "1. Pick a weight" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Elige un peso"
+          }
+        }
+      }
+    },
+    "2" : {
+
+    },
+    "2 more" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 más"
+          }
+        }
+      }
+    },
+    "2. Do as many good reps as you can" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Haz tantas repeticiones buenas como puedas"
+          }
+        }
+      }
+    },
+    "3+" : {
+
+    },
+    "3+ left" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "quedan 3+"
+          }
+        }
+      }
+    },
+    "3+ more" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3+ más"
           }
         }
       }
@@ -380,6 +569,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "30 días"
+          }
+        }
+      }
+    },
+    "A few test sets work out the right training weight for you." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unas pocas series de prueba calculan el peso de entrenamiento adecuado para ti."
           }
         }
       }
@@ -896,6 +1095,16 @@
         }
       }
     },
+    "Choose a weight you think you can lift about 10 times with good form." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige un peso que creas poder levantar unas 10 veces con buena técnica."
+          }
+        }
+      }
+    },
     "Close" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1302,6 +1511,16 @@
         }
       }
     },
+    "Do one all-out set at a weight you could lift about 10 times, then two more after short rests. Arizona Fit works out your 1-rep max and the right training weight from your reps." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz una serie al máximo con un peso que podrías levantar unas 10 veces y luego dos más tras descansos cortos. Arizona Fit calcula tu máximo de 1 repetición y el peso de entrenamiento adecuado a partir de tus repeticiones."
+          }
+        }
+      }
+    },
     "Do the run/walk outside or on a treadmill so you can read the distance." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1389,6 +1608,7 @@
       }
     },
     "Effort —" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1591,6 +1811,28 @@
         }
       }
     },
+    "Find my weight" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encontrar mi peso"
+          }
+        }
+      }
+    },
+    "Find my weights" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encontrar mis pesos"
+          }
+        }
+      }
+    },
     "Find your starting point" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1660,6 +1902,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enfoque esta semana: %@"
+          }
+        }
+      }
+    },
+    "For 8–12 reps" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para 8–12 reps"
+          }
+        }
+      }
+    },
+    "For about 5 reps" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para unas 5 reps"
           }
         }
       }
@@ -1941,6 +2205,17 @@
         }
       }
     },
+    "In your plan" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tu plan"
+          }
+        }
+      }
+    },
     "Include recent activity" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2174,6 +2449,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Registrar ejercicio"
+          }
+        }
+      }
+    },
+    "Log set %lld" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registrar serie %lld"
+          }
+        }
+      }
+    },
+    "Log set 1" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registrar serie 1"
           }
         }
       }
@@ -2489,6 +2786,17 @@
         }
       }
     },
+    "of %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de %@"
+          }
+        }
+      }
+    },
     "of %@ min" : {
       "localizations" : {
         "es" : {
@@ -2585,6 +2893,16 @@
         }
       }
     },
+    "Optional: a few test sets per lift set your starting weights. You can do this later in Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional: unas series de prueba por ejercicio fijan tus pesos iniciales. Puedes hacerlo más tarde en Ajustes."
+          }
+        }
+      }
+    },
     "Optional. Arizona Fit can read steps, resting heart rate and workouts from the Workout app (they count toward your goal), and save your workouts to Health. Nothing leaves your device." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2603,6 +2921,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Otro equipo"
+          }
+        }
+      }
+    },
+    "Other lifts" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otros levantamientos"
           }
         }
       }
@@ -2865,6 +3194,17 @@
         }
       }
     },
+    "Readiness %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparación %@"
+          }
+        }
+      }
+    },
     "Readiness %lld" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2914,6 +3254,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lee los pasos, la frecuencia cardiaca en reposo y los entrenamientos de otras apps (como Entreno en el iPhone o el Apple Watch), que cuentan para tu objetivo y tu racha. Guarda los entrenamientos terminados."
+          }
+        }
+      }
+    },
+    "Ready for the next set" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listo para la siguiente serie"
           }
         }
       }
@@ -3087,6 +3438,17 @@
         }
       }
     },
+    "Reps" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reps"
+          }
+        }
+      }
+    },
     "Reps done" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3094,6 +3456,37 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Repeticiones hechas"
+          }
+        }
+      }
+    },
+    "Reps left" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reps restantes"
+          }
+        }
+      }
+    },
+    "Reps left: how many more you could have done with good form." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reps restantes: cuántas más podrías haber hecho con buena técnica."
+          }
+        }
+      }
+    },
+    "Reps left?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Reps restantes?"
           }
         }
       }
@@ -3131,6 +3524,17 @@
         }
       }
     },
+    "Rest %lld s" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descansa %lld s"
+          }
+        }
+      }
+    },
     "Rest day. Back at it tomorrow." : {
       "localizations" : {
         "es" : {
@@ -3148,6 +3552,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Frecuencia cardiaca en reposo"
+          }
+        }
+      }
+    },
+    "Result" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resultado"
           }
         }
       }
@@ -3175,6 +3589,7 @@
       }
     },
     "RPE %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3216,6 +3631,16 @@
         }
       }
     },
+    "Same weight again after 90 seconds' rest" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mismo peso tras 90 segundos de descanso"
+          }
+        }
+      }
+    },
     "Save" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3234,6 +3659,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Guardar repeticiones"
+          }
+        }
+      }
+    },
+    "Saved" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardado"
           }
         }
       }
@@ -3615,6 +4051,17 @@
         }
       }
     },
+    "Start over" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empezar de nuevo"
+          }
+        }
+      }
+    },
     "Start re-test" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3819,6 +4266,16 @@
         }
       }
     },
+    "That weight was too light or too heavy to estimate. Change the weight and try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese peso era demasiado ligero o pesado para estimar. Cambia el peso e inténtalo de nuevo."
+          }
+        }
+      }
+    },
     "The benchmark takes about 25 minutes: push-ups, plank, squats and a 12-minute run/walk." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3930,6 +4387,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Entrenar"
+          }
+        }
+      }
+    },
+    "Train at %@ %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenar con %1$@ %2$@"
           }
         }
       }
@@ -4228,6 +4696,16 @@
         }
       }
     },
+    "Weights" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pesos"
+          }
+        }
+      }
+    },
     "What happened? What did you expect?" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4492,6 +4970,17 @@
         }
       }
     },
+    "Your sets" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus series"
+          }
+        }
+      }
+    },
     "Your setup" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4524,6 +5013,16 @@
         }
       }
     },
+    "Your workouts start from this weight and adjust each session from your reps and how hard the sets felt." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus entrenamientos empiezan con este peso y se ajustan cada sesión según tus repeticiones y lo duras que fueron las series."
+          }
+        }
+      }
+    },
     "Your workouts stay in your history." : {
       "localizations" : {
         "es" : {
@@ -4551,466 +5050,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Las zonas usan un máximo de %lld lpm (220 menos tu edad según Salud)."
-          }
-        }
-      }
-    },
-    "%@ of %@ min today" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ de %2$@ min hoy"
-          }
-        }
-      }
-    },
-    "♥ %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "♥ %@"
-          }
-        }
-      }
-    },
-    "of %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "de %@"
-          }
-        }
-      }
-    },
-    "Readiness %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preparación %@"
-          }
-        }
-      }
-    },
-    "%@ %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ %2$@"
-          }
-        }
-      }
-    },
-    "%@ min · %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ min · %2$@"
-          }
-        }
-      }
-    },
-    "%@ of %@ min" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ de %2$@ min"
-          }
-        }
-      }
-    },
-    "%@ reps" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ reps"
-          }
-        }
-      }
-    },
-    "%@-day streak" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Racha de %@ días"
-          }
-        }
-      }
-    },
-    "%@/%@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@/%2$@"
-          }
-        }
-      }
-    },
-    "Find my weights" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encontrar mis pesos"
-          }
-        }
-      }
-    },
-    "Find my weight" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encontrar mi peso"
-          }
-        }
-      }
-    },
-    "In your plan" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En tu plan"
-          }
-        }
-      }
-    },
-    "Other lifts" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otros levantamientos"
-          }
-        }
-      }
-    },
-    "Do one all-out set at a weight you could lift about 10 times, then two more after short rests. Arizona Fit works out your 1-rep max and the right training weight from your reps." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Haz una serie al máximo con un peso que podrías levantar unas 10 veces y luego dos más tras descansos cortos. Arizona Fit calcula tu máximo de 1 repetición y el peso de entrenamiento adecuado a partir de tus repeticiones."
-          }
-        }
-      }
-    },
-    "1. Pick a weight" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1. Elige un peso"
-          }
-        }
-      }
-    },
-    "Choose a weight you think you can lift about 10 times with good form." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elige un peso que creas poder levantar unas 10 veces con buena técnica."
-          }
-        }
-      }
-    },
-    "Your sets" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tus series"
-          }
-        }
-      }
-    },
-    "Reps left" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reps restantes"
-          }
-        }
-      }
-    },
-    "Reps left?" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Reps restantes?"
-          }
-        }
-      }
-    },
-    "2. Do as many good reps as you can" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "2. Haz tantas repeticiones buenas como puedas"
-          }
-        }
-      }
-    },
-    "Same weight again after 90 seconds' rest" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mismo peso tras 90 segundos de descanso"
-          }
-        }
-      }
-    },
-    "Reps left: how many more you could have done with good form." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reps restantes: cuántas más podrías haber hecho con buena técnica."
-          }
-        }
-      }
-    },
-    "For 8–12 reps" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para 8–12 reps"
-          }
-        }
-      }
-    },
-    "For about 5 reps" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para unas 5 reps"
-          }
-        }
-      }
-    },
-    "Saved" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guardado"
-          }
-        }
-      }
-    },
-    "Result" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resultado"
-          }
-        }
-      }
-    },
-    "Your workouts start from this weight and adjust each session from your reps and how hard the sets felt." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tus entrenamientos empiezan con este peso y se ajustan cada sesión según tus repeticiones y lo duras que fueron las series."
-          }
-        }
-      }
-    },
-    "That weight was too light or too heavy to estimate. Change the weight and try again." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ese peso era demasiado ligero o pesado para estimar. Cambia el peso e inténtalo de nuevo."
-          }
-        }
-      }
-    },
-    "Start over" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empezar de nuevo"
-          }
-        }
-      }
-    },
-    "Weights" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pesos"
-          }
-        }
-      }
-    },
-    "A few test sets work out the right training weight for you." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unas pocas series de prueba calculan el peso de entrenamiento adecuado para ti."
-          }
-        }
-      }
-    },
-    "Optional: a few test sets per lift set your starting weights. You can do this later in Settings." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opcional: unas series de prueba por ejercicio fijan tus pesos iniciales. Puedes hacerlo más tarde en Ajustes."
-          }
-        }
-      }
-    },
-    "0 more (all out)" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "0 más (al máximo)"
-          }
-        }
-      }
-    },
-    "1 more" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 más"
-          }
-        }
-      }
-    },
-    "2 more" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "2 más"
-          }
-        }
-      }
-    },
-    "3+ more" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3+ más"
-          }
-        }
-      }
-    },
-    "3+ left" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "quedan 3+"
-          }
-        }
-      }
-    },
-    "%lld left" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "quedan %lld"
-          }
-        }
-      }
-    },
-    "Log set 1" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Registrar serie 1"
-          }
-        }
-      }
-    },
-    "Log set %lld" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Registrar serie %lld"
-          }
-        }
-      }
-    },
-    "Rest %lld s" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Descansa %lld s"
-          }
-        }
-      }
-    },
-    "Ready for the next set" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Listo para la siguiente serie"
-          }
-        }
-      }
-    },
-    "%lld reps · %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld reps · %2$@"
-          }
-        }
-      }
-    },
-    "Train at %@ %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrenar con %1$@ %2$@"
-          }
-        }
-      }
-    },
-    "Reps" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reps"
           }
         }
       }
