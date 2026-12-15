@@ -1,50 +1,50 @@
 {
-  "sourceLanguage": "en",
-  "strings": {
-    "NSHealthShareUsageDescription": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arizona Fit lee tus pasos, frecuencia cardiaca, variabilidad de la frecuencia cardiaca, sueño, VO2 máx., medidas corporales y los entrenamientos de otras apps como Entreno, para que cuenten para tu objetivo y alimenten tu disposición y tus análisis."
+  "sourceLanguage" : "en",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arizona Fit"
           }
         }
       }
     },
-    "NSHealthUpdateUsageDescription": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arizona Fit guarda en Salud los entrenamientos que terminas, con la frecuencia cardiaca de tu reloj o sensor, y las medidas corporales que introduces."
+    "NSBluetoothAlwaysUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arizona Fit se conecta a tu sensor Bluetooth de frecuencia cardiaca para mostrarla durante los entrenamientos."
           }
         }
       }
     },
-    "NSBluetoothAlwaysUsageDescription": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arizona Fit se conecta a tu sensor Bluetooth de frecuencia cardiaca para mostrarla durante los entrenamientos."
+    "NSHealthShareUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arizona Fit lee tus pasos, frecuencia cardiaca, variabilidad de la frecuencia cardiaca, sueño, VO2 máx., medidas corporales y los entrenamientos de otras apps como Entreno, para que cuenten para tu objetivo y alimenten tu disposición y tus análisis."
           }
         }
       }
     },
-    "CFBundleDisplayName": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arizona Fit"
+    "NSHealthUpdateUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arizona Fit guarda en Salud los entrenamientos que terminas, con la frecuencia cardiaca de tu reloj o sensor, y las medidas corporales que introduces."
           }
         }
       }
     }
   },
-  "version": "1.0"
+  "version" : "1.0"
 }
