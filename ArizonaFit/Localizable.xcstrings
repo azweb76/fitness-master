@@ -1951,6 +1951,16 @@
         }
       }
     },
+    "Notifications are working." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las notificaciones funcionan."
+          }
+        }
+      }
+    },
     "One exercise at a time with timers, rest and form tips. Weights and reps are suggested from last time and how recovered you are." : {
       "localizations" : {
         "es" : {
@@ -2571,6 +2581,16 @@
         }
       }
     },
+    "Send a test notification" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar una notificación de prueba"
+          }
+        }
+      }
+    },
     "Send by email" : {
       "localizations" : {
         "es" : {
@@ -3037,6 +3057,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Probar conexión"
+          }
+        }
+      }
+    },
+    "Test sent. It arrives in 5 seconds." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prueba enviada. Llegará en 5 segundos."
           }
         }
       }

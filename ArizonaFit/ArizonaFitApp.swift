@@ -1,8 +1,13 @@
 import SwiftUI
+import UserNotifications
 
 @main
 struct ArizonaFitApp: App {
     @StateObject private var appModel = AppModel()
+
+    init() {
+        UNUserNotificationCenter.current().delegate = NotificationPresenter.shared
+    }
 
     var body: some Scene {
         WindowGroup {

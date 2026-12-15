@@ -1,51 +1,121 @@
 import Foundation
 import UserNotifications
 
-/// One repeating local notification at the chosen time. Opt-in from Settings.
+/// The daily training reminder and weekday desk-break nudges. Opt-in from Settings.
+/// Scheduling runs one request at a time so overlapping refreshes can't leave stale slots behind.
 enum ReminderScheduler {
     static let identifier = "daily-training-reminder"
+    static let testIdentifier = "test-reminder"
+    static let deskBreakPrefix = "desk-break-"
 
     /// Asks for permission; false when denied.
     static func requestPermission() async -> Bool {
-        (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+        let center = UNUserNotificationCenter.current()
+        let settings = await center.notificationSettings()
+        switch settings.authorizationStatus {
+        case .authorized, .provisional, .ephemeral: return true
+        case .denied: return false
+        default:
+            do {
+                return try await center.requestAuthorization(options: [.alert, .sound, .badge])
+            } catch {
+                DiagnosticLog.shared.record("notifications: permission request failed: \(error.localizedDescription)")
+                return false
+            }
+        }
+    }
+
+    /// True when the user has turned notifications off for the app.
+    static func isDenied() async -> Bool {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied
     }
 
     /// Replaces the pending reminder to match `settings`. The body is refreshed whenever the app is opened.
     static func apply(_ settings: ReminderSettings, body: String) async {
-        let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: [identifier])
-        guard settings.isEnabled else { return }
+        await ReminderQueue.shared.run {
+            let center = UNUserNotificationCenter.current()
+            center.removePendingNotificationRequests(withIdentifiers: [identifier])
+            guard settings.isEnabled else { return }
+            let content = UNMutableNotificationContent()
+            content.title = ReminderText.title
+            content.body = body
+            content.sound = .default
+            var components = DateComponents()
+            components.hour = settings.hour
+            components.minute = settings.minute
+            let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
+            await add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger), to: center)
+        }
+    }
+
+    /// Replaces the weekly desk-break nudges to match `settings`.
+    static func applyDeskBreaks(_ settings: DeskBreakSettings) async {
+        await ReminderQueue.shared.run {
+            let center = UNUserNotificationCenter.current()
+            let pending = await center.pendingNotificationRequests()
+            center.removePendingNotificationRequests(withIdentifiers:
+                pending.map(\.identifier).filter { $0.hasPrefix(deskBreakPrefix) })
+            let today = Calendar.current.component(.weekday, from: Date())
+            for slot in DeskBreakSchedule.slots(for: settings, startingFrom: today) {
+                let content = UNMutableNotificationContent()
+                content.title = DeskBreakSchedule.title
+                content.body = DeskBreakSchedule.body(for: slot)
+                content.sound = .default
+                var components = DateComponents()
+                components.weekday = slot.weekday
+                components.hour = slot.hour
+                components.minute = slot.minute
+                let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
+                let id = "\(deskBreakPrefix)\(slot.weekday)-\(slot.hour)-\(slot.minute)"
+                await add(UNNotificationRequest(identifier: id, content: content, trigger: trigger), to: center)
+            }
+        }
+    }
+
+    /// Sends one reminder in a few seconds, so the user can check that notifications reach them.
+    static func sendTest(body: String) async -> Bool {
+        guard await requestPermission() else { return false }
         let content = UNMutableNotificationContent()
         content.title = ReminderText.title
         content.body = body
         content.sound = .default
-        var components = DateComponents()
-        components.hour = settings.hour
-        components.minute = settings.minute
-        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
-        try? await center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)
+        await add(UNNotificationRequest(identifier: testIdentifier, content: content, trigger: trigger),
+                  to: UNUserNotificationCenter.current())
+        return true
     }
 
-    static let deskBreakPrefix = "desk-break-"
-
-    /// Replaces the weekly desk-break nudges to match `settings`.
-    static func applyDeskBreaks(_ settings: DeskBreakSettings) async {
-        let center = UNUserNotificationCenter.current()
-        let pending = await center.pendingNotificationRequests()
-        center.removePendingNotificationRequests(withIdentifiers:
-            pending.map(\.identifier).filter { $0.hasPrefix(deskBreakPrefix) })
-        for slot in DeskBreakSchedule.slots(for: settings) {
-            let content = UNMutableNotificationContent()
-            content.title = DeskBreakSchedule.title
-            content.body = DeskBreakSchedule.body(for: slot)
-            content.sound = .default
-            var components = DateComponents()
-            components.weekday = slot.weekday
-            components.hour = slot.hour
-            components.minute = slot.minute
-            let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
-            let id = "\(deskBreakPrefix)\(slot.weekday)-\(slot.hour)-\(slot.minute)"
-            try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+    private static func add(_ request: UNNotificationRequest, to center: UNUserNotificationCenter) async {
+        do {
+            try await center.add(request)
+        } catch {
+            DiagnosticLog.shared.record("notifications: couldn't schedule \(request.identifier): \(error.localizedDescription)")
         }
+    }
+}
+
+/// Runs scheduling jobs one after another.
+actor ReminderQueue {
+    static let shared = ReminderQueue()
+    private var last: Task<Void, Never>?
+
+    func run(_ job: @escaping @Sendable () async -> Void) async {
+        let previous = last
+        let task = Task {
+            await previous?.value
+            await job()
+        }
+        last = task
+        await task.value
+    }
+}
+
+/// Shows reminders as banners even while Arizona Fit is open (iOS hides them by default).
+final class NotificationPresenter: NSObject, UNUserNotificationCenterDelegate, @unchecked Sendable {
+    static let shared = NotificationPresenter()
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async
+        -> UNNotificationPresentationOptions {
+        [.banner, .list, .sound]
     }
 }

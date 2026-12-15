@@ -649,6 +649,20 @@ final class DeskBreakScheduleTests: XCTestCase {
         XCTAssertEqual(DeskBreakSchedule.slots(for: settings).count, DeskBreakSchedule.maxSlots)
     }
 
+    func testCappedSlotsCoverTheComingDaysFirst() {
+        let settings = DeskBreakSettings(isEnabled: true, intervalMinutes: 30, startHour: 8, endHour: 18)
+        // Thursday: 19 slots a day, so 50 slots cover Thu, Fri and part of Mon.
+        let slots = DeskBreakSchedule.slots(for: settings, startingFrom: 5)
+        XCTAssertEqual(slots.count, DeskBreakSchedule.maxSlots)
+        XCTAssertEqual(slots.first?.weekday, 5)
+        XCTAssertEqual(Set(slots.map(\.weekday)), [5, 6, 2])
+    }
+
+    func testSaturdayStartsWithMonday() {
+        let settings = DeskBreakSettings(isEnabled: true, intervalMinutes: 120, startHour: 9, endHour: 17)
+        XCTAssertEqual(DeskBreakSchedule.slots(for: settings, startingFrom: 7).first?.weekday, 2)
+    }
+
     func testOldProfileDecodesWithDeskBreaksOff() throws {
         let profile = try JSONFileStore<TrainingProfile>.decode(#"{"daysPerWeek":3}"#.data(using: .utf8)!)
         XCTAssertFalse(profile.deskBreaks.isEnabled)

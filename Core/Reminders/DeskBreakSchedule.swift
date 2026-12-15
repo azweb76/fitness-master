@@ -14,7 +14,10 @@ enum DeskBreakSchedule {
     /// iOS allows 64 pending notifications; leave room for the daily reminder.
     static let maxSlots = 50
 
-    static func slots(for settings: DeskBreakSettings) -> [Slot] {
+    /// The weekly slots. When they don't all fit under `maxSlots`, the days starting at `today`
+    /// (a calendar weekday) come first, so the next few workdays are always covered; the app
+    /// reschedules each time it opens.
+    static func slots(for settings: DeskBreakSettings, startingFrom today: Int = 2) -> [Slot] {
         guard settings.isEnabled, settings.intervalMinutes >= 15 else { return [] }
         let start = max(0, min(settings.startHour, 23)) * 60
         let end = max(0, min(settings.endHour, 24)) * 60
@@ -24,7 +27,8 @@ enum DeskBreakSchedule {
             times.append(minute)
             minute += settings.intervalMinutes
         }
-        let slots = workdays.flatMap { day in times.map { Slot(weekday: day, hour: $0 / 60, minute: $0 % 60) } }
+        let days = (0..<7).map { (today - 1 + $0) % 7 + 1 }.filter { workdays.contains($0) }
+        let slots = days.flatMap { day in times.map { Slot(weekday: day, hour: $0 / 60, minute: $0 % 60) } }
         return Array(slots.prefix(maxSlots))
     }
 

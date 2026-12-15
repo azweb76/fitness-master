@@ -12,6 +12,7 @@ struct SettingsView: View {
 
     @State private var confirmRebuild = false
     @State private var notificationsDenied = false
+    @State private var testReminderSent = false
     @State private var confirmReset = false
 
     var body: some View {
@@ -97,6 +98,14 @@ struct SettingsView: View {
                     if training.profile.reminder.isEnabled {
                         DatePicker("Time", selection: reminderTime, displayedComponents: .hourAndMinute)
                     }
+                    Button(testReminderSent ? "Test sent. It arrives in 5 seconds." : "Send a test notification") {
+                        Task {
+                            let ok = await ReminderScheduler.sendTest(body: String(localized: "Notifications are working."))
+                            notificationsDenied = !ok
+                            testReminderSent = ok
+                        }
+                    }
+                    .disabled(testReminderSent)
                 } header: {
                     Text("Reminder")
                 } footer: {
@@ -131,7 +140,11 @@ struct SettingsView: View {
                         }
                     }
                 } footer: {
-                    Text("Weekday nudges to stand up and do the 5-minute desk reset.")
+                    if notificationsDenied {
+                        Text("Notifications are off for Arizona Fit. Turn them on in the Settings app → Notifications.")
+                    } else {
+                        Text("Weekday nudges to stand up and do the 5-minute desk reset.")
+                    }
                 }
 
                 if CloudSyncService.isAvailable {
@@ -179,6 +192,7 @@ struct SettingsView: View {
                 #endif
             }
             .navigationTitle("Settings")
+            .task { notificationsDenied = await ReminderScheduler.isDenied() }
             .sheet(isPresented: $showingFeedback) { FeedbackView() }
             .fullScreenCover(isPresented: $showingTour) { AppTourView { showingTour = false } }
             .confirmationDialog("Rebuild your plan?", isPresented: $confirmRebuild, titleVisibility: .visible) {
