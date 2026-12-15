@@ -7,7 +7,7 @@ struct CorrelationsView: View {
     @EnvironmentObject private var insights: InsightsLoader
 
     var body: some View {
-        let findings = Correlations(workouts: training.data.workouts, recovery: insights.recoveryByDay).findings()
+        let findings = Correlations(workouts: training.insightWorkouts, recovery: insights.recoveryByDay).findings()
         List {
             if findings.isEmpty {
                 Section {
@@ -70,6 +70,16 @@ struct WeeklyReportView: View {
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Weekly report")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                ShareCardButton(card: ShareCardView(
+                    eyebrow: "My week", headline: "Week of \(report.weekStart.formatted(date: .abbreviated, time: .omitted))",
+                    value: "\(Plural.count(report.workouts, "workout"))",
+                    lines: ["\(Int(report.minutes.rounded())) minutes · \(Plural.count(report.sets, "set"))"]
+                        + report.records.prefix(2).map { "🏆 \($0)" },
+                    symbol: "calendar"))
+            }
+        }
     }
 }
 
@@ -118,7 +128,7 @@ struct WeeklyReportsList: View {
         let calendar = Calendar.current
         let reports = (1...8).compactMap { offset in
             calendar.date(byAdding: .weekOfYear, value: -offset, to: Date()).flatMap {
-                WeeklyReport.make(weekOf: $0, data: training.data, external: health.externalWorkouts)
+                WeeklyReport.make(weekOf: $0, data: training.insightData, external: health.externalWorkouts)
             }
         }
         List {

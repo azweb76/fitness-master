@@ -6,6 +6,8 @@ struct RootView: View {
     @EnvironmentObject private var health: HealthService
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var intents = IntentRouter.shared
+    @State private var showingFeedback = false
+    @AppStorage("hasSeenTour") private var hasSeenTour = false
 
     var body: some View {
         Group {
@@ -18,12 +20,20 @@ struct RootView: View {
             }
         }
         .tint(DesignTokens.accent)
+        .onReceive(NotificationCenter.default.publisher(for: .deviceDidShake)) { _ in showingFeedback = true }
+        .sheet(isPresented: $showingFeedback) { FeedbackView() }
+        .fullScreenCover(isPresented: Binding(
+            get: { training.data.hasCompletedOnboarding && !hasSeenTour && app.activeWorkout == nil && app.benchmark == nil },
+            set: { if !$0 { hasSeenTour = true } })) {
+            AppTourView { hasSeenTour = true }
+        }
         .fullScreenCover(item: $app.activeWorkout) { request in
             ActiveWorkoutView(
                 plan: request.plan,
                 units: training.profile.units,
                 startImmediately: request.skipPreview,
                 heartRate: app.heartRate,
+                readiness: app.insights.readinessToday?.level,
                 history: { training.log.lastSets(of: $0) },
                 onClose: { engine in
                     if let engine {
@@ -42,6 +52,8 @@ struct RootView: View {
         .task(id: scenePhase) {
             if scenePhase == .active {
                 await health.refresh()
+                await app.insights.load()
+                app.refreshWidgets()
                 await app.refreshReminder()
                 await app.cloud.sync()
                 app.watch.pushContext()

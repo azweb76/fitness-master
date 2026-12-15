@@ -79,7 +79,7 @@ struct BodyCompositionView: View {
 
     var body: some View {
         let units = training.profile.units
-        let strength = StrengthIndex.change(workouts: training.data.workouts, days: 90)
+        let strength = StrengthIndex.change(workouts: training.insightWorkouts, days: 90)
         List {
             if let summary = BodyComposition.summary(measurements: insights.body, strengthChange: strength,
                                                      since: Date().addingTimeInterval(-90 * 86_400)) {

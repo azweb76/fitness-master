@@ -20,6 +20,7 @@ FM_ENTITLEMENTS = ArizonaFit/ArizonaFit.entitlements
 FM_EXTRA_CONDITIONS =
 FM_WATCH_ENTITLEMENTS = ArizonaFitWatch/ArizonaFitWatch.entitlements
 FM_WATCH_WIDGET_ENTITLEMENTS = ArizonaFitWatchWidgets/ArizonaFitWatchWidgets.entitlements
+FM_WIDGET_ENTITLEMENTS = ArizonaFitWidgets/ArizonaFitWidgets.entitlements
 ```
 
 TestFlight: run `scripts/testflight.sh` (see [docs/app-store/release-checklist.md](docs/app-store/release-checklist.md)).

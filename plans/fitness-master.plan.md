@@ -211,6 +211,30 @@ todos:
   - id: p6-weekly-report
     content: "Phase 6 (Dan approved all 10, 2026-12-15): Weekly report: last week's workouts, minutes, sets, volume vs the week before, consistency, new records and next week's focus; Today card Mon–Wed and an 8-week list."
     status: completed
+  - id: p7-tour-sample-data
+    content: "Phase 7 (Dan approved all 8, 2026-12-15): First-run tour (5 pages, once after setup; Settings > Take the tour) and 'Preview with sample data' in Progress > Insights (8 weeks of generated training, never saved, off once you have 6 workouts)."
+    status: completed
+  - id: p7-feedback
+    content: "Phase 7 (Dan approved all 8, 2026-12-15): Shake to send feedback (or Settings > Send feedback): note + recent app events (DiagnosticLog: workouts, watch rep counts vs saved, heart-rate status, sync errors). Email when AZFeedbackEmail is set in Info.plist, else share sheet."
+    status: completed
+  - id: p7-widgets
+    content: "Phase 7 (Dan approved all 8, 2026-12-15): Home Screen (small, medium) and Lock Screen (circular, rectangular, inline) widget: goal ring, streak, readiness, next workout, via App Group snapshot written by the app."
+    status: completed
+  - id: p7-live-activity
+    content: "Phase 7 (Dan approved all 8, 2026-12-15): Live Activity: heart rate, and Lock Screen / Dynamic Island buttons (skip rest, +30 s, pause, resume) via LiveActivityIntent."
+    status: completed
+  - id: p7-smart-progression
+    content: "Phase 7 (Dan approved all 8, 2026-12-15): Smart progression: weight and rep suggestions from last session, adjusted by today's readiness, with the reason shown under the inputs."
+    status: completed
+  - id: p7-bar-speed
+    content: "Phase 7 (Dan approved all 8, 2026-12-15): Bar speed: 200 Hz batched motion (Series 8+ / Ultra) or 50 Hz; peak upward speed per rep and velocity loss in the workout log."
+    status: completed
+  - id: p7-sharing
+    content: "Phase 7 (Dan approved all 8, 2026-12-15): Share cards (rendered images) for personal records and weekly reports."
+    status: completed
+  - id: p7-a11y-l10n
+    content: "Phase 7 (Dan approved all 8, 2026-12-15): Accessibility (Dynamic Type, VoiceOver labels) and Spanish translation."
+    status: pending
 ---
 
 # Arizona Fit — Implementation Plan

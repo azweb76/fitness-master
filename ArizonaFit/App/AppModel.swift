@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import WidgetKit
 
 enum AppTab: String, Hashable, CaseIterable, Identifiable {
     case today, train, progress, settings
@@ -99,13 +100,30 @@ final class AppModel: ObservableObject {
         self.heartRate.requestWatchRelay = { relayWatch.requestHeartRateRelay(activityType: $0, locationType: $1) }
         self.watch.onHeartRateRelayStarted = { liveHeartRate.watchDidStart() }
         self.watch.onReachable = { liveHeartRate.watchBecameReachable() }
-        self.watch.onRepCount = { liveHeartRate.receiveRepCount($0, times: $1) }
+        self.watch.onRepCount = { liveHeartRate.receiveRepCount($0, times: $1, speeds: $2) }
         self.heartRate.sendToWatch = { relayWatch.sendLive($0) }
         let cloud = self.cloud, watch = self.watch
-        self.training.onChange = {
+        self.training.onChange = { [weak self] in
             cloud.scheduleSync()
             watch.pushContext()
+            self?.refreshWidgets()
         }
+    }
+
+    /// Writes what the Home Screen and Lock Screen widgets show, and asks them to reload.
+    func refreshWidgets() {
+        guard training.isPrimaryUser else { return }
+        let now = Date()
+        let log = training.log(including: health.externalWorkouts)
+        let next = training.data.program.flatMap { training.log.nextSession(in: $0) }
+        let readiness = insights.readinessToday
+        let snapshot = PhoneWidgetSnapshot(
+            updatedAt: now, streak: log.streak(now: now), minutesToday: log.minutes(on: now), goalMinutes: dailyGoalMinutes,
+            nextWorkout: next.map { "\($0.session.plan.title) · week \($0.week)" },
+            nextWorkoutDetail: next.map { "\(Plural.count($0.session.plan.blocks.count, "exercise")) · \(Plural.count($0.session.plan.totalSets, "set"))" },
+            readinessScore: readiness?.score, readinessTitle: readiness?.level.title)
+        snapshot.save()
+        WidgetCenter.shared.reloadTimelines(ofKind: PhoneWidgetSnapshot.widgetKind)
     }
 
     static let defaultDailyGoalMinutes = 30
@@ -167,6 +185,7 @@ final class AppModel: ObservableObject {
         workout.heartRateSummary = HeartRateSummary(samples: heartSamples, maxHeartRate: health.maxHeartRate,
                                                     setEnds: engine.log.filter { !$0.skipped }.map(\.endedAt))
         training.record(workout)
+        DiagnosticLog.shared.record("finished \(workout.title): \(summary.completedSets) sets, \(summary.activeSeconds / 60) min, HR \(workout.heartRate == nil ? "none" : "recorded")")
         if training.isPrimaryUser { Task { await health.save(workout, heartRate: heartSamples) } }
     }
 

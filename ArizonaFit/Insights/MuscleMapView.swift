@@ -7,7 +7,7 @@ struct MuscleMapView: View {
     @State private var weeks = 4
 
     var body: some View {
-        let balance = MuscleBalance(workouts: training.data.workouts)
+        let balance = MuscleBalance(workouts: training.insightWorkouts)
         let now = Date()
         let average = balance.weeklyAverage(weeks: weeks, now: now)
         let under = balance.underTrained(weeks: weeks, now: now)

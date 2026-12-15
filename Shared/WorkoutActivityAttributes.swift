@@ -18,6 +18,8 @@ struct WorkoutActivityAttributes: ActivityAttributes {
         var pausedRemaining: TimeInterval?
         var setsDone: Int
         var setsTotal: Int
+        /// Live heart rate from the watch or a strap, when on.
+        var heartRate: Int? = nil
     }
 
     var workoutTitle: String

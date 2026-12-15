@@ -256,10 +256,14 @@ struct WatchWorkoutView: View {
         // Nothing detected and nothing entered: fall back to the target, as without counting.
         if repTracker.count == 0, !repsAdjusted, case .reps(let planned) = target { reps = Double(planned) }
         let times = repTracker.repTimes
+        let speeds = repTracker.repSpeeds
         let counted = repTracker.stop() ?? 0
         if needsReps(target) {
             result.reps = Int(reps)
-            if counted > 0, counted == Int(reps) { result.repTimes = times }
+            if counted > 0, counted == Int(reps) {
+                result.repTimes = times
+                if speeds.count == counted { result.repSpeeds = speeds }
+            }
         }
         if let position = engine.currentPosition {
             result.weight = engine.plan.blocks[position.block].sets[position.set].weight

@@ -15,6 +15,8 @@ struct SetResult: Codable, Hashable, Sendable {
     var rpe: Int?
     /// Seconds from the start of the set to each rep the watch counted (for tempo and fatigue).
     var repTimes: [Double]?
+    /// Peak upward speed of each rep (m/s) measured by the watch, for velocity loss.
+    var repSpeeds: [Double]?
 
     init(reps: Int? = nil, durationSeconds: Int? = nil, weight: Double? = nil, rpe: Int? = nil) {
         self.reps = reps

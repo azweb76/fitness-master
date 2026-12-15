@@ -6,7 +6,7 @@ struct InsightsSection: View {
     @EnvironmentObject private var insights: InsightsLoader
 
     var body: some View {
-        let workouts = training.data.workouts
+        let workouts = training.insightWorkouts
         let plateaus = StrengthTrends(workouts: workouts).plateaus(now: Date()).count
         let under = MuscleBalance(workouts: workouts).underTrained(now: Date()).first
         Section {
@@ -21,8 +21,15 @@ struct InsightsSection: View {
             link("Body composition", "scalemass", "Weight and measurements next to strength") { BodyCompositionView() }
             link("Patterns", "sparkles", "What helps you perform best") { CorrelationsView() }
             link("Weekly reports", "calendar", "Volume, records and next week's focus") { WeeklyReportsList() }
+            if training.data.workouts.count < TrainingStore.sampleThreshold {
+                Toggle("Preview with sample data", isOn: $training.previewsSampleData)
+            }
         } header: {
             Text("Insights")
+        } footer: {
+            if training.isShowingSampleData {
+                Text("Showing eight weeks of sample training so you can explore. It turns off by itself once you've logged \(TrainingStore.sampleThreshold) workouts, and is never saved.")
+            }
         }
         .task { await insights.load() }
     }
@@ -47,10 +54,27 @@ struct InsightsSection: View {
 /// Tempo and fatigue for sets the watch counted, in the workout log.
 struct RepQualityRow: View {
     let quality: RepQuality
+    var speeds: [Double]? = nil
+
+    private var speedText: String? {
+        guard let speeds, !speeds.isEmpty else { return nil }
+        let mean = speeds.reduce(0, +) / Double(speeds.count)
+        var text = String(format: "Rep speed %.2f m/s", mean)
+        if let loss = BarSpeed.velocityLoss(speeds) {
+            text += String(format: ", %.0f%% slower by the last rep", loss * 100)
+            if loss >= 0.3 { text += " (a hard set; 20–30% is a common stopping point)" }
+        }
+        return text + "."
+    }
 
     var body: some View {
         Label {
-            Text(quality.summary).font(.footnote).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(quality.summary)
+                if let speedText { Text(speedText) }
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
         } icon: {
             Image(systemName: "metronome").foregroundStyle(.secondary)
         }

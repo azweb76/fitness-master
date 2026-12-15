@@ -7,7 +7,7 @@ struct StrengthTrendsView: View {
     private let library = ExerciseLibrary.bundled
 
     var body: some View {
-        let trends = StrengthTrends(workouts: training.data.workouts)
+        let trends = StrengthTrends(workouts: training.insightWorkouts)
         let all = trends.trends()
         let plateaus = trends.plateaus(now: Date())
         List {
@@ -124,6 +124,15 @@ struct ExerciseTrendView: View {
         .listStyle(.insetGrouped)
         .navigationTitle(exercise?.name ?? trend.exerciseID)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                ShareCardButton(card: ShareCardView(
+                    eyebrow: "Personal record", headline: exercise?.name ?? trend.exerciseID,
+                    value: StrengthText.best(trend.allTimeBest, weighted: trend.isWeighted, units: units),
+                    lines: [trend.isWeighted ? "Estimated one-rep max" : "Best set",
+                            trend.change.map { "\(StrengthText.percent($0)) since my first session" } ?? ""].filter { !$0.isEmpty }))
+            }
+        }
         .task { await insights.load() }
     }
 }

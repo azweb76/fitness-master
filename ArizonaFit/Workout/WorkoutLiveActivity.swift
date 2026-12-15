@@ -11,16 +11,29 @@ final class WorkoutLiveActivity {
     #endif
     private var lastSnapshot: WorkoutActivitySnapshot?
 
-    func update(engine: WorkoutEngine, now: Date = Date()) {
+    private var lastHeartRate: Int?
+
+    func update(engine: WorkoutEngine, heartRate: Double? = nil, now: Date = Date()) {
         #if canImport(ActivityKit)
         guard let snapshot = WorkoutActivitySnapshot(engine: engine, now: now) else {
             if engine.isFinished { end() }
             return
         }
         // Timer ends drift by fractions of a second between ticks; only push real changes.
-        if let last = lastSnapshot, last.sameMoment(as: snapshot) { return }
+        // Heart rate updates at most when it moves by 3 bpm, to stay within Live Activity update budgets.
+        let bpm = heartRate.map { Int($0.rounded()) }
+        let heartChanged = { () -> Bool in
+            switch (bpm, self.lastHeartRate) {
+            case (nil, nil): return false
+            case let (a?, b?): return abs(a - b) >= 3
+            default: return true
+            }
+        }()
+        if let last = lastSnapshot, last.sameMoment(as: snapshot), !heartChanged { return }
         lastSnapshot = snapshot
-        let state = WorkoutActivityAttributes.ContentState(snapshot)
+        lastHeartRate = bpm
+        var state = WorkoutActivityAttributes.ContentState(snapshot)
+        state.heartRate = bpm
         if let activity {
             Task { await activity.update(ActivityContent(state: state, staleDate: nil)) }
         } else if ActivityAuthorizationInfo().areActivitiesEnabled {

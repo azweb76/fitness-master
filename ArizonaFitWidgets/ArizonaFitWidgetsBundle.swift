@@ -5,5 +5,6 @@ import WidgetKit
 struct ArizonaFitWidgetsBundle: WidgetBundle {
     var body: some Widget {
         WorkoutLiveActivityWidget()
+        TodayWidget()
     }
 }

@@ -20,8 +20,12 @@ final class LiveHeartRate: ObservableObject {
     @Published private(set) var watchReps: Int?
     /// Seconds from the set start to each rep the watch counted.
     private(set) var watchRepTimes: [Double] = []
+    /// Peak speed of each rep the watch measured (m/s).
+    private(set) var watchRepSpeeds: [Double] = []
     /// What's happening with the watch before the first reading (or why nothing arrives).
-    @Published private(set) var status: String?
+    @Published private(set) var status: String? {
+        didSet { if let status, status != oldValue { DiagnosticLog.shared.record("heart rate: \(status)") } }
+    }
 
     let bluetooth: BluetoothHeartRateMonitor
     private var recorder = HeartRateRecorder()
@@ -140,6 +144,7 @@ final class LiveHeartRate: ObservableObject {
         guard canCountReps(exerciseID: exerciseID) else { endRepSet(); return }
         watchReps = 0
         watchRepTimes = []
+        watchRepSpeeds = []
         sendToWatch([RepCountRelay.startKey: exerciseID])
     }
 
@@ -150,10 +155,11 @@ final class LiveHeartRate: ObservableObject {
         sendToWatch([RepCountRelay.stopKey: true])
     }
 
-    func receiveRepCount(_ count: Int, times: [Double] = []) {
+    func receiveRepCount(_ count: Int, times: [Double] = [], speeds: [Double] = []) {
         guard watchReps != nil else { return }   // a late count from a set that already ended
         watchReps = count
         watchRepTimes = times
+        watchRepSpeeds = speeds
     }
 
     /// A reading from either source.

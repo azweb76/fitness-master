@@ -88,7 +88,7 @@ struct WorkoutLogDetailView: View {
                         LabeledContent("Set \(index + 1)", value: Self.describe(set, units: units))
                             .foregroundStyle(set.skipped ? .secondary : .primary)
                         if let quality = set.result?.repTimes.flatMap(RepQuality.init(repTimes:)) {
-                            RepQualityRow(quality: quality)
+                            RepQualityRow(quality: quality, speeds: set.result?.repSpeeds)
                         }
                     }
                 }

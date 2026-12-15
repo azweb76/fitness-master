@@ -14,7 +14,7 @@ final class WatchConnector: NSObject {
     /// The watch app started measuring heart rate.
     var onHeartRateRelayStarted: () -> Void = {}
     /// Reps the watch has counted in the current set.
-    var onRepCount: (Int, [Double]) -> Void = { _, _ in }
+    var onRepCount: (Int, [Double], [Double]) -> Void = { _, _, _ in }
 
     /// A live message for the open watch app (dropped if the watch isn't reachable).
     func sendLive(_ message: [String: Any]) {
@@ -96,7 +96,8 @@ extension WatchConnector: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
         if let reps = message[RepCountRelay.repsKey] as? Int {
             let times = message[RepCountRelay.repTimesKey] as? [Double] ?? []
-            Task { @MainActor in self.onRepCount(reps, times) }
+            let speeds = message[RepCountRelay.repSpeedsKey] as? [Double] ?? []
+            Task { @MainActor in self.onRepCount(reps, times, speeds) }
         }
         if message[HeartRateRelay.startedKey] != nil {
             Task { @MainActor in self.onHeartRateRelayStarted() }

@@ -39,6 +39,30 @@ final class TrainingStore: ObservableObject {
 
     var log: TrainingLog { TrainingLog(workouts: data.workouts) }
 
+    // MARK: Sample data for Insights
+
+    /// "Preview with sample data": Insights screens show eight weeks of made-up training until you have your own.
+    @Published var previewsSampleData = UserDefaults.standard.bool(forKey: "previewsSampleData") {
+        didSet { UserDefaults.standard.set(previewsSampleData, forKey: "previewsSampleData") }
+    }
+
+    /// Fewer than this many workouts and Insights can offer the sample.
+    static let sampleThreshold = 6
+
+    var isShowingSampleData: Bool { previewsSampleData && data.workouts.count < Self.sampleThreshold }
+
+    /// Workouts for Insights: yours, or the sample while previewing. Never saved.
+    var insightWorkouts: [CompletedWorkout] {
+        isShowingSampleData ? SampleData.workouts() : data.workouts
+    }
+
+    var insightData: TrainingData {
+        guard isShowingSampleData else { return data }
+        var copy = data
+        copy.workouts = SampleData.workouts()
+        return copy
+    }
+
     /// Log that also counts workouts from other apps (read from Apple Health) toward goals and streak.
     /// Only for the device owner: Health holds their workouts, not other household members'.
     func log(including external: [ExternalWorkout]) -> TrainingLog {

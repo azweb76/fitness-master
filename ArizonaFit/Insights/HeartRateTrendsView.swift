@@ -14,7 +14,7 @@ struct HeartRateTrendsView: View {
     }
 
     private var summaries: [(date: Date, summary: HeartRateSummary)] {
-        training.data.workouts.compactMap { w in w.heartRateSummary.map { (w.date, $0) } }.sorted { $0.date < $1.date }
+        training.insightWorkouts.compactMap { w in w.heartRateSummary.map { (w.date, $0) } }.sorted { $0.date < $1.date }
     }
 
     private var zoneWeeks: [ZoneWeek] {

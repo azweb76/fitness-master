@@ -25,6 +25,10 @@ struct ActiveWorkoutView: View {
     @State private var infoExercise: Exercise?
     /// True once the stepper changed reps in this set: the watch's count stops overwriting it.
     @State private var repsAdjusted = false
+    /// Why the weight or reps were suggested ("+5 lb: you hit every set last time").
+    @State private var suggestionReason: String?
+    /// Today's readiness, for smart progression (nil without Health data).
+    private let readiness: Readiness.Level?
     /// Live heart rate from the watch or a Bluetooth strap (nil in the benchmark).
     private let heartRate: LiveHeartRate?
 
@@ -37,10 +41,12 @@ struct ActiveWorkoutView: View {
          units: UnitSystem,
          startImmediately: Bool = false,
          heartRate: LiveHeartRate? = nil,
+         readiness: Readiness.Level? = nil,
          history: @escaping (String) -> [LoggedSet] = { _ in [] },
          onClose: @escaping (WorkoutEngine?) -> Void) {
         self.startImmediately = startImmediately
         self.heartRate = heartRate
+        self.readiness = readiness
         self.library = library
         self.units = units
         self.history = history
@@ -81,9 +87,20 @@ struct ActiveWorkoutView: View {
         .onReceive(timer) { date in
             now = date
             engine.tick(now: date)
-            liveActivity.update(engine: engine, now: date)
+            liveActivity.update(engine: engine, heartRate: heartRate?.bpm, now: date)
         }
         .onChange(of: engine.currentPosition) { _, _ in prepareInputs() }
+        .onReceive(NotificationCenter.default.publisher(for: WorkoutCommand.notification)) { note in
+            guard let raw = note.userInfo?["command"] as? String, let command = WorkoutCommand(rawValue: raw) else { return }
+            let at = Date()
+            switch command {
+            case .skipRest: engine.skipRest(at: at)
+            case .addRest: engine.adjustRest(by: 30, at: at)
+            case .pause: engine.pause(at: at)
+            case .resume: engine.resume(at: at)
+            }
+            liveActivity.update(engine: engine, heartRate: heartRate?.bpm, now: at)
+        }
         .onChange(of: countingKey) { _, key in updateWatchCounting(key) }
         .onReceive(heartRate?.$watchReps.eraseToAnyPublisher() ?? Empty().eraseToAnyPublisher()) { counted in
             if let counted, counted > 0, !repsAdjusted { reps = counted }
@@ -209,6 +226,12 @@ struct ActiveWorkoutView: View {
                 Stepper(value: $weight, in: 0...1000, step: units.weightIncrement) {
                     LabeledContent("Weight", value: "\(Self.number(weight)) \(units.weightUnit)")
                 }
+            }
+            if let suggestionReason {
+                Label(suggestionReason, systemImage: "wand.and.stars")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             Picker("Effort", selection: $rpe) {
                 Text("Effort —").tag(Int?.none)
@@ -381,9 +404,16 @@ struct ActiveWorkoutView: View {
         if heartRate?.watchReps == 0, !repsAdjusted, case .reps(let planned) = target { reps = planned }
         let counted = heartRate?.watchReps ?? 0
         let times = heartRate?.watchRepTimes ?? []
+        let speeds = heartRate?.watchRepSpeeds ?? []
         heartRate?.endRepSet()
         var result = SetResult(rpe: rpe)
-        if counted > 0, counted == reps, times.count == counted { result.repTimes = times }
+        if counted > 0, counted == reps, times.count == counted {
+            result.repTimes = times
+            if speeds.count == counted { result.repSpeeds = speeds }
+        }
+        if heartRate?.countRepsWithWatch == true, counted > 0 || repsAdjusted, let block = engine.currentBlock {
+            DiagnosticLog.shared.record("set \(block.exerciseID): watch counted \(counted), saved \(reps)\(repsAdjusted ? " (adjusted)" : "")")
+        }
         if needsRepEntry(target) { result.reps = reps }
         if exercise?.isWeighted == true { result.weight = weight }
         engine.completeSet(result, at: Date())
@@ -394,22 +424,36 @@ struct ActiveWorkoutView: View {
         guard let position = engine.currentPosition else { return }
         let block = engine.plan.blocks[position.block]
         let planned = block.sets[position.set]
+        var plannedReps: Int?
         switch planned.target {
-        case .reps(let count): reps = count
+        case .reps(let count):
+            reps = count
+            plannedReps = count
         default: reps = 0
         }
         rpe = nil
-        if let earlier = engine.log.last(where: { $0.exerciseID == block.exerciseID && !$0.skipped }),
-           let used = earlier.result?.weight {
+        suggestionReason = nil
+        // Smart progression only on the first set of an exercise in this workout; later sets follow what you used.
+        let earlierToday = engine.log.last(where: { $0.exerciseID == block.exerciseID && !$0.skipped })
+        let suggestion = earlierToday == nil
+            ? library.exercise(id: block.exerciseID).map {
+                ProgressionSuggestion.make(exercise: $0, lastSession: history(block.exerciseID), plannedReps: plannedReps,
+                                           readiness: readiness, units: units)
+            }
+            : nil
+        if let suggestedReps = suggestion?.reps {
+            reps = suggestedReps
+        }
+        if let earlier = earlierToday, let used = earlier.result?.weight {
             weight = used
         } else if let suggested = planned.weight {
             weight = suggested
-        } else if let next = Progression.nextWeight(for: block.exerciseID, lastSession: history(block.exerciseID),
-                                                    increment: units.weightIncrement) {
+        } else if let next = suggestion?.weight {
             weight = next
         } else {
             weight = units == .imperial ? 15 : 7.5
         }
+        if planned.weight == nil || suggestion?.weight == nil { suggestionReason = suggestion?.reason }
     }
 
     private func setIdleTimerDisabled(_ disabled: Bool) {

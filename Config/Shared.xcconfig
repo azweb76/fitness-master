@@ -17,7 +17,8 @@ GENERATE_INFOPLIST_FILE = NO
 //   FM_EXTRA_CONDITIONS =
 //   FM_WATCH_ENTITLEMENTS = ArizonaFitWatch/ArizonaFitWatch.entitlements
 //   FM_WATCH_WIDGET_ENTITLEMENTS = ArizonaFitWatchWidgets/ArizonaFitWatchWidgets.entitlements
-// (the watch complication then has no goal/streak data; a free team may also refuse to sign it).
+//   FM_WIDGET_ENTITLEMENTS = ArizonaFitWidgets/ArizonaFitWidgets.entitlements
+// (the widgets and watch complication then have no goal/streak data; a free team may also refuse to sign them).
 FM_ENTITLEMENTS = ArizonaFit/ArizonaFit-iCloud.entitlements
 FM_EXTRA_CONDITIONS = ICLOUD_SYNC
 CODE_SIGN_ENTITLEMENTS = $(FM_ENTITLEMENTS)

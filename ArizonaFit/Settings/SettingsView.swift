@@ -2,6 +2,8 @@ import SwiftUI
 import AppIntents
 
 struct SettingsView: View {
+    @State private var showingFeedback = false
+    @State private var showingTour = false
     @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var training: TrainingStore
     @EnvironmentObject private var health: HealthService
@@ -159,9 +161,15 @@ struct SettingsView: View {
 
                 DataExportSection()
 
-                Section("About") {
+                Section {
                     LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—")
                     NavigationLink("Privacy") { PrivacyView() }
+                    Button("Send feedback") { showingFeedback = true }
+                    Button("Take the tour") { showingTour = true }
+                } header: {
+                    Text("About")
+                } footer: {
+                    Text("You can also shake your iPhone anywhere in the app to send feedback.")
                 }
 
                 #if DEBUG
@@ -171,6 +179,8 @@ struct SettingsView: View {
                 #endif
             }
             .navigationTitle("Settings")
+            .sheet(isPresented: $showingFeedback) { FeedbackView() }
+            .fullScreenCover(isPresented: $showingTour) { AppTourView { showingTour = false } }
             .confirmationDialog("Rebuild your plan?", isPresented: $confirmRebuild, titleVisibility: .visible) {
                 Button("Rebuild") { training.rebuildProgram(goalMinutes: app.dailyGoalMinutes) }
             }

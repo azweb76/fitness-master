@@ -89,6 +89,7 @@ final class CloudSyncService: ObservableObject {
             }
         } catch {
             status = .failed(error.localizedDescription)
+            DiagnosticLog.shared.record("iCloud sync failed: \(error.localizedDescription)")
         }
     }
 

@@ -1,4 +1,4 @@
-// ArizonaFitWidgets extension (Live Activity)
+// ArizonaFitWidgets extension (Live Activity, Home Screen and Lock Screen widgets)
 PRODUCT_NAME = ArizonaFitWidgets
 PRODUCT_BUNDLE_IDENTIFIER = com.danclayton.ArizonaFit.Widgets
 MARKETING_VERSION = 1.0
@@ -8,6 +8,9 @@ TARGETED_DEVICE_FAMILY = 1,2
 SWIFT_VERSION = 5.0
 INFOPLIST_FILE = ArizonaFitWidgets/Info.plist
 GENERATE_INFOPLIST_FILE = NO
+// The App Group feeds the Home Screen and Lock Screen widgets (paid team; see Config/Shared.xcconfig).
+FM_WIDGET_ENTITLEMENTS = ArizonaFitWidgets/ArizonaFitWidgets-AppGroup.entitlements
+CODE_SIGN_ENTITLEMENTS = $(FM_WIDGET_ENTITLEMENTS)
 CODE_SIGN_STYLE = Automatic
 DEVELOPMENT_TEAM = 672CH36BRP
 SKIP_INSTALL = YES
