@@ -4,6 +4,12 @@
     "CFBundleDisplayName" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arizona Fit"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15,6 +21,12 @@
     "NSBluetoothAlwaysUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arizona Fit connects to your Bluetooth heart-rate sensor to show your heart rate during workouts."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26,6 +38,12 @@
     "NSHealthShareUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arizona Fit reads your steps, heart rate, heart rate variability, sleep, VO2 max, body measurements and workouts from other apps such as Workout, so they count toward your goal and power your readiness score and insights."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -37,6 +55,12 @@
     "NSHealthUpdateUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arizona Fit saves the workouts you finish to Apple Health, with heart rate from your watch or heart-rate sensor, and body measurements you enter."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
