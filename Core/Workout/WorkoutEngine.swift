@@ -59,7 +59,7 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
         case finished(WorkoutSummary)
     }
 
-    let plan: WorkoutPlan
+    private(set) var plan: WorkoutPlan
     private(set) var phase: Phase = .notStarted
     private(set) var log: [LoggedSet] = []
     private(set) var pausedAt: Date?
@@ -183,6 +183,35 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
         }
         // In a superset the partner exercises carry on; their sets aren't logged yet.
         advance(after: first, at: now, recovery: .none)
+    }
+
+    /// The block (or superset) the person is on: the current exercise, or the next one while resting.
+    var currentBlockRange: Range<Int>? {
+        let position: WorkoutPosition
+        switch phase {
+        case .working(let current, _): position = current
+        case .resting(let next, _, _): position = next
+        case .notStarted, .finished: return nil
+        }
+        return plan.blockRange(containing: position.block)
+    }
+
+    /// True when the current exercise is part of a superset.
+    var isInSuperset: Bool { (currentBlockRange?.count ?? 0) > 1 }
+
+    /// Adds one more set to the current exercise, or one more round to the current superset
+    /// (a set of each exercise in it), copying the last set's target and weight.
+    mutating func addRound() {
+        guard let range = currentBlockRange else { return }
+        for index in range {
+            let count = plan.blocks[index].sets.count
+            guard let last = plan.blocks[index].sets.last else { continue }
+            // The final set may have had its rest removed (end of workout); give it the round's rest back.
+            if last.recovery == .none, count >= 2 {
+                plan.blocks[index].sets[count - 1].recovery = plan.blocks[index].sets[count - 2].recovery
+            }
+            plan.blocks[index].sets.append(last)
+        }
     }
 
     /// End the rest now.

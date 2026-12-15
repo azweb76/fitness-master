@@ -15,8 +15,11 @@ struct CustomItem: Codable, Hashable, Identifiable, Sendable {
     var restSeconds: Int
     /// Done back to back with the next exercise as a superset (optional so older saves decode).
     var supersetWithNext: Bool?
+    /// Warm-up, main or cool-down (optional so older saves decode as main).
+    var section: WorkoutSection?
 
     var isSupersetWithNext: Bool { supersetWithNext ?? false }
+    var resolvedSection: WorkoutSection { section ?? .main }
 
     static let setRange = 1...10
     static let repRange = 1...100
@@ -35,7 +38,9 @@ struct CustomItem: Codable, Hashable, Identifiable, Sendable {
         restSeconds = exercise.defaultRestSeconds
     }
 
-    init(exerciseID: String, sets: Int, goal: Goal, weight: Double? = nil, restSeconds: Int) {
+    init(exerciseID: String, sets: Int, goal: Goal, weight: Double? = nil, restSeconds: Int,
+         section: WorkoutSection? = nil) {
+        self.section = section
         self.exerciseID = exerciseID
         self.sets = sets
         self.goal = goal
@@ -76,14 +81,28 @@ struct CustomWorkout: Codable, Hashable, Identifiable, Sendable {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !items.isEmpty
     }
 
+    /// Items in workout order: warm-up, main, cool-down, keeping their order within each.
+    var orderedItems: [CustomItem] {
+        WorkoutSection.ordered.flatMap { section in items.filter { $0.resolvedSection == section } }
+    }
+
+    /// Puts `items` in workout order.
+    mutating func normalize() { items = orderedItems }
+
+    func items(in section: WorkoutSection) -> [CustomItem] {
+        items.filter { $0.resolvedSection == section }
+    }
+
     /// Superset group for each item: items linked with "superset with next" share a number.
+    /// A superset never crosses from one section into the next.
     var supersetGroups: [Int?] {
         var groups: [Int?] = Array(repeating: nil, count: items.count)
         var next = 1
         var index = 0
         while index < items.count {
             var end = index
-            while end < items.count - 1, items[end].isSupersetWithNext { end += 1 }
+            while end < items.count - 1, items[end].isSupersetWithNext,
+                  items[end].resolvedSection == items[end + 1].resolvedSection { end += 1 }
             if end > index {
                 for member in index...end { groups[member] = next }
                 next += 1
@@ -95,11 +114,15 @@ struct CustomWorkout: Codable, Hashable, Identifiable, Sendable {
 
     /// No rest after the very last set. In a superset, the rest after each round is the last exercise's rest.
     var plan: WorkoutPlan {
-        let groups = supersetGroups
+        var ordered = self
+        ordered.normalize()
+        let items = ordered.items
+        let groups = ordered.supersetGroups
         let blocks = items.enumerated().map { index, raw -> PlannedBlock in
             let item = raw.clamped
             var block = PlannedBlock.straightSets(item.exerciseID, count: item.sets, target: item.target,
-                                                  weight: item.weight, recovery: .rest(item.restSeconds))
+                                                  weight: item.weight, recovery: .rest(item.restSeconds),
+                                                  section: item.resolvedSection)
             block.supersetGroup = groups[index]
             if index == items.count - 1, !block.sets.isEmpty {
                 block.sets[block.sets.count - 1].recovery = .none
@@ -108,6 +131,54 @@ struct CustomWorkout: Codable, Hashable, Identifiable, Sendable {
         }
         return WorkoutPlan(id: id, title: name.trimmingCharacters(in: .whitespacesAndNewlines), blocks: blocks)
     }
+}
+
+extension CustomWorkout {
+    /// Weighted sets per muscle (main muscles a full set, helpers half), biggest first.
+    func muscleSets(library: ExerciseLibrary = .bundled) -> [(muscle: Muscle, sets: Double)] {
+        var totals: [Muscle: Double] = [:]
+        for item in items where item.resolvedSection == .main {
+            guard let exercise = library.exercise(id: item.exerciseID), exercise.kind != .mobility else { continue }
+            for (muscle, share) in MuscleMap.muscles(for: exercise) {
+                totals[muscle, default: 0] += share * Double(item.sets)
+            }
+        }
+        return totals.map { ($0.key, $0.value) }
+            .sorted { ($0.sets, $1.muscle.rawValue) > ($1.sets, $0.muscle.rawValue) }
+    }
+
+    /// Indices of the superset containing `index` (just `index` when it isn't in one).
+    func supersetRange(containing index: Int) -> ClosedRange<Int> {
+        let groups = supersetGroups
+        guard items.indices.contains(index), let group = groups[index] else { return index...index }
+        var start = index, end = index
+        while start > 0, groups[start - 1] == group { start -= 1 }
+        while end < items.count - 1, groups[end + 1] == group { end += 1 }
+        return start...end
+    }
+
+    /// Rounds of a superset: every exercise in it does this many sets.
+    func rounds(ofSupersetContaining index: Int) -> Int {
+        supersetRange(containing: index).map { items[$0].sets }.max() ?? 1
+    }
+
+    mutating func setRounds(_ rounds: Int, ofSupersetContaining index: Int) {
+        for member in supersetRange(containing: index) { items[member].sets = rounds }
+    }
+
+    /// A copy with a new identity, for "Duplicate".
+    func duplicated(name: String) -> CustomWorkout {
+        var copy = self
+        copy.id = UUID()
+        copy.name = name
+        copy.items = items.map { var item = $0; item.id = UUID(); return item }
+        copy.updatedAt = Date()
+        return copy
+    }
+}
+
+extension WorkoutSection {
+    static let ordered: [WorkoutSection] = [.warmUp, .main, .coolDown]
 }
 
 private extension Comparable {

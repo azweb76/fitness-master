@@ -172,8 +172,14 @@ struct ActiveWorkoutView: View {
                 .controlSize(.large)
                 .disabled(engine.isPaused)
 
-                Button("Skip set") { engine.skipSet(at: Date()) }
-                    .disabled(engine.isPaused)
+                HStack {
+                    Button("Skip set") { engine.skipSet(at: Date()) }
+                    Spacer()
+                    Button(engine.isInSuperset ? "Add a round" : "Add a set", systemImage: "plus.circle") {
+                        engine.addRound()
+                    }
+                }
+                .disabled(engine.isPaused)
             }
             .padding(.horizontal, DesignTokens.spaceMD)
         }

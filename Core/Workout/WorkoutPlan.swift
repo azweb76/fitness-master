@@ -106,6 +106,16 @@ struct WorkoutPlan: Identifiable, Codable, Hashable, Sendable {
         return order
     }
 
+    /// The blocks of the superset containing `block`, or just that block.
+    func blockRange(containing block: Int) -> Range<Int> {
+        guard blocks.indices.contains(block) else { return block..<block }
+        guard let group = blocks[block].supersetGroup else { return block..<(block + 1) }
+        var start = block, end = block + 1
+        while start > 0, blocks[start - 1].supersetGroup == group { start -= 1 }
+        while end < blocks.count, blocks[end].supersetGroup == group { end += 1 }
+        return start..<end
+    }
+
     /// True when `next` follows `position` inside the same superset round (no rest between them).
     func isSupersetContinuation(from position: WorkoutPosition, to next: WorkoutPosition) -> Bool {
         guard let group = blocks[position.block].supersetGroup,

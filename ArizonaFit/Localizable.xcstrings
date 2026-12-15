@@ -5433,6 +5433,386 @@
           }
         }
       }
+    },
+    "Add warm-up" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir calentamiento"
+          }
+        }
+      }
+    },
+    "Add cool-down" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir vuelta a la calma"
+          }
+        }
+      }
+    },
+    "Main" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Principal"
+          }
+        }
+      }
+    },
+    "Start from a template" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empezar con una plantilla"
+          }
+        }
+      }
+    },
+    "Or add exercises yourself below. Templates use the equipment you own." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O añade ejercicios tú mismo abajo. Las plantillas usan el equipo que tienes."
+          }
+        }
+      }
+    },
+    "Summary" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resumen"
+          }
+        }
+      }
+    },
+    "Sets per muscle in the main part: main muscles count a full set, helpers half." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Series por músculo en la parte principal: los músculos principales cuentan una serie completa y los auxiliares media."
+          }
+        }
+      }
+    },
+    "Duplicate" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicar"
+          }
+        }
+      }
+    },
+    "Move to" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover a"
+          }
+        }
+      }
+    },
+    "Tap an exercise to change its sets, weight and rest, or to superset it with the next one. Swipe right to duplicate." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca un ejercicio para cambiar sus series, peso y descanso, o para hacer una superserie con el siguiente. Desliza a la derecha para duplicarlo."
+          }
+        }
+      }
+    },
+    "then next" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "luego el siguiente"
+          }
+        }
+      }
+    },
+    "%lld s rest" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld s de descanso"
+          }
+        }
+      }
+    },
+    "Part" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parte"
+          }
+        }
+      }
+    },
+    "A superset does one set of each exercise back to back, resting only after the round." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una superserie hace una serie de cada ejercicio seguida, descansando solo tras la ronda."
+          }
+        }
+      }
+    },
+    "How to do it" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cómo hacerlo"
+          }
+        }
+      }
+    },
+    "Remove from workout" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar del entrenamiento"
+          }
+        }
+      }
+    },
+    "Rounds: %lld" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rondas: %lld"
+          }
+        }
+      }
+    },
+    "Rest after each round: %lld s" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descanso tras cada ronda: %lld s"
+          }
+        }
+      }
+    },
+    "Superset %lld" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Superserie %lld"
+          }
+        }
+      }
+    },
+    "Superset %lld · %lld×" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Superserie %1$lld · %2$lld×"
+          }
+        }
+      }
+    },
+    "Repeats every exercise in the superset this many times. During a workout, tap Add a round for one more." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repite cada ejercicio de la superserie estas veces. Durante un entrenamiento, toca Añadir una ronda para hacer otra."
+          }
+        }
+      }
+    },
+    "Add a round" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir una ronda"
+          }
+        }
+      }
+    },
+    "Add a set" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir una serie"
+          }
+        }
+      }
+    },
+    "%@ copy" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia de %@"
+          }
+        }
+      }
+    },
+    "Full body" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuerpo completo"
+          }
+        }
+      }
+    },
+    "Upper body" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tren superior"
+          }
+        }
+      }
+    },
+    "Lower body" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tren inferior"
+          }
+        }
+      }
+    },
+    "Push" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empuje"
+          }
+        }
+      }
+    },
+    "Pull" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tirón"
+          }
+        }
+      }
+    },
+    "Arms" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brazos"
+          }
+        }
+      }
+    },
+    "Core" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Core"
+          }
+        }
+      }
+    },
+    "Squat, push, hinge, pull and core" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sentadilla, empuje, bisagra, tirón y core"
+          }
+        }
+      }
+    },
+    "Chest, back, shoulders and arms" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pecho, espalda, hombros y brazos"
+          }
+        }
+      }
+    },
+    "Legs and glutes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Piernas y glúteos"
+          }
+        }
+      }
+    },
+    "Chest, shoulders and triceps" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pecho, hombros y tríceps"
+          }
+        }
+      }
+    },
+    "Back and biceps" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espalda y bíceps"
+          }
+        }
+      }
+    },
+    "Biceps and triceps supersets" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Superseries de bíceps y tríceps"
+          }
+        }
+      }
+    },
+    "Abs, obliques and low back" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abdominales, oblicuos y zona lumbar"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
