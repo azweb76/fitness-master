@@ -9,10 +9,10 @@ enum AppTab: String, Hashable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .today: return "Today"
-        case .train: return "Train"
-        case .progress: return "Progress"
-        case .settings: return "Settings"
+        case .today: return String(localized: "Today")
+        case .train: return String(localized: "Train")
+        case .progress: return String(localized: "Progress")
+        case .settings: return String(localized: "Settings")
         }
     }
 

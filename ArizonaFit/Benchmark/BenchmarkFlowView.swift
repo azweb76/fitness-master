@@ -211,7 +211,7 @@ struct LevelRow: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
-                Text(title)
+                Text(LocalizedStringKey(title))
                 Text(detail).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()

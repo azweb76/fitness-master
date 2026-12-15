@@ -331,12 +331,32 @@
         }
       }
     },
+    "Apple Watch": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch"
+          }
+        }
+      }
+    },
     "Apple Watch estimates VO2 max during outdoor walks, runs and hikes. Higher is fitter.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "El Apple Watch estima el VO2 máx. durante caminatas, carreras y excursiones al aire libre. Cuanto más alto, mejor forma."
+          }
+        }
+      }
+    },
+    "Apple Watch is counting · adjust if it's off": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Apple Watch está contando · ajústalo si falla"
           }
         }
       }
@@ -367,6 +387,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Arizona Fit no tiene cuentas ni recopila datos. Tus evaluaciones, plan y entrenamientos se guardan en este dispositivo y en tu almacenamiento privado de iCloud si activas la sincronización. Arizona Fit no puede ver tus datos de iCloud; solo tus dispositivos con tu cuenta de Apple."
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detrás"
           }
         }
       }
@@ -431,6 +461,26 @@
         }
       }
     },
+    "Best set (reps)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mejor serie (repeticiones)"
+          }
+        }
+      }
+    },
+    "Best set over time": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mejor serie a lo largo del tiempo"
+          }
+        }
+      }
+    },
     "Better on %lld of %lld": {
       "localizations": {
         "es": {
@@ -487,6 +537,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cancelar"
+          }
+        }
+      }
+    },
+    "Cardio base": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Base cardiovascular"
           }
         }
       }
@@ -581,6 +641,16 @@
         }
       }
     },
+    "Connect Health": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectar Salud"
+          }
+        }
+      }
+    },
     "Connected": {
       "localizations": {
         "es": {
@@ -611,6 +681,16 @@
         }
       }
     },
+    "Core endurance": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resistencia del core"
+          }
+        }
+      }
+    },
     "Couldn't measure: %@": {
       "localizations": {
         "es": {
@@ -637,6 +717,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Contar repeticiones con el Apple Watch"
+          }
+        }
+      }
+    },
+    "Counting reps · Crown to fix": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contando · corrige con la Corona"
           }
         }
       }
@@ -831,6 +921,16 @@
         }
       }
     },
+    "Do it again": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repetir"
+          }
+        }
+      }
+    },
     "Do the run/walk outside or on a treadmill so you can read the distance.": {
       "localizations": {
         "es": {
@@ -887,6 +987,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Editar"
+          }
+        }
+      }
+    },
+    "Edit workout": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar entrenamiento"
           }
         }
       }
@@ -981,12 +1091,42 @@
         }
       }
     },
+    "Estimated 1-rep max": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1RM estimado"
+          }
+        }
+      }
+    },
+    "Estimated one-rep max over time": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1RM estimado a lo largo del tiempo"
+          }
+        }
+      }
+    },
     "Every": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Cada"
+          }
+        }
+      }
+    },
+    "Everything is stored on your iPhone and in your own iCloud. Export it any time in Settings, and shake your phone to send feedback.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo se guarda en tu iPhone y en tu propio iCloud. Expórtalo cuando quieras en Ajustes y agita el teléfono para enviar comentarios."
           }
         }
       }
@@ -1131,6 +1271,26 @@
         }
       }
     },
+    "Front": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delante"
+          }
+        }
+      }
+    },
+    "Get started": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezar"
+          }
+        }
+      }
+    },
     "Goal": {
       "localizations": {
         "es": {
@@ -1147,6 +1307,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Agrupar por"
+          }
+        }
+      }
+    },
+    "Guided workouts": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrenamientos guiados"
           }
         }
       }
@@ -1241,6 +1411,16 @@
         }
       }
     },
+    "How long do you want to train on a workout day? You can change this any time.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Cuánto quieres entrenar los días de entrenamiento? Puedes cambiarlo cuando quieras."
+          }
+        }
+      }
+    },
     "How to": {
       "localizations": {
         "es": {
@@ -1297,6 +1477,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Análisis"
+          }
+        }
+      }
+    },
+    "It's been four weeks since your last benchmark.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Han pasado cuatro semanas desde tu última evaluación."
+          }
+        }
+      }
+    },
+    "Just you": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo tú"
           }
         }
       }
@@ -1401,6 +1601,16 @@
         }
       }
     },
+    "Leg strength": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuerza de piernas"
+          }
+        }
+      }
+    },
     "Levels (1–5)": {
       "localizations": {
         "es": {
@@ -1437,6 +1647,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Registrar ejercicio"
+          }
+        }
+      }
+    },
+    "Logged": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registrado"
           }
         }
       }
@@ -1671,6 +1891,16 @@
         }
       }
     },
+    "One exercise at a time with timers, rest and form tips. Weights and reps are suggested from last time and how recovered you are.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un ejercicio cada vez, con temporizadores, descansos y consejos de técnica. El peso y las repeticiones se sugieren según la última vez y lo recuperado que estés."
+          }
+        }
+      }
+    },
     "One gentle nudge a day with your next workout.": {
       "localizations": {
         "es": {
@@ -1691,6 +1921,16 @@
         }
       }
     },
+    "Open Arizona Fit to plan": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre Arizona Fit para planificar"
+          }
+        }
+      }
+    },
     "Open the app to sync": {
       "localizations": {
         "es": {
@@ -1707,6 +1947,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abre una búsqueda de vídeos de “%@ técnica correcta”."
+          }
+        }
+      }
+    },
+    "Optional. Arizona Fit can read steps, resting heart rate and workouts from the Workout app (they count toward your goal), and save your workouts to Health. Nothing leaves your device.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opcional. Arizona Fit puede leer los pasos, la frecuencia cardiaca en reposo y los entrenamientos de la app Entreno (cuentan para tu objetivo) y guardar tus entrenamientos en Salud. Nada sale de tu dispositivo."
           }
         }
       }
@@ -1801,6 +2051,16 @@
         }
       }
     },
+    "Plans use only what you have.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los planes solo usan lo que tienes."
+          }
+        }
+      }
+    },
     "Plateaus": {
       "localizations": {
         "es": {
@@ -1857,6 +2117,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Progreso"
+          }
+        }
+      }
+    },
+    "Push strength": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuerza de empuje"
           }
         }
       }
@@ -2137,6 +2407,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Restablecer todos los datos"
+          }
+        }
+      }
+    },
+    "Rest": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descanso"
           }
         }
       }
@@ -2511,6 +2791,26 @@
         }
       }
     },
+    "Start re-test": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezar reevaluación"
+          }
+        }
+      }
+    },
+    "Start workout": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezar entrenamiento"
+          }
+        }
+      }
+    },
     "Start · about %lld min": {
       "localizations": {
         "es": {
@@ -2547,6 +2847,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tendencias de fuerza"
+          }
+        }
+      }
+    },
+    "Strength trends, a muscle balance map, heart-rate zones, cardio fitness and a weekly report. Turn on sample data in Progress to look around before you have your own.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tendencias de fuerza, un mapa de equilibrio muscular, zonas de frecuencia cardiaca, forma cardiovascular y un informe semanal. Activa los datos de ejemplo en Progreso para explorar antes de tener los tuyos."
           }
         }
       }
@@ -2671,6 +2981,16 @@
         }
       }
     },
+    "The benchmark takes about 25 minutes: push-ups, plank, squats and a 12-minute run/walk.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La evaluación dura unos 25 minutos: flexiones, plancha, sentadillas y 12 minutos de carrera/caminata."
+          }
+        }
+      }
+    },
     "The muscles that got the fewest sets over the last 4 weeks.": {
       "localizations": {
         "es": {
@@ -2741,12 +3061,32 @@
         }
       }
     },
+    "Total reps": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repeticiones totales"
+          }
+        }
+      }
+    },
     "Train": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Entrenar"
+          }
+        }
+      }
+    },
+    "Train from your wrist, stream heart rate to your iPhone and let the watch count reps. Check the count before you finish each set.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrena desde la muñeca, envía tu frecuencia cardiaca al iPhone y deja que el reloj cuente las repeticiones. Revisa el número antes de terminar cada serie."
           }
         }
       }
@@ -2901,6 +3241,16 @@
         }
       }
     },
+    "Walk": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caminar"
+          }
+        }
+      }
+    },
     "Watch a form video": {
       "localizations": {
         "es": {
@@ -3001,12 +3351,32 @@
         }
       }
     },
+    "Workout complete": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrenamiento completado"
+          }
+        }
+      }
+    },
     "Workout name": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Nombre del entrenamiento"
+          }
+        }
+      }
+    },
+    "Workout saved": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrenamiento guardado"
           }
         }
       }
@@ -3081,12 +3451,52 @@
         }
       }
     },
+    "Your count": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu número"
+          }
+        }
+      }
+    },
+    "Your count (Apple Watch counting paused)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu número (el Apple Watch dejó de contar)"
+          }
+        }
+      }
+    },
+    "Your daily goal ring, streak and readiness score, plus the next workout in your plan. Any workout counts, including the Workout app.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu anillo de objetivo diario, tu racha y tu disposición, más el próximo entrenamiento del plan. Cuenta cualquier entrenamiento, también los de la app Entreno."
+          }
+        }
+      }
+    },
     "Your data": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Tus datos"
+          }
+        }
+      }
+    },
+    "Your data stays yours": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus datos son tuyos"
           }
         }
       }
@@ -3111,6 +3521,16 @@
         }
       }
     },
+    "Your personal coach for strength and cardio. Take a short benchmark, follow a plan sized to your day, and re-test every four weeks.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu entrenador personal de fuerza y cardio. Haz una evaluación corta, sigue un plan a la medida de tu día y vuelve a evaluarte cada cuatro semanas."
+          }
+        }
+      }
+    },
     "Your plan": {
       "localizations": {
         "es": {
@@ -3127,6 +3547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tu sensor"
+          }
+        }
+      }
+    },
+    "Your setup": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu equipo"
           }
         }
       }
@@ -3177,6 +3607,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "tantas repeticiones buenas como puedas"
+          }
+        }
+      }
+    },
+    "count your reps": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cuenta tus repeticiones"
           }
         }
       }
@@ -3237,6 +3677,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "de %lld min"
+          }
+        }
+      }
+    },
+    "remaining": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "restante"
           }
         }
       }

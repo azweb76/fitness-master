@@ -21,7 +21,7 @@ struct SettingsView: View {
                     NavigationLink {
                         HouseholdView()
                     } label: {
-                        LabeledContent("People", value: household.hasOthers ? household.active.name : "Just you")
+                        LabeledContent("People", value: household.hasOthers ? household.active.name : String(localized: "Just you"))
                     }
                 } footer: {
                     Text("Add family members who share this device. Each person has their own plan.")

@@ -627,7 +627,7 @@ struct WorkoutSummaryView: View {
                 .foregroundStyle(DesignTokens.complete)
                 .symbolRenderingMode(.hierarchical)
                 .accessibilityHidden(true)
-            Text(summary.endedEarly ? "Workout saved" : "Workout complete")
+            (summary.endedEarly ? Text("Workout saved") : Text("Workout complete"))
                 .font(.title.weight(.bold))
             Text(title).foregroundStyle(.secondary)
             VStack(spacing: DesignTokens.spaceSM) {

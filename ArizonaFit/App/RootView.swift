@@ -119,10 +119,10 @@ struct ComingSoonCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignTokens.spaceXS) {
-            Label(title, systemImage: symbol)
+            Label(LocalizedStringKey(title), systemImage: symbol)
                 .font(DesignTokens.TypeStyle.title)
                 .symbolRenderingMode(.hierarchical)
-            Text(detail)
+            Text(LocalizedStringKey(detail))
                 .font(DesignTokens.TypeStyle.body)
                 .foregroundStyle(.secondary)
         }
