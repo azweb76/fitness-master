@@ -29,6 +29,7 @@ struct ActiveWorkoutView: View {
     @State private var suggestionReason: String?
     /// Today's readiness, for smart progression (nil without Health data).
     private let readiness: Readiness.Level?
+    private let workingWeights: [String: Double]
     /// Live heart rate from the watch or a Bluetooth strap (nil in the benchmark).
     private let heartRate: LiveHeartRate?
 
@@ -43,7 +44,9 @@ struct ActiveWorkoutView: View {
          heartRate: LiveHeartRate? = nil,
          readiness: Readiness.Level? = nil,
          history: @escaping (String) -> [LoggedSet] = { _ in [] },
+         workingWeights: [String: Double] = [:],
          onClose: @escaping (WorkoutEngine?) -> Void) {
+        self.workingWeights = workingWeights
         self.startImmediately = startImmediately
         self.heartRate = heartRate
         self.readiness = readiness
@@ -233,11 +236,13 @@ struct ActiveWorkoutView: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Picker("Effort", selection: $rpe) {
-                Text("Effort —").tag(Int?.none)
-                ForEach(5...10, id: \.self) { value in
-                    Text("RPE \(value)").tag(Int?.some(value))
-                }
+            // "How many more could you have done?" stored as RPE (10 − reps in reserve).
+            Picker("Reps left", selection: $rpe) {
+                Text("Reps left?").tag(Int?.none)
+                Text("0 more (all out)").tag(Int?.some(10))
+                Text("1 more").tag(Int?.some(9))
+                Text("2 more").tag(Int?.some(8))
+                Text("3+ more").tag(Int?.some(7))
             }
             .pickerStyle(.menu)
             .frame(maxWidth: .infinity, alignment: .trailing)
@@ -438,7 +443,8 @@ struct ActiveWorkoutView: View {
         let suggestion = earlierToday == nil
             ? library.exercise(id: block.exerciseID).map {
                 ProgressionSuggestion.make(exercise: $0, lastSession: history(block.exerciseID), plannedReps: plannedReps,
-                                           readiness: readiness, units: units)
+                                           readiness: readiness, units: units,
+                                           calibrated: workingWeights[block.exerciseID])
             }
             : nil
         if let suggestedReps = suggestion?.reps {

@@ -24,7 +24,14 @@
       }
     },
     "%@-day streak" : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Racha de %@ días"
+          }
+        }
+      }
     },
     "%lld active cal" : {
       "extractionState" : "stale",

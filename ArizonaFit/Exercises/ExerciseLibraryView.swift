@@ -56,7 +56,7 @@ struct ExerciseLibraryView: View {
     // view-destination link) reset the stack and showed this list again.
     private func row(_ exercise: Exercise) -> some View {
         NavigationLink {
-            ExerciseDetailView(exercise: exercise)
+            ExerciseDetailView(exercise: exercise, showsWeightFinder: true)
         } label: {
             ExerciseRow(exercise: exercise)
         }
@@ -84,6 +84,8 @@ struct ExerciseRow: View {
 
 struct ExerciseDetailView: View {
     let exercise: Exercise
+    /// Off in sheets shown during a workout, which don't carry the training store.
+    var showsWeightFinder = false
 
     var body: some View {
         List {
@@ -109,6 +111,17 @@ struct ExerciseDetailView: View {
                     }
                 } footer: {
                     Text("Opens a video search for “\(exercise.name) proper form”.")
+                }
+            }
+            if showsWeightFinder, exercise.isWeighted {
+                Section {
+                    NavigationLink {
+                        WeightFinderView(exercise: exercise)
+                    } label: {
+                        Label("Find my weight", systemImage: "scalemass")
+                    }
+                } footer: {
+                    Text("A few test sets work out the right training weight for you.")
                 }
             }
             Section("How to") {

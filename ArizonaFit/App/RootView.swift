@@ -35,6 +35,7 @@ struct RootView: View {
                 heartRate: app.heartRate,
                 readiness: app.insights.readinessToday?.level,
                 history: { training.log.lastSets(of: $0) },
+                workingWeights: training.profile.workingWeights,
                 onClose: { engine in
                     if let engine {
                         app.finish(engine, programSessionID: request.programSessionID, kind: request.kind,

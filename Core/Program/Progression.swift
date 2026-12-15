@@ -5,9 +5,20 @@ enum Progression {
     /// Next suggested weight for `exerciseID`:
     /// - every planned set done at or above target reps with RPE ≤ 8 (or unrated) → add `increment`
     /// - any set 3+ reps short → drop by `increment` (never below `increment`)
+    /// - every set hit and clearly easy (3+ reps in reserve on every rated set, or the watch saw
+    ///   under 10% bar slowdown) → add two increments
+    /// - the watch saw 40%+ slowdown on a set → hold (it was close to failure)
     /// - otherwise keep the heaviest weight used
     /// Returns nil when there is no weighted history.
     static func nextWeight(for exerciseID: String, lastSession: [LoggedSet], increment: Double = 5) -> Double? {
+        guard let step = nextStep(for: exerciseID, lastSession: lastSession) else { return nil }
+        let current = lastSession.filter { $0.exerciseID == exerciseID && !$0.skipped }
+            .compactMap { $0.result?.weight }.max() ?? 0
+        return max(current + Double(step) * increment, increment)
+    }
+
+    /// −1, 0, +1 or +2 increments; nil without weighted history.
+    static func nextStep(for exerciseID: String, lastSession: [LoggedSet]) -> Int? {
         let sets = lastSession.filter { $0.exerciseID == exerciseID }
         let done = sets.filter { !$0.skipped }
         let weights = done.compactMap { $0.result?.weight }
@@ -22,9 +33,15 @@ enum Progression {
             if reps <= target - 3 { badMiss = true }
             if let rpe = entry.result?.rpe, rpe > 8 { allHit = false }
         }
-        if badMiss { return max(current - increment, increment) }
-        if allHit { return current + increment }
-        return current
+        _ = current
+        if badMiss { return -1 }
+        let losses = done.compactMap { BarSpeed.velocityLoss($0.result?.repSpeeds ?? []) }
+        if losses.contains(where: { $0 >= 0.40 }) { allHit = false }
+        guard allHit else { return 0 }
+        let rated = done.compactMap { $0.result?.rpe }
+        let easyByFeel = rated.count == done.count && rated.allSatisfy { $0 <= 7 }
+        let easyBySpeed = losses.count == done.count && losses.allSatisfy { $0 < 0.10 }
+        return easyByFeel || easyBySpeed ? 2 : 1
     }
 }
 
@@ -41,7 +58,8 @@ struct ProgressionSuggestion: Hashable, Sendable {
     /// - `plannedReps`: this set's rep target, if it has one.
     /// - `readiness`: today's level, when Apple Health has the data.
     static func make(exercise: Exercise, lastSession: [LoggedSet], plannedReps: Int?,
-                     readiness: Readiness.Level?, units: UnitSystem) -> ProgressionSuggestion {
+                     readiness: Readiness.Level?, units: UnitSystem,
+                     calibrated: Double? = nil) -> ProgressionSuggestion {
         let increment = units.weightIncrement
         let unit = units.weightUnit
         let done = lastSession.filter { !$0.skipped && $0.exerciseID == exercise.id }
@@ -49,11 +67,16 @@ struct ProgressionSuggestion: Hashable, Sendable {
         if exercise.isWeighted {
             guard let current = done.compactMap({ $0.result?.weight }).max(),
                   let next = Progression.nextWeight(for: exercise.id, lastSession: lastSession, increment: increment) else {
+                if let calibrated {
+                    return ProgressionSuggestion(weight: calibrated, reason: "\(number(calibrated)) \(unit) from your weight finder")
+                }
                 return ProgressionSuggestion()
             }
             var weight = next
             var reason: String
-            if next > current {
+            if next >= current + 2 * increment {
+                reason = "+\(number(next - current)) \(unit): every set looked easy last time"
+            } else if next > current {
                 reason = "+\(number(increment)) \(unit): you hit every set last time"
             } else if next < current {
                 reason = "−\(number(increment)) \(unit): last time's sets fell short, so build back up"

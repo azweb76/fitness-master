@@ -178,6 +178,17 @@ struct BenchmarkFlowView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+                Section {
+                    NavigationLink {
+                        WeightFinderListView()
+                    } label: {
+                        Label("Find my weights", systemImage: "scalemass")
+                    }
+                } header: {
+                    Text("Weights")
+                } footer: {
+                    Text("Optional: a few test sets per lift set your starting weights. You can do this later in Settings.")
+                }
                 Section("Your plan") {
                     LabeledContent("Program", value: "Foundations · 4 weeks")
                     LabeledContent("Days per week", value: "\(training.profile.daysPerWeek)")

@@ -13,7 +13,14 @@
       }
     },
     "%@" : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@"
+          }
+        }
+      }
     },
     "%@ · set %lld of %lld" : {
       "extractionState" : "stale",
@@ -33,6 +40,12 @@
             "state" : "new",
             "value" : "%1$@ of %2$@ min today"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ de %2$@ min hoy"
+          }
         }
       }
     },
@@ -41,6 +54,12 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
+            "value" : "%1$@/%2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
             "value" : "%1$@/%2$@"
           }
         }
@@ -212,7 +231,14 @@
       }
     },
     "♥ %@" : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "♥ %@"
+          }
+        }
+      }
     },
     "0" : {
       "extractionState" : "stale",
@@ -2260,7 +2286,14 @@
       }
     },
     "of %@" : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de %@"
+          }
+        }
+      }
     },
     "of %lld" : {
       "extractionState" : "stale",
@@ -2615,7 +2648,14 @@
       }
     },
     "Readiness %@" : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparación %@"
+          }
+        }
+      }
     },
     "Readiness %lld" : {
       "extractionState" : "stale",

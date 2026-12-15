@@ -73,6 +73,7 @@ struct SettingsView: View {
                     Button("Rebuild my plan") { confirmRebuild = true }
                         .disabled(!training.hasBenchmark)
                     Button("Retake the benchmark") { app.startBenchmark() }
+                    NavigationLink("Find my weights") { WeightFinderListView() }
                 } header: {
                     Text("Plan")
                 } footer: {

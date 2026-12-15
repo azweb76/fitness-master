@@ -43,6 +43,8 @@ struct TrainingProfile: Codable, Hashable, Sendable {
     var units: UnitSystem = .imperial
     var reminder = ReminderSettings()
     var deskBreaks = DeskBreakSettings()
+    /// Working weights (8–12 reps) found with the weight finder, by exercise ID.
+    var workingWeights: [String: Double] = [:]
 
     init(equipment: Set<Equipment> = [.dumbbells], daysPerWeek: Int = 4, units: UnitSystem = .imperial,
          reminder: ReminderSettings = ReminderSettings()) {
@@ -61,6 +63,7 @@ struct TrainingProfile: Codable, Hashable, Sendable {
         units = try c.decodeIfPresent(UnitSystem.self, forKey: .units) ?? defaults.units
         reminder = try c.decodeIfPresent(ReminderSettings.self, forKey: .reminder) ?? defaults.reminder
         deskBreaks = try c.decodeIfPresent(DeskBreakSettings.self, forKey: .deskBreaks) ?? defaults.deskBreaks
+        workingWeights = try c.decodeIfPresent([String: Double].self, forKey: .workingWeights) ?? [:]
     }
 }
 

@@ -12,7 +12,14 @@
       }
     },
     "%@" : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@"
+          }
+        }
+      }
     },
     "%@ · %@ min · %@ of %@ days" : {
       "localizations" : {
@@ -20,6 +27,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ · %2$@ min · %3$@ of %4$@ days"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@ min · %3$@ de %4$@ días"
           }
         }
       }
@@ -42,17 +55,44 @@
             "state" : "new",
             "value" : "%1$@ · Week %2$@"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · Semana %2$@"
+          }
         }
       }
     },
     "%@ bpm" : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ lpm"
+          }
+        }
+      }
     },
     "%@ goal days this month" : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ días con la meta cumplida este mes"
+          }
+        }
+      }
     },
     "%@ min" : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ min"
+          }
+        }
+      }
     },
     "%@ of %@ sets" : {
       "localizations" : {
@@ -60,6 +100,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ of %2$@ sets"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ de %2$@ series"
           }
         }
       }
@@ -71,14 +117,34 @@
             "state" : "new",
             "value" : "%1$@/%2$@ done"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@/%2$@ hechos"
+          }
         }
       }
     },
     "%@%%" : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@%%"
+          }
+        }
+      }
     },
     "%@+ sets" : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@+ series"
+          }
+        }
+      }
     },
     "%lld active cal" : {
       "extractionState" : "stale",
@@ -319,7 +385,14 @@
       }
     },
     "A short session for your weakest area right now. %@." : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una sesión corta para tu área más débil ahora. %@."
+          }
+        }
+      }
     },
     "About" : {
       "localizations" : {
@@ -343,7 +416,14 @@
       }
     },
     "About %@ min" : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unos %@ min"
+          }
+        }
+      }
     },
     "About %lld min" : {
       "extractionState" : "stale",
@@ -577,7 +657,14 @@
       }
     },
     "Based on %@" : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basado en %@"
+          }
+        }
+      }
     },
     "Begin" : {
       "localizations" : {
@@ -757,6 +844,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "CHALLENGE · DAY %1$@ OF %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RETO · DÍA %1$@ DE %2$@"
           }
         }
       }
@@ -1005,6 +1098,12 @@
             "state" : "new",
             "value" : "Dashed line: %1$@ min (%2$@ × %3$@ min)."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Línea discontinua: %1$@ min (%2$@ × %3$@ min)."
+          }
         }
       }
     },
@@ -1172,7 +1271,14 @@
       }
     },
     "Do day %@" : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hacer el día %@"
+          }
+        }
+      }
     },
     "Do day %lld" : {
       "extractionState" : "stale",
@@ -2274,7 +2380,14 @@
       }
     },
     "Nice work. Your next four weeks move up to %@." : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buen trabajo. Tus próximas cuatro semanas suben a %@."
+          }
+        }
+      }
     },
     "No body measurements in Apple Health yet. Add one here, or use a smart scale that writes to Health." : {
       "localizations" : {
@@ -2303,6 +2416,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "No new best in %1$@ since %2$@. Try a lighter week, a rep range change or a variation."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin nuevo récord en %1$@ desde %2$@. Prueba una semana más ligera, otro rango de repeticiones o una variante."
           }
         }
       }
@@ -2371,7 +2490,14 @@
       }
     },
     "of %@ min" : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de %@ min"
+          }
+        }
+      }
     },
     "of %lld" : {
       "extractionState" : "stale",
@@ -3049,7 +3175,14 @@
       }
     },
     "RPE %@" : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RPE %@"
+          }
+        }
+      }
     },
     "RPE %lld" : {
       "extractionState" : "stale",
@@ -3189,6 +3322,12 @@
             "state" : "new",
             "value" : "Set %1$@ of %2$@"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serie %1$@ de %2$@"
+          }
         }
       }
     },
@@ -3259,7 +3398,14 @@
       }
     },
     "Sets per week: an exercise's main muscles count a full set, helpers half. Around %@ or more a week keeps a muscle growing." : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Series por semana: los músculos principales de un ejercicio cuentan una serie completa y los auxiliares media. Unas %@ o más por semana mantienen un músculo creciendo."
+          }
+        }
+      }
     },
     "Sets you've finished are saved. Discarding throws this workout away." : {
       "localizations" : {
@@ -3325,7 +3471,14 @@
       }
     },
     "Showing eight weeks of sample training so you can explore. It turns off by itself once you've logged %@ workouts, and is never saved." : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se muestran ocho semanas de entrenamiento de ejemplo para que explores. Se desactiva sola cuando registras %@ entrenamientos y nunca se guarda."
+          }
+        }
+      }
     },
     "Since your first benchmark" : {
       "extractionState" : "stale",
@@ -3540,7 +3693,14 @@
       }
     },
     "Superset %@" : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Superserie %@"
+          }
+        }
+      }
     },
     "Superset with next" : {
       "extractionState" : "stale",
@@ -3834,6 +3994,12 @@
             "state" : "new",
             "value" : "Turn on “Superset with next” to do two or more exercises back to back, resting only after each round. About %1$@ min · %2$@"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa «Superserie con el siguiente» para hacer dos o más ejercicios seguidos y descansar solo después de cada ronda. Unos %1$@ min · %2$@"
+          }
         }
       }
     },
@@ -3979,7 +4145,14 @@
       }
     },
     "WEEK %@ · NEXT UP" : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SEMANA %@ · A CONTINUACIÓN"
+          }
+        }
+      }
     },
     "WEEK %lld · NEXT UP" : {
       "extractionState" : "stale",
@@ -4299,7 +4472,14 @@
       }
     },
     "Your plan leans on %@ a little more as you go." : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu plan se centra un poco más en %@ a medida que avanzas."
+          }
+        }
+      }
     },
     "Your sensor" : {
       "extractionState" : "stale",
@@ -4355,7 +4535,14 @@
       }
     },
     "Zones use a maximum of %@ bpm (220 minus your age from Apple Health)." : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las zonas usan un máximo de %@ lpm (220 menos tu edad según Apple Health)."
+          }
+        }
+      }
     },
     "Zones use a maximum of %lld bpm (220 minus your age from Apple Health)." : {
       "extractionState" : "stale",
@@ -4364,6 +4551,466 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Las zonas usan un máximo de %lld lpm (220 menos tu edad según Salud)."
+          }
+        }
+      }
+    },
+    "%@ of %@ min today" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ de %2$@ min hoy"
+          }
+        }
+      }
+    },
+    "♥ %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "♥ %@"
+          }
+        }
+      }
+    },
+    "of %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de %@"
+          }
+        }
+      }
+    },
+    "Readiness %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparación %@"
+          }
+        }
+      }
+    },
+    "%@ %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
+    "%@ min · %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ min · %2$@"
+          }
+        }
+      }
+    },
+    "%@ of %@ min" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ de %2$@ min"
+          }
+        }
+      }
+    },
+    "%@ reps" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ reps"
+          }
+        }
+      }
+    },
+    "%@-day streak" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Racha de %@ días"
+          }
+        }
+      }
+    },
+    "%@/%@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@/%2$@"
+          }
+        }
+      }
+    },
+    "Find my weights" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encontrar mis pesos"
+          }
+        }
+      }
+    },
+    "Find my weight" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encontrar mi peso"
+          }
+        }
+      }
+    },
+    "In your plan" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tu plan"
+          }
+        }
+      }
+    },
+    "Other lifts" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otros levantamientos"
+          }
+        }
+      }
+    },
+    "Do one all-out set at a weight you could lift about 10 times, then two more after short rests. Arizona Fit works out your 1-rep max and the right training weight from your reps." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz una serie al máximo con un peso que podrías levantar unas 10 veces y luego dos más tras descansos cortos. Arizona Fit calcula tu máximo de 1 repetición y el peso de entrenamiento adecuado a partir de tus repeticiones."
+          }
+        }
+      }
+    },
+    "1. Pick a weight" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Elige un peso"
+          }
+        }
+      }
+    },
+    "Choose a weight you think you can lift about 10 times with good form." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige un peso que creas poder levantar unas 10 veces con buena técnica."
+          }
+        }
+      }
+    },
+    "Your sets" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus series"
+          }
+        }
+      }
+    },
+    "Reps left" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reps restantes"
+          }
+        }
+      }
+    },
+    "Reps left?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Reps restantes?"
+          }
+        }
+      }
+    },
+    "2. Do as many good reps as you can" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Haz tantas repeticiones buenas como puedas"
+          }
+        }
+      }
+    },
+    "Same weight again after 90 seconds' rest" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mismo peso tras 90 segundos de descanso"
+          }
+        }
+      }
+    },
+    "Reps left: how many more you could have done with good form." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reps restantes: cuántas más podrías haber hecho con buena técnica."
+          }
+        }
+      }
+    },
+    "For 8–12 reps" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para 8–12 reps"
+          }
+        }
+      }
+    },
+    "For about 5 reps" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para unas 5 reps"
+          }
+        }
+      }
+    },
+    "Saved" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardado"
+          }
+        }
+      }
+    },
+    "Result" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resultado"
+          }
+        }
+      }
+    },
+    "Your workouts start from this weight and adjust each session from your reps and how hard the sets felt." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus entrenamientos empiezan con este peso y se ajustan cada sesión según tus repeticiones y lo duras que fueron las series."
+          }
+        }
+      }
+    },
+    "That weight was too light or too heavy to estimate. Change the weight and try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese peso era demasiado ligero o pesado para estimar. Cambia el peso e inténtalo de nuevo."
+          }
+        }
+      }
+    },
+    "Start over" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empezar de nuevo"
+          }
+        }
+      }
+    },
+    "Weights" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pesos"
+          }
+        }
+      }
+    },
+    "A few test sets work out the right training weight for you." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unas pocas series de prueba calculan el peso de entrenamiento adecuado para ti."
+          }
+        }
+      }
+    },
+    "Optional: a few test sets per lift set your starting weights. You can do this later in Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional: unas series de prueba por ejercicio fijan tus pesos iniciales. Puedes hacerlo más tarde en Ajustes."
+          }
+        }
+      }
+    },
+    "0 more (all out)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "0 más (al máximo)"
+          }
+        }
+      }
+    },
+    "1 more" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 más"
+          }
+        }
+      }
+    },
+    "2 more" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 más"
+          }
+        }
+      }
+    },
+    "3+ more" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3+ más"
+          }
+        }
+      }
+    },
+    "3+ left" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "quedan 3+"
+          }
+        }
+      }
+    },
+    "%lld left" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "quedan %lld"
+          }
+        }
+      }
+    },
+    "Log set 1" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registrar serie 1"
+          }
+        }
+      }
+    },
+    "Log set %lld" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registrar serie %lld"
+          }
+        }
+      }
+    },
+    "Rest %lld s" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descansa %lld s"
+          }
+        }
+      }
+    },
+    "Ready for the next set" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listo para la siguiente serie"
+          }
+        }
+      }
+    },
+    "%lld reps · %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld reps · %2$@"
+          }
+        }
+      }
+    },
+    "Train at %@ %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenar con %1$@ %2$@"
+          }
+        }
+      }
+    },
+    "Reps" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reps"
           }
         }
       }
