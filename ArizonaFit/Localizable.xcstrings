@@ -271,6 +271,16 @@
         }
       }
     },
+    "Add equipment you own in Settings → Training." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade el equipo que tienes en Ajustes → Entrenamiento."
+          }
+        }
+      }
+    },
     "Add exercise" : {
       "localizations" : {
         "es" : {
@@ -431,12 +441,32 @@
         }
       }
     },
+    "Barbell" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra"
+          }
+        }
+      }
+    },
     "Begin" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Empezar"
+          }
+        }
+      }
+    },
+    "Bench" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Banco"
           }
         }
       }
@@ -1121,6 +1151,16 @@
         }
       }
     },
+    "Equipment" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Equipo"
+          }
+        }
+      }
+    },
     "Erase" : {
       "localizations" : {
         "es" : {
@@ -1207,6 +1247,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ejercicios"
+          }
+        }
+      }
+    },
+    "Exercises that need this equipment appear when you add exercises to a workout." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los ejercicios que requieren este equipo aparecen al añadir ejercicios a un entrenamiento."
           }
         }
       }
@@ -1581,6 +1631,16 @@
         }
       }
     },
+    "Kettlebell" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pesa rusa"
+          }
+        }
+      }
+    },
     "LAST WEEK" : {
       "localizations" : {
         "es" : {
@@ -1851,6 +1911,16 @@
         }
       }
     },
+    "Needs other equipment" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requiere otro equipo"
+          }
+        }
+      }
+    },
     "New records" : {
       "localizations" : {
         "es" : {
@@ -1917,6 +1987,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aún no hay plan"
+          }
+        }
+      }
+    },
+    "None" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguno"
           }
         }
       }
@@ -2027,6 +2107,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opcional. Arizona Fit puede leer los pasos, la frecuencia cardiaca en reposo y los entrenamientos de la app Entreno (cuentan para tu objetivo) y guardar tus entrenamientos en Salud. Nada sale de tu dispositivo."
+          }
+        }
+      }
+    },
+    "Other equipment" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otro equipo"
           }
         }
       }
@@ -2187,6 +2277,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Progreso"
+          }
+        }
+      }
+    },
+    "Pull-up bar" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra de dominadas"
           }
         }
       }
@@ -2477,6 +2577,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Restablecer todos los datos"
+          }
+        }
+      }
+    },
+    "Resistance bands" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bandas elásticas"
           }
         }
       }

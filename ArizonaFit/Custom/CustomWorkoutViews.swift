@@ -140,31 +140,45 @@ struct ExercisePicker: View {
     private let library = ExerciseLibrary.bundled
 
     private var matches: [Exercise] {
-        let available = library.available(with: equipment)
-        guard !search.isEmpty else { return available }
-        return available.filter { $0.name.localizedCaseInsensitiveContains(search) }
+        guard !search.isEmpty else { return library.exercises }
+        return library.exercises.filter { $0.name.localizedCaseInsensitiveContains(search) }
+    }
+
+    private var unavailable: [Exercise] {
+        matches.filter { !$0.isAvailable(with: equipment) }.sorted { $0.name < $1.name }
+    }
+
+    private func pickRow(_ exercise: Exercise) -> some View {
+        HStack {
+            Button {
+                onPick(exercise)
+                dismiss()
+            } label: {
+                ExerciseRow(exercise: exercise).foregroundStyle(.primary)
+            }
+            Spacer()
+            ExerciseInfoButton(exercise: exercise)
+        }
     }
 
     var body: some View {
         NavigationStack {
             List {
                 ForEach(EquipmentGroup.allCases, id: \.self) { group in
-                    let items = matches.filter { EquipmentGroup($0) == group }
+                    let items = matches.filter { EquipmentGroup($0) == group && $0.isAvailable(with: equipment) }
                     if !items.isEmpty {
                         Section(group.title) {
-                            ForEach(items) { exercise in
-                                HStack {
-                                    Button {
-                                        onPick(exercise)
-                                        dismiss()
-                                    } label: {
-                                        ExerciseRow(exercise: exercise).foregroundStyle(.primary)
-                                    }
-                                    Spacer()
-                                    ExerciseInfoButton(exercise: exercise)
-                                }
-                            }
+                            ForEach(items) { pickRow($0) }
                         }
+                    }
+                }
+                if !unavailable.isEmpty {
+                    Section {
+                        ForEach(unavailable) { pickRow($0) }
+                    } header: {
+                        Text("Needs other equipment")
+                    } footer: {
+                        Text("Add equipment you own in Settings → Training.")
                     }
                 }
             }

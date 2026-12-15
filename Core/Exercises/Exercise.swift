@@ -6,6 +6,9 @@ enum Equipment: String, Codable, CaseIterable, Hashable, Sendable {
     case bench
     case pullUpBar
     case gym
+    case barbell
+    case kettlebell
+    case bands
 
     var displayName: String {
         switch self {
@@ -13,7 +16,15 @@ enum Equipment: String, Codable, CaseIterable, Hashable, Sendable {
         case .bench: return "Bench"
         case .pullUpBar: return "Pull-up bar"
         case .gym: return "Gym machines"
+        case .barbell: return "Barbell"
+        case .kettlebell: return "Kettlebell"
+        case .bands: return "Resistance bands"
         }
+    }
+
+    /// Gym access covers every kind of equipment.
+    static func expanding(_ owned: Set<Equipment>) -> Set<Equipment> {
+        owned.contains(.gym) ? Set(allCases) : owned
     }
 }
 
@@ -64,6 +75,6 @@ struct Exercise: Identifiable, Codable, Hashable, Sendable {
 
     /// True when everything this exercise needs is in `owned`.
     func isAvailable(with owned: Set<Equipment>) -> Bool {
-        equipment.isSubset(of: owned)
+        equipment.isSubset(of: Equipment.expanding(owned))
     }
 }

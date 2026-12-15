@@ -1,13 +1,16 @@
 import Foundation
 
-/// How the exercise list is grouped: by what you need (bodyweight / dumbbells / gym) or by type.
+/// How the exercise list is grouped: by what you need, or by type.
 enum EquipmentGroup: String, CaseIterable, Hashable, Sendable {
-    case bodyweight, dumbbells, gym
+    case bodyweight, dumbbells, barbell, kettlebell, bands, gym
 
     var title: String {
         switch self {
         case .bodyweight: return "Bodyweight"
         case .dumbbells: return "Dumbbells"
+        case .barbell: return "Barbell"
+        case .kettlebell: return "Kettlebell"
+        case .bands: return "Resistance bands"
         case .gym: return "Gym"
         }
     }
@@ -16,18 +19,29 @@ enum EquipmentGroup: String, CaseIterable, Hashable, Sendable {
         switch self {
         case .bodyweight: return "figure.strengthtraining.functional"
         case .dumbbells: return "dumbbell"
+        case .barbell: return "figure.strengthtraining.traditional"
+        case .kettlebell: return "figure.strengthtraining.functional"
+        case .bands: return "figure.flexibility"
         case .gym: return "figure.strengthtraining.traditional"
         }
     }
 
-    /// Gym wins over dumbbells: a lift that needs a gym is filed under Gym.
+    /// The most specialised piece of kit decides the group: gym (machines, racks, pull-up bar),
+    /// then barbell, kettlebell, bands, dumbbells. A bench on its own counts as bodyweight.
     init(_ exercise: Exercise) {
-        if exercise.equipment.contains(.gym) || exercise.equipment.contains(.pullUpBar) {
+        let gear = exercise.equipment
+        if gear.contains(.gym) || gear.contains(.pullUpBar) {
             self = .gym
-        } else if exercise.equipment.isEmpty {
-            self = .bodyweight
-        } else {
+        } else if gear.contains(.barbell) {
+            self = .barbell
+        } else if gear.contains(.kettlebell) {
+            self = .kettlebell
+        } else if gear.contains(.bands) {
+            self = .bands
+        } else if gear.contains(.dumbbells) {
             self = .dumbbells
+        } else {
+            self = .bodyweight
         }
     }
 }

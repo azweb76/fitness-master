@@ -10,7 +10,7 @@ struct ExerciseLibrary: Sendable {
         self.byID = Dictionary(exercises.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
-    static let bundled = ExerciseLibrary(exercises: ExerciseLibrary.phase1)
+    static let bundled = ExerciseLibrary(exercises: ExerciseLibrary.phase1 + ExpandedCatalog.exercises)
 
     func exercise(id: String) -> Exercise? { byID[id] }
 

@@ -50,6 +50,36 @@ final class ExerciseLibraryTests: XCTestCase {
     }
 }
 
+final class ExpandedCatalogTests: XCTestCase {
+    let library = ExerciseLibrary.bundled
+
+    func testIDsAreUnique() {
+        let ids = library.exercises.map(\.id)
+        XCTAssertEqual(Set(ids).count, ids.count, "Duplicate exercise IDs")
+    }
+
+    func testHasCommonLifts() {
+        for id in ["db-bicep-curl", "barbell-curl", "db-bench-press", "barbell-bench-press", "pull-up", "kb-swing",
+                   "band-pull-apart", "cable-triceps-pushdown", "bike-ride"] {
+            XCTAssertNotNil(library.exercise(id: id), id)
+        }
+        XCTAssertGreaterThan(library.exercises.count, 140)
+    }
+
+    func testGymCoversEverything() {
+        XCTAssertTrue(library.exercises.allSatisfy { $0.isAvailable(with: [.gym]) })
+        let curl = library.exercise(id: "db-incline-curl")!
+        XCTAssertFalse(curl.isAvailable(with: [.dumbbells]))
+        XCTAssertTrue(curl.isAvailable(with: [.dumbbells, .bench]))
+    }
+
+    func testCurlsHitBiceps() {
+        let curl = library.exercise(id: "db-bicep-curl")!
+        XCTAssertEqual(MuscleMap.muscles(for: curl)[.biceps], 1)
+        XCTAssertEqual(FormGuides.guide(for: curl.id)?.works, "Biceps, Forearms")
+    }
+}
+
 final class FormGuideTests: XCTestCase {
     func testEveryBundledExerciseHasFormNotes() {
         for exercise in ExerciseLibrary.bundled.exercises {
@@ -100,11 +130,12 @@ final class ExerciseGroupingTests: XCTestCase {
     func testGroupsCoverEveryExerciseOnce() {
         let library = ExerciseLibrary.bundled
         let groups = library.groupedByEquipment()
-        XCTAssertEqual(groups.map(\.group), [.bodyweight, .dumbbells, .gym])
+        XCTAssertEqual(groups.map(\.group), [.bodyweight, .dumbbells, .barbell, .kettlebell, .bands, .gym])
         XCTAssertEqual(groups.flatMap(\.exercises).count, library.exercises.count)
         XCTAssertTrue(groups[0].exercises.contains { $0.id == "push-up" })
         XCTAssertTrue(groups[1].exercises.contains { $0.id == "goblet-squat" })
-        XCTAssertTrue(groups[2].exercises.contains { $0.id == "barbell-deadlift" })
+        XCTAssertTrue(groups[2].exercises.contains { $0.id == "barbell-curl" })
+        XCTAssertTrue(groups[5].exercises.contains { $0.id == "barbell-deadlift" })
         XCTAssertTrue(groups[0].exercises.allSatisfy(\.isBodyweight))
     }
 }

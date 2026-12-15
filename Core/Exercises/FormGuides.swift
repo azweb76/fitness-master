@@ -13,6 +13,7 @@ struct FormGuide: Hashable, Sendable {
 
 enum FormGuides {
     static func guide(for exerciseID: String) -> FormGuide? {
+        if let guide = ExpandedCatalog.guides[exerciseID] { return guide }
         guard var guide = all[exerciseID] else { return nil }
         guide.helps = ExerciseBenefits.helps[exerciseID] ?? ""
         return guide

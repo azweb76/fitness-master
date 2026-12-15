@@ -51,6 +51,13 @@ struct SettingsView: View {
                                 if has { $0.equipment.insert(.dumbbells) } else { $0.equipment.remove(.dumbbells) }
                             }
                         }))
+                    if !training.profile.equipment.contains(.gym) {
+                        NavigationLink {
+                            EquipmentSettingsView()
+                        } label: {
+                            LabeledContent("Other equipment", value: otherEquipmentSummary)
+                        }
+                    }
                     Picker("Units", selection: Binding(get: { training.profile.units },
                                                        set: { value in training.updateProfile { $0.units = value } })) {
                         Text("lb · mi").tag(UnitSystem.imperial)
@@ -206,6 +213,12 @@ struct SettingsView: View {
 }
 
 extension SettingsView {
+    private var otherEquipmentSummary: String {
+        let names = EquipmentSettingsView.options.filter { training.profile.equipment.contains($0) }
+            .map { String(localized: String.LocalizationValue($0.displayName)) }
+        return names.isEmpty ? String(localized: "None") : names.joined(separator: ", ")
+    }
+
     private var reminderTime: Binding<Date> {
         Binding(
             get: {

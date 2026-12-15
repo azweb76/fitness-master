@@ -40,7 +40,7 @@ enum Muscle: String, CaseIterable, Codable, Hashable, Sendable {
 /// Which muscles an exercise trains: primary 1, secondary ½.
 enum MuscleMap {
     static func muscles(for exercise: Exercise) -> [Muscle: Double] {
-        if let explicit = byID[exercise.id] { return explicit }
+        if let explicit = byID[exercise.id] ?? ExpandedCatalog.muscles[exercise.id] { return explicit }
         switch exercise.pattern {
         case .push: return [.chest: 1, .triceps: 0.5, .shoulders: 0.5]
         case .pull: return [.lats: 1, .upperBack: 1, .biceps: 0.5]
