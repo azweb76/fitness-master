@@ -73,6 +73,7 @@ private struct TrendRow: View {
             .chartXAxis(.hidden)
             .chartYAxis(.hidden)
             .frame(width: 80, height: 32)
+            .accessibilityHidden(true)
             if let change = trend.change {
                 Text(StrengthText.percent(change))
                     .font(.subheadline.monospacedDigit())
@@ -102,6 +103,7 @@ struct ExerciseTrendView: View {
                 }
                 .chartYScale(domain: .automatic(includesZero: false))
                 .frame(height: 200)
+                .accessibilityLabel(trend.isWeighted ? "Estimated one-rep max over time" : "Best set over time")
                 LabeledContent("Latest", value: StrengthText.best(trend.latest?.best ?? 0, weighted: trend.isWeighted, units: units))
                 LabeledContent("All-time best", value: StrengthText.best(trend.allTimeBest, weighted: trend.isWeighted, units: units))
                 if trend.isWeighted, let kg = insights.latestWeightKg,
@@ -117,6 +119,7 @@ struct ExerciseTrendView: View {
                         .foregroundStyle(DesignTokens.accent)
                 }
                 .frame(height: 160)
+                .accessibilityLabel("Volume per session")
             } header: {
                 Text(trend.isWeighted ? "Volume (reps × \(units.weightUnit))" : "Total reps")
             }

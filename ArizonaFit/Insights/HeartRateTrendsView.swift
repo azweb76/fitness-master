@@ -51,6 +51,7 @@ struct HeartRateTrendsView: View {
                     .chartForegroundStyleScale(domain: (1...5).map { "Z\($0) \(HeartRateZones.title($0))" },
                                                range: (1...5).map(Self.zoneColor))
                     .frame(height: 220)
+                    .accessibilityLabel("Minutes in each heart-rate zone per week")
                 } header: {
                     Text("Minutes per zone · 12 weeks")
                 } footer: {
@@ -67,6 +68,7 @@ struct HeartRateTrendsView: View {
                             PointMark(x: .value("Date", item.date), y: .value("Drop", item.bpm))
                         }
                         .frame(height: 180)
+                        .accessibilityLabel("Heart-rate drop one minute after sets, over time")
                         if let latest = recovery.last {
                             LabeledContent("Latest", value: "−\(Int(latest.bpm.rounded())) bpm in 1 min")
                         }

@@ -4,6 +4,7 @@ import Charts
 /// Today card: readiness score and what to do with it.
 struct ReadinessCard: View {
     @EnvironmentObject private var insights: InsightsLoader
+    @ScaledMetric(relativeTo: .title3) private var gaugeSize: CGFloat = 64
 
     var body: some View {
         if let readiness = insights.readinessToday {
@@ -12,7 +13,7 @@ struct ReadinessCard: View {
             } label: {
                 HStack(spacing: DesignTokens.spaceMD) {
                     ReadinessGauge(score: readiness.score, level: readiness.level)
-                        .frame(width: 64, height: 64)
+                        .frame(width: gaugeSize, height: gaugeSize)
                     VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                         Text("READINESS").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                         Text(readiness.level.title).font(.headline)
@@ -22,6 +23,9 @@ struct ReadinessCard: View {
                     Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
                 }
                 .contentShape(Rectangle())
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("Readiness \(readiness.score) of 100, \(readiness.level.title)")
+                .accessibilityHint(readiness.factors.joined(separator: ", "))
             }
             .buttonStyle(.plain)
             .fmCard()

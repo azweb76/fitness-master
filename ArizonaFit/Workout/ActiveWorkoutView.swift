@@ -505,10 +505,12 @@ private extension SetTarget {
 
 struct BigNumber: View {
     let text: String
+    /// Grows with Dynamic Type (shrinks to fit when it would overflow).
+    @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 88
 
     var body: some View {
         Text(text)
-            .font(.system(size: 88, weight: .semibold, design: .rounded))
+            .font(.system(size: size, weight: .semibold, design: .rounded))
             .monospacedDigit()
             .minimumScaleFactor(0.5)
             .lineLimit(1)

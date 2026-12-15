@@ -1,5 +1,5 @@
 import Foundation
-import CoreMotion
+@preconcurrency import CoreMotion
 import WatchKit
 
 /// Counts reps and measures rep speed from the watch's motion sensors during a set.
@@ -68,8 +68,9 @@ final class MotionRepTracker: ObservableObject {
                 do {
                     for try await batch in batched.deviceMotionUpdates() {
                         if Task.isCancelled { break }
+                        nonisolated(unsafe) let motions = batch
                         queue.addOperation { [weak self] in
-                            for motion in batch { self?.process(motion) }
+                            for motion in motions { self?.process(motion) }
                         }
                     }
                 } catch {

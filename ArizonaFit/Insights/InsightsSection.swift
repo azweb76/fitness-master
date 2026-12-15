@@ -47,6 +47,7 @@ struct InsightsSection: View {
             } icon: {
                 Image(systemName: symbol)
             }
+            .accessibilityElement(children: .combine)
         }
     }
 }

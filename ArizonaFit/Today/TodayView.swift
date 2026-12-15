@@ -4,6 +4,8 @@ struct TodayView: View {
     @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var training: TrainingStore
     @EnvironmentObject private var health: HealthService
+    @ScaledMetric(relativeTo: .title2) private var ringSize: CGFloat = 92
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         NavigationStack {
@@ -44,9 +46,13 @@ struct TodayView: View {
         let now = Date()
         let minutes = log.minutes(on: now)
         let goal = app.dailyGoalMinutes
-        return HStack(spacing: DesignTokens.spaceLG) {
+        // At accessibility text sizes the ring sits above the text instead of beside it.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: DesignTokens.spaceMD))
+            : AnyLayout(HStackLayout(spacing: DesignTokens.spaceLG))
+        return layout {
             GoalRing(progress: minutes / Double(goal))
-                .frame(width: 92, height: 92)
+                .frame(width: ringSize, height: ringSize)
                 .overlay {
                     VStack(spacing: 0) {
                         Text("\(Int(minutes))").font(.title2.weight(.semibold)).monospacedDigit()

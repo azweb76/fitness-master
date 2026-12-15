@@ -2,7 +2,7 @@ import Foundation
 
 /// A small rolling log of app events (rep counts, heart-rate connection, sync), attached to feedback reports.
 /// Kept in UserDefaults, newest last, at most `limit` lines. Never contains health values beyond rep counts.
-struct DiagnosticLog: Sendable {
+struct DiagnosticLog: @unchecked Sendable {   // UserDefaults is thread-safe
     static let key = "diagnosticLog"
     var limit = 300
     private let defaults: UserDefaults

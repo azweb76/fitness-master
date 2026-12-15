@@ -233,8 +233,8 @@ todos:
     content: "Phase 7 (Dan approved all 8, 2026-12-15): Share cards (rendered images) for personal records and weekly reports."
     status: completed
   - id: p7-a11y-l10n
-    content: "Phase 7 (Dan approved all 8, 2026-12-15): Accessibility (Dynamic Type, VoiceOver labels) and Spanish translation."
-    status: pending
+    content: "Phase 7 (Dan approved all 8, 2026-12-15): Accessibility (scaled big numbers, goal ring and readiness gauge; stacked layout at accessibility sizes; chart and card VoiceOver labels) and Spanish: string catalogs for the app, widgets and watch (fixed UI text, ~300 strings) plus permission prompts. Still English: exercise names/cues, generated sentences from Core (insights, readiness advice, plural counts). Next: move Core text to String(localized:) and translate the exercise library."
+    status: completed
 ---
 
 # Arizona Fit — Implementation Plan
