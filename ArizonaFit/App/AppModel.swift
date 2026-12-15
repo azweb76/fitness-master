@@ -101,6 +101,7 @@ final class AppModel: ObservableObject {
         self.watch.onHeartRateRelayStarted = { liveHeartRate.watchDidStart() }
         self.watch.onReachable = { liveHeartRate.watchBecameReachable() }
         self.watch.onRepCount = { liveHeartRate.receiveRepCount($0, times: $1, speeds: $2) }
+        self.watch.onRepStatus = { liveHeartRate.receiveRepStatus($0) }
         self.heartRate.sendToWatch = { relayWatch.sendLive($0) }
         let cloud = self.cloud, watch = self.watch
         self.training.onChange = { [weak self] in

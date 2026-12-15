@@ -5873,6 +5873,26 @@
           }
         }
       }
+    },
+    "Watch: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reloj: %@"
+          }
+        }
+      }
+    },
+    "Waiting for the watch…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperando al reloj…"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

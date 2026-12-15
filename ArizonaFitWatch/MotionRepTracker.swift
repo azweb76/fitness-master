@@ -15,6 +15,10 @@ final class MotionRepTracker: ObservableObject {
     private(set) var repSpeeds: [Double] = []
     /// Called on each new rep with the count, rep times and rep speeds (the relay sends them to the phone).
     var onRep: (Int, [Double], [Double]) -> Void = { _, _, _ in }
+    /// Called with what the counter is doing ("counting at 200 Hz", a fallback, or an error).
+    var onStatus: (String) -> Void = { _ in }
+    /// The latest status, for the watch screen and diagnostics.
+    @Published private(set) var status: String?
 
     private let manager = CMMotionManager()
     private var batchedTask: Task<Void, Never>?
@@ -49,46 +53,105 @@ final class MotionRepTracker: ObservableObject {
         return false
     }
 
+    private var watchdog: Task<Void, Never>?
+    private var currentProfile: RepCountProfile?
+
     /// Starts counting for an exercise. Returns false when the exercise can't be counted.
+    /// Tries 200 Hz batched motion first; falls back to 50 Hz device motion if that fails or sends
+    /// nothing within 3 seconds (it needs motion permission and a running workout session).
     @discardableResult
     func start(exerciseID: String) -> Bool {
         stop()
-        guard manager.isDeviceMotionAvailable || Self.usesHighRateMotion,
-              let exercise = ExerciseLibrary.bundled.exercise(id: exerciseID),
-              let profile = RepCountProfile.forExercise(exercise) else { return false }
+        guard let exercise = ExerciseLibrary.bundled.exercise(id: exerciseID),
+              let profile = RepCountProfile.forExercise(exercise) else {
+            report("can't count \(exerciseID) (holds and cardio aren't counted)")
+            return false
+        }
+        guard manager.isDeviceMotionAvailable || Self.usesHighRateMotion else {
+            report("motion sensors unavailable on this watch")
+            return false
+        }
         count = 0
         repTimes = []
         repSpeeds = []
-        if #available(watchOS 10.0, *), CMBatchedSensorManager.isDeviceMotionSupported {
-            let fresh = SetState(profile: profile, downsample: 4)   // 200 Hz in, 50 Hz to the counter
-            queue.addOperation { [weak self] in self?.state = fresh }
-            let batched = CMBatchedSensorManager()
-            let queue = self.queue
-            batchedTask = Task.detached { [weak self] in
-                do {
-                    for try await batch in batched.deviceMotionUpdates() {
-                        if Task.isCancelled { break }
-                        nonisolated(unsafe) let motions = batch
-                        queue.addOperation { [weak self] in
-                            for motion in motions { self?.process(motion) }
-                        }
-                    }
-                } catch {
-                    // Batched motion stopped (no workout session): nothing more to count.
-                }
-                batched.stopDeviceMotionUpdates()
-            }
+        currentProfile = profile
+        if #available(watchOS 10.0, *), CMBatchedSensorManager.isDeviceMotionSupported,
+           CMBatchedSensorManager.authorizationStatus != .denied {
+            startBatched(profile: profile)
         } else {
-            let fresh = SetState(profile: profile, downsample: 1)
-            queue.addOperation { [weak self] in self?.state = fresh }
-            manager.deviceMotionUpdateInterval = 1.0 / 50
-            manager.startDeviceMotionUpdates(to: queue) { [weak self] motion, _ in
-                guard let motion else { return }
-                self?.process(motion)
-            }
+            startStandard(profile: profile, reason: Self.usesHighRateMotion ? "motion permission denied" : nil)
         }
-        DiagnosticLog.shared.record("watch counting \(exerciseID) (\(Self.usesHighRateMotion ? "200" : "50") Hz)")
         return true
+    }
+
+    @available(watchOS 10.0, *)
+    private func startBatched(profile: RepCountProfile) {
+        let fresh = SetState(profile: profile, downsample: 4)   // 200 Hz in, 50 Hz to the counter
+        queue.addOperation { [weak self] in self?.state = fresh }
+        let batched = CMBatchedSensorManager()
+        let queue = self.queue
+        batchedTask = Task.detached { [weak self] in
+            do {
+                for try await batch in batched.deviceMotionUpdates() {
+                    if Task.isCancelled { break }
+                    nonisolated(unsafe) let motions = batch
+                    queue.addOperation { [weak self] in
+                        for motion in motions { self?.process(motion) }
+                    }
+                }
+            } catch {
+                let message = error.localizedDescription
+                await MainActor.run { [weak self] in self?.fallBack(reason: "200 Hz failed: \(message)") }
+            }
+            batched.stopDeviceMotionUpdates()
+        }
+        report("counting at 200 Hz")
+        // Nothing within 3 seconds: batched motion isn't delivering, so switch.
+        watchdog = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled, let self else { return }
+            let received = await self.samplesReceived()
+            if received == 0 { self.fallBack(reason: "no 200 Hz data") }
+        }
+    }
+
+    private func startStandard(profile: RepCountProfile, reason: String?) {
+        let fresh = SetState(profile: profile, downsample: 1)
+        queue.addOperation { [weak self] in self?.state = fresh }
+        manager.deviceMotionUpdateInterval = 1.0 / 50
+        manager.startDeviceMotionUpdates(to: queue) { [weak self] motion, error in
+            guard let motion else {
+                if let error {
+                    let message = error.localizedDescription
+                    Task { @MainActor [weak self] in self?.report("motion error: \(message)") }
+                }
+                return
+            }
+            self?.process(motion)
+        }
+        report(reason.map { "counting at 50 Hz (\($0))" } ?? "counting at 50 Hz")
+    }
+
+    /// Switches a running set from batched to standard motion.
+    private func fallBack(reason: String) {
+        guard count != nil, let profile = currentProfile, !manager.isDeviceMotionActive else { return }
+        batchedTask?.cancel()
+        batchedTask = nil
+        watchdog?.cancel()
+        watchdog = nil
+        startStandard(profile: profile, reason: reason)
+    }
+
+    private func samplesReceived() async -> Int {
+        await withCheckedContinuation { continuation in
+            queue.addOperation { [weak self] in continuation.resume(returning: self?.state?.sampleIndex ?? 0) }
+        }
+    }
+
+    private func report(_ message: String) {
+        status = message
+        DiagnosticLog.shared.record("watch reps: \(message)")
+        onStatus(message)
     }
 
     /// On `queue`: one motion reading.
@@ -129,6 +192,9 @@ final class MotionRepTracker: ObservableObject {
         if manager.isDeviceMotionActive { manager.stopDeviceMotionUpdates() }
         batchedTask?.cancel()
         batchedTask = nil
+        watchdog?.cancel()
+        watchdog = nil
+        currentProfile = nil
         queue.addOperation { [weak self] in self?.state = nil }
         if let total { DiagnosticLog.shared.record("watch counted \(total) reps") }
         count = nil

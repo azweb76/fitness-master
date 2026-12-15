@@ -23,11 +23,16 @@ final class HeartRateRelaySession: ObservableObject {
         reps.onRep = { count, times, speeds in
             Self.send([RepCountRelay.repsKey: count, RepCountRelay.repTimesKey: times, RepCountRelay.repSpeedsKey: speeds])
         }
+        reps.onStatus = { status in Self.send([RepCountRelay.statusKey: status]) }
     }
 
     /// The phone started a rep set: count it (only while the workout session runs, so the app stays awake).
     func startCounting(exerciseID: String) {
-        guard isActive else { return }
+        guard isActive else {
+            Self.send([RepCountRelay.statusKey: "the watch isn't in a workout yet; open Arizona Fit on the watch"])
+            DiagnosticLog.shared.record("watch reps: start ignored, no relay session")
+            return
+        }
         reps.start(exerciseID: exerciseID)
     }
 
@@ -109,6 +114,9 @@ struct HeartRateRelayView: View {
             if let count = reps.count {
                 Label(Plural.count(count, "rep"), systemImage: "waveform.path")
                     .font(.headline.monospacedDigit())
+            }
+            if reps.count == 0, let status = reps.status {
+                Text(status).font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
             if let error = health.startError {
                 Text("Couldn't measure: \(error)").font(.footnote).foregroundStyle(.secondary)

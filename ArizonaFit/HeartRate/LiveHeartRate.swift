@@ -22,6 +22,8 @@ final class LiveHeartRate: ObservableObject {
     private(set) var watchRepTimes: [Double] = []
     /// Peak speed of each rep the watch measured (m/s).
     private(set) var watchRepSpeeds: [Double] = []
+    /// What the watch's rep counter last reported ("counting at 200 Hz", or why it can't count).
+    @Published private(set) var watchRepStatus: String?
     /// What's happening with the watch before the first reading (or why nothing arrives).
     @Published private(set) var status: String? {
         didSet { if let status, status != oldValue { DiagnosticLog.shared.record("heart rate: \(status)") } }
@@ -145,6 +147,8 @@ final class LiveHeartRate: ObservableObject {
         watchReps = 0
         watchRepTimes = []
         watchRepSpeeds = []
+        watchRepStatus = nil
+        DiagnosticLog.shared.record("phone asked watch to count \(exerciseID)")
         sendToWatch([RepCountRelay.startKey: exerciseID])
     }
 
@@ -153,6 +157,11 @@ final class LiveHeartRate: ObservableObject {
         guard watchReps != nil else { return }
         watchReps = nil
         sendToWatch([RepCountRelay.stopKey: true])
+    }
+
+    func receiveRepStatus(_ status: String) {
+        watchRepStatus = status
+        DiagnosticLog.shared.record("watch reps: \(status)")
     }
 
     func receiveRepCount(_ count: Int, times: [Double] = [], speeds: [Double] = []) {

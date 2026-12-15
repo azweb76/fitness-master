@@ -15,11 +15,20 @@ final class WatchConnector: NSObject {
     var onHeartRateRelayStarted: () -> Void = {}
     /// Reps the watch has counted in the current set.
     var onRepCount: (Int, [Double], [Double]) -> Void = { _, _, _ in }
+    var onRepStatus: (String) -> Void = { _ in }
 
     /// A live message for the open watch app (dropped if the watch isn't reachable).
     func sendLive(_ message: [String: Any]) {
-        guard WCSession.isSupported(), WCSession.default.activationState == .activated, WCSession.default.isReachable else { return }
-        WCSession.default.sendMessage(message, replyHandler: nil, errorHandler: nil)
+        let isRepStart = message[RepCountRelay.startKey] != nil
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated, WCSession.default.isReachable else {
+            if isRepStart { onRepStatus("not reachable from the phone (is Arizona Fit open on the watch?)") }
+            return
+        }
+        WCSession.default.sendMessage(message, replyHandler: nil) { [weak self] error in
+            guard isRepStart else { return }
+            let text = error.localizedDescription
+            Task { @MainActor in self?.onRepStatus("message failed: \(text)") }
+        }
     }
 
     /// The watch app became reachable (for example, it was just opened).
@@ -98,6 +107,9 @@ extension WatchConnector: WCSessionDelegate {
             let times = message[RepCountRelay.repTimesKey] as? [Double] ?? []
             let speeds = message[RepCountRelay.repSpeedsKey] as? [Double] ?? []
             Task { @MainActor in self.onRepCount(reps, times, speeds) }
+        }
+        if let status = message[RepCountRelay.statusKey] as? String {
+            Task { @MainActor in self.onRepStatus(status) }
         }
         if message[HeartRateRelay.startedKey] != nil {
             Task { @MainActor in self.onHeartRateRelayStarted() }

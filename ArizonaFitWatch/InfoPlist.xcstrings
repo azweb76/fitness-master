@@ -63,6 +63,24 @@
           }
         }
       }
+    },
+    "NSMotionUsageDescription" : {
+      "comment" : "Privacy - Motion Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Arizona Fit uses your watch's motion sensors to count reps and time each one during strength sets."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arizona Fit usa los sensores de movimiento del reloj para contar las repeticiones y cronometrar cada una en las series de fuerza."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

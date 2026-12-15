@@ -273,6 +273,12 @@ private struct WatchRepCounter: View {
                     }
                     .buttonStyle(.borderedProminent)
                 }
+                if counted == 0 {
+                    Text(heartRate.watchRepStatus.map { String(localized: "Watch: \($0)") }
+                         ?? String(localized: "Waiting for the watch…"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             } else if heartRate.canCountReps(exerciseID: exerciseID) {
                 Button {
                     heartRate.beginRepSet(exerciseID: exerciseID)

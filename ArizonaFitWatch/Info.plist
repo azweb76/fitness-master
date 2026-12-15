@@ -30,6 +30,8 @@
 	<array>
 		<string>workout-processing</string>
 	</array>
+	<key>NSMotionUsageDescription</key>
+	<string>Arizona Fit uses your watch's motion sensors to count reps and time each one during strength sets.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Arizona Fit reads your heart rate during workouts to show it on your wrist.</string>
 	<key>NSHealthUpdateUsageDescription</key>

@@ -143,4 +143,6 @@ enum RepCountRelay {
     static let repTimesKey = "repTimes"
     /// Watch -> phone: peak upward speed of each rep (m/s).
     static let repSpeedsKey = "repSpeeds"
+    /// Watch -> phone: what the counter is doing ("counting at 200 Hz", or why it can't count).
+    static let statusKey = "repCountStatus"
 }
