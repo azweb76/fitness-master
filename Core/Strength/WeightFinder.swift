@@ -11,12 +11,39 @@ enum WeightFinder {
         var repsInReserve: Int?
         /// Velocity loss across the set from the watch (0…1), when measured.
         var velocityLoss: Double?
+        /// Seconds from the start of the set to each rep the watch counted.
+        var repTimes: [Double]?
 
-        init(reps: Int, repsInReserve: Int? = nil, velocityLoss: Double? = nil) {
+        init(reps: Int, repsInReserve: Int? = nil, velocityLoss: Double? = nil, repTimes: [Double]? = nil) {
             self.reps = reps
             self.repsInReserve = repsInReserve
             self.velocityLoss = velocityLoss
+            self.repTimes = repTimes
         }
+
+        /// Seconds each rep took (the first counts from the start of the set).
+        var repDurations: [Double] {
+            guard let repTimes, !repTimes.isEmpty else { return [] }
+            return zip(repTimes, [0] + repTimes).map { max($0 - $1, 0) }
+        }
+
+        /// Average seconds per rep, from the watch.
+        var secondsPerRep: Double? {
+            guard let repTimes, let last = repTimes.last, !repTimes.isEmpty else { return nil }
+            return last / Double(repTimes.count)
+        }
+
+        /// How much the reps slowed down: 1 − (fastest of the first two reps ÷ last rep), 0…1.
+        /// Needs 4 reps. Rep speed is roughly 1 ÷ rep time, so this tracks bar-speed loss.
+        var tempoLoss: Double? {
+            let durations = repDurations.dropFirst()   // the first includes getting set
+            guard durations.count >= 3, let first = durations.prefix(2).min(), let last = durations.last,
+                  first > 0, last > 0 else { return nil }
+            return max(0, 1 - first / last)
+        }
+
+        /// The watch's measure of fatigue: bar-speed loss when measured, else rep-time slowdown.
+        var slowdown: Double? { velocityLoss ?? tempoLoss }
     }
 
     enum Verdict: String, Hashable, Sendable {
@@ -44,13 +71,25 @@ enum WeightFinder {
 
     /// Reps you could have done to failure: reps done plus reps in reserve, or plus a
     /// little when the watch saw the bar barely slow down.
+    /// When both are known, the watch's slowdown tempers the reps-left answer: a big slowdown
+    /// means you were close to failure; almost none means there was more in the tank.
     static func repsToFailure(_ set: CalibrationSet) -> Int {
-        if let rir = set.repsInReserve { return set.reps + min(max(rir, 0), 4) }
-        if let loss = set.velocityLoss {
-            if loss < 0.15 { return set.reps + 3 }
-            if loss < 0.30 { return set.reps + 1 }
+        let fromWatch: Int? = set.slowdown.map { loss in
+            if loss < 0.15 { return 3 }
+            if loss < 0.30 { return 2 }
+            if loss < 0.45 { return 1 }
+            return 0
         }
-        return set.reps
+        switch (set.repsInReserve.map { min(max($0, 0), 4) }, fromWatch) {
+        case let (rir?, watch?):
+            // Trust the answer, moved one rep toward what the watch saw.
+            if watch > rir { return set.reps + rir + 1 }
+            if watch < rir { return set.reps + rir - 1 }
+            return set.reps + rir
+        case let (rir?, nil): return set.reps + rir
+        case let (nil, watch?): return set.reps + watch
+        case (nil, nil): return set.reps
+        }
     }
 
     /// Epley estimate from a set; reliable at 3–10 reps, usable up to 15.

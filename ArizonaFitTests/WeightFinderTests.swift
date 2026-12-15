@@ -88,3 +88,31 @@ final class EffortProgressionTests: XCTestCase {
         XCTAssertTrue(profile.workingWeights.isEmpty)
     }
 }
+
+final class WeightFinderWatchTests: XCTestCase {
+    typealias Set = WeightFinder.CalibrationSet
+
+    func testRepTiming() {
+        // Reps at 2, 4, 6, 8.5, 11.5 s: durations 2, 2, 2, 2.5, 3.
+        let set = Set(reps: 5, repTimes: [2, 4, 6, 8.5, 11.5])
+        XCTAssertEqual(set.repDurations, [2, 2, 2, 2.5, 3])
+        XCTAssertEqual(set.secondsPerRep!, 2.3, accuracy: 0.001)
+        XCTAssertEqual(set.tempoLoss!, 1 - 2.0 / 3.0, accuracy: 0.001)
+        XCTAssertNil(Set(reps: 2, repTimes: [2, 4]).tempoLoss)
+    }
+
+    func testVelocityLossWinsOverTempo() {
+        let set = Set(reps: 5, velocityLoss: 0.5, repTimes: [2, 4, 6, 8, 10])
+        XCTAssertEqual(set.slowdown, 0.5)
+    }
+
+    func testWatchTempersRepsLeft() {
+        // Said 3 left, but the bar slowed a lot: count one fewer.
+        XCTAssertEqual(WeightFinder.repsToFailure(Set(reps: 10, repsInReserve: 3, velocityLoss: 0.5)), 12)
+        // Said 0 left, but barely slowed: count one more.
+        XCTAssertEqual(WeightFinder.repsToFailure(Set(reps: 10, repsInReserve: 0, velocityLoss: 0.05)), 11)
+        // Watch only.
+        XCTAssertEqual(WeightFinder.repsToFailure(Set(reps: 10, velocityLoss: 0.35)), 11)
+        XCTAssertEqual(WeightFinder.repsToFailure(Set(reps: 10)), 10)
+    }
+}

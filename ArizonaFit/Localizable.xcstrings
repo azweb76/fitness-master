@@ -5813,6 +5813,66 @@
           }
         }
       }
+    },
+    "%@ s per rep" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s por rep"
+          }
+        }
+      }
+    },
+    "slowed %lld%%" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% más lento"
+          }
+        }
+      }
+    },
+    "Finish set" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminar serie"
+          }
+        }
+      }
+    },
+    "Start set (watch counts reps)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empezar serie (el reloj cuenta las reps)"
+          }
+        }
+      }
+    },
+    "Connecting to Apple Watch…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectando con el Apple Watch…"
+          }
+        }
+      }
+    },
+    "To count reps and time each one with Apple Watch, set Live heart rate to Apple Watch and turn on rep counting in Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para contar las repeticiones y cronometrar cada una con el Apple Watch, elige Apple Watch en Frecuencia cardiaca en directo y activa el conteo de repeticiones en Ajustes."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
