@@ -181,6 +181,36 @@ todos:
   - id: p5-rep-counting
     content: "Automatic rep counting (Dan): Apple Watch device motion (50 Hz) counts reps live for squats, lunges, hinges, presses, curls, rows (vertical wrist motion) and push-ups (forearm tilt). Watch workouts: live count, Crown corrects. Phone workouts (Apple Watch heart-rate source + 'Count reps with Apple Watch'): watch counts each set, phone stepper fills in live and can be corrected; nothing counted falls back to the target. Heart straps have no accelerometer access via the standard profile. Later: tune thresholds from real sets; CMBatchedSensorManager (800 Hz) on Series 8+."
     status: completed
+  - id: p6-strength-trends
+    content: "Phase 6 (Dan approved all 10, 2026-12-15): Strength trends: estimated 1RM (Epley, sets ≤12 reps) or best reps per lift over time, volume per session, plateau alerts (no new best in 4 sessions and 3+ weeks), relative strength vs bodyweight."
+    status: completed
+  - id: p6-rep-quality
+    content: "Phase 6 (Dan approved all 10, 2026-12-15): Rep quality from the Watch: rep times saved with each counted set; tempo, slowdown (fatigue) and steadiness shown in the workout log. Bar speed needs higher-rate motion (later)."
+    status: completed
+  - id: p6-readiness
+    content: "Phase 6 (Dan approved all 10, 2026-12-15): Readiness score 0–100 from HRV, resting HR and sleep vs your 30-day normal; Today card and 30-day chart."
+    status: completed
+  - id: p6-hr-zones-recovery
+    content: "Phase 6 (Dan approved all 10, 2026-12-15): Heart-rate zones (time per zone) and 60 s recovery after sets, saved per workout; weekly zone minutes and recovery trend."
+    status: completed
+  - id: p6-muscle-map
+    content: "Phase 6 (Dan approved all 10, 2026-12-15): Muscle balance body map (front/back heat map of weekly sets per muscle), under-trained muscles and opposing-muscle imbalances. Left/right gaps need per-side logging (later)."
+    status: completed
+  - id: p6-correlations
+    content: "Phase 6 (Dan approved all 10, 2026-12-15): Patterns: performance vs sleep (7 h+), HRV above normal, morning vs later, after a rest day; shown when each group has 3+ workouts and the gap is 3%+."
+    status: completed
+  - id: p6-cardio-fitness
+    content: "Phase 6 (Dan approved all 10, 2026-12-15): Cardio fitness: meters per heartbeat on walks/runs over time, pace + HR list, VO2 max from Health with a rating."
+    status: completed
+  - id: p6-body-composition
+    content: "Phase 6 (Dan approved all 10, 2026-12-15): Body composition: weight, body fat, lean mass, waist from Health (and entered in-app, saved to Health) next to strength change; recomposition read-out."
+    status: completed
+  - id: p6-data-export
+    content: "Phase 6 (Dan approved all 10, 2026-12-15): Data export: full JSON plus sets and workouts CSV via the share sheet (Settings > Your data)."
+    status: completed
+  - id: p6-weekly-report
+    content: "Phase 6 (Dan approved all 10, 2026-12-15): Weekly report: last week's workouts, minutes, sets, volume vs the week before, consistency, new records and next week's focus; Today card Mon–Wed and an 8-week list."
+    status: completed
 ---
 
 # Arizona Fit — Implementation Plan

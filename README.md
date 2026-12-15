@@ -40,6 +40,7 @@ The Apple Watch app is the `ArizonaFitWatch` target (watchOS 10+). It is embedde
 | 3 | Apple Watch app, iCloud sync, iPad layout — built; dogfood pending |
 | 4 | Custom workouts, household profiles, form notes, Siri start, App Store packaging — built |
 | 5 | Watch improvements, desk reset & flexibility, equipment grouping, supersets, heart rate (Watch / Bluetooth strap), Apple Watch rep counting — built |
+| 6 | Data and insights: strength trends, muscle map, readiness, heart-rate zones and recovery, rep quality, cardio fitness, body composition, patterns, export, weekly report — built |
 
 ## Docs
 

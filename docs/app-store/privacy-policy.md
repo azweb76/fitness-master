@@ -10,7 +10,7 @@ Your benchmarks, plan, workouts, custom workouts, household members and settings
 
 ## Apple Health
 
-If you connect Apple Health, Arizona Fit reads your steps, resting heart rate, date of birth (to estimate heart-rate zones) and workouts recorded by other apps, and saves the workouts you finish. Health data never leaves your device through Arizona Fit and is never used for advertising.
+If you connect Apple Health, Arizona Fit reads your steps, heart rate, heart rate variability, resting heart rate, sleep, VO2 max, body measurements (weight, body fat, lean mass, waist), date of birth (to estimate heart-rate zones) and workouts recorded by other apps. It saves the workouts you finish (with heart rate) and body measurements you enter. Health data never leaves your device through Arizona Fit and is never used for advertising. Data you export from Settings goes only where you choose to share it.
 
 ## iCloud
 

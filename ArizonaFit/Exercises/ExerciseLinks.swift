@@ -75,6 +75,7 @@ struct WorkoutLogDetailView: View {
                 LabeledContent("Sets", value: "\(workout.summary.completedSets)")
             }
             WorkoutHeartRateSection(start: workout.summary.startedAt, end: workout.summary.endedAt, saved: workout.heartRate)
+            if let zones = workout.heartRateSummary { WorkoutZonesSection(summary: zones) }
             ForEach(exerciseOrder, id: \.self) { id in
                 let exercise = ExerciseLibrary.bundled.exercise(id: id)
                 Section {
@@ -86,6 +87,9 @@ struct WorkoutLogDetailView: View {
                     ForEach(Array(workout.log.filter { $0.exerciseID == id }.enumerated()), id: \.offset) { index, set in
                         LabeledContent("Set \(index + 1)", value: Self.describe(set, units: units))
                             .foregroundStyle(set.skipped ? .secondary : .primary)
+                        if let quality = set.result?.repTimes.flatMap(RepQuality.init(repTimes:)) {
+                            RepQualityRow(quality: quality)
+                        }
                     }
                 }
             }

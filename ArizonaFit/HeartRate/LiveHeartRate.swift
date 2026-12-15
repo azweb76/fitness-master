@@ -18,6 +18,8 @@ final class LiveHeartRate: ObservableObject {
     }
     /// Reps the watch has counted in the current set; nil when the watch isn't counting.
     @Published private(set) var watchReps: Int?
+    /// Seconds from the set start to each rep the watch counted.
+    private(set) var watchRepTimes: [Double] = []
     /// What's happening with the watch before the first reading (or why nothing arrives).
     @Published private(set) var status: String?
 
@@ -137,6 +139,7 @@ final class LiveHeartRate: ObservableObject {
     func beginRepSet(exerciseID: String) {
         guard canCountReps(exerciseID: exerciseID) else { endRepSet(); return }
         watchReps = 0
+        watchRepTimes = []
         sendToWatch([RepCountRelay.startKey: exerciseID])
     }
 
@@ -147,9 +150,10 @@ final class LiveHeartRate: ObservableObject {
         sendToWatch([RepCountRelay.stopKey: true])
     }
 
-    func receiveRepCount(_ count: Int) {
+    func receiveRepCount(_ count: Int, times: [Double] = []) {
         guard watchReps != nil else { return }   // a late count from a set that already ended
         watchReps = count
+        watchRepTimes = times
     }
 
     /// A reading from either source.

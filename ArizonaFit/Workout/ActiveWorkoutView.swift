@@ -379,8 +379,11 @@ struct ActiveWorkoutView: View {
     private func completeSet(exercise: Exercise?, target: SetTarget) {
         // Nothing counted and nothing entered: fall back to the target, as without counting.
         if heartRate?.watchReps == 0, !repsAdjusted, case .reps(let planned) = target { reps = planned }
+        let counted = heartRate?.watchReps ?? 0
+        let times = heartRate?.watchRepTimes ?? []
         heartRate?.endRepSet()
         var result = SetResult(rpe: rpe)
+        if counted > 0, counted == reps, times.count == counted { result.repTimes = times }
         if needsRepEntry(target) { result.reps = reps }
         if exercise?.isWeighted == true { result.weight = weight }
         engine.completeSet(result, at: Date())

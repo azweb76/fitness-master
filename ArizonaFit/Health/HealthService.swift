@@ -17,7 +17,7 @@ final class HealthService: ObservableObject {
 
     let isAvailable = HKHealthStore.isHealthDataAvailable()
 
-    private let store = HKHealthStore()
+    let store = HKHealthStore()
     private let defaults: UserDefaults
     private static let requestedKey = "healthAccessRequested"
     static let externalWindowDays = 365
@@ -37,12 +37,21 @@ final class HealthService: ObservableObject {
             HKQuantityType(.vo2Max),
             HKQuantityType(.activeEnergyBurned),
             HKCharacteristicType(.dateOfBirth),
+            // Insights: readiness, body composition.
+            HKQuantityType(.heartRateVariabilitySDNN),
+            HKCategoryType(.sleepAnalysis),
+            HKQuantityType(.bodyMass),
+            HKQuantityType(.bodyFatPercentage),
+            HKQuantityType(.leanBodyMass),
+            HKQuantityType(.waistCircumference),
         ]
     }
 
     private var shareTypes: Set<HKSampleType> {
         // Heart rate: live readings from a Bluetooth strap or the watch are saved with the workout.
-        [HKObjectType.workoutType(), HKQuantityType(.heartRate)]
+        // Body measurements entered in the app are saved to Health too.
+        [HKObjectType.workoutType(), HKQuantityType(.heartRate), HKQuantityType(.bodyMass),
+         HKQuantityType(.bodyFatPercentage), HKQuantityType(.waistCircumference)]
     }
 
     /// Heart-rate readings in a time window (any source: watch, strap, other apps), oldest first.

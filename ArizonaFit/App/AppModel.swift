@@ -51,6 +51,7 @@ final class AppModel: ObservableObject {
     let watch: WatchConnector
     let household: HouseholdStore
     let heartRate: LiveHeartRate
+    let insights: InsightsLoader
 
     @Published var selectedTab: AppTab = .today
     @Published var activeWorkout: ActiveWorkoutRequest? {
@@ -81,6 +82,7 @@ final class AppModel: ObservableObject {
         self.cloud = CloudSyncService(store: self.training)
         self.watch = WatchConnector(store: self.training)
         self.heartRate = LiveHeartRate(defaults: defaults)
+        self.insights = InsightsLoader(health: self.health)
         let stored = defaults.integer(forKey: Keys.dailyGoalMinutes(for: self.household.active))
         self.dailyGoalMinutes = stored > 0 ? stored : AppModel.defaultDailyGoalMinutes
         let health = self.health
@@ -97,7 +99,7 @@ final class AppModel: ObservableObject {
         self.heartRate.requestWatchRelay = { relayWatch.requestHeartRateRelay(activityType: $0, locationType: $1) }
         self.watch.onHeartRateRelayStarted = { liveHeartRate.watchDidStart() }
         self.watch.onReachable = { liveHeartRate.watchBecameReachable() }
-        self.watch.onRepCount = { liveHeartRate.receiveRepCount($0) }
+        self.watch.onRepCount = { liveHeartRate.receiveRepCount($0, times: $1) }
         self.heartRate.sendToWatch = { relayWatch.sendLive($0) }
         let cloud = self.cloud, watch = self.watch
         self.training.onChange = {
@@ -162,6 +164,8 @@ final class AppModel: ObservableObject {
                                        title: engine.plan.title, summary: summary, log: engine.log,
                                        challengeDay: challenge)
         workout.heartRate = HeartRateStats(samples: heartSamples)
+        workout.heartRateSummary = HeartRateSummary(samples: heartSamples, maxHeartRate: health.maxHeartRate,
+                                                    setEnds: engine.log.filter { !$0.skipped }.map(\.endedAt))
         training.record(workout)
         if training.isPrimaryUser { Task { await health.save(workout, heartRate: heartSamples) } }
     }

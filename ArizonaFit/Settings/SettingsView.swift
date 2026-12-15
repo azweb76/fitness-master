@@ -157,6 +157,8 @@ struct SettingsView: View {
                     Text("Siri")
                 }
 
+                DataExportSection()
+
                 Section("About") {
                     LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—")
                     NavigationLink("Privacy") { PrivacyView() }

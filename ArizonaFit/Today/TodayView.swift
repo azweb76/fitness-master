@@ -10,6 +10,8 @@ struct TodayView: View {
             ScrollView {
                 VStack(spacing: DesignTokens.spaceMD) {
                     goalCard
+                    if training.isPrimaryUser { ReadinessCard() }
+                    WeeklyReportCard()
                     todaysWorkouts
                     retestCard
                     sessionCard
@@ -27,7 +29,11 @@ struct TodayView: View {
             .background(DesignTokens.groupedBackground.ignoresSafeArea())
             .navigationTitle("Today")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { PersonSwitcher() } }
-            .refreshable { await health.refresh() }
+            .refreshable {
+                await health.refresh()
+                await app.insights.load(force: true)
+            }
+            .task { await app.insights.load() }
         }
     }
 

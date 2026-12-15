@@ -10,6 +10,7 @@ struct ProgressRootView: View {
         NavigationStack {
             List {
                 benchmarkSection
+                InsightsSection()
                 minutesSection
                 balanceSection
                 paceSection
@@ -19,7 +20,10 @@ struct ProgressRootView: View {
             }
             .listStyle(.insetGrouped)
             .navigationTitle("Progress")
-            .refreshable { await health.refresh() }
+            .refreshable {
+                await health.refresh()
+                await app.insights.load(force: true)
+            }
         }
     }
 

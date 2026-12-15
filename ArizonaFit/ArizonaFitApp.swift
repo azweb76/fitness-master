@@ -12,6 +12,7 @@ struct ArizonaFitApp: App {
                 .environmentObject(appModel.health)
                 .environmentObject(appModel.cloud)
                 .environmentObject(appModel.household)
+                .environmentObject(appModel.insights)
         }
     }
 }

@@ -139,4 +139,6 @@ enum RepCountRelay {
     static let stopKey = "repCountStop"
     /// Watch -> phone: reps counted so far.
     static let repsKey = "repCount"
+    /// Watch -> phone: seconds from the set start to each counted rep.
+    static let repTimesKey = "repTimes"
 }

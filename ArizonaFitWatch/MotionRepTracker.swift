@@ -8,8 +8,11 @@ import WatchKit
 final class MotionRepTracker: ObservableObject {
     /// Reps counted in the current set; nil when not counting.
     @Published private(set) var count: Int?
-    /// Called on each new rep (the relay sends it to the phone).
-    var onRep: (Int) -> Void = { _ in }
+    /// Seconds from the start of the set to each counted rep (for tempo and fatigue).
+    private(set) var repTimes: [Double] = []
+    /// Called on each new rep with the count and rep times (the relay sends them to the phone).
+    var onRep: (Int, [Double]) -> Void = { _, _ in }
+    private var setStart = Date()
 
     private let manager = CMMotionManager()
     private let queue: OperationQueue = {
@@ -33,6 +36,8 @@ final class MotionRepTracker: ObservableObject {
         let fresh = RepCounter(profile: profile)
         queue.addOperation { [weak self] in self?.counter = fresh }
         count = 0
+        repTimes = []
+        setStart = Date()
         manager.deviceMotionUpdateInterval = 1.0 / 50
         manager.startDeviceMotionUpdates(to: queue) { [weak self] motion, _ in
             guard let self, let motion, var counter = self.counter else { return }
@@ -48,7 +53,8 @@ final class MotionRepTracker: ObservableObject {
             Task { @MainActor in
                 guard self.count != nil else { return }
                 self.count = total
-                self.onRep(total)
+                self.repTimes.append(Date().timeIntervalSince(self.setStart))
+                self.onRep(total, self.repTimes)
             }
         }
         return true

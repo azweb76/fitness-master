@@ -20,7 +20,7 @@ final class HeartRateRelaySession: ObservableObject {
     private var cancellable: AnyCancellable?
 
     init() {
-        reps.onRep = { count in Self.send([RepCountRelay.repsKey: count]) }
+        reps.onRep = { count, times in Self.send([RepCountRelay.repsKey: count, RepCountRelay.repTimesKey: times]) }
     }
 
     /// The phone started a rep set: count it (only while the workout session runs, so the app stays awake).
