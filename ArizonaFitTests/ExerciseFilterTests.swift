@@ -1,0 +1,66 @@
+import XCTest
+@testable import ArizonaFit
+
+final class ExerciseFilterTests: XCTestCase {
+    let library = ExerciseLibrary.bundled
+
+    private func ids(_ filter: ExerciseFilter, equipment: Set<Equipment> = [.dumbbells]) -> Set<String> {
+        Set(library.exercises.filter { filter.matches($0, equipment: equipment) }.map(\.id))
+    }
+
+    func testSearchMatchesNameAndMuscles() {
+        var filter = ExerciseFilter()
+        filter.search = "curl"
+        XCTAssertTrue(ids(filter).isSuperset(of: ["db-bicep-curl", "barbell-curl", "cable-curl"]))
+        filter.search = "biceps"
+        XCTAssertTrue(ids(filter).contains("db-hammer-curl"))
+        filter.search = "incline curl"
+        XCTAssertEqual(ids(filter), ["db-incline-curl"])
+    }
+
+    func testMuscleAndTypeFilters() {
+        var filter = ExerciseFilter()
+        filter.muscle = .triceps
+        let triceps = ids(filter)
+        XCTAssertTrue(triceps.contains("db-skull-crusher"))
+        XCTAssertFalse(triceps.contains("db-bicep-curl"))
+        filter = ExerciseFilter()
+        filter.kind = .cardio
+        XCTAssertTrue(ids(filter).contains("bike-ride"))
+        XCTAssertFalse(ids(filter).contains("push-up"))
+    }
+
+    func testMyEquipmentOnly() {
+        var filter = ExerciseFilter()
+        filter.myEquipmentOnly = true
+        let mine = ids(filter, equipment: [.dumbbells])
+        XCTAssertTrue(mine.contains("db-bicep-curl"))
+        XCTAssertFalse(mine.contains("barbell-curl"))
+        XCTAssertFalse(mine.contains("db-bench-press"))   // needs a bench
+        XCTAssertTrue(filter.isActive)
+    }
+
+    func testRecentIDsNewestFirstAndUnique() {
+        func workout(_ day: Double, _ exerciseIDs: [String]) -> CompletedWorkout {
+            let t = Date(timeIntervalSince1970: day * 86_400)
+            let log = exerciseIDs.enumerated().map { index, id in
+                LoggedSet(position: WorkoutPosition(block: index, set: 0), exerciseID: id, target: .reps(10),
+                          result: SetResult(reps: 10), skipped: false, startedAt: t, endedAt: t)
+            }
+            return CompletedWorkout(title: "W", summary: WorkoutSummary(startedAt: t, endedAt: t.addingTimeInterval(600),
+                                                                        activeSeconds: 600, completedSets: log.count,
+                                                                        skippedSets: 0, volume: 0, endedEarly: false),
+                                    log: log)
+        }
+        let ids = ExerciseFilter.recentIDs(in: [workout(1, ["a", "b"]), workout(2, ["c", "a"])])
+        XCTAssertEqual(ids, ["c", "a", "b"])
+    }
+
+    func testStartingItemUsesWorkingWeightFirst() {
+        let curl = library.exercise(id: "db-bicep-curl")!
+        XCTAssertEqual(ExerciseFilter.startingItem(for: curl, workingWeight: 20, lastWeight: 15).weight, 20)
+        XCTAssertEqual(ExerciseFilter.startingItem(for: curl, workingWeight: nil, lastWeight: 15).weight, 15)
+        let pushUp = library.exercise(id: "push-up")!
+        XCTAssertNil(ExerciseFilter.startingItem(for: pushUp, workingWeight: 20, lastWeight: nil).weight)
+    }
+}

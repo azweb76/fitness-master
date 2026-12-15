@@ -69,8 +69,8 @@ struct CustomWorkoutEditor: View {
                 }
             }
             .sheet(isPresented: $pickingExercise) {
-                ExercisePicker(equipment: training.profile.equipment) { exercise in
-                    workout.items.append(CustomItem(exercise: exercise))
+                ExercisePicker { item in
+                    workout.items.append(item)
                 }
             }
         }
@@ -128,65 +128,6 @@ private struct CustomItemEditor: View {
 
     static func number(_ value: Double) -> String {
         value.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(value)) : String(format: "%.1f", value)
-    }
-}
-
-/// Pick an exercise from the library (what your equipment allows first).
-struct ExercisePicker: View {
-    let equipment: Set<Equipment>
-    let onPick: (Exercise) -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var search = ""
-    private let library = ExerciseLibrary.bundled
-
-    private var matches: [Exercise] {
-        guard !search.isEmpty else { return library.exercises }
-        return library.exercises.filter { $0.name.localizedCaseInsensitiveContains(search) }
-    }
-
-    private var unavailable: [Exercise] {
-        matches.filter { !$0.isAvailable(with: equipment) }.sorted { $0.name < $1.name }
-    }
-
-    private func pickRow(_ exercise: Exercise) -> some View {
-        HStack {
-            Button {
-                onPick(exercise)
-                dismiss()
-            } label: {
-                ExerciseRow(exercise: exercise).foregroundStyle(.primary)
-            }
-            Spacer()
-            ExerciseInfoButton(exercise: exercise)
-        }
-    }
-
-    var body: some View {
-        NavigationStack {
-            List {
-                ForEach(EquipmentGroup.allCases, id: \.self) { group in
-                    let items = matches.filter { EquipmentGroup($0) == group && $0.isAvailable(with: equipment) }
-                    if !items.isEmpty {
-                        Section(group.title) {
-                            ForEach(items) { pickRow($0) }
-                        }
-                    }
-                }
-                if !unavailable.isEmpty {
-                    Section {
-                        ForEach(unavailable) { pickRow($0) }
-                    } header: {
-                        Text("Needs other equipment")
-                    } footer: {
-                        Text("Add equipment you own in Settings → Training.")
-                    }
-                }
-            }
-            .searchable(text: $search)
-            .navigationTitle("Add exercise")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
-        }
     }
 }
 
