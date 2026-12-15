@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ · set %lld of %lld": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · serie %lld de %lld"
+          }
+        }
+      }
+    },
     "%lld active cal": {
       "localizations": {
         "es": {
@@ -67,6 +77,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld de %lld minutos hoy"
+          }
+        }
+      }
+    },
+    "%lld of %lld sets": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld de %lld series"
           }
         }
       }
@@ -681,6 +701,16 @@
         }
       }
     },
+    "Cool-down": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuelta a la calma"
+          }
+        }
+      }
+    },
     "Core endurance": {
       "localizations": {
         "es": {
@@ -951,6 +981,16 @@
         }
       }
     },
+    "Done set": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serie hecha"
+          }
+        }
+      }
+    },
     "EXTRA · DESK BREAK": {
       "localizations": {
         "es": {
@@ -1061,6 +1101,16 @@
         }
       }
     },
+    "End early": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminar antes"
+          }
+        }
+      }
+    },
     "End workout?": {
       "localizations": {
         "es": {
@@ -1107,6 +1157,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "1RM estimado a lo largo del tiempo"
+          }
+        }
+      }
+    },
+    "Estimated time": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiempo estimado"
           }
         }
       }
@@ -2491,6 +2551,16 @@
         }
       }
     },
+    "Save reps": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar repeticiones"
+          }
+        }
+      }
+    },
     "See exercises": {
       "localizations": {
         "es": {
@@ -3251,6 +3321,16 @@
         }
       }
     },
+    "Warm-up": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calentamiento"
+          }
+        }
+      }
+    },
     "Watch a form video": {
       "localizations": {
         "es": {
@@ -3347,6 +3427,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quién entrena"
+          }
+        }
+      }
+    },
+    "Workout": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrenamiento"
           }
         }
       }

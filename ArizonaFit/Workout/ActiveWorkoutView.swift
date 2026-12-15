@@ -338,7 +338,7 @@ struct ActiveWorkoutView: View {
             if let heartRate { LiveHeartRateBadge(heartRate: heartRate) }
             ProgressView(value: Double(engine.finishedSetCount), total: Double(max(engine.plan.totalSets, 1)))
             HStack {
-                Text("\(engine.finishedSetCount) of \(Plural.count(engine.plan.totalSets, "set"))")
+                Text("\(engine.finishedSetCount) of \(engine.plan.totalSets) sets")
                 Spacer()
                 if let next = engine.upNext {
                     let block = engine.plan.blocks[next.block]
@@ -362,7 +362,7 @@ struct ActiveWorkoutView: View {
         }
     }
 
-    private func primaryLabel(_ target: SetTarget) -> String {
+    private func primaryLabel(_ target: SetTarget) -> LocalizedStringKey {
         switch target {
         case .reps, .maxReps: return "Done set"
         case .repsInTime: return "Save reps"
@@ -548,9 +548,9 @@ struct ExerciseHeader: View {
 extension WorkoutSection {
     var title: String {
         switch self {
-        case .warmUp: return "Warm-up"
-        case .main: return "Workout"
-        case .coolDown: return "Cool-down"
+        case .warmUp: return String(localized: "Warm-up")
+        case .main: return String(localized: "Workout")
+        case .coolDown: return String(localized: "Cool-down")
         }
     }
 }
@@ -564,7 +564,7 @@ struct WorkoutPreview: View {
     var body: some View {
         List {
             Section {
-                LabeledContent("About", value: "\(Int((WorkoutEstimate.seconds(for: plan) / 60).rounded())) min")
+                LabeledContent("Estimated time", value: "\(Int((WorkoutEstimate.seconds(for: plan) / 60).rounded())) min")
                 LabeledContent("Sets", value: "\(plan.totalSets)")
             }
             Section("Exercises") {
