@@ -74,6 +74,28 @@
         }
       }
     },
+    "%@ → %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ → %2$@"
+          }
+        }
+      }
+    },
+    "%@ a round" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ por ronda"
+          }
+        }
+      }
+    },
     "%@ bpm" : {
       "localizations" : {
         "es" : {
@@ -84,12 +106,33 @@
         }
       }
     },
+    "%@ copy" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia de %@"
+          }
+        }
+      }
+    },
     "%@ goal days this month" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ días con la meta cumplida este mes"
+          }
+        }
+      }
+    },
+    "%@ left in this minute" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ restantes de este minuto"
           }
         }
       }
@@ -116,7 +159,6 @@
       }
     },
     "%@ of %@ min" : {
-      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -164,6 +206,17 @@
         }
       }
     },
+    "%@ s per rep" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s por rep"
+          }
+        }
+      }
+    },
     "%@-day streak" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -171,6 +224,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Racha de %@ días"
+          }
+        }
+      }
+    },
+    "%@: left out" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: se omite"
           }
         }
       }
@@ -255,6 +319,17 @@
         }
       }
     },
+    "%lld exercises in your next session change. You'll see them before you start." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambian %lld ejercicios de tu próxima sesión. Los verás antes de empezar."
+          }
+        }
+      }
+    },
     "%lld goal days this month" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -273,6 +348,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "quedan %lld"
+          }
+        }
+      }
+    },
+    "%lld min" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min"
           }
         }
       }
@@ -343,6 +429,50 @@
         }
       }
     },
+    "%lld reps at %@." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld repeticiones con %2$@."
+          }
+        }
+      }
+    },
+    "%lld reps." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld repeticiones."
+          }
+        }
+      }
+    },
+    "%lld s" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld s"
+          }
+        }
+      }
+    },
+    "%lld s rest" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld s de descanso"
+          }
+        }
+      }
+    },
     "%lld-day streak" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -361,6 +491,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Racha de %lld días · %lld/%lld min"
+          }
+        }
+      }
+    },
+    "%lld–%lld bpm" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld–%lld lpm"
           }
         }
       }
@@ -443,6 +584,17 @@
     "1" : {
 
     },
+    "1 exercise in your next session changes. You'll see it before you start." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia 1 ejercicio de tu próxima sesión. Lo verás antes de empezar."
+          }
+        }
+      }
+    },
     "1 more" : {
       "localizations" : {
         "es" : {
@@ -486,12 +638,34 @@
         }
       }
     },
+    "2 more." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dos más."
+          }
+        }
+      }
+    },
     "2. Do as many good reps as you can" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "2. Haz tantas repeticiones buenas como puedas"
+          }
+        }
+      }
+    },
+    "3 more." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tres más."
           }
         }
       }
@@ -541,6 +715,17 @@
         }
       }
     },
+    "10 seconds." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10 segundos."
+          }
+        }
+      }
+    },
     "12 weeks" : {
       "localizations" : {
         "es" : {
@@ -562,6 +747,17 @@
         }
       }
     },
+    "20 seconds on, 10 off" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "20 segundos de trabajo, 10 de descanso"
+          }
+        }
+      }
+    },
     "30 days" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -569,6 +765,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "30 días"
+          }
+        }
+      }
+    },
+    "A coached class at home: warm-up, cardio and strength stations in turn, a Tabata finisher and a cool-down, built from your equipment. A new mix each day. Turn on the spoken coach to be talked through it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una clase guiada en casa: calentamiento, bloques de cardio y de fuerza alternados, un remate Tabata y vuelta a la calma, con tu equipamiento. Una combinación nueva cada día. Activa el entrenador por voz para que te guíe."
           }
         }
       }
@@ -589,6 +795,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Una sesión corta para tu área más débil ahora. %@."
+          }
+        }
+      }
+    },
+    "A superset does one set of each exercise back to back, resting only after the round." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una superserie hace una serie de cada ejercicio seguida, descansando solo tras la ronda."
           }
         }
       }
@@ -635,6 +851,39 @@
         }
       }
     },
+    "Above Zone 2. Ease off a little." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por encima de la zona 2. Baja un poco el ritmo."
+          }
+        }
+      }
+    },
+    "Abs" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abdominales"
+          }
+        }
+      }
+    },
+    "Abs, obliques and low back" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abdominales, oblicuos y zona lumbar"
+          }
+        }
+      }
+    },
     "Active calories" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -646,6 +895,17 @@
         }
       }
     },
+    "Activity" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actividad"
+          }
+        }
+      }
+    },
     "Add" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -653,6 +913,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Añadir"
+          }
+        }
+      }
+    },
+    "Add %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir %@"
+          }
+        }
+      }
+    },
+    "Add a round" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir una ronda"
+          }
+        }
+      }
+    },
+    "Add a set" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir una serie"
+          }
+        }
+      }
+    },
+    "Add cool-down" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir vuelta a la calma"
           }
         }
       }
@@ -710,6 +1014,59 @@
         }
       }
     },
+    "Add to workout" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir al entrenamiento"
+          }
+        }
+      }
+    },
+    "Add warm-up" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir calentamiento"
+          }
+        }
+      }
+    },
+    "Add your birthday in Apple Health, or your max heart rate in Settings > Heart rate, and turn on live heart rate to see zones and recovery." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agrega tu fecha de nacimiento en Salud de Apple, o tu frecuencia cardiaca máxima en Ajustes > Frecuencia cardiaca, y activa la frecuencia cardiaca en directo para ver zonas y recuperación."
+          }
+        }
+      }
+    },
+    "Add your birthday in Apple Health, or your max heart rate in Settings > Heart rate, to see your Zone 2." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agrega tu fecha de nacimiento en Salud de Apple, o tu frecuencia cardiaca máxima en Ajustes > Frecuencia cardiaca, para ver tu zona 2."
+          }
+        }
+      }
+    },
+    "Added %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadido: %@"
+          }
+        }
+      }
+    },
     "All your workouts, sets, benchmarks and settings as JSON, plus CSV files of sets and workouts for a spreadsheet." : {
       "localizations" : {
         "es" : {
@@ -727,6 +1084,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mejor marca"
+          }
+        }
+      }
+    },
+    "Ankle" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tobillo"
+          }
+        }
+      }
+    },
+    "Any muscle" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cualquier músculo"
+          }
+        }
+      }
+    },
+    "Any type" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cualquier tipo"
           }
         }
       }
@@ -813,12 +1203,88 @@
         }
       }
     },
+    "Arizona Fit looks up how hot it feels where you are, finds the cooler hours and reminds you to drink during the workout." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arizona Fit consulta la sensación térmica donde estás, busca las horas más frescas y te recuerda beber agua durante el entrenamiento."
+          }
+        }
+      }
+    },
+    "Arms" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brazos"
+          }
+        }
+      }
+    },
     "as many good reps as you can" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "tantas repeticiones buenas como puedas"
+          }
+        }
+      }
+    },
+    "As many good reps as you can." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tantas repeticiones buenas como puedas."
+          }
+        }
+      }
+    },
+    "As many reps as you can in %@." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tantas repeticiones como puedas en %@."
+          }
+        }
+      }
+    },
+    "As many rounds as possible" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tantas rondas como puedas"
+          }
+        }
+      }
+    },
+    "At the start of every minute, do the reps, then rest for what's left of the minute. If the reps take the whole minute, go straight into the next one." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al empezar cada minuto, haz las repeticiones y descansa lo que quede del minuto. Si las repeticiones te llevan el minuto entero, pasa directamente al siguiente."
+          }
+        }
+      }
+    },
+    "Average pace" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ritmo medio"
           }
         }
       }
@@ -830,6 +1296,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Detrás"
+          }
+        }
+      }
+    },
+    "Back and biceps" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espalda y bíceps"
+          }
+        }
+      }
+    },
+    "Back in Zone 2." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De vuelta en la zona 2."
           }
         }
       }
@@ -871,6 +1359,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Empezar"
+          }
+        }
+      }
+    },
+    "Below Zone 2. Pick it up a little." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por debajo de la zona 2. Sube un poco el ritmo."
           }
         }
       }
@@ -973,6 +1472,28 @@
         }
       }
     },
+    "Biceps" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bíceps"
+          }
+        }
+      }
+    },
+    "Biceps and triceps supersets" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Superseries de bíceps y tríceps"
+          }
+        }
+      }
+    },
     "Block complete" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -995,12 +1516,34 @@
         }
       }
     },
+    "Build your own %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea tu propio %@"
+          }
+        }
+      }
+    },
     "Build your own from the exercise library. It counts toward your goal and streak." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Crea el tuyo con la biblioteca de ejercicios. Cuenta para tu objetivo y tu racha."
+          }
+        }
+      }
+    },
+    "Calves" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemelos"
           }
         }
       }
@@ -1012,6 +1555,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancelar"
+          }
+        }
+      }
+    },
+    "Cardio" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cardio"
+          }
+        }
+      }
+    },
+    "Cardio 1" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cardio 1"
+          }
+        }
+      }
+    },
+    "Cardio 2" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cardio 2"
+          }
+        }
+      }
+    },
+    "Cardio 3" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cardio 3"
           }
         }
       }
@@ -1064,6 +1651,17 @@
         }
       }
     },
+    "Change" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar"
+          }
+        }
+      }
+    },
     "Change in your lifts" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1095,12 +1693,88 @@
         }
       }
     },
+    "Check the heat" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisar el calor"
+          }
+        }
+      }
+    },
+    "Check the heat before you head out" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa el calor antes de salir"
+          }
+        }
+      }
+    },
+    "Checking the heat…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisando el calor…"
+          }
+        }
+      }
+    },
+    "Chest" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pecho"
+          }
+        }
+      }
+    },
+    "Chest, back, shoulders and arms" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pecho, espalda, hombros y brazos"
+          }
+        }
+      }
+    },
+    "Chest, shoulders and triceps" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pecho, hombros y tríceps"
+          }
+        }
+      }
+    },
     "Choose a weight you think you can lift about 10 times with good form." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elige un peso que creas poder levantar unas 10 veces con buena técnica."
+          }
+        }
+      }
+    },
+    "Clear" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrar"
           }
         }
       }
@@ -1170,6 +1844,17 @@
         }
       }
     },
+    "Connecting to Apple Watch…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectando con el Apple Watch…"
+          }
+        }
+      }
+    },
     "Consistency" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1203,6 +1888,50 @@
         }
       }
     },
+    "Cooler from %@ to %@, feels like %@." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más fresco de %1$@ a %2$@, sensación de %3$@."
+          }
+        }
+      }
+    },
+    "Cooler now" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya está más fresco"
+          }
+        }
+      }
+    },
+    "Cooler now until %@, feels like %@." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más fresco ahora hasta las %1$@, sensación de %2$@."
+          }
+        }
+      }
+    },
+    "Core" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Core"
+          }
+        }
+      }
+    },
     "Core endurance" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1210,6 +1939,27 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Resistencia del core"
+          }
+        }
+      }
+    },
+    "Couldn't find where you are to check the heat." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo saber dónde estás para revisar el calor."
+          }
+        }
+      }
+    },
+    "Couldn't get the weather right now." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo obtener el tiempo ahora mismo."
           }
         }
       }
@@ -1296,6 +2046,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recordatorio diario"
+          }
+        }
+      }
+    },
+    "Dangerous heat" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calor peligroso"
           }
         }
       }
@@ -1511,6 +2272,17 @@
         }
       }
     },
+    "Do it indoors" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hazlo bajo techo"
+          }
+        }
+      }
+    },
     "Do one all-out set at a weight you could lift about 10 times, then two more after short rests. Arizona Fit works out your 1-rep max and the right training weight from your reps." : {
       "localizations" : {
         "es" : {
@@ -1553,6 +2325,28 @@
         }
       }
     },
+    "Duplicate" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicar"
+          }
+        }
+      }
+    },
+    "Ease off" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baja el ritmo"
+          }
+        }
+      }
+    },
     "Easier" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1560,6 +2354,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Más fácil"
+          }
+        }
+      }
+    },
+    "Easy on your %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para cuidar tu %@"
+          }
+        }
+      }
+    },
+    "Easy, steady cardio at 60 to 70% of your max heart rate: you can still talk in full sentences. A 5-minute warm-up, the steady part, then a 5-minute cool-down. With live heart rate on, you hear and feel a nudge when you drift out of Zone 2. Minutes count from workouts with live heart rate in Arizona Fit." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cardio suave y constante al 60 a 70% de tu frecuencia cardiaca máxima: todavía puedes hablar con frases completas. Un calentamiento de 5 minutos, la parte constante y luego 5 minutos de enfriamiento. Con la frecuencia cardiaca en directo activada, oyes y sientes un aviso cuando sales de la zona 2. Los minutos cuentan en entrenamientos con frecuencia cardiaca en directo en Arizona Fit."
           }
         }
       }
@@ -1624,6 +2438,27 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Esfuerzo · últimas 4 semanas"
+          }
+        }
+      }
+    },
+    "Elbow" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codo"
+          }
+        }
+      }
+    },
+    "EMOM, AMRAP and Tabata with a big timer. With Arizona Fit open on your Apple Watch, your wrist taps at each change." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EMOM, AMRAP y Tabata con un temporizador grande. Con Arizona Fit abierto en tu Apple Watch, notarás un toque en la muñeca en cada cambio."
           }
         }
       }
@@ -1716,6 +2551,17 @@
         }
       }
     },
+    "Estimated from your age" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimada según tu edad"
+          }
+        }
+      }
+    },
     "Estimated one-rep max over time" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1749,6 +2595,28 @@
         }
       }
     },
+    "every minute" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cada minuto"
+          }
+        }
+      }
+    },
+    "Every minute on the minute" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada minuto en punto"
+          }
+        }
+      }
+    },
     "Everything is stored on your iPhone and in your own iCloud. Export it any time in Settings, and shake your phone to send feedback." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1767,6 +2635,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Detalles del ejercicio y vídeo de técnica"
+          }
+        }
+      }
+    },
+    "Exercise or muscle" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ejercicio o músculo"
           }
         }
       }
@@ -1807,6 +2685,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "EXTRA · ENFOQUE"
+          }
+        }
+      }
+    },
+    "Favorite" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorito"
+          }
+        }
+      }
+    },
+    "Favorites" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoritos"
+          }
+        }
+      }
+    },
+    "Feels like %@ now." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensación térmica de %@ ahora."
           }
         }
       }
@@ -1854,12 +2764,34 @@
         }
       }
     },
+    "Finish set" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminar serie"
+          }
+        }
+      }
+    },
     "Finished workouts show up here, including ones from the Workout app when Apple Health is connected." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aquí aparecen los entrenamientos terminados, incluidos los de la app Entreno si Salud está conectada."
+          }
+        }
+      }
+    },
+    "Finisher" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remate"
           }
         }
       }
@@ -1871,6 +2803,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Evaluación de forma física"
+          }
+        }
+      }
+    },
+    "Floor 1" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fuerza 1"
+          }
+        }
+      }
+    },
+    "Floor 2" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fuerza 2"
+          }
+        }
+      }
+    },
+    "Floor 3" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fuerza 3"
           }
         }
       }
@@ -1928,6 +2893,17 @@
         }
       }
     },
+    "Forearms" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antebrazos"
+          }
+        }
+      }
+    },
     "Forget sensor" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1946,6 +2922,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notas de técnica"
+          }
+        }
+      }
+    },
+    "Format" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formato"
           }
         }
       }
@@ -1992,6 +2979,17 @@
         }
       }
     },
+    "Full body" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuerpo completo"
+          }
+        }
+      }
+    },
     "Get started" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2003,6 +3001,50 @@
         }
       }
     },
+    "Glutes" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glúteos"
+          }
+        }
+      }
+    },
+    "Go all out while the clock runs, then rest for the short break. Classic Tabata is 8 rounds of 20 seconds on and 10 off: 4 minutes." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dalo todo mientras corre el reloj y descansa en la pausa corta. El Tabata clásico son 8 rondas de 20 segundos de trabajo y 10 de descanso: 4 minutos."
+          }
+        }
+      }
+    },
+    "Go in the cooler hours, or do it indoors. Outside, take water and sip every %lld minutes." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sal en las horas más frescas o hazlo bajo techo. Afuera, lleva agua y bebe un poco cada %lld minutos."
+          }
+        }
+      }
+    },
+    "Go round the exercises back to back, with no set rests, for as many rounds as you can before the time runs out. Rest when you need to; the clock keeps going." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz los ejercicios seguidos, sin descansos fijos, tantas rondas como puedas antes de que se acabe el tiempo. Descansa cuando lo necesites; el reloj sigue corriendo."
+          }
+        }
+      }
+    },
     "Goal" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2010,6 +3052,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Objetivo"
+          }
+        }
+      }
+    },
+    "Going easy on your %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuidando tu %@"
+          }
+        }
+      }
+    },
+    "Good conditions for your walk or run." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buenas condiciones para caminar o correr."
+          }
+        }
+      }
+    },
+    "Good weather for it" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buen tiempo para hacerlo"
+          }
+        }
+      }
+    },
+    "Got it" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entendido"
           }
         }
       }
@@ -2032,6 +3118,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Entrenamientos guiados"
+          }
+        }
+      }
+    },
+    "Halfway." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vas por la mitad."
+          }
+        }
+      }
+    },
+    "Hamstrings" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isquiotibiales"
           }
         }
       }
@@ -2100,12 +3208,97 @@
         }
       }
     },
+    "Heart-rate zones, Zone 2 included, are a share of your max heart rate. The usual estimate, 220 minus your age, can be off by 10 beats or more. If a fitness test or your doctor gave you a number, enter it here." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las zonas de frecuencia cardiaca, incluida la zona 2, son un porcentaje de tu frecuencia cardiaca máxima. La estimación habitual, 220 menos tu edad, puede fallar por 10 latidos o más. Si una prueba física o tu médico te dio un número, escríbelo aquí."
+          }
+        }
+      }
+    },
+    "HEAT CHECK" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CONTROL DEL CALOR"
+          }
+        }
+      }
+    },
+    "Heat check for walks and runs" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Control del calor para caminar y correr"
+          }
+        }
+      }
+    },
+    "HIIT class" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clase de HIIT"
+          }
+        }
+      }
+    },
+    "Hip" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cadera"
+          }
+        }
+      }
+    },
+    "Hip flexors" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flexores de cadera"
+          }
+        }
+      }
+    },
     "hold as long as you can" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "aguanta todo lo que puedas"
+          }
+        }
+      }
+    },
+    "Hold as long as you can." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguanta todo lo que puedas."
+          }
+        }
+      }
+    },
+    "Hot out" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hace mucho calor"
           }
         }
       }
@@ -2163,6 +3356,17 @@
         }
       }
     },
+    "How to do it" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cómo hacerlo"
+          }
+        }
+      }
+    },
     "I have dumbbells" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2185,12 +3389,55 @@
         }
       }
     },
+    "I'll remind you at %@." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te lo recordaré a las %@."
+          }
+        }
+      }
+    },
+    "I'm better" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya estoy mejor"
+          }
+        }
+      }
+    },
+    "I'm better: clear all" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya estoy mejor: quitar todo"
+          }
+        }
+      }
+    },
     "iCloud" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "iCloud"
+          }
+        }
+      }
+    },
+    "If something still hurts, skip it. Pain that's sharp or getting worse is worth checking with a doctor or physical therapist." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si algo sigue doliendo, sáltalo. Si el dolor es agudo o va a peor, conviene consultarlo con un médico o fisioterapeuta."
           }
         }
       }
@@ -2216,6 +3463,17 @@
         }
       }
     },
+    "In zone" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En zona"
+          }
+        }
+      }
+    },
     "Include recent activity" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2237,6 +3495,27 @@
         }
       }
     },
+    "Interval timers" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temporizadores de intervalos"
+          }
+        }
+      }
+    },
+    "It's a better time for your walk or run. Take water." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es mejor momento para caminar o correr. Lleva agua."
+          }
+        }
+      }
+    },
     "It's been four weeks since your last benchmark." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2244,6 +3523,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Han pasado cuatro semanas desde tu última evaluación."
+          }
+        }
+      }
+    },
+    "It's too hot to run or walk outside safely right now. Do it indoors, or wait for the cooler hours." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora hace demasiado calor para correr o caminar afuera con seguridad. Hazlo bajo techo o espera a las horas más frescas."
+          }
+        }
+      }
+    },
+    "Jumps, swings and longer all-out pushes" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saltos, balanceos y esfuerzos máximos más largos"
           }
         }
       }
@@ -2301,6 +3602,39 @@
         }
       }
     },
+    "Kilometer %lld in %@." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kilómetro %1$lld en %2$@."
+          }
+        }
+      }
+    },
+    "Km" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Km"
+          }
+        }
+      }
+    },
+    "Knee" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rodilla"
+          }
+        }
+      }
+    },
     "Last 30 days" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2308,6 +3642,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Últimos 30 días"
+          }
+        }
+      }
+    },
+    "Last one." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La última."
           }
         }
       }
@@ -2355,6 +3700,17 @@
         }
       }
     },
+    "Lats" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dorsales"
+          }
+        }
+      }
+    },
     "lb · mi" : {
       "localizations" : {
         "es" : {
@@ -2398,6 +3754,17 @@
         }
       }
     },
+    "left in the AMRAP" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "restantes del AMRAP"
+          }
+        }
+      }
+    },
     "Leg strength" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2405,6 +3772,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fuerza de piernas"
+          }
+        }
+      }
+    },
+    "Legs and glutes" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Piernas y glúteos"
+          }
+        }
+      }
+    },
+    "Legs, push, pull and core in every round" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Piernas, empuje, tirón y core en cada ronda"
+          }
+        }
+      }
+    },
+    "Length" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duración"
           }
         }
       }
@@ -2438,6 +3838,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Frecuencia cardiaca en directo"
+          }
+        }
+      }
+    },
+    "Location is off for Arizona Fit, so it can't check the heat. Turn it on in Settings." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ubicación está desactivada para Arizona Fit, así que no puede revisar el calor. Actívala en Ajustes."
+          }
+        }
+      }
+    },
+    "Location is off, so this route isn't recorded." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ubicación está desactivada, así que esta ruta no se registra."
           }
         }
       }
@@ -2496,6 +3918,71 @@
         }
       }
     },
+    "Lower back" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zona lumbar"
+          }
+        }
+      }
+    },
+    "Lower body" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tren inferior"
+          }
+        }
+      }
+    },
+    "Lower body burn" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tren inferior a tope"
+          }
+        }
+      }
+    },
+    "Main" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Principal"
+          }
+        }
+      }
+    },
+    "Map of the route" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mapa de la ruta"
+          }
+        }
+      }
+    },
+    "Max heart rate" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frecuencia cardiaca máxima"
+          }
+        }
+      }
+    },
     "Measurement" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2513,6 +4000,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Metros recorridos por latido. Si el mismo ritmo te cuesta menos latidos, tu forma aeróbica mejora."
+          }
+        }
+      }
+    },
+    "Mile" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Milla"
+          }
+        }
+      }
+    },
+    "Mile %lld in %@." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Milla %1$lld en %2$@."
+          }
+        }
+      }
+    },
+    "Minute %lld of %lld" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minuto %1$lld de %2$lld"
           }
         }
       }
@@ -2559,6 +4079,17 @@
         }
       }
     },
+    "Mobility" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movilidad"
+          }
+        }
+      }
+    },
     "More" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2570,6 +4101,28 @@
         }
       }
     },
+    "Move to" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover a"
+          }
+        }
+      }
+    },
+    "Muscle" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Músculo"
+          }
+        }
+      }
+    },
     "Muscle balance" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2577,6 +4130,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Equilibrio muscular"
+          }
+        }
+      }
+    },
+    "My equipment" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mi equipo"
           }
         }
       }
@@ -2598,6 +4162,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sensores cercanos"
+          }
+        }
+      }
+    },
+    "Neck" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuello"
           }
         }
       }
@@ -2765,6 +4340,16 @@
         }
       }
     },
+    "Notifications are off for Arizona Fit. Turn them on in Settings to get the reminder." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las notificaciones están desactivadas para Arizona Fit. Actívalas en Ajustes para recibir el recordatorio."
+          }
+        }
+      }
+    },
     "Notifications are off for Arizona Fit. Turn them on in the Settings app → Notifications." : {
       "localizations" : {
         "es" : {
@@ -2782,6 +4367,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Las notificaciones funcionan."
+          }
+        }
+      }
+    },
+    "Obliques" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oblicuos"
           }
         }
       }
@@ -2829,6 +4425,16 @@
         }
       }
     },
+    "On walk and run days, Today shows how hot it feels where you are (from Apple Weather), the cooler hours and an indoor option. Hot days add water reminders to the workout. Routes map your outdoor walks and runs, with distance, pace and splits, and save to Apple Health. Location is used only while you use the app or record a workout." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los días de caminar o correr, Hoy muestra la sensación térmica donde estás (de Tiempo de Apple), las horas más frescas y una opción bajo techo. Los días de calor añaden recordatorios de agua al entrenamiento. Las rutas trazan tus caminatas y carreras al aire libre, con distancia, ritmo y parciales, y se guardan en Salud. La ubicación solo se usa mientras usas la app o registras un entrenamiento."
+          }
+        }
+      }
+    },
     "One exercise at a time with timers, rest and form tips. Weights and reps are suggested from last time and how recovered you are." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2846,6 +4452,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un aviso suave al día con tu próximo entrenamiento."
+          }
+        }
+      }
+    },
+    "One round is every exercise once, in this order." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una ronda es cada ejercicio una vez, en este orden."
           }
         }
       }
@@ -2868,6 +4485,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abre Arizona Fit para planificar"
+          }
+        }
+      }
+    },
+    "Open Settings" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Ajustes"
           }
         }
       }
@@ -2914,6 +4542,27 @@
         }
       }
     },
+    "Or add exercises yourself below. Templates use the equipment you own." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O añade ejercicios tú mismo abajo. Las plantillas usan el equipo que tienes."
+          }
+        }
+      }
+    },
+    "Other data sources" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otras fuentes de datos"
+          }
+        }
+      }
+    },
     "Other equipment" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2936,6 +4585,16 @@
         }
       }
     },
+    "Outdoor cardio" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cardio al aire libre"
+          }
+        }
+      }
+    },
     "Pace and heart rate" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2943,6 +4602,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ritmo y frecuencia cardiaca"
+          }
+        }
+      }
+    },
+    "Part" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parte"
           }
         }
       }
@@ -3022,6 +4692,17 @@
         }
       }
     },
+    "Pick it up" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sube el ritmo"
+          }
+        }
+      }
+    },
     "Plan" : {
       "localizations" : {
         "es" : {
@@ -3049,6 +4730,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Estancamientos"
+          }
+        }
+      }
+    },
+    "Power" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Potencia"
           }
         }
       }
@@ -3108,6 +4800,17 @@
         }
       }
     },
+    "Pull" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tirón"
+          }
+        }
+      }
+    },
     "Pull-up bar" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3115,6 +4818,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Barra de dominadas"
+          }
+        }
+      }
+    },
+    "Push" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empuje"
           }
         }
       }
@@ -3130,12 +4844,34 @@
         }
       }
     },
+    "Push, pull and core, with cardio to keep the heart rate up" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empuje, tirón y core, con cardio para mantener el pulso alto"
+          }
+        }
+      }
+    },
     "Put the sensor on (most only switch on when they touch skin) and keep it close to your iPhone." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ponte el sensor (la mayoría solo se encienden al tocar la piel) y mantenlo cerca del iPhone."
+          }
+        }
+      }
+    },
+    "Quads" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuádriceps"
           }
         }
       }
@@ -3312,6 +5048,17 @@
         }
       }
     },
+    "Recent" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recientes"
+          }
+        }
+      }
+    },
     "Recent app events: workouts started and finished, watch rep counts and heart-rate connection. No health readings, names or locations." : {
       "localizations" : {
         "es" : {
@@ -3328,6 +5075,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Entrenamientos recientes"
+          }
+        }
+      }
+    },
+    "Record walk and run routes" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registrar rutas al caminar y correr"
           }
         }
       }
@@ -3385,6 +5143,17 @@
         }
       }
     },
+    "Remind me at %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recuérdamelo a las %@"
+          }
+        }
+      }
+    },
     "Reminder" : {
       "localizations" : {
         "es" : {
@@ -3417,6 +5186,17 @@
         }
       }
     },
+    "Remove from workout" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar del entrenamiento"
+          }
+        }
+      }
+    },
     "Rename" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3424,6 +5204,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Renombrar"
+          }
+        }
+      }
+    },
+    "Repeats every exercise in the superset this many times. During a workout, tap Add a round for one more." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repite cada ejercicio de la superserie estas veces. Durante un entrenamiento, toca Añadir una ronda para hacer otra."
           }
         }
       }
@@ -3491,6 +5281,17 @@
         }
       }
     },
+    "Reps: %lld" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reps: %lld"
+          }
+        }
+      }
+    },
     "Reset all data" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3524,6 +5325,17 @@
         }
       }
     },
+    "Rest %@. Next: %@." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descansa %1$@. Después: %2$@."
+          }
+        }
+      }
+    },
     "Rest %lld s" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3535,12 +5347,34 @@
         }
       }
     },
+    "Rest after each round: %lld s" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descanso tras cada ronda: %lld s"
+          }
+        }
+      }
+    },
     "Rest day. Back at it tomorrow." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Día de descanso. Mañana más."
+          }
+        }
+      }
+    },
+    "Rest: %lld s" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descanso: %lld s"
           }
         }
       }
@@ -3584,6 +5418,82 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Repetir la evaluación"
+          }
+        }
+      }
+    },
+    "Round %lld" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ronda %lld"
+          }
+        }
+      }
+    },
+    "Round %lld of %lld" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ronda %1$lld de %2$lld"
+          }
+        }
+      }
+    },
+    "Rounds" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rondas"
+          }
+        }
+      }
+    },
+    "Rounds: %lld" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rondas: %lld"
+          }
+        }
+      }
+    },
+    "Route" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruta"
+          }
+        }
+      }
+    },
+    "Route finish" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Final de la ruta"
+          }
+        }
+      }
+    },
+    "Route start" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicio de la ruta"
           }
         }
       }
@@ -3670,6 +5580,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Guardado"
+          }
+        }
+      }
+    },
+    "Says each exercise and target, counts down timed sets and rests, and calls out the last reps when Apple Watch counts them. Music gets quieter while it speaks. The speaker button in a workout turns it on or off too." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dice cada ejercicio y su objetivo, cuenta hacia atrás las series con tiempo y los descansos, y anuncia las últimas repeticiones cuando el Apple Watch las cuenta. La música baja de volumen mientras habla. El botón del altavoz en un entrenamiento también lo activa o desactiva."
           }
         }
       }
@@ -3789,6 +5709,28 @@
         }
       }
     },
+    "Set %lld of %lld." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serie %1$lld de %2$lld."
+          }
+        }
+      }
+    },
+    "Set up" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurar"
+          }
+        }
+      }
+    },
     "Sets" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3822,6 +5764,16 @@
         }
       }
     },
+    "Sets per muscle in the main part: main muscles count a full set, helpers half." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Series por músculo en la parte principal: los músculos principales cuentan una serie completa y los auxiliares media."
+          }
+        }
+      }
+    },
     "Sets per week" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3849,6 +5801,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Las series terminadas se guardan. Descartar elimina este entrenamiento."
+          }
+        }
+      }
+    },
+    "Sets: %lld" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Series: %lld"
           }
         }
       }
@@ -3892,6 +5855,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rutinas cortas para contrarrestar estar sentado y soltarte. Sin material; las de escritorio no necesitan suelo."
+          }
+        }
+      }
+    },
+    "Shoulder" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hombro"
+          }
+        }
+      }
+    },
+    "Shoulders" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hombros"
           }
         }
       }
@@ -3980,6 +5965,72 @@
         }
       }
     },
+    "slowed %lld%%" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% más lento"
+          }
+        }
+      }
+    },
+    "Something sore? Swap exercises around it" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Te duele algo? Cambia los ejercicios que lo cargan"
+          }
+        }
+      }
+    },
+    "Sore spots" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Molestias"
+          }
+        }
+      }
+    },
+    "Spoken coach" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenador por voz"
+          }
+        }
+      }
+    },
+    "Squat, push, hinge, pull and core" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sentadilla, empuje, bisagra, tirón y core"
+          }
+        }
+      }
+    },
+    "Squats, lunges and hinges between cardio pushes" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sentadillas, zancadas y bisagras entre bloques de cardio"
+          }
+        }
+      }
+    },
     "Start" : {
       "localizations" : {
         "es" : {
@@ -4031,6 +6082,26 @@
         }
       }
     },
+    "Start class" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empezar la clase"
+          }
+        }
+      }
+    },
+    "Start from a template" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empezar con una plantilla"
+          }
+        }
+      }
+    },
     "Start my plan" : {
       "localizations" : {
         "es" : {
@@ -4073,6 +6144,17 @@
         }
       }
     },
+    "Start set (watch counts reps)" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empezar serie (el reloj cuenta las reps)"
+          }
+        }
+      }
+    },
     "Start workout" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4080,6 +6162,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Empezar entrenamiento"
+          }
+        }
+      }
+    },
+    "Start Zone 2" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empezar zona 2"
           }
         }
       }
@@ -4102,6 +6195,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Detener"
+          }
+        }
+      }
+    },
+    "Strength" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fuerza"
           }
         }
       }
@@ -4139,12 +6243,54 @@
         }
       }
     },
+    "Summary" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resumen"
+          }
+        }
+      }
+    },
     "Superset %@" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Superserie %@"
+          }
+        }
+      }
+    },
+    "Superset %@ · %@×" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Superset %1$@ · %2$@×"
+          }
+        }
+      }
+    },
+    "Superset %lld" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Superserie %lld"
+          }
+        }
+      }
+    },
+    "Superset %lld · %lld×" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Superserie %1$lld · %2$lld×"
           }
         }
       }
@@ -4223,12 +6369,33 @@
         }
       }
     },
+    "Take water and sip every %lld minutes. I'll remind you during the workout." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lleva agua y bebe un poco cada %lld minutos. Te lo recordaré durante el entrenamiento."
+          }
+        }
+      }
+    },
     "Tap a person to switch. Each person has their own plan, workouts, goal and reminder. Apple Health, the watch and iCloud belong to the device owner." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toca a una persona para cambiar. Cada persona tiene su plan, entrenamientos, objetivo y recordatorio. Salud, el reloj e iCloud son del propietario del dispositivo."
+          }
+        }
+      }
+    },
+    "Tap an exercise to change its sets, weight and rest, or to superset it with the next one. Swipe right to duplicate." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca un ejercicio para cambiar sus series, peso y descanso, o para hacer una superserie con el siguiente. Desliza a la derecha para duplicarlo."
           }
         }
       }
@@ -4307,12 +6474,33 @@
         }
       }
     },
+    "then next" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "luego el siguiente"
+          }
+        }
+      }
+    },
     "They'll set up their own plan with a short benchmark." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Configurará su propio plan con una evaluación corta."
+          }
+        }
+      }
+    },
+    "This week" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta semana"
           }
         }
       }
@@ -4328,12 +6516,34 @@
         }
       }
     },
+    "Time: %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiempo: %@"
+          }
+        }
+      }
+    },
     "Tip: mention the exercise and how many reps you did if rep counting was off." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Consejo: si el conteo de repeticiones falló, indica el ejercicio y cuántas hiciste."
+          }
+        }
+      }
+    },
+    "To count reps and time each one with Apple Watch, set Live heart rate to Apple Watch and turn on rep counting in Settings." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para contar las repeticiones y cronometrar cada una con el Apple Watch, elige Apple Watch en Frecuencia cardiaca en directo y activa el conteo de repeticiones en Ajustes."
           }
         }
       }
@@ -4365,6 +6575,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ENTRENAMIENTOS DE HOY"
+          }
+        }
+      }
+    },
+    "Total" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total"
+          }
+        }
+      }
+    },
+    "Total body" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuerpo completo"
           }
         }
       }
@@ -4445,6 +6677,17 @@
         }
       }
     },
+    "Triceps" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tríceps"
+          }
+        }
+      }
+    },
     "Try “Start today's workout in Arizona Fit” to jump into your next session, or “Log push-ups in Arizona Fit” and “Log a plank in Arizona Fit” to log without opening the app. Logs count toward your goal and streak." : {
       "localizations" : {
         "es" : {
@@ -4455,7 +6698,30 @@
         }
       }
     },
+    "Try again" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reintentar"
+          }
+        }
+      }
+    },
+    "Turn off spoken coach" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivar el entrenador por voz"
+          }
+        }
+      }
+    },
     "Turn on “Superset with next” to do two or more exercises back to back, resting only after each round. About %@ min · %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4467,6 +6733,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Activa «Superserie con el siguiente» para hacer dos o más ejercicios seguidos y descansar solo después de cada ronda. Unos %1$@ min · %2$@"
+          }
+        }
+      }
+    },
+    "Turn on live heart rate in Settings > Heart rate to get nudges and count your Zone 2 minutes." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa la frecuencia cardiaca en directo en Ajustes > Frecuencia cardiaca para recibir avisos y contar tus minutos en zona 2."
+          }
+        }
+      }
+    },
+    "Turn on spoken coach" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activar el entrenador por voz"
+          }
+        }
+      }
+    },
+    "Type" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipo"
+          }
+        }
+      }
+    },
+    "Unfavorite" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar de favoritos"
           }
         }
       }
@@ -4503,12 +6813,67 @@
         }
       }
     },
+    "Upper back" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espalda alta"
+          }
+        }
+      }
+    },
+    "Upper body" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tren superior"
+          }
+        }
+      }
+    },
+    "Upper body + core" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tren superior + core"
+          }
+        }
+      }
+    },
+    "Use my own max heart rate" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar mi propia frecuencia cardiaca máxima"
+          }
+        }
+      }
+    },
     "Use your treadmill, watch or a map. Leave it empty to skip the cardio score." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usa la cinta, el reloj o un mapa. Déjalo vacío para omitir la puntuación de cardio."
+          }
+        }
+      }
+    },
+    "UV index %lld: wear sunscreen, a hat and sunglasses." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Índice UV %lld: usa protector solar, gorra y gafas de sol."
           }
         }
       }
@@ -4579,6 +6944,17 @@
         }
       }
     },
+    "Waiting for the watch…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperando al reloj…"
+          }
+        }
+      }
+    },
     "Walk" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4586,6 +6962,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Caminar"
+          }
+        }
+      }
+    },
+    "walk %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "camina %@"
+          }
+        }
+      }
+    },
+    "Walk for %@. Next: %@." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camina %1$@. Después: %2$@."
+          }
+        }
+      }
+    },
+    "Warm out" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hace calor"
           }
         }
       }
@@ -4608,6 +7017,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ver un vídeo de técnica"
+          }
+        }
+      }
+    },
+    "Watch: %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reloj: %@"
+          }
+        }
+      }
+    },
+    "Water break: take a few sips." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausa para beber: toma unos sorbos."
+          }
+        }
+      }
+    },
+    "Water break. Take a few sips." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausa para beber. Toma unos sorbos."
           }
         }
       }
@@ -4653,6 +7095,17 @@
         }
       }
     },
+    "Weekly goal" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meta semanal"
+          }
+        }
+      }
+    },
     "Weekly report" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4682,6 +7135,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Peso"
+          }
+        }
+      }
+    },
+    "Weight: %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peso: %@"
           }
         }
       }
@@ -4738,6 +7202,39 @@
         }
       }
     },
+    "With several exercises, they take turns: one each minute." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con varios ejercicios, se turnan: uno cada minuto."
+          }
+        }
+      }
+    },
+    "With several exercises, they take turns: one each round." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con varios ejercicios, se turnan: uno en cada ronda."
+          }
+        }
+      }
+    },
+    "Work" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trabajo"
+          }
+        }
+      }
+    },
     "Workout" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4755,6 +7252,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Entrenamiento completado"
+          }
+        }
+      }
+    },
+    "Workout complete. %@, %lld sets. Nice work." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenamiento completo. %1$@, %2$lld series. ¡Buen trabajo!"
           }
         }
       }
@@ -4781,7 +7289,6 @@
       }
     },
     "Workouts" : {
-      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -4801,12 +7308,43 @@
         }
       }
     },
+    "Workouts by average heart rate, from Apple Health. Zones use your max heart rate from Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenamientos por frecuencia cardiaca promedio, de Salud de Apple. Las zonas usan tu frecuencia cardiaca máxima de Ajustes."
+          }
+        }
+      }
+    },
     "Workouts from the Workout app and other apps come from Apple Health and count toward your goal and streak." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los entrenamientos de la app Entreno y otras apps vienen de Salud y cuentan para tu objetivo y tu racha."
+          }
+        }
+      }
+    },
+    "Workouts swap out exercises that load a sore spot for ones that go easy on it, and show the swaps before you start. A rough guide, not a diagnosis: if pain is sharp, gets worse or lasts more than a few days, check with a doctor or physical therapist." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los entrenamientos cambian los ejercicios que cargan una zona con molestias por otros más suaves con ella, y te muestran los cambios antes de empezar. Es una guía aproximada, no un diagnóstico: si el dolor es agudo, empeora o dura más de unos días, consulta con un médico o fisioterapeuta."
+          }
+        }
+      }
+    },
+    "Workouts swap out exercises that load it, and show the swaps before you start." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los entrenamientos cambian los ejercicios que la cargan y te muestran los cambios antes de empezar."
           }
         }
       }
@@ -4838,6 +7376,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Funciona con sensores Bluetooth de frecuencia cardiaca estándar (bandas de pecho y brazo). Las lecturas se guardan con el entrenamiento y en Salud."
+          }
+        }
+      }
+    },
+    "Wrist" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muñeca"
           }
         }
       }
@@ -4923,6 +7472,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu objetivo, racha, disposición y próximo entrenamiento."
+          }
+        }
+      }
+    },
+    "Your next session doesn't load it, so nothing changes." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu próxima sesión no la carga, así que no cambia nada."
           }
         }
       }
@@ -5033,6 +7593,70 @@
         }
       }
     },
+    "Your Zone 2" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu zona 2"
+          }
+        }
+      }
+    },
+    "Zone 2" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zona 2"
+          }
+        }
+      }
+    },
+    "Zone 2 · %@–%@ bpm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Zone 2 · %1$@–%2$@ bpm"
+          }
+        }
+      }
+    },
+    "Zone 2 · %lld–%lld bpm" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zona 2 · %lld–%lld lpm"
+          }
+        }
+      }
+    },
+    "Zone 2 cardio" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cardio en zona 2"
+          }
+        }
+      }
+    },
+    "Zone 2 this week: %lld of %lld minutes" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zona 2 esta semana: %lld de %lld minutos"
+          }
+        }
+      }
+    },
     "Zones use a maximum of %@ bpm (220 minus your age from Apple Health)." : {
       "localizations" : {
         "es" : {
@@ -5054,2412 +7678,16 @@
         }
       }
     },
-    "Favorites" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Favoritos"
-          }
-        }
-      }
-    },
-    "Recent" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recientes"
-          }
-        }
-      }
-    },
-    "Exercise or muscle" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ejercicio o músculo"
-          }
-        }
-      }
-    },
-    "Added %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añadido: %@"
-          }
-        }
-      }
-    },
-    "Any muscle" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cualquier músculo"
-          }
-        }
-      }
-    },
-    "Muscle" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Músculo"
-          }
-        }
-      }
-    },
-    "Any type" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cualquier tipo"
-          }
-        }
-      }
-    },
-    "Type" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tipo"
-          }
-        }
-      }
-    },
-    "My equipment" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mi equipo"
-          }
-        }
-      }
-    },
-    "Clear" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Borrar"
-          }
-        }
-      }
-    },
-    "Favorite" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Favorito"
-          }
-        }
-      }
-    },
-    "Unfavorite" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quitar de favoritos"
-          }
-        }
-      }
-    },
-    "Add %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añadir %@"
-          }
-        }
-      }
-    },
-    "Set up" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Configurar"
-          }
-        }
-      }
-    },
-    "Sets: %lld" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Series: %lld"
-          }
-        }
-      }
-    },
-    "Reps: %lld" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reps: %lld"
-          }
-        }
-      }
-    },
-    "Time: %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tiempo: %@"
-          }
-        }
-      }
-    },
-    "Weight: %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Peso: %@"
-          }
-        }
-      }
-    },
-    "Rest: %lld s" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Descanso: %lld s"
-          }
-        }
-      }
-    },
-    "Add to workout" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añadir al entrenamiento"
-          }
-        }
-      }
-    },
-    "Chest" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pecho"
-          }
-        }
-      }
-    },
-    "Shoulders" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hombros"
-          }
-        }
-      }
-    },
-    "Triceps" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tríceps"
-          }
-        }
-      }
-    },
-    "Upper back" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Espalda alta"
-          }
-        }
-      }
-    },
-    "Lats" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dorsales"
-          }
-        }
-      }
-    },
-    "Biceps" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bíceps"
-          }
-        }
-      }
-    },
-    "Forearms" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Antebrazos"
-          }
-        }
-      }
-    },
-    "Abs" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abdominales"
-          }
-        }
-      }
-    },
-    "Obliques" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oblicuos"
-          }
-        }
-      }
-    },
-    "Lower back" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zona lumbar"
-          }
-        }
-      }
-    },
-    "Glutes" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glúteos"
-          }
-        }
-      }
-    },
-    "Quads" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuádriceps"
-          }
-        }
-      }
-    },
-    "Hamstrings" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Isquiotibiales"
-          }
-        }
-      }
-    },
-    "Hip flexors" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flexores de cadera"
-          }
-        }
-      }
-    },
-    "Calves" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gemelos"
-          }
-        }
-      }
-    },
-    "Strength" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fuerza"
-          }
-        }
-      }
-    },
-    "Cardio" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cardio"
-          }
-        }
-      }
-    },
-    "Mobility" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Movilidad"
-          }
-        }
-      }
-    },
-    "Add warm-up" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añadir calentamiento"
-          }
-        }
-      }
-    },
-    "Add cool-down" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añadir vuelta a la calma"
-          }
-        }
-      }
-    },
-    "Main" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Principal"
-          }
-        }
-      }
-    },
-    "Start from a template" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empezar con una plantilla"
-          }
-        }
-      }
-    },
-    "Or add exercises yourself below. Templates use the equipment you own." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O añade ejercicios tú mismo abajo. Las plantillas usan el equipo que tienes."
-          }
-        }
-      }
-    },
-    "Summary" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resumen"
-          }
-        }
-      }
-    },
-    "Sets per muscle in the main part: main muscles count a full set, helpers half." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Series por músculo en la parte principal: los músculos principales cuentan una serie completa y los auxiliares media."
-          }
-        }
-      }
-    },
-    "Duplicate" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Duplicar"
-          }
-        }
-      }
-    },
-    "Move to" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mover a"
-          }
-        }
-      }
-    },
-    "Tap an exercise to change its sets, weight and rest, or to superset it with the next one. Swipe right to duplicate." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca un ejercicio para cambiar sus series, peso y descanso, o para hacer una superserie con el siguiente. Desliza a la derecha para duplicarlo."
-          }
-        }
-      }
-    },
-    "then next" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "luego el siguiente"
-          }
-        }
-      }
-    },
-    "%lld s rest" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld s de descanso"
-          }
-        }
-      }
-    },
-    "Part" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Parte"
-          }
-        }
-      }
-    },
-    "A superset does one set of each exercise back to back, resting only after the round." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Una superserie hace una serie de cada ejercicio seguida, descansando solo tras la ronda."
-          }
-        }
-      }
-    },
-    "How to do it" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cómo hacerlo"
-          }
-        }
-      }
-    },
-    "Remove from workout" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quitar del entrenamiento"
-          }
-        }
-      }
-    },
-    "Rounds: %lld" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rondas: %lld"
-          }
-        }
-      }
-    },
-    "Rest after each round: %lld s" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Descanso tras cada ronda: %lld s"
-          }
-        }
-      }
-    },
-    "Superset %lld" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Superserie %lld"
-          }
-        }
-      }
-    },
-    "Superset %lld · %lld×" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Superserie %1$lld · %2$lld×"
-          }
-        }
-      }
-    },
-    "Repeats every exercise in the superset this many times. During a workout, tap Add a round for one more." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repite cada ejercicio de la superserie estas veces. Durante un entrenamiento, toca Añadir una ronda para hacer otra."
-          }
-        }
-      }
-    },
-    "Add a round" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añadir una ronda"
-          }
-        }
-      }
-    },
-    "Add a set" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añadir una serie"
-          }
-        }
-      }
-    },
-    "%@ copy" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copia de %@"
-          }
-        }
-      }
-    },
-    "Full body" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuerpo completo"
-          }
-        }
-      }
-    },
-    "Upper body" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tren superior"
-          }
-        }
-      }
-    },
-    "Lower body" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tren inferior"
-          }
-        }
-      }
-    },
-    "Push" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empuje"
-          }
-        }
-      }
-    },
-    "Pull" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tirón"
-          }
-        }
-      }
-    },
-    "Arms" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Brazos"
-          }
-        }
-      }
-    },
-    "Core" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Core"
-          }
-        }
-      }
-    },
-    "Squat, push, hinge, pull and core" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sentadilla, empuje, bisagra, tirón y core"
-          }
-        }
-      }
-    },
-    "Chest, back, shoulders and arms" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pecho, espalda, hombros y brazos"
-          }
-        }
-      }
-    },
-    "Legs and glutes" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Piernas y glúteos"
-          }
-        }
-      }
-    },
-    "Chest, shoulders and triceps" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pecho, hombros y tríceps"
-          }
-        }
-      }
-    },
-    "Back and biceps" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Espalda y bíceps"
-          }
-        }
-      }
-    },
-    "Biceps and triceps supersets" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Superseries de bíceps y tríceps"
-          }
-        }
-      }
-    },
-    "Abs, obliques and low back" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abdominales, oblicuos y zona lumbar"
-          }
-        }
-      }
-    },
-    "%@ s per rep" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ s por rep"
-          }
-        }
-      }
-    },
-    "slowed %lld%%" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld%% más lento"
-          }
-        }
-      }
-    },
-    "Finish set" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Terminar serie"
-          }
-        }
-      }
-    },
-    "Start set (watch counts reps)" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empezar serie (el reloj cuenta las reps)"
-          }
-        }
-      }
-    },
-    "Connecting to Apple Watch…" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conectando con el Apple Watch…"
-          }
-        }
-      }
-    },
-    "To count reps and time each one with Apple Watch, set Live heart rate to Apple Watch and turn on rep counting in Settings." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para contar las repeticiones y cronometrar cada una con el Apple Watch, elige Apple Watch en Frecuencia cardiaca en directo y activa el conteo de repeticiones en Ajustes."
-          }
-        }
-      }
-    },
-    "Watch: %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reloj: %@"
-          }
-        }
-      }
-    },
-    "Waiting for the watch…" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esperando al reloj…"
-          }
-        }
-      }
-    },
-    "HEAT CHECK" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CONTROL DEL CALOR"
-          }
-        }
-      }
-    },
-    "Check the heat before you head out" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Revisa el calor antes de salir"
-          }
-        }
-      }
-    },
-    "Arizona Fit looks up how hot it feels where you are, finds the cooler hours and reminds you to drink during the workout." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arizona Fit consulta la sensación térmica donde estás, busca las horas más frescas y te recuerda beber agua durante el entrenamiento."
-          }
-        }
-      }
-    },
-    "Check the heat" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Revisar el calor"
-          }
-        }
-      }
-    },
-    "Checking the heat…" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Revisando el calor…"
-          }
-        }
-      }
-    },
-    "Location is off for Arizona Fit, so it can't check the heat. Turn it on in Settings." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La ubicación está desactivada para Arizona Fit, así que no puede revisar el calor. Actívala en Ajustes."
-          }
-        }
-      }
-    },
-    "Couldn't find where you are to check the heat." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo saber dónde estás para revisar el calor."
-          }
-        }
-      }
-    },
-    "Open Settings" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir Ajustes"
-          }
-        }
-      }
-    },
-    "Try again" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reintentar"
-          }
-        }
-      }
-    },
-    "Couldn't get the weather right now." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo obtener el tiempo ahora mismo."
-          }
-        }
-      }
-    },
-    "Good weather for it" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buen tiempo para hacerlo"
-          }
-        }
-      }
-    },
-    "Warm out" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hace calor"
-          }
-        }
-      }
-    },
-    "Hot out" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hace mucho calor"
-          }
-        }
-      }
-    },
-    "Dangerous heat" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Calor peligroso"
-          }
-        }
-      }
-    },
-    "Feels like %@ now." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sensación térmica de %@ ahora."
-          }
-        }
-      }
-    },
-    "UV index %lld: wear sunscreen, a hat and sunglasses." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Índice UV %lld: usa protector solar, gorra y gafas de sol."
-          }
-        }
-      }
-    },
-    "Do it indoors" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hazlo bajo techo"
-          }
-        }
-      }
-    },
-    "Cooler now until %@, feels like %@." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Más fresco ahora hasta las %1$@, sensación de %2$@."
-          }
-        }
-      }
-    },
-    "Cooler from %@ to %@, feels like %@." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Más fresco de %1$@ a %2$@, sensación de %3$@."
-          }
-        }
-      }
-    },
-    "I'll remind you at %@." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Te lo recordaré a las %@."
-          }
-        }
-      }
-    },
-    "Remind me at %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recuérdamelo a las %@"
-          }
-        }
-      }
-    },
-    "Notifications are off for Arizona Fit. Turn them on in Settings to get the reminder." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las notificaciones están desactivadas para Arizona Fit. Actívalas en Ajustes para recibir el recordatorio."
-          }
-        }
-      }
-    },
-    "Good conditions for your walk or run." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buenas condiciones para caminar o correr."
-          }
-        }
-      }
-    },
-    "Take water and sip every %lld minutes. I'll remind you during the workout." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lleva agua y bebe un poco cada %lld minutos. Te lo recordaré durante el entrenamiento."
-          }
-        }
-      }
-    },
-    "Go in the cooler hours, or do it indoors. Outside, take water and sip every %lld minutes." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sal en las horas más frescas o hazlo bajo techo. Afuera, lleva agua y bebe un poco cada %lld minutos."
-          }
-        }
-      }
-    },
-    "It's too hot to run or walk outside safely right now. Do it indoors, or wait for the cooler hours." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ahora hace demasiado calor para correr o caminar afuera con seguridad. Hazlo bajo techo o espera a las horas más frescas."
-          }
-        }
-      }
-    },
-    "Cooler now" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ya está más fresco"
-          }
-        }
-      }
-    },
-    "It's a better time for your walk or run. Take water." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Es mejor momento para caminar o correr. Lleva agua."
-          }
-        }
-      }
-    },
-    "Other data sources" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otras fuentes de datos"
-          }
-        }
-      }
-    },
-    "Heat check for walks and runs" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Control del calor para caminar y correr"
-          }
-        }
-      }
-    },
-    "Outdoor cardio" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cardio al aire libre"
-          }
-        }
-      }
-    },
-    "Water break: take a few sips." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pausa para beber: toma unos sorbos."
-          }
-        }
-      }
-    },
-    "Got it" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entendido"
-          }
-        }
-      }
-    },
-    "Set %lld of %lld." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Serie %1$lld de %2$lld."
-          }
-        }
-      }
-    },
-    "Walk for %@. Next: %@." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Camina %1$@. Después: %2$@."
-          }
-        }
-      }
-    },
-    "Rest %@. Next: %@." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Descansa %1$@. Después: %2$@."
-          }
-        }
-      }
-    },
-    "10 seconds." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "10 segundos."
-          }
-        }
-      }
-    },
-    "Halfway." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vas por la mitad."
-          }
-        }
-      }
-    },
-    "Last one." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La última."
-          }
-        }
-      }
-    },
-    "2 more." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dos más."
-          }
-        }
-      }
-    },
-    "3 more." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tres más."
-          }
-        }
-      }
-    },
-    "Water break. Take a few sips." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pausa para beber. Toma unos sorbos."
-          }
-        }
-      }
-    },
-    "Workout complete. %@, %lld sets. Nice work." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrenamiento completo. %1$@, %2$lld series. ¡Buen trabajo!"
-          }
-        }
-      }
-    },
-    "%lld reps at %@." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld repeticiones con %2$@."
-          }
-        }
-      }
-    },
-    "%lld reps." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld repeticiones."
-          }
-        }
-      }
-    },
-    "As many good reps as you can." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tantas repeticiones buenas como puedas."
-          }
-        }
-      }
-    },
-    "Hold as long as you can." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aguanta todo lo que puedas."
-          }
-        }
-      }
-    },
-    "As many reps as you can in %@." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tantas repeticiones como puedas en %@."
-          }
-        }
-      }
-    },
-    "Spoken coach" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrenador por voz"
-          }
-        }
-      }
-    },
-    "Says each exercise and target, counts down timed sets and rests, and calls out the last reps when Apple Watch counts them. Music gets quieter while it speaks. The speaker button in a workout turns it on or off too." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dice cada ejercicio y su objetivo, cuenta hacia atrás las series con tiempo y los descansos, y anuncia las últimas repeticiones cuando el Apple Watch las cuenta. La música baja de volumen mientras habla. El botón del altavoz en un entrenamiento también lo activa o desactiva."
-          }
-        }
-      }
-    },
-    "Turn off spoken coach" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desactivar el entrenador por voz"
-          }
-        }
-      }
-    },
-    "Turn on spoken coach" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activar el entrenador por voz"
-          }
-        }
-      }
-    },
-    "Location is off, so this route isn't recorded." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La ubicación está desactivada, así que esta ruta no se registra."
-          }
-        }
-      }
-    },
-    "Average pace" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ritmo medio"
-          }
-        }
-      }
-    },
-    "Route" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ruta"
-          }
-        }
-      }
-    },
-    "Mile" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Milla"
-          }
-        }
-      }
-    },
-    "Km" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Km"
-          }
-        }
-      }
-    },
-    "Route start" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inicio de la ruta"
-          }
-        }
-      }
-    },
-    "Route finish" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Final de la ruta"
-          }
-        }
-      }
-    },
-    "Map of the route" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mapa de la ruta"
-          }
-        }
-      }
-    },
-    "Record walk and run routes" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Registrar rutas al caminar y correr"
-          }
-        }
-      }
-    },
-    "On walk and run days, Today shows how hot it feels where you are (from Apple Weather), the cooler hours and an indoor option. Hot days add water reminders to the workout. Routes map your outdoor walks and runs, with distance, pace and splits, and save to Apple Health. Location is used only while you use the app or record a workout." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los días de caminar o correr, Hoy muestra la sensación térmica donde estás (de Tiempo de Apple), las horas más frescas y una opción bajo techo. Los días de calor añaden recordatorios de agua al entrenamiento. Las rutas trazan tus caminatas y carreras al aire libre, con distancia, ritmo y parciales, y se guardan en Salud. La ubicación solo se usa mientras usas la app o registras un entrenamiento."
-          }
-        }
-      }
-    },
-    "Mile %lld in %@." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Milla %1$lld en %2$@."
-          }
-        }
-      }
-    },
-    "Kilometer %lld in %@." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kilómetro %1$lld en %2$@."
-          }
-        }
-      }
-    },
-    "left in the AMRAP" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "restantes del AMRAP"
-          }
-        }
-      }
-    },
-    "%@ left in this minute" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ restantes de este minuto"
-          }
-        }
-      }
-    },
-    "Minute %lld of %lld" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Minuto %1$lld de %2$lld"
-          }
-        }
-      }
-    },
-    "Round %lld of %lld" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ronda %1$lld de %2$lld"
-          }
-        }
-      }
-    },
-    "Round %lld" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ronda %lld"
-          }
-        }
-      }
-    },
-    "Rounds" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rondas"
-          }
-        }
-      }
-    },
-    "%@ a round" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ por ronda"
-          }
-        }
-      }
-    },
-    "every minute" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "cada minuto"
-          }
-        }
-      }
-    },
-    "Format" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Formato"
-          }
-        }
-      }
-    },
-    "Every minute on the minute" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cada minuto en punto"
-          }
-        }
-      }
-    },
-    "As many rounds as possible" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tantas rondas como puedas"
-          }
-        }
-      }
-    },
-    "20 seconds on, 10 off" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "20 segundos de trabajo, 10 de descanso"
-          }
-        }
-      }
-    },
-    "Build your own %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crea tu propio %@"
-          }
-        }
-      }
-    },
-    "Interval timers" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Temporizadores de intervalos"
-          }
-        }
-      }
-    },
-    "EMOM, AMRAP and Tabata with a big timer. With Arizona Fit open on your Apple Watch, your wrist taps at each change." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "EMOM, AMRAP y Tabata con un temporizador grande. Con Arizona Fit abierto en tu Apple Watch, notarás un toque en la muñeca en cada cambio."
-          }
-        }
-      }
-    },
-    "Work" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trabajo"
-          }
-        }
-      }
-    },
-    "Total" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Total"
-          }
-        }
-      }
-    },
-    "%lld s" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld s"
-          }
-        }
-      }
-    },
-    "At the start of every minute, do the reps, then rest for what's left of the minute. If the reps take the whole minute, go straight into the next one." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Al empezar cada minuto, haz las repeticiones y descansa lo que quede del minuto. Si las repeticiones te llevan el minuto entero, pasa directamente al siguiente."
-          }
-        }
-      }
-    },
-    "Go round the exercises back to back, with no set rests, for as many rounds as you can before the time runs out. Rest when you need to; the clock keeps going." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Haz los ejercicios seguidos, sin descansos fijos, tantas rondas como puedas antes de que se acabe el tiempo. Descansa cuando lo necesites; el reloj sigue corriendo."
-          }
-        }
-      }
-    },
-    "Go all out while the clock runs, then rest for the short break. Classic Tabata is 8 rounds of 20 seconds on and 10 off: 4 minutes." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dalo todo mientras corre el reloj y descansa en la pausa corta. El Tabata clásico son 8 rondas de 20 segundos de trabajo y 10 de descanso: 4 minutos."
-          }
-        }
-      }
-    },
-    "With several exercises, they take turns: one each minute." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con varios ejercicios, se turnan: uno cada minuto."
-          }
-        }
-      }
-    },
-    "One round is every exercise once, in this order." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Una ronda es cada ejercicio una vez, en este orden."
-          }
-        }
-      }
-    },
-    "With several exercises, they take turns: one each round." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con varios ejercicios, se turnan: uno en cada ronda."
-          }
-        }
-      }
-    },
-    "Neck" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuello"
-          }
-        }
-      }
-    },
-    "Shoulder" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hombro"
-          }
-        }
-      }
-    },
-    "Elbow" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Codo"
-          }
-        }
-      }
-    },
-    "Wrist" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Muñeca"
-          }
-        }
-      }
-    },
-    "Hip" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cadera"
-          }
-        }
-      }
-    },
-    "Knee" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rodilla"
-          }
-        }
-      }
-    },
-    "Ankle" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tobillo"
-          }
-        }
-      }
-    },
-    "Workouts swap out exercises that load a sore spot for ones that go easy on it, and show the swaps before you start. A rough guide, not a diagnosis: if pain is sharp, gets worse or lasts more than a few days, check with a doctor or physical therapist." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los entrenamientos cambian los ejercicios que cargan una zona con molestias por otros más suaves con ella, y te muestran los cambios antes de empezar. Es una guía aproximada, no un diagnóstico: si el dolor es agudo, empeora o dura más de unos días, consulta con un médico o fisioterapeuta."
-          }
-        }
-      }
-    },
-    "I'm better: clear all" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ya estoy mejor: quitar todo"
-          }
-        }
-      }
-    },
-    "Sore spots" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Molestias"
-          }
-        }
-      }
-    },
-    "Something sore? Swap exercises around it" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Te duele algo? Cambia los ejercicios que lo cargan"
-          }
-        }
-      }
-    },
-    "Going easy on your %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuidando tu %@"
-          }
-        }
-      }
-    },
-    "Change" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cambiar"
-          }
-        }
-      }
-    },
-    "I'm better" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ya estoy mejor"
-          }
-        }
-      }
-    },
-    "Workouts swap out exercises that load it, and show the swaps before you start." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los entrenamientos cambian los ejercicios que la cargan y te muestran los cambios antes de empezar."
-          }
-        }
-      }
-    },
-    "Your next session doesn't load it, so nothing changes." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu próxima sesión no la carga, así que no cambia nada."
-          }
-        }
-      }
-    },
-    "1 exercise in your next session changes. You'll see it before you start." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cambia 1 ejercicio de tu próxima sesión. Lo verás antes de empezar."
-          }
-        }
-      }
-    },
-    "%lld exercises in your next session change. You'll see them before you start." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cambian %lld ejercicios de tu próxima sesión. Los verás antes de empezar."
-          }
-        }
-      }
-    },
-    "%@ → %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ → %2$@"
-          }
-        }
-      }
-    },
-    "%@: left out" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: se omite"
-          }
-        }
-      }
-    },
-    "Easy on your %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para cuidar tu %@"
-          }
-        }
-      }
-    },
-    "If something still hurts, skip it. Pain that's sharp or getting worse is worth checking with a doctor or physical therapist." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Si algo sigue doliendo, sáltalo. Si el dolor es agudo o va a peor, conviene consultarlo con un médico o fisioterapeuta."
-          }
-        }
-      }
-    },
-    "Total body" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuerpo completo"
-          }
-        }
-      }
-    },
-    "Lower body burn" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tren inferior a tope"
-          }
-        }
-      }
-    },
-    "Upper body + core" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tren superior + core"
-          }
-        }
-      }
-    },
-    "Power" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Potencia"
-          }
-        }
-      }
-    },
-    "Legs, push, pull and core in every round" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Piernas, empuje, tirón y core en cada ronda"
-          }
-        }
-      }
-    },
-    "Squats, lunges and hinges between cardio pushes" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sentadillas, zancadas y bisagras entre bloques de cardio"
-          }
-        }
-      }
-    },
-    "Push, pull and core, with cardio to keep the heart rate up" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empuje, tirón y core, con cardio para mantener el pulso alto"
-          }
-        }
-      }
-    },
-    "Jumps, swings and longer all-out pushes" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saltos, balanceos y esfuerzos máximos más largos"
-          }
-        }
-      }
-    },
-    "Cardio 1" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cardio 1"
-          }
-        }
-      }
-    },
-    "Cardio 2" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cardio 2"
-          }
-        }
-      }
-    },
-    "Cardio 3" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cardio 3"
-          }
-        }
-      }
-    },
-    "Floor 1" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fuerza 1"
-          }
-        }
-      }
-    },
-    "Floor 2" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fuerza 2"
-          }
-        }
-      }
-    },
-    "Floor 3" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fuerza 3"
-          }
-        }
-      }
-    },
-    "Finisher" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remate"
-          }
-        }
-      }
-    },
-    "HIIT class" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clase de HIIT"
-          }
-        }
-      }
-    },
-    "Length" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Duración"
-          }
-        }
-      }
-    },
-    "A coached class at home: warm-up, cardio and strength stations in turn, a Tabata finisher and a cool-down, built from your equipment. A new mix each day. Turn on the spoken coach to be talked through it." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Una clase guiada en casa: calentamiento, bloques de cardio y de fuerza alternados, un remate Tabata y vuelta a la calma, con tu equipamiento. Una combinación nueva cada día. Activa el entrenador por voz para que te guíe."
-          }
-        }
-      }
-    },
-    "Start class" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empezar la clase"
-          }
-        }
-      }
-    },
-    "walk %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "camina %@"
-          }
-        }
-      }
-    },
-    "%lld min" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld min"
-          }
-        }
-      }
-    },
-    "Zone 2" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zona 2"
-          }
-        }
-      }
-    },
-    "Zone 2 cardio" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cardio en zona 2"
-          }
-        }
-      }
-    },
-    "This week" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta semana"
-          }
-        }
-      }
-    },
-    "Weekly goal" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Meta semanal"
-          }
-        }
-      }
-    },
-    "Zone 2 this week: %lld of %lld minutes" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zona 2 esta semana: %lld de %lld minutos"
-          }
-        }
-      }
-    },
-    "Your Zone 2" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu zona 2"
-          }
-        }
-      }
-    },
-    "%lld–%lld bpm" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld–%lld lpm"
-          }
-        }
-      }
-    },
-    "Add your birthday in Apple Health, or your max heart rate in Settings > Heart rate, to see your Zone 2." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agrega tu fecha de nacimiento en Salud de Apple, o tu frecuencia cardiaca máxima en Ajustes > Frecuencia cardiaca, para ver tu zona 2."
-          }
-        }
-      }
-    },
-    "Activity" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actividad"
-          }
-        }
-      }
-    },
-    "Start Zone 2" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empezar zona 2"
-          }
-        }
-      }
-    },
-    "Easy, steady cardio at 60 to 70% of your max heart rate: you can still talk in full sentences. A 5-minute warm-up, the steady part, then a 5-minute cool-down. With live heart rate on, you hear and feel a nudge when you drift out of Zone 2. Minutes count from workouts with live heart rate in Arizona Fit." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cardio suave y constante al 60 a 70% de tu frecuencia cardiaca máxima: todavía puedes hablar con frases completas. Un calentamiento de 5 minutos, la parte constante y luego 5 minutos de enfriamiento. Con la frecuencia cardiaca en directo activada, oyes y sientes un aviso cuando sales de la zona 2. Los minutos cuentan en entrenamientos con frecuencia cardiaca en directo en Arizona Fit."
-          }
-        }
-      }
-    },
-    "Turn on live heart rate in Settings > Heart rate to get nudges and count your Zone 2 minutes." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activa la frecuencia cardiaca en directo en Ajustes > Frecuencia cardiaca para recibir avisos y contar tus minutos en zona 2."
-          }
-        }
-      }
-    },
-    "Zone 2 · %lld–%lld bpm" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zona 2 · %lld–%lld lpm"
-          }
-        }
-      }
-    },
-    "In zone" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En zona"
-          }
-        }
-      }
-    },
-    "Ease off" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Baja el ritmo"
-          }
-        }
-      }
-    },
-    "Pick it up" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sube el ritmo"
-          }
-        }
-      }
-    },
-    "Use my own max heart rate" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usar mi propia frecuencia cardiaca máxima"
-          }
-        }
-      }
-    },
-    "Max heart rate" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Frecuencia cardiaca máxima"
-          }
-        }
-      }
-    },
-    "Estimated from your age" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estimada según tu edad"
-          }
-        }
-      }
-    },
-    "Heart-rate zones, Zone 2 included, are a share of your max heart rate. The usual estimate, 220 minus your age, can be off by 10 beats or more. If a fitness test or your doctor gave you a number, enter it here." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las zonas de frecuencia cardiaca, incluida la zona 2, son un porcentaje de tu frecuencia cardiaca máxima. La estimación habitual, 220 menos tu edad, puede fallar por 10 latidos o más. Si una prueba física o tu médico te dio un número, escríbelo aquí."
-          }
-        }
-      }
-    },
-    "Add your birthday in Apple Health, or your max heart rate in Settings > Heart rate, and turn on live heart rate to see zones and recovery." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agrega tu fecha de nacimiento en Salud de Apple, o tu frecuencia cardiaca máxima en Ajustes > Frecuencia cardiaca, y activa la frecuencia cardiaca en directo para ver zonas y recuperación."
-          }
-        }
-      }
+    "Zones use your max heart rate of %@ bpm from Settings." : {
+
     },
     "Zones use your max heart rate of %lld bpm from Settings." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Las zonas usan tu frecuencia cardiaca máxima de %lld lpm de Ajustes."
-          }
-        }
-      }
-    },
-    "Workouts by average heart rate, from Apple Health. Zones use your max heart rate from Settings." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrenamientos por frecuencia cardiaca promedio, de Salud de Apple. Las zonas usan tu frecuencia cardiaca máxima de Ajustes."
-          }
-        }
-      }
-    },
-    "Above Zone 2. Ease off a little." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Por encima de la zona 2. Baja un poco el ritmo."
-          }
-        }
-      }
-    },
-    "Below Zone 2. Pick it up a little." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Por debajo de la zona 2. Sube un poco el ritmo."
-          }
-        }
-      }
-    },
-    "Back in Zone 2." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De vuelta en la zona 2."
           }
         }
       }

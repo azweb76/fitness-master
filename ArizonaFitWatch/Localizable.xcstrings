@@ -39,6 +39,26 @@
         }
       }
     },
+    "%@ left" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quedan %@"
+          }
+        }
+      }
+    },
+    "%@ left in this minute" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ restantes de este minuto"
+          }
+        }
+      }
+    },
     "%@ min · %@" : {
       "localizations" : {
         "en" : {
@@ -2071,6 +2091,27 @@
         }
       }
     },
+    "Minute %@ of %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Minute %1$@ of %2$@"
+          }
+        }
+      }
+    },
+    "Minute %lld of %lld" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minuto %1$lld de %2$lld"
+          }
+        }
+      }
+    },
     "Minutes" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2944,6 +2985,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Repetir la evaluación"
+          }
+        }
+      }
+    },
+    "Round %@" : {
+
+    },
+    "Round %@ of %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Round %1$@ of %2$@"
+          }
+        }
+      }
+    },
+    "Round %lld" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ronda %lld"
+          }
+        }
+      }
+    },
+    "Round %lld of %lld" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ronda %1$lld de %2$lld"
           }
         }
       }
@@ -4257,56 +4333,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Las zonas usan un máximo de %lld lpm (220 menos tu edad según Salud)."
-          }
-        }
-      }
-    },
-    "Minute %lld of %lld" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Minuto %1$lld de %2$lld"
-          }
-        }
-      }
-    },
-    "Round %lld of %lld" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ronda %1$lld de %2$lld"
-          }
-        }
-      }
-    },
-    "Round %lld" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ronda %lld"
-          }
-        }
-      }
-    },
-    "%@ left" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quedan %@"
-          }
-        }
-      }
-    },
-    "%@ left in this minute" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ restantes de este minuto"
           }
         }
       }
