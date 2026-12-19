@@ -82,8 +82,8 @@ struct HeartRateRange: Codable, Hashable, Sendable {
     /// Nil when there's no max heart rate to work from.
     init?(zone: Int, maxHeartRate: Double?) {
         guard let max = maxHeartRate, max > 0, (1...5).contains(zone) else { return nil }
-        low = Int((max * Self.edges[zone - 1]).rounded())
-        high = Int((max * Self.edges[zone]).rounded())
+        low = Int((max * Self.edges[zone - 1] + 1e-9).rounded())
+        high = Int((max * Self.edges[zone] + 1e-9).rounded())
     }
 
     enum Status: Hashable, Sendable { case below, inZone, above }

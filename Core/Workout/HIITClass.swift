@@ -43,13 +43,13 @@ enum HIITClass {
 
     /// The focus for a day: it rotates so a class every day doesn't repeat for four days.
     static func focus(for date: Date, calendar: Calendar = .current) -> Focus {
-        let day = calendar.ordinality(of: .day, in: .era, for: date) ?? 0
+        let day = calendar.ordinality(of: .day, in: .era, for: calendar.startOfDay(for: date)) ?? 0
         return Focus.allCases[day % Focus.allCases.count]
     }
 
     /// A number that stays the same all day, so the same day gives the same class.
     static func seed(for date: Date, calendar: Calendar = .current) -> Int {
-        calendar.ordinality(of: .day, in: .era, for: date) ?? 0
+        calendar.ordinality(of: .day, in: .era, for: calendar.startOfDay(for: date)) ?? 0
     }
 
     static let floorWork = 40

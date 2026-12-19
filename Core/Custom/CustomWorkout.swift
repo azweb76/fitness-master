@@ -181,6 +181,6 @@ extension WorkoutSection {
     static let ordered: [WorkoutSection] = [.warmUp, .main, .coolDown]
 }
 
-private extension Comparable {
+extension Comparable {
     func clamped(to range: ClosedRange<Self>) -> Self { min(max(self, range.lowerBound), range.upperBound) }
 }

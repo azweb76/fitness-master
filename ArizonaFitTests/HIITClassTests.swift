@@ -78,7 +78,7 @@ final class HIITClassTests: XCTestCase {
         XCTAssertEqual(stations, ["Cardio 1", "Floor 1", "Cardio 2", "Finisher"])
     }
 
-    func testSavesToHealthAsHIIT() {
+    @MainActor func testSavesToHealthAsHIIT() {
         XCTAssertEqual(SessionKind.hiit.title, "HIIT class")
         XCTAssertEqual(HealthService.activityType(for: .hiit), .highIntensityIntervalTraining)
     }
