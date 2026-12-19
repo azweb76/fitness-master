@@ -14,6 +14,8 @@ final class HealthService: ObservableObject {
     @Published private(set) var externalWorkouts: [ExternalWorkout] = []
     /// From the Health profile's birthday, for heart-rate zones.
     @Published private(set) var age: Int?
+    /// From the Health profile, for health age norms. Nil when not set or not shared.
+    @Published private(set) var sex: HealthAge.Sex?
     @Published private(set) var hasRequestedAccess: Bool
     /// Max heart rate the person entered (from a test or their doctor); nil to estimate it from age.
     @Published var customMaxHeartRate: Int? {
@@ -46,6 +48,8 @@ final class HealthService: ObservableObject {
             HKQuantityType(.vo2Max),
             HKQuantityType(.activeEnergyBurned),
             HKCharacteristicType(.dateOfBirth),
+            // Health age: norms differ by sex.
+            HKCharacteristicType(.biologicalSex),
             // Insights: readiness, body composition.
             HKQuantityType(.heartRateVariabilitySDNN),
             HKCategoryType(.sleepAnalysis),
@@ -115,6 +119,7 @@ final class HealthService: ObservableObject {
         restingHeartRate = await latestRestingHeartRate().map { Int($0.rounded()) }
         externalWorkouts = await otherAppWorkouts()
         age = readAge()
+        sex = readSex()
     }
 
     /// 220 minus age, from the Health birthday.
@@ -127,6 +132,14 @@ final class HealthService: ObservableObject {
         guard let birthday = try? store.dateOfBirthComponents(),
               let date = Calendar.current.date(from: birthday) else { return nil }
         return Calendar.current.dateComponents([.year], from: date, to: Date()).year
+    }
+
+    private func readSex() -> HealthAge.Sex? {
+        switch (try? store.biologicalSex())?.biologicalSex {
+        case .female: return .female
+        case .male: return .male
+        default: return nil
+        }
     }
 
     /// Saves a finished workout to Health. Write access can be off; failures are ignored.

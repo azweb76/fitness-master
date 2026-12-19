@@ -68,6 +68,38 @@ extension HealthService {
         return hours
     }
 
+    /// When you last woke up: the end of the latest sleep in the past 18 hours.
+    func lastWakeTime(now: Date = Date()) async -> Date? {
+        guard isAvailable, hasRequestedAccess else { return nil }
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.categorySample(type: HKCategoryType(.sleepAnalysis),
+                                         predicate: HKQuery.predicateForSamples(withStart: now.addingTimeInterval(-18 * 3600), end: now))],
+            sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)],
+            limit: 200)
+        guard let samples = try? await descriptor.result(for: store) else { return nil }
+        let asleep = HKCategoryValueSleepAnalysis.allAsleepValues.map(\.rawValue)
+        return samples.first { asleep.contains($0.value) }?.endDate
+    }
+
+    /// Average steps per day over the last `days` full days (today left out). Nil without step data.
+    func averageDailySteps(days: Int, now: Date = Date()) async -> Double? {
+        guard isAvailable, hasRequestedAccess else { return nil }
+        let calendar = Calendar.current
+        let end = calendar.startOfDay(for: now)
+        guard let start = calendar.date(byAdding: .day, value: -days, to: end) else { return nil }
+        let descriptor = HKStatisticsCollectionQueryDescriptor(
+            predicate: .quantitySample(type: HKQuantityType(.stepCount),
+                                       predicate: HKQuery.predicateForSamples(withStart: start, end: end)),
+            options: .cumulativeSum, anchorDate: start, intervalComponents: DateComponents(day: 1))
+        guard let collection = try? await descriptor.result(for: store) else { return nil }
+        var totals: [Double] = []
+        collection.enumerateStatistics(from: start, to: end) { statistics, _ in
+            if let sum = statistics.sumQuantity()?.doubleValue(for: .count()), sum > 0 { totals.append(sum) }
+        }
+        guard !totals.isEmpty else { return nil }
+        return totals.reduce(0, +) / Double(totals.count)
+    }
+
     /// Weight, body fat, lean mass and waist in the last `days` days, oldest first.
     func bodyMeasurements(days: Int, now: Date = Date()) async -> [BodyMeasurement] {
         guard isAvailable, hasRequestedAccess else { return [] }

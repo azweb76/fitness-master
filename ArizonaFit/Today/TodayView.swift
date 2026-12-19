@@ -14,7 +14,7 @@ struct TodayView: View {
                     goalCard
                     justFiveCard
                     if training.data.hasCompletedOnboarding { LevelCard(status: app.motivation()) }
-                    if training.isPrimaryUser { ReadinessCard() }
+                    if training.isPrimaryUser { BodyBatteryCard() }
                     WeeklyReportCard()
                     todaysWorkouts
                     retestCard

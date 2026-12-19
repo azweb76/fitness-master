@@ -4,6 +4,7 @@ import SwiftUI
 struct InsightsSection: View {
     @EnvironmentObject private var training: TrainingStore
     @EnvironmentObject private var insights: InsightsLoader
+    @EnvironmentObject private var health: HealthService
 
     var body: some View {
         let workouts = training.insightWorkouts
@@ -14,6 +15,10 @@ struct InsightsSection: View {
                  plateaus > 0 ? "\(Plural.count(plateaus, "lift")) on a plateau" : "1-rep max and volume per lift") { StrengthTrendsView() }
             link("Muscle balance", "figure.arms.open",
                  under.map { "\($0.title) needs more work" } ?? "Weekly sets on a body map") { MuscleMapView() }
+            link("Health age", "heart.text.clipboard",
+                 healthAgeTeaser ?? "How old your body acts, from Apple Health") { HealthAgeView() }
+            link("Body battery", "bolt.heart",
+                 bodyBatteryTeaser ?? "Charged by sleep, used by workouts") { BodyBatteryView() }
             link("Readiness", "gauge.with.needle",
                  insights.readinessToday.map { "Today \($0.score) · \($0.level.title)" } ?? "HRV, resting heart rate and sleep") { ReadinessView() }
             link("Heart rate zones", "heart.text.square", "Time in zones and recovery after sets") { HeartRateTrendsView() }
@@ -32,6 +37,18 @@ struct InsightsSection: View {
             }
         }
         .task { await insights.load() }
+    }
+
+    private var healthAgeTeaser: String? {
+        insights.healthAge(weeklyExerciseMinutes: training.weeklyExerciseMinutes(external: health.externalWorkouts),
+                           units: training.data.profile.units)
+            .map { "\($0.healthAge) · \($0.summary)" }
+    }
+
+    private var bodyBatteryTeaser: String? {
+        guard training.isPrimaryUser else { return nil }
+        return insights.bodyBattery(activities: training.batteryActivities(external: health.externalWorkouts))
+            .map { "Now \($0.current) · \($0.level.title)" }
     }
 
     private func link<Destination: View>(_ title: String, _ symbol: String, _ detail: String,
