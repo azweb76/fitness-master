@@ -99,6 +99,8 @@ struct SettingsView: View {
 
                 HeartRateSettingsSection(heartRate: app.heartRate, health: health)
 
+                HeatSettingsSection(heat: app.heat)
+
                 Section {
                     Toggle("Daily reminder", isOn: Binding(
                         get: { training.profile.reminder.isEnabled },

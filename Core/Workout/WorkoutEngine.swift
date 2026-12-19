@@ -126,6 +126,14 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
     /// Sets logged as done or skipped so far.
     var finishedSetCount: Int { log.count }
 
+    /// Workout time so far, not counting pauses (for water reminders and time caps).
+    func activeSeconds(at now: Date) -> TimeInterval {
+        if case .finished(let summary) = phase { return TimeInterval(summary.activeSeconds) }
+        guard let startedAt else { return 0 }
+        let clock = pausedAt ?? now
+        return max(0, clock.timeIntervalSince(startedAt) - pausedSeconds)
+    }
+
     // MARK: Commands
 
     mutating func start(at now: Date) {

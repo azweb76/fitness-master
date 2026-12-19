@@ -108,7 +108,8 @@ final class HealthService: ObservableObject {
               store.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized else { return }
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = Self.activityType(for: workout.kind)
-        configuration.locationType = workout.kind == .cardio || workout.kind == .easy ? .outdoor : .indoor
+        // Outdoor when it had a walk, run, hike or ride outside (an indoor swap on a hot day is indoor).
+        configuration.locationType = workout.log.contains { OutdoorCardio.outdoorIDs.contains($0.exerciseID) } ? .outdoor : .indoor
         let builder = HKWorkoutBuilder(healthStore: store, configuration: configuration, device: .local())
         do {
             try await builder.beginCollection(at: workout.summary.startedAt)

@@ -5893,6 +5893,346 @@
           }
         }
       }
+    },
+    "HEAT CHECK" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CONTROL DEL CALOR"
+          }
+        }
+      }
+    },
+    "Check the heat before you head out" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa el calor antes de salir"
+          }
+        }
+      }
+    },
+    "Arizona Fit looks up how hot it feels where you are, finds the cooler hours and reminds you to drink during the workout." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arizona Fit consulta la sensación térmica donde estás, busca las horas más frescas y te recuerda beber agua durante el entrenamiento."
+          }
+        }
+      }
+    },
+    "Check the heat" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisar el calor"
+          }
+        }
+      }
+    },
+    "Checking the heat…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisando el calor…"
+          }
+        }
+      }
+    },
+    "Location is off for Arizona Fit, so it can't check the heat. Turn it on in Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ubicación está desactivada para Arizona Fit, así que no puede revisar el calor. Actívala en Ajustes."
+          }
+        }
+      }
+    },
+    "Couldn't find where you are to check the heat." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo saber dónde estás para revisar el calor."
+          }
+        }
+      }
+    },
+    "Open Settings" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Ajustes"
+          }
+        }
+      }
+    },
+    "Try again" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reintentar"
+          }
+        }
+      }
+    },
+    "Couldn't get the weather right now." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo obtener el tiempo ahora mismo."
+          }
+        }
+      }
+    },
+    "Good weather for it" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buen tiempo para hacerlo"
+          }
+        }
+      }
+    },
+    "Warm out" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hace calor"
+          }
+        }
+      }
+    },
+    "Hot out" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hace mucho calor"
+          }
+        }
+      }
+    },
+    "Dangerous heat" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calor peligroso"
+          }
+        }
+      }
+    },
+    "Feels like %@ now." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensación térmica de %@ ahora."
+          }
+        }
+      }
+    },
+    "UV index %lld: wear sunscreen, a hat and sunglasses." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Índice UV %lld: usa protector solar, gorra y gafas de sol."
+          }
+        }
+      }
+    },
+    "Do it indoors" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hazlo bajo techo"
+          }
+        }
+      }
+    },
+    "Cooler now until %@, feels like %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más fresco ahora hasta las %1$@, sensación de %2$@."
+          }
+        }
+      }
+    },
+    "Cooler from %@ to %@, feels like %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más fresco de %1$@ a %2$@, sensación de %3$@."
+          }
+        }
+      }
+    },
+    "I'll remind you at %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te lo recordaré a las %@."
+          }
+        }
+      }
+    },
+    "Remind me at %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recuérdamelo a las %@"
+          }
+        }
+      }
+    },
+    "Notifications are off for Arizona Fit. Turn them on in Settings to get the reminder." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las notificaciones están desactivadas para Arizona Fit. Actívalas en Ajustes para recibir el recordatorio."
+          }
+        }
+      }
+    },
+    "Good conditions for your walk or run." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buenas condiciones para caminar o correr."
+          }
+        }
+      }
+    },
+    "Take water and sip every %lld minutes. I'll remind you during the workout." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lleva agua y bebe un poco cada %lld minutos. Te lo recordaré durante el entrenamiento."
+          }
+        }
+      }
+    },
+    "Go in the cooler hours, or do it indoors. Outside, take water and sip every %lld minutes." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sal en las horas más frescas o hazlo bajo techo. Afuera, lleva agua y bebe un poco cada %lld minutos."
+          }
+        }
+      }
+    },
+    "It's too hot to run or walk outside safely right now. Do it indoors, or wait for the cooler hours." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora hace demasiado calor para correr o caminar afuera con seguridad. Hazlo bajo techo o espera a las horas más frescas."
+          }
+        }
+      }
+    },
+    "Cooler now" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya está más fresco"
+          }
+        }
+      }
+    },
+    "It's a better time for your walk or run. Take water." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es mejor momento para caminar o correr. Lleva agua."
+          }
+        }
+      }
+    },
+    "Other data sources" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otras fuentes de datos"
+          }
+        }
+      }
+    },
+    "Heat check for walks and runs" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Control del calor para caminar y correr"
+          }
+        }
+      }
+    },
+    "Outdoor cardio" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cardio al aire libre"
+          }
+        }
+      }
+    },
+    "On walk and run days, Today shows how hot it feels where you are (from Apple Weather), the cooler hours and an indoor option. Hot days add water reminders to the workout. Uses your location only while you use the app." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los días de caminar o correr, Hoy muestra la sensación térmica donde estás (de Tiempo de Apple), las horas más frescas y una opción bajo techo. Los días de calor añaden recordatorios de agua al entrenamiento. Usa tu ubicación solo mientras usas la app."
+          }
+        }
+      }
+    },
+    "Water break: take a few sips." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausa para beber: toma unos sorbos."
+          }
+        }
+      }
+    },
+    "Got it" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entendido"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

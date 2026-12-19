@@ -35,6 +35,8 @@ struct ActiveWorkoutRequest: Identifiable, Hashable {
     var challengeDay: ChallengeDayRef?
     /// Started from a screen that already showed the exercises (Train's session detail): skip the preview.
     var skipPreview = false
+    /// Minutes between water reminders (outdoor walks and runs on hot days).
+    var waterEveryMinutes: Int?
 }
 
 /// Starts the benchmark flow, optionally as the program's re-test session.
@@ -53,6 +55,8 @@ final class AppModel: ObservableObject {
     let household: HouseholdStore
     let heartRate: LiveHeartRate
     let insights: InsightsLoader
+    let location: LocationService
+    let heat: HeatService
 
     @Published var selectedTab: AppTab = .today
     @Published var activeWorkout: ActiveWorkoutRequest? {
@@ -84,6 +88,8 @@ final class AppModel: ObservableObject {
         self.watch = WatchConnector(store: self.training)
         self.heartRate = LiveHeartRate(defaults: defaults)
         self.insights = InsightsLoader(health: self.health)
+        self.location = LocationService()
+        self.heat = HeatService(location: self.location, defaults: defaults)
         let stored = defaults.integer(forKey: Keys.dailyGoalMinutes(for: self.household.active))
         self.dailyGoalMinutes = stored > 0 ? stored : AppModel.defaultDailyGoalMinutes
         let health = self.health
@@ -135,8 +141,21 @@ final class AppModel: ObservableObject {
             benchmark = BenchmarkRequest(programSessionID: session.id)
         } else {
             activeWorkout = ActiveWorkoutRequest(plan: session.plan, programSessionID: session.id, kind: session.kind,
-                                                 skipPreview: skipPreview)
+                                                 skipPreview: skipPreview,
+                                                 waterEveryMinutes: waterReminderMinutes(for: session.plan))
         }
+    }
+
+    /// The session with indoor stand-ins for its walks and runs (hot days). It still counts as the plan's session.
+    func startIndoors(_ session: ProgramSession) {
+        let plan = OutdoorCardio.indoorPlan(session.plan, equipment: training.profile.equipment)
+        activeWorkout = ActiveWorkoutRequest(plan: plan, programSessionID: session.id, kind: session.kind)
+    }
+
+    /// Water reminders for an outdoor walk or run when the heat check says it's warm.
+    func waterReminderMinutes(for plan: WorkoutPlan) -> Int? {
+        guard OutdoorCardio.isOutdoor(plan) else { return nil }
+        return heat.currentAdvice?.waterReminderMinutes
     }
 
     /// Siri's "Start today's workout": the next session of the plan, or Today if there's no plan yet.
@@ -150,7 +169,8 @@ final class AppModel: ObservableObject {
     }
 
     func start(quick plan: WorkoutPlan, skipPreview: Bool = false) {
-        activeWorkout = ActiveWorkoutRequest(plan: plan, skipPreview: skipPreview)
+        activeWorkout = ActiveWorkoutRequest(plan: plan, skipPreview: skipPreview,
+                                             waterEveryMinutes: waterReminderMinutes(for: plan))
     }
 
     func start(_ challenge: Challenge, day: ChallengeDay) {

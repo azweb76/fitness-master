@@ -35,6 +35,10 @@ struct ActiveWorkoutView: View {
 
     /// Skip the preview when the person already saw the exercises and pressed Start.
     private let startImmediately: Bool
+    /// Hot-day water reminders: every this many minutes of workout time.
+    private let waterEveryMinutes: Int?
+    @State private var waterRemindersShown = 0
+    @State private var showingWater = false
     private let timer = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
 
     init(plan: WorkoutPlan,
@@ -45,8 +49,10 @@ struct ActiveWorkoutView: View {
          readiness: Readiness.Level? = nil,
          history: @escaping (String) -> [LoggedSet] = { _ in [] },
          workingWeights: [String: Double] = [:],
+         waterEveryMinutes: Int? = nil,
          onClose: @escaping (WorkoutEngine?) -> Void) {
         self.workingWeights = workingWeights
+        self.waterEveryMinutes = waterEveryMinutes
         self.startImmediately = startImmediately
         self.heartRate = heartRate
         self.readiness = readiness
@@ -86,12 +92,17 @@ struct ActiveWorkoutView: View {
             .safeAreaInset(edge: .bottom) {
                 if isRunning { progressBar }
             }
+            .safeAreaInset(edge: .top) {
+                if showingWater, isRunning { waterBanner }
+            }
         }
         .onReceive(timer) { date in
             now = date
             engine.tick(now: date)
             liveActivity.update(engine: engine, heartRate: heartRate?.bpm, now: date)
+            checkWaterReminder(at: date)
         }
+        .sensoryFeedback(.warning, trigger: waterRemindersShown)
         .onChange(of: engine.currentPosition) { _, _ in prepareInputs() }
         .onReceive(NotificationCenter.default.publisher(for: WorkoutCommand.notification)) { note in
             guard let raw = note.userInfo?["command"] as? String, let command = WorkoutCommand(rawValue: raw) else { return }
@@ -296,6 +307,32 @@ struct ActiveWorkoutView: View {
             Spacer()
         }
         .padding(DesignTokens.spaceMD)
+    }
+
+    // MARK: Water
+
+    private var waterBanner: some View {
+        HStack(spacing: DesignTokens.spaceSM) {
+            Label("Water break: take a few sips.", systemImage: "drop.fill")
+                .font(.headline)
+                .foregroundStyle(DesignTokens.accent)
+            Spacer()
+            Button("Got it") { showingWater = false }
+                .buttonStyle(.bordered)
+        }
+        .padding(DesignTokens.spaceMD)
+        .background(.regularMaterial)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Shows the water banner once per interval of workout time (pauses don't count).
+    private func checkWaterReminder(at date: Date) {
+        guard let minutes = waterEveryMinutes, minutes > 0, isRunning, !engine.isPaused else { return }
+        let due = Int(engine.activeSeconds(at: date) / Double(minutes * 60))
+        if due > waterRemindersShown {
+            waterRemindersShown = due
+            showingWater = true
+        }
     }
 
     // MARK: Chrome

@@ -80,6 +80,23 @@
           }
         }
       }
+    },
+    "NSLocationWhenInUseUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arizona Fit uses your location to check the heat before outdoor walks and runs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arizona Fit usa tu ubicación para revisar el calor antes de caminar o correr al aire libre."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -17,6 +17,7 @@ struct TodayView: View {
                     todaysWorkouts
                     retestCard
                     sessionCard
+                    heatCard
                     challengeCards
                     focusCard
                     deskResetCard
@@ -150,6 +151,17 @@ struct TodayView: View {
                 .controlSize(.large)
             }
             .fmCard()
+        }
+    }
+
+    // MARK: Heat check
+
+    /// Before an outdoor walk or run: how hot it feels, cooler hours and an indoor option.
+    @ViewBuilder
+    private var heatCard: some View {
+        if let program = training.data.program, let next = training.log.nextSession(in: program),
+           next.session.kind != .benchmark, OutdoorCardio.isOutdoor(next.session.plan) {
+            HeatCard(heat: app.heat, units: training.profile.units) { app.startIndoors(next.session) }
         }
     }
 

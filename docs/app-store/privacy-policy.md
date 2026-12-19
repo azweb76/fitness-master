@@ -1,6 +1,6 @@
 # Arizona Fit Privacy Policy
 
-_Last updated: December 14, 2026_
+_Last updated: December 19, 2026_
 
 Arizona Fit doesn't collect, sell or share any personal data. There is no account, no advertising, no analytics and no tracking.
 
@@ -15,6 +15,10 @@ If you connect Apple Health, Arizona Fit reads your steps, heart rate, heart rat
 ## iCloud
 
 If you turn on iCloud sync, your training data is stored in your own private iCloud database so your devices stay in step. The developer cannot see it. Turn it off at any time in Settings.
+
+## Location and weather
+
+If you turn on the heat check, Arizona Fit uses your location while you use the app to ask Apple Weather how hot it feels where you are. Your location goes only to Apple's weather service and isn't stored by Arizona Fit or shared with anyone else. Turn the heat check off at any time in Settings.
 
 ## Apple Watch
 

@@ -235,6 +235,23 @@ todos:
   - id: p7-a11y-l10n
     content: "Phase 7 (Dan approved all 8, 2026-12-15): Accessibility (scaled big numbers, goal ring and readiness gauge; stacked layout at accessibility sizes; chart and card VoiceOver labels) and Spanish: string catalogs for the app, widgets and watch (fixed UI text, ~300 strings) plus permission prompts. Still English: exercise names/cues, generated sentences from Core (insights, readiness advice, plural counts). Next: move Core text to String(localized:) and translate the exercise library."
     status: completed
+
+  # Phase 8 (Dan asked for all five, 2026-12-19; each pushed to main on its own)
+  - id: p8-heat
+    content: "Phase 8 (Dan, 2026-12-19): Heat-smart cardio. Opt-in heat check (Today card on walk/run days, Settings toggle): feels-like temperature from Apple Weather (WeatherKit) at the phone's location (when in use), NWS heat-index bands (80/90/103 °F), the next cooler hours 5 AM–10 PM with a one-off reminder, 'Do it indoors' (treadmill at a gym, else indoor walk / jog in place; still counts as the plan session), water reminders every 20 or 15 minutes during hot outdoor workouts, UV warning, Apple Weather credit. Needs WeatherKit turned on for the App ID (Capabilities and App Services) in the developer portal."
+    status: completed
+  - id: p8-spoken-coach
+    content: "Phase 8 (Dan, 2026-12-19): Spoken coach: says the next exercise and target, counts down timed sets and rests, calls out the last reps when the watch counts, water breaks and the finish. Ducks music; on/off in Settings and in the workout."
+    status: pending
+  - id: p8-routes
+    content: "Phase 8 (Dan, 2026-12-19): Walk and run routes: GPS track during outdoor walks and runs (screen off too), live distance and pace, map and per-mile/km splits in the workout log, route and distance saved to Apple Health."
+    status: pending
+  - id: p8-intervals
+    content: "Phase 8 (Dan, 2026-12-19): Interval timers: EMOM, AMRAP and Tabata builder in Train, big round timer, watch taps at each change (phone workouts) and on the watch."
+    status: pending
+  - id: p8-sore-spots
+    content: "Phase 8 (Dan, 2026-12-19): Sore-spot swaps: mark a sore neck, shoulder, elbow, wrist, lower back, hip, knee or ankle; workouts swap in exercises that go easy on it, with the swaps shown before you start."
+    status: pending
 ---
 
 # Arizona Fit — Implementation Plan
@@ -244,8 +261,8 @@ Todos above are the source of truth; tick them off as they ship. Design and open
 ## Phasing principle (Dan)
 Every feature has a phase. Nothing ships out of phase; later work stays here until the prior phase passes dogfood.
 
-## Status (2026-12-14)
-Phases 1–5 are built (Dan asked to continue past dogfood). Open: dogfood of each phase on device; App Store submission needs a paid developer team.
+## Status (2026-12-19)
+Phases 1–7 are built (Dan asked to continue past dogfood); Phase 8 is in progress, one feature at a time. Open: dogfood of each phase on device; App Store submission needs a paid developer team.
 
 ## Next up
 1. Dan: dogfood Phases 1–4 on device (iPhone, iPad, Watch).

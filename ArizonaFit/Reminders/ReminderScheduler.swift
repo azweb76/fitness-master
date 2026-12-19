@@ -85,6 +85,20 @@ enum ReminderScheduler {
         return true
     }
 
+    /// One notification at `date` (replacing any earlier one with the same identifier). False when notifications are off.
+    static func scheduleOnce(identifier: String, at date: Date, title: String, body: String) async -> Bool {
+        guard await requestPermission() else { return false }
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(date.timeIntervalSinceNow, 5), repeats: false)
+        await add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger), to: center)
+        return true
+    }
+
     private static func add(_ request: UNNotificationRequest, to center: UNUserNotificationCenter) async {
         do {
             try await center.add(request)
