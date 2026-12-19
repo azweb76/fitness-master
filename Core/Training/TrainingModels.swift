@@ -45,6 +45,10 @@ struct TrainingProfile: Codable, Hashable, Sendable {
     var deskBreaks = DeskBreakSettings()
     /// Working weights (8–12 reps) found with the weight finder, by exercise ID.
     var workingWeights: [String: Double] = [:]
+    /// Sore spots to go easy on: workouts swap out exercises that load them, until cleared.
+    var soreSpots: Set<SoreSpot> = []
+    /// When the sore spots were last changed.
+    var soreSpotsSince: Date?
 
     init(equipment: Set<Equipment> = [.dumbbells], daysPerWeek: Int = 4, units: UnitSystem = .imperial,
          reminder: ReminderSettings = ReminderSettings()) {
@@ -64,6 +68,8 @@ struct TrainingProfile: Codable, Hashable, Sendable {
         reminder = try c.decodeIfPresent(ReminderSettings.self, forKey: .reminder) ?? defaults.reminder
         deskBreaks = try c.decodeIfPresent(DeskBreakSettings.self, forKey: .deskBreaks) ?? defaults.deskBreaks
         workingWeights = try c.decodeIfPresent([String: Double].self, forKey: .workingWeights) ?? [:]
+        soreSpots = try c.decodeIfPresent(Set<SoreSpot>.self, forKey: .soreSpots) ?? []
+        soreSpotsSince = try c.decodeIfPresent(Date.self, forKey: .soreSpotsSince)
     }
 }
 

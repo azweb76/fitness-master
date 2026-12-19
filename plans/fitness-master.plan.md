@@ -250,8 +250,8 @@ todos:
     content: "Phase 8 (Dan, 2026-12-19): Interval timers. Train > Interval timers: four presets and a builder for EMOM (minutes, exercises take turns each minute; PlannedSet.windowSeconds makes the set and its rest fill the minute), AMRAP (minutes, circuit back to back; WorkoutPlan.interval.capSeconds ends it, pauses don't count, result in rounds + exercises) and Tabata (rounds, work and rest seconds). Workout shows 'Minute 3 of 10' / 'Round 3 of 8' / 'Round 4', the AMRAP clock and time left in the minute. Phone workouts tap the wrist at work, rest, 3-2-1 and the end while the watch app is open (WatchTapRelay); presets also run on the watch, which already taps the countdown. Unit-tested in IntervalWorkoutsTests."
     status: completed
   - id: p8-sore-spots
-    content: "Phase 8 (Dan, 2026-12-19): Sore-spot swaps: mark a sore neck, shoulder, elbow, wrist, lower back, hip, knee or ankle; workouts swap in exercises that go easy on it, with the swaps shown before you start."
-    status: pending
+    content: "Phase 8 (Dan, 2026-12-19): Sore-spot swaps: mark a sore neck, shoulder, elbow, wrist, lower back, hip, knee or ankle (Today card, Settings > Plan > Sore spots; saved in the profile). Every workout started from the app (plan, quick, focus, custom, interval, indoor) swaps exercises that load it (JointLoad table, pattern defaults) for the closest stand-in that doesn't: related movement, same metric and weight type, muscle overlap, owned equipment, gentler cardio first (run -> walk, elliptical or bike); reps and holds convert when needed; left out when there's no stand-in, never emptying a workout. The preview lists the swaps (shown even when the preview would be skipped), with a see-a-professional note. Not applied to challenges, the benchmark or workouts started on the watch. Unit-tested in SoreSpotsTests."
+    status: completed
 ---
 
 # Arizona Fit — Implementation Plan
@@ -262,7 +262,7 @@ Todos above are the source of truth; tick them off as they ship. Design and open
 Every feature has a phase. Nothing ships out of phase; later work stays here until the prior phase passes dogfood.
 
 ## Status (2026-12-19)
-Phases 1–7 are built (Dan asked to continue past dogfood); Phase 8 is in progress, one feature at a time. Open: dogfood of each phase on device; App Store submission needs a paid developer team.
+Phases 1–8 are built (Dan asked to continue past dogfood). Phase 8 (heat-smart cardio, spoken coach, routes, interval timers, sore-spot swaps) was written without a Mac build: build and run the tests in Xcode first. Open: dogfood of each phase on device; App Store submission needs a paid developer team.
 
 ## Next up
 1. Dan: dogfood Phases 1–4 on device (iPhone, iPad, Watch).

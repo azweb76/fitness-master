@@ -75,6 +75,12 @@ struct SettingsView: View {
                         .disabled(!training.hasBenchmark)
                     Button("Retake the benchmark") { app.startBenchmark() }
                     NavigationLink("Find my weights") { WeightFinderListView() }
+                    NavigationLink {
+                        SoreSpotsView()
+                    } label: {
+                        LabeledContent("Sore spots", value: training.profile.soreSpots.isEmpty
+                                       ? String(localized: "None") : SoreSpot.list(training.profile.soreSpots))
+                    }
                 } header: {
                     Text("Plan")
                 } footer: {

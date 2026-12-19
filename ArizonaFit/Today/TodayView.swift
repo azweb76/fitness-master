@@ -18,6 +18,7 @@ struct TodayView: View {
                     retestCard
                     sessionCard
                     heatCard
+                    if training.hasBenchmark { SoreSpotsCard(nextPlan: nextSessionPlan) }
                     challengeCards
                     focusCard
                     deskResetCard
@@ -152,6 +153,13 @@ struct TodayView: View {
             }
             .fmCard()
         }
+    }
+
+    /// The plan's next session (not the re-test), for counting sore-spot swaps.
+    private var nextSessionPlan: WorkoutPlan? {
+        guard let program = training.data.program, let next = training.log.nextSession(in: program),
+              next.session.kind != .benchmark else { return nil }
+        return next.session.plan
     }
 
     // MARK: Heat check

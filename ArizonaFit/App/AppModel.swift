@@ -39,6 +39,8 @@ struct ActiveWorkoutRequest: Identifiable, Hashable {
     var waterEveryMinutes: Int?
     /// Records the GPS route (outdoor walks and runs, when route recording is on).
     var recordsRoute = false
+    /// Exercises swapped or left out to go easy on sore spots (shown before starting).
+    var soreSpotChanges: [SoreSpotSwap.Change] = []
 }
 
 /// Starts the benchmark flow, optionally as the program's re-test session.
@@ -145,17 +147,26 @@ final class AppModel: ObservableObject {
         if session.kind == .benchmark {
             benchmark = BenchmarkRequest(programSessionID: session.id)
         } else {
-            activeWorkout = ActiveWorkoutRequest(plan: session.plan, programSessionID: session.id, kind: session.kind,
-                                                 skipPreview: skipPreview,
-                                                 waterEveryMinutes: waterReminderMinutes(for: session.plan),
-                                                 recordsRoute: recordsRoute(for: session.plan))
+            let eased = easedForSoreSpots(session.plan)
+            activeWorkout = ActiveWorkoutRequest(plan: eased.plan, programSessionID: session.id, kind: session.kind,
+                                                 // Swaps are shown on the preview before starting.
+                                                 skipPreview: skipPreview && eased.changes.isEmpty,
+                                                 waterEveryMinutes: waterReminderMinutes(for: eased.plan),
+                                                 recordsRoute: recordsRoute(for: eased.plan),
+                                                 soreSpotChanges: eased.changes)
         }
     }
 
     /// The session with indoor stand-ins for its walks and runs (hot days). It still counts as the plan's session.
     func startIndoors(_ session: ProgramSession) {
-        let plan = OutdoorCardio.indoorPlan(session.plan, equipment: training.profile.equipment)
-        activeWorkout = ActiveWorkoutRequest(plan: plan, programSessionID: session.id, kind: session.kind)
+        let eased = easedForSoreSpots(OutdoorCardio.indoorPlan(session.plan, equipment: training.profile.equipment))
+        activeWorkout = ActiveWorkoutRequest(plan: eased.plan, programSessionID: session.id, kind: session.kind,
+                                             soreSpotChanges: eased.changes)
+    }
+
+    /// The plan with exercises swapped (or left out) to go easy on the person's sore spots, and what changed.
+    func easedForSoreSpots(_ plan: WorkoutPlan) -> (plan: WorkoutPlan, changes: [SoreSpotSwap.Change]) {
+        SoreSpotSwap.adjust(plan, avoiding: training.profile.soreSpots, equipment: training.profile.equipment)
     }
 
     /// Outdoor walks and runs record their route unless route recording is off in Settings.
@@ -180,9 +191,11 @@ final class AppModel: ObservableObject {
     }
 
     func start(quick plan: WorkoutPlan, skipPreview: Bool = false) {
-        activeWorkout = ActiveWorkoutRequest(plan: plan, skipPreview: skipPreview,
-                                             waterEveryMinutes: waterReminderMinutes(for: plan),
-                                             recordsRoute: recordsRoute(for: plan))
+        let eased = easedForSoreSpots(plan)
+        activeWorkout = ActiveWorkoutRequest(plan: eased.plan, skipPreview: skipPreview && eased.changes.isEmpty,
+                                             waterEveryMinutes: waterReminderMinutes(for: eased.plan),
+                                             recordsRoute: recordsRoute(for: eased.plan),
+                                             soreSpotChanges: eased.changes)
     }
 
     func start(_ challenge: Challenge, day: ChallengeDay) {

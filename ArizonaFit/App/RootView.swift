@@ -38,6 +38,7 @@ struct RootView: View {
                 workingWeights: training.profile.workingWeights,
                 waterEveryMinutes: request.waterEveryMinutes,
                 routes: request.recordsRoute ? app.routes : nil,
+                soreSpotChanges: request.soreSpotChanges,
                 onClose: { engine in
                     if let engine {
                         app.finish(engine, programSessionID: request.programSessionID, kind: request.kind,

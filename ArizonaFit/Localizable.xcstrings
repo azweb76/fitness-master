@@ -6773,6 +6773,226 @@
           }
         }
       }
+    },
+    "Neck" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuello"
+          }
+        }
+      }
+    },
+    "Shoulder" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hombro"
+          }
+        }
+      }
+    },
+    "Elbow" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codo"
+          }
+        }
+      }
+    },
+    "Wrist" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muñeca"
+          }
+        }
+      }
+    },
+    "Hip" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cadera"
+          }
+        }
+      }
+    },
+    "Knee" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rodilla"
+          }
+        }
+      }
+    },
+    "Ankle" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tobillo"
+          }
+        }
+      }
+    },
+    "Workouts swap out exercises that load a sore spot for ones that go easy on it, and show the swaps before you start. A rough guide, not a diagnosis: if pain is sharp, gets worse or lasts more than a few days, check with a doctor or physical therapist." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los entrenamientos cambian los ejercicios que cargan una zona con molestias por otros más suaves con ella, y te muestran los cambios antes de empezar. Es una guía aproximada, no un diagnóstico: si el dolor es agudo, empeora o dura más de unos días, consulta con un médico o fisioterapeuta."
+          }
+        }
+      }
+    },
+    "I'm better: clear all" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya estoy mejor: quitar todo"
+          }
+        }
+      }
+    },
+    "Sore spots" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Molestias"
+          }
+        }
+      }
+    },
+    "Something sore? Swap exercises around it" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Te duele algo? Cambia los ejercicios que lo cargan"
+          }
+        }
+      }
+    },
+    "Going easy on your %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuidando tu %@"
+          }
+        }
+      }
+    },
+    "Change" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar"
+          }
+        }
+      }
+    },
+    "I'm better" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya estoy mejor"
+          }
+        }
+      }
+    },
+    "Workouts swap out exercises that load it, and show the swaps before you start." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los entrenamientos cambian los ejercicios que la cargan y te muestran los cambios antes de empezar."
+          }
+        }
+      }
+    },
+    "Your next session doesn't load it, so nothing changes." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu próxima sesión no la carga, así que no cambia nada."
+          }
+        }
+      }
+    },
+    "1 exercise in your next session changes. You'll see it before you start." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia 1 ejercicio de tu próxima sesión. Lo verás antes de empezar."
+          }
+        }
+      }
+    },
+    "%lld exercises in your next session change. You'll see them before you start." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambian %lld ejercicios de tu próxima sesión. Los verás antes de empezar."
+          }
+        }
+      }
+    },
+    "%@ → %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ → %2$@"
+          }
+        }
+      }
+    },
+    "%@: left out" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: se omite"
+          }
+        }
+      }
+    },
+    "Easy on your %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para cuidar tu %@"
+          }
+        }
+      }
+    },
+    "If something still hurts, skip it. Pain that's sharp or getting worse is worth checking with a doctor or physical therapist." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si algo sigue doliendo, sáltalo. Si el dolor es agudo o va a peor, conviene consultarlo con un médico o fisioterapeuta."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

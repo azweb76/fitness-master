@@ -44,6 +44,8 @@ struct ActiveWorkoutView: View {
     @AppStorage(SpokenCoach.enabledKey) private var coachOn = false
     /// GPS route of an outdoor walk or run (nil when not recording one).
     private let routes: RouteRecorder?
+    /// Exercises swapped to go easy on sore spots, shown on the preview.
+    private let soreSpotChanges: [SoreSpotSwap.Change]
     @State private var splitsAnnounced = 0
     /// Interval workouts tap the wrist at each change when the watch app is open.
     @State private var tapTracker = CoachTracker()
@@ -59,8 +61,10 @@ struct ActiveWorkoutView: View {
          workingWeights: [String: Double] = [:],
          waterEveryMinutes: Int? = nil,
          routes: RouteRecorder? = nil,
+         soreSpotChanges: [SoreSpotSwap.Change] = [],
          onClose: @escaping (WorkoutEngine?) -> Void) {
         self.routes = routes
+        self.soreSpotChanges = soreSpotChanges
         self.workingWeights = workingWeights
         self.waterEveryMinutes = waterEveryMinutes
         self.startImmediately = startImmediately
@@ -78,7 +82,7 @@ struct ActiveWorkoutView: View {
             Group {
                 switch engine.phase {
                 case .notStarted:
-                    WorkoutPreview(plan: engine.plan, library: library) {
+                    WorkoutPreview(plan: engine.plan, library: library, soreSpotChanges: soreSpotChanges) {
                         let start = Date()
                         engine.start(at: start)
                         now = start
@@ -743,10 +747,14 @@ extension WorkoutSection {
 struct WorkoutPreview: View {
     let plan: WorkoutPlan
     let library: ExerciseLibrary
+    var soreSpotChanges: [SoreSpotSwap.Change] = []
     let onStart: () -> Void
 
     var body: some View {
         List {
+            if !soreSpotChanges.isEmpty {
+                SoreSpotChangesSection(changes: soreSpotChanges, library: library)
+            }
             Section {
                 if let interval = plan.interval {
                     LabeledContent("Format", value: String(localized: String.LocalizationValue(interval.format.subtitle)))
