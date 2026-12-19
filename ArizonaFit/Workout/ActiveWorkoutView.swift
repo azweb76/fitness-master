@@ -181,7 +181,8 @@ struct ActiveWorkoutView: View {
             }
             ExerciseHeader(exercise: exercise, fallbackName: block.exerciseID, section: block.section,
                            setNumber: position.set + 1, setCount: block.sets.count,
-                           progressText: engine.intervalProgress.map(Self.progressText))
+                           progressText: engine.intervalProgress.map(Self.progressText) ?? stationProgress(position),
+                           station: block.label)
             if let note = supersetNote(position) {
                 Label(note, systemImage: "arrow.triangle.2.circlepath")
                     .font(.subheadline.weight(.semibold))
@@ -632,6 +633,16 @@ struct ActiveWorkoutView: View {
         return String(format: "%d:%02d", total / 60, total % 60)
     }
 
+    /// In a class station: "Round 2 of 3" (a floor station goes round its three moves; elsewhere each block is a round).
+    private func stationProgress(_ position: WorkoutPosition) -> LocalizedStringKey? {
+        let blocks = engine.plan.blocks
+        guard let label = blocks[position.block].label else { return nil }
+        let group = blocks.indices.filter { blocks[$0].label == label }
+        guard let index = group.firstIndex(of: position.block) else { return nil }
+        let moves = label.hasPrefix("Floor") ? max(Set(group.map { blocks[$0].exerciseID }).count, 1) : 1
+        return "Round \(index / moves + 1) of \(max(group.count / moves, 1))"
+    }
+
     /// "Minute 3 of 10", "Round 3 of 8", "Round 4".
     static func progressText(_ progress: IntervalProgress) -> LocalizedStringKey {
         switch progress {
@@ -688,10 +699,12 @@ struct ExerciseHeader: View {
     let setCount: Int
     /// Interval workouts show "Minute 3 of 10" or "Round 4" instead of the set count.
     var progressText: LocalizedStringKey? = nil
+    /// A class station ("Cardio 1", "Floor 2"), shown in place of the section.
+    var station: String? = nil
 
     var body: some View {
         VStack(spacing: DesignTokens.spaceXS) {
-            Text(section.title.uppercased())
+            Text((station.map { String(localized: String.LocalizationValue($0)) } ?? section.title).uppercased())
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
             Image(systemName: exercise?.symbol ?? "figure.mixed.cardio")

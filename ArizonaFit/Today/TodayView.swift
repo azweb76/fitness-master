@@ -378,6 +378,7 @@ extension SessionKind {
         case .cardio: return "figure.run"
         case .easy: return "figure.walk"
         case .benchmark: return "flag.checkered"
+        case .hiit: return "figure.highintensity.intervaltraining"
         }
     }
 }

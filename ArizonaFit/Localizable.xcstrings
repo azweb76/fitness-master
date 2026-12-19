@@ -6993,6 +6993,206 @@
           }
         }
       }
+    },
+    "Total body" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuerpo completo"
+          }
+        }
+      }
+    },
+    "Lower body burn" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tren inferior a tope"
+          }
+        }
+      }
+    },
+    "Upper body + core" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tren superior + core"
+          }
+        }
+      }
+    },
+    "Power" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Potencia"
+          }
+        }
+      }
+    },
+    "Legs, push, pull and core in every round" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Piernas, empuje, tirón y core en cada ronda"
+          }
+        }
+      }
+    },
+    "Squats, lunges and hinges between cardio pushes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sentadillas, zancadas y bisagras entre bloques de cardio"
+          }
+        }
+      }
+    },
+    "Push, pull and core, with cardio to keep the heart rate up" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empuje, tirón y core, con cardio para mantener el pulso alto"
+          }
+        }
+      }
+    },
+    "Jumps, swings and longer all-out pushes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saltos, balanceos y esfuerzos máximos más largos"
+          }
+        }
+      }
+    },
+    "Cardio 1" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cardio 1"
+          }
+        }
+      }
+    },
+    "Cardio 2" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cardio 2"
+          }
+        }
+      }
+    },
+    "Cardio 3" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cardio 3"
+          }
+        }
+      }
+    },
+    "Floor 1" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fuerza 1"
+          }
+        }
+      }
+    },
+    "Floor 2" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fuerza 2"
+          }
+        }
+      }
+    },
+    "Floor 3" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fuerza 3"
+          }
+        }
+      }
+    },
+    "Finisher" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remate"
+          }
+        }
+      }
+    },
+    "HIIT class" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clase de HIIT"
+          }
+        }
+      }
+    },
+    "Length" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duración"
+          }
+        }
+      }
+    },
+    "A coached class at home: warm-up, cardio and strength stations in turn, a Tabata finisher and a cool-down, built from your equipment. A new mix each day. Turn on the spoken coach to be talked through it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una clase guiada en casa: calentamiento, bloques de cardio y de fuerza alternados, un remate Tabata y vuelta a la calma, con tu equipamiento. Una combinación nueva cada día. Activa el entrenador por voz para que te guíe."
+          }
+        }
+      }
+    },
+    "Start class" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empezar la clase"
+          }
+        }
+      }
+    },
+    "walk %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "camina %@"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

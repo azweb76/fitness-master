@@ -109,6 +109,8 @@ enum CoachSpeech {
                 : String(localized: "Rest \(length). Next: \(next).")
         case .countdown(let seconds):
             return seconds == 10 ? String(localized: "10 seconds.") : "\(seconds)"
+        case .station(let label):
+            return String(localized: String.LocalizationValue(label)) + "."
         case .halfway:
             return String(localized: "Halfway.")
         case .repsLeft(let left):

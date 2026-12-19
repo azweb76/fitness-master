@@ -2,6 +2,8 @@ import Foundation
 
 /// Something the spoken coach says. The app turns each cue into words in the person's language.
 enum CoachCue: Hashable, Sendable {
+    /// A class station begins ("Cardio 1", "Floor 2", "Finisher").
+    case station(String)
     /// A set begins: the exercise, which set, and what it asks for.
     case startSet(exerciseID: String, set: Int, of: Int, target: SetTarget, weight: Double?)
     /// A rest (or walk) begins, with what comes next.
@@ -44,6 +46,7 @@ struct CoachTracker: Sendable {
             spokeHalfway = false
             spokenRepsLeft = []
             phaseLength = Int((engine.remainingSeconds(at: now) ?? 0).rounded(.up))
+            if let station = Self.newStation(engine) { cues.append(.station(station)) }
             if let opening = Self.opening(engine, now: now) { cues.append(opening) }
         }
         guard !engine.isPaused else { return cues }
@@ -99,6 +102,13 @@ struct CoachTracker: Sendable {
         case .resting(let next, _, _): return "rest-\(next.block)-\(next.set)-\(done)"
         case .finished: return "done"
         }
+    }
+
+    /// The station's name when this set starts a new one.
+    private static func newStation(_ engine: WorkoutEngine) -> String? {
+        guard case .working(let position, _) = engine.phase, let label = engine.plan.blocks[position.block].label else { return nil }
+        let previous = engine.log.last.flatMap { engine.plan.blocks[$0.position.block].label }
+        return previous == label ? nil : label
     }
 
     private static func opening(_ engine: WorkoutEngine, now: Date) -> CoachCue? {

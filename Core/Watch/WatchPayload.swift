@@ -62,7 +62,15 @@ struct WatchContext: Codable, Hashable, Sendable {
                               + IntervalWorkouts.presets(equipment: data.profile.equipment)).map {
             WatchWorkoutOption(title: $0.title, detail: $0.interval?.format.subtitle ?? Plural.count($0.totalSets, "set"), plan: $0)
         }
-        var context = WatchContext(next: next, quick: quick, units: data.profile.units)
+        // Today's HIIT class (45 minutes) for the watch too.
+        let focus = HIITClass.focus(for: now)
+        let todaysClass = WatchWorkoutOption(
+            title: SessionKind.hiit.title, detail: focus.title,
+            plan: HIITClass.make(focus: focus, minutes: 45, equipment: data.profile.equipment, seed: HIITClass.seed(for: now)),
+            kind: .hiit)
+        var offered = quick
+        offered.insert(todaysClass, at: custom.count)   // after the person's own workouts
+        var context = WatchContext(next: next, quick: offered, units: data.profile.units)
         context.today = WatchToday(day: Calendar.current.startOfDay(for: now), minutes: fullLog.minutes(on: now), goalMinutes: goalMinutes,
                                    streak: fullLog.streak(now: now))
         context.exerciseIDs = ExerciseLibrary.bundled.available(with: data.profile.equipment).map(\.id)
@@ -132,7 +140,7 @@ enum WatchTapRelay {
         case .rest: return .rest
         case .countdown(let seconds): return seconds <= 3 ? .tick : nil
         case .finished: return .finish
-        case .halfway, .repsLeft, .water, .split: return nil
+        case .halfway, .repsLeft, .water, .split, .station: return nil
         }
     }
 }

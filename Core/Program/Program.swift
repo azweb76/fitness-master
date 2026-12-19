@@ -2,6 +2,8 @@ import Foundation
 
 enum SessionKind: String, Codable, Hashable, Sendable {
     case strengthA, strengthB, cardio, easy, benchmark
+    /// A class-style HIIT session (not part of the four-week plan).
+    case hiit
 
     var title: String {
         switch self {
@@ -10,6 +12,7 @@ enum SessionKind: String, Codable, Hashable, Sendable {
         case .cardio: return "Run / walk"
         case .easy: return "Easy walk + mobility"
         case .benchmark: return "Re-test"
+        case .hiit: return "HIIT class"
         }
     }
 }

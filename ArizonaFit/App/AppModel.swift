@@ -164,6 +164,14 @@ final class AppModel: ObservableObject {
                                              soreSpotChanges: eased.changes)
     }
 
+    /// A class-style HIIT session. It saves to Health as HIIT.
+    func startClass(_ plan: WorkoutPlan, skipPreview: Bool = false) {
+        let eased = easedForSoreSpots(plan)
+        activeWorkout = ActiveWorkoutRequest(plan: eased.plan, kind: .hiit,
+                                             skipPreview: skipPreview && eased.changes.isEmpty,
+                                             soreSpotChanges: eased.changes)
+    }
+
     /// The plan with exercises swapped (or left out) to go easy on the person's sore spots, and what changed.
     func easedForSoreSpots(_ plan: WorkoutPlan) -> (plan: WorkoutPlan, changes: [SoreSpotSwap.Change]) {
         SoreSpotSwap.adjust(plan, avoiding: training.profile.soreSpots, equipment: training.profile.equipment)

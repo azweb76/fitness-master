@@ -59,6 +59,8 @@ struct PlannedBlock: Codable, Hashable, Sendable {
     /// Neighbouring blocks with the same group form a superset: one set of each, back to back,
     /// then the rest of the round's last set. nil = a normal block.
     var supersetGroup: Int?
+    /// A class station this block belongs to ("Cardio 1", "Floor 2", "Finisher"), shown in place of the section.
+    var label: String?
 
     init(_ exerciseID: String, section: WorkoutSection = .main, sets: [PlannedSet]) {
         self.exerciseID = exerciseID

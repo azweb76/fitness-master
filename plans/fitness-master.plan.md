@@ -252,6 +252,9 @@ todos:
   - id: p8-sore-spots
     content: "Phase 8 (Dan, 2026-12-19): Sore-spot swaps: mark a sore neck, shoulder, elbow, wrist, lower back, hip, knee or ankle (Today card, Settings > Plan > Sore spots; saved in the profile). Every workout started from the app (plan, quick, focus, custom, interval, indoor) swaps exercises that load it (JointLoad table, pattern defaults) for the closest stand-in that doesn't: related movement, same metric and weight type, muscle overlap, owned equipment, gentler cardio first (run -> walk, elliptical or bike); reps and holds convert when needed; left out when there's no stand-in, never emptying a workout. The preview lists the swaps (shown even when the preview would be skipped), with a see-a-professional note. Not applied to challenges, the benchmark or workouts started on the watch. Unit-tested in SoreSpotsTests."
     status: completed
+  - id: p8-hiit-class
+    content: "Phase 8 (Dan, 2026-12-19, after leaving gym HIIT classes): Class-style HIIT at home. Train > HIIT class: 30, 45 or 60 minutes; warm-up, cardio stations (hard pushes with easy walks; treadmill, rower or bike at a gym, else jog in place and burst moves) in turn with strength-floor stations (three moves, three rounds, 40 s on / 20 s switch), a Tabata finisher and a cool-down, all from owned equipment. Four focuses (total body, lower body, upper body + core, power) rotate by day; the same day gives the same class. Stations are labelled on screen ('Floor 1 · Round 2 of 3') and announced by the spoken coach; sore-spot swaps apply; saved to Health as HIIT (SessionKind.hiit); today's class is on the watch too. HIITClassTests."
+    status: completed
 ---
 
 # Arizona Fit — Implementation Plan
