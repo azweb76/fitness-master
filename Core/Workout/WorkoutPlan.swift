@@ -84,6 +84,8 @@ struct WorkoutPlan: Identifiable, Codable, Hashable, Sendable {
     var blocks: [PlannedBlock]
     /// EMOM, AMRAP or Tabata; nil for an ordinary workout.
     var interval: IntervalSpec?
+    /// Heart-rate zone to stay in during the main part (2 for a Zone 2 workout); nil for none.
+    var targetZone: Int?
 
     var totalSets: Int { blocks.reduce(0) { $0 + $1.sets.count } }
 

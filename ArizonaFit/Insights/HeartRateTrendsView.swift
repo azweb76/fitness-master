@@ -38,7 +38,7 @@ struct HeartRateTrendsView: View {
             if summaries.isEmpty {
                 Section {
                     Text(health.maxHeartRate == nil
-                         ? "Add your birthday in Apple Health and turn on live heart rate (Settings > Heart rate) to see zones and recovery."
+                         ? "Add your birthday in Apple Health, or your max heart rate in Settings > Heart rate, and turn on live heart rate to see zones and recovery."
                          : "Turn on live heart rate (Settings > Heart rate) and finish a workout to see your zones and recovery.")
                         .foregroundStyle(.secondary)
                 }
@@ -56,7 +56,11 @@ struct HeartRateTrendsView: View {
                     Text("Minutes per zone · 12 weeks")
                 } footer: {
                     if let max = health.maxHeartRate {
-                        Text("Zones use a maximum of \(Int(max)) bpm (220 minus your age from Apple Health).")
+                        if health.customMaxHeartRate != nil {
+                            Text("Zones use your max heart rate of \(Int(max)) bpm from Settings.")
+                        } else {
+                            Text("Zones use a maximum of \(Int(max)) bpm (220 minus your age from Apple Health).")
+                        }
                     }
                 }
                 let recovery = summaries.compactMap { item in item.summary.recoveryBpm.map { (date: item.date, bpm: $0) } }

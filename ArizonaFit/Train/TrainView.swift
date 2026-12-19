@@ -32,6 +32,8 @@ struct TrainView: View {
 
                 HIITClassSection()
 
+                ZoneTwoSection()
+
                 Section {
                     ForEach(Array(IntervalWorkouts.presets(equipment: training.profile.equipment).enumerated()), id: \.offset) { _, plan in
                         NavigationLink {

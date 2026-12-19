@@ -126,6 +126,8 @@ extension WatchTapRelay.Kind {
         case .rest: return .stop
         case .tick: return .click
         case .finish: return .success
+        case .up: return .directionUp
+        case .down: return .directionDown
         }
     }
 }

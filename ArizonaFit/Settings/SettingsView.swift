@@ -105,6 +105,7 @@ struct SettingsView: View {
                 }
 
                 HeartRateSettingsSection(heartRate: app.heartRate, health: health)
+                MaxHeartRateSection(health: health)
 
                 HeatSettingsSection(heat: app.heat)
 

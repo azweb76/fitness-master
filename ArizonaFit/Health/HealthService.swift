@@ -15,17 +15,25 @@ final class HealthService: ObservableObject {
     /// From the Health profile's birthday, for heart-rate zones.
     @Published private(set) var age: Int?
     @Published private(set) var hasRequestedAccess: Bool
+    /// Max heart rate the person entered (from a test or their doctor); nil to estimate it from age.
+    @Published var customMaxHeartRate: Int? {
+        didSet { defaults.set(customMaxHeartRate ?? 0, forKey: Self.customMaxKey) }
+    }
 
     let isAvailable = HKHealthStore.isHealthDataAvailable()
 
     let store = HKHealthStore()
     private let defaults: UserDefaults
     private static let requestedKey = "healthAccessRequested"
+    private static let customMaxKey = "customMaxHeartRate"
+    static let maxHeartRateRange = 120...220
     static let externalWindowDays = 365
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         self.hasRequestedAccess = defaults.bool(forKey: Self.requestedKey)
+        let storedMax = defaults.integer(forKey: Self.customMaxKey)
+        self.customMaxHeartRate = Self.maxHeartRateRange.contains(storedMax) ? storedMax : nil
     }
 
     private var readTypes: Set<HKObjectType> {
@@ -109,7 +117,11 @@ final class HealthService: ObservableObject {
         age = readAge()
     }
 
-    var maxHeartRate: Double? { age.map(HeartRateZones.maxHeartRate(age:)) }
+    /// 220 minus age, from the Health birthday.
+    var estimatedMaxHeartRate: Double? { age.map(HeartRateZones.maxHeartRate(age:)) }
+
+    /// For heart-rate zones: the person's own number when they entered one, otherwise the estimate.
+    var maxHeartRate: Double? { customMaxHeartRate.map(Double.init) ?? estimatedMaxHeartRate }
 
     private func readAge() -> Int? {
         guard let birthday = try? store.dateOfBirthComponents(),
@@ -181,6 +193,7 @@ final class HealthService: ObservableObject {
         case .cardio: return .running
         case .easy: return .walking
         case .hiit: return .highIntensityIntervalTraining
+        case .zoneTwo: return .mixedCardio
         case .benchmark, .none: return .functionalStrengthTraining
         }
     }

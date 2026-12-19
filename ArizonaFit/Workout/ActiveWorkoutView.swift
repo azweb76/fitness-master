@@ -49,6 +49,10 @@ struct ActiveWorkoutView: View {
     @State private var splitsAnnounced = 0
     /// Interval workouts tap the wrist at each change when the watch app is open.
     @State private var tapTracker = CoachTracker()
+    /// Zone 2: the heart rates to stay between, and when to nudge.
+    private let zoneRange: HeartRateRange?
+    @State private var zoneCoach = ZoneCoach()
+    @State private var zoneNudges = 0
     private let timer = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
 
     init(plan: WorkoutPlan,
@@ -62,7 +66,9 @@ struct ActiveWorkoutView: View {
          waterEveryMinutes: Int? = nil,
          routes: RouteRecorder? = nil,
          soreSpotChanges: [SoreSpotSwap.Change] = [],
+         zoneRange: HeartRateRange? = nil,
          onClose: @escaping (WorkoutEngine?) -> Void) {
+        self.zoneRange = zoneRange
         self.routes = routes
         self.soreSpotChanges = soreSpotChanges
         self.workingWeights = workingWeights
@@ -118,6 +124,7 @@ struct ActiveWorkoutView: View {
             checkWaterReminder(at: date)
             syncRoute()
             sendWatchTaps(at: date)
+            checkZone(at: date)
             if coachOn {
                 coach.update(engine: engine, now: date, countedReps: heartRate?.watchReps, units: units)
             }
@@ -126,6 +133,7 @@ struct ActiveWorkoutView: View {
             if !on { coach.stop() }
         }
         .sensoryFeedback(.warning, trigger: waterRemindersShown)
+        .sensoryFeedback(.impact(weight: .medium), trigger: zoneNudges)
         .onChange(of: engine.currentPosition) { _, _ in prepareInputs() }
         .onReceive(NotificationCenter.default.publisher(for: WorkoutCommand.notification)) { note in
             guard let raw = note.userInfo?["command"] as? String, let command = WorkoutCommand(rawValue: raw) else { return }
@@ -391,6 +399,23 @@ struct ActiveWorkoutView: View {
         }
     }
 
+    // MARK: Zone 2
+
+    /// During the steady part: says, taps the phone and the watch when heart rate has drifted out of the zone,
+    /// and says when it's back.
+    private func checkZone(at date: Date) {
+        guard let zoneRange, let heartRate else { return }
+        let nudge = zoneCoach.update(bpm: heartRate.bpm, range: zoneRange, now: date, active: ZoneTwo.isSteady(engine))
+        guard let nudge else { return }
+        if nudge != .backInZone {
+            zoneNudges += 1
+            if let kind = WatchTapRelay.kind(for: .zone(nudge)) {
+                heartRate.sendToWatch([WatchTapRelay.key: kind.rawValue])
+            }
+        }
+        if coachOn { coach.say(.zone(nudge), units: units) }
+    }
+
     // MARK: Route
 
     /// Keeps the GPS route in step with the workout: recording while it runs, paused with it, finished with it.
@@ -475,6 +500,9 @@ struct ActiveWorkoutView: View {
                 Text("Paused").font(.subheadline.weight(.semibold)).foregroundStyle(DesignTokens.partial)
             }
             if let heartRate { LiveHeartRateBadge(heartRate: heartRate) }
+            if let zoneRange, let heartRate, ZoneTwo.isSteady(engine) {
+                ZoneTargetBadge(range: zoneRange, heartRate: heartRate)
+            }
             if let routes { LiveRouteBadge(routes: routes, units: units) }
             if let cap = engine.plan.interval?.capSeconds {
                 ProgressView(value: min(engine.activeSeconds(at: now), Double(cap)), total: Double(max(cap, 1)))

@@ -125,6 +125,12 @@ enum CoachSpeech {
             return isMiles
                 ? String(localized: "Mile \(number) in \(duration(seconds)).")
                 : String(localized: "Kilometer \(number) in \(duration(seconds)).")
+        case .zone(.easeOff):
+            return String(localized: "Above Zone 2. Ease off a little.")
+        case .zone(.pickUp):
+            return String(localized: "Below Zone 2. Pick it up a little.")
+        case .zone(.backInZone):
+            return String(localized: "Back in Zone 2.")
         case .finished(let minutes, let sets):
             return String(localized: "Workout complete. \(duration(minutes * 60)), \(sets) sets. Nice work.")
         }

@@ -255,6 +255,9 @@ todos:
   - id: p8-hiit-class
     content: "Phase 8 (Dan, 2026-12-19, after leaving gym HIIT classes): Class-style HIIT at home. Train > HIIT class: 30, 45 or 60 minutes; warm-up, cardio stations (hard pushes with easy walks; treadmill, rower or bike at a gym, else jog in place and burst moves) in turn with strength-floor stations (three moves, three rounds, 40 s on / 20 s switch), a Tabata finisher and a cool-down, all from owned equipment. Four focuses (total body, lower body, upper body + core, power) rotate by day; the same day gives the same class. Stations are labelled on screen ('Floor 1 · Round 2 of 3') and announced by the spoken coach; sore-spot swaps apply; saved to Health as HIIT (SessionKind.hiit); today's class is on the watch too. HIITClassTests."
     status: completed
+  - id: p8-zone-two
+    content: "Phase 8 (Dan, 2026-12-19): Zone 2 cardio. Train > Zone 2 cardio: 30, 45 or 60 minutes on one steady activity from owned equipment (walk, hike, ride, easy run; treadmill, bike, elliptical or rower at a gym): 5-minute warm-up, the steady part, 5-minute cool-down (WorkoutPlan.targetZone = 2, SessionKind.zoneTwo, saved to Health as mixed cardio). During the steady part the screen shows the Zone 2 range (60-70% of max) and in zone / ease off / pick it up; after 20 s out of zone (2 bpm of slack at the edges) the phone and the watch tap (direction up or down) and the spoken coach says so, repeating every 90 s while out, and says when it's back (ZoneCoach). Settings > Heart rate > Max heart rate: use your own number instead of 220 minus age; every zone view uses it. Weekly Zone 2 minutes (from saved time in zones, this calendar week) against a goal of 60 to 300 min, default 150. Live heart rate must be on for nudges and minutes. ZoneTwoTests."
+    status: completed
 ---
 
 # Arizona Fit — Implementation Plan

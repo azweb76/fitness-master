@@ -17,6 +17,8 @@ enum CoachCue: Hashable, Sendable {
     case water
     /// A mile or km of a walk or run is done, with how long it took.
     case split(number: Int, seconds: Int, isMiles: Bool)
+    /// Heart rate drifted out of the target zone, or came back.
+    case zone(ZoneNudge)
     case finished(minutes: Int, sets: Int)
 }
 

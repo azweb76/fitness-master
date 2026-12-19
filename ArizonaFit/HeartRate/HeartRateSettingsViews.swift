@@ -48,6 +48,43 @@ struct HeartRateSettingsSection: View {
     }
 }
 
+/// Settings → Max heart rate: estimated from age, or the person's own number. Zones (and Zone 2) use it.
+struct MaxHeartRateSection: View {
+    @ObservedObject var health: HealthService
+
+    private var usesOwn: Binding<Bool> {
+        Binding(
+            get: { health.customMaxHeartRate != nil },
+            set: { on in
+                health.customMaxHeartRate = on ? Int(health.estimatedMaxHeartRate ?? 180) : nil
+            })
+    }
+
+    private var value: Binding<Int> {
+        Binding(get: { health.customMaxHeartRate ?? 180 }, set: { health.customMaxHeartRate = $0 })
+    }
+
+    var body: some View {
+        Section {
+            Toggle("Use my own max heart rate", isOn: usesOwn)
+            if health.customMaxHeartRate != nil {
+                Stepper(value: value, in: HealthService.maxHeartRateRange) {
+                    LabeledContent("Max heart rate", value: "\(value.wrappedValue) bpm")
+                }
+            } else if let estimate = health.estimatedMaxHeartRate {
+                LabeledContent("Estimated from your age", value: "\(Int(estimate)) bpm")
+            }
+            if let range = HeartRateRange(zone: ZoneTwo.zone, maxHeartRate: health.maxHeartRate) {
+                LabeledContent("Your Zone 2", value: "\(range.low)–\(range.high) bpm")
+            }
+        } header: {
+            Text("Max heart rate")
+        } footer: {
+            Text("Heart-rate zones, Zone 2 included, are a share of your max heart rate. The usual estimate, 220 minus your age, can be off by 10 beats or more. If a fitness test or your doctor gave you a number, enter it here.")
+        }
+    }
+}
+
 /// Find and choose a Bluetooth heart-rate sensor.
 struct HeartRateSensorView: View {
     @ObservedObject var bluetooth: BluetoothHeartRateMonitor

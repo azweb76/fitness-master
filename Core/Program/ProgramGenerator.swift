@@ -38,6 +38,8 @@ struct ProgramGenerator: Sendable {
                     plan = FitnessBenchmark.plan()
                 case .hiit:
                     plan = HIITClass.make(focus: .totalBody, minutes: goal, equipment: inputs.equipment, seed: number)
+                case .zoneTwo:
+                    plan = ZoneTwo.make(exerciseID: ExerciseLibrary.ID.briskWalk, minutes: goal)
                 }
                 sessions.append(ProgramSession(kind: kind, plan: plan))
             }

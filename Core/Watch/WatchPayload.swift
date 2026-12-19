@@ -132,6 +132,10 @@ enum WatchTapRelay {
         /// 3, 2, 1.
         case tick
         case finish
+        /// Zone 2: heart rate too low, pick it up.
+        case up
+        /// Zone 2: heart rate too high, ease off.
+        case down
     }
 
     static func kind(for cue: CoachCue) -> Kind? {
@@ -140,7 +144,9 @@ enum WatchTapRelay {
         case .rest: return .rest
         case .countdown(let seconds): return seconds <= 3 ? .tick : nil
         case .finished: return .finish
-        case .halfway, .repsLeft, .water, .split, .station: return nil
+        case .zone(.pickUp): return .up
+        case .zone(.easeOff): return .down
+        case .halfway, .repsLeft, .water, .split, .station, .zone(.backInZone): return nil
         }
     }
 }

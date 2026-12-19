@@ -158,7 +158,11 @@ struct ProgressRootView: View {
             } header: {
                 Text("Effort · last 4 weeks")
             } footer: {
-                Text("Workouts by average heart rate, from Apple Health. Zones use 220 minus your age.")
+                if health.customMaxHeartRate == nil {
+                    Text("Workouts by average heart rate, from Apple Health. Zones use 220 minus your age.")
+                } else {
+                    Text("Workouts by average heart rate, from Apple Health. Zones use your max heart rate from Settings.")
+                }
             }
         }
     }

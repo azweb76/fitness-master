@@ -7193,6 +7193,276 @@
           }
         }
       }
+    },
+    "%lld min" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min"
+          }
+        }
+      }
+    },
+    "Zone 2" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zona 2"
+          }
+        }
+      }
+    },
+    "Zone 2 cardio" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cardio en zona 2"
+          }
+        }
+      }
+    },
+    "This week" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta semana"
+          }
+        }
+      }
+    },
+    "Weekly goal" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meta semanal"
+          }
+        }
+      }
+    },
+    "Zone 2 this week: %lld of %lld minutes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zona 2 esta semana: %lld de %lld minutos"
+          }
+        }
+      }
+    },
+    "Your Zone 2" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu zona 2"
+          }
+        }
+      }
+    },
+    "%lld–%lld bpm" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld–%lld lpm"
+          }
+        }
+      }
+    },
+    "Add your birthday in Apple Health, or your max heart rate in Settings > Heart rate, to see your Zone 2." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agrega tu fecha de nacimiento en Salud de Apple, o tu frecuencia cardiaca máxima en Ajustes > Frecuencia cardiaca, para ver tu zona 2."
+          }
+        }
+      }
+    },
+    "Activity" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actividad"
+          }
+        }
+      }
+    },
+    "Start Zone 2" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empezar zona 2"
+          }
+        }
+      }
+    },
+    "Easy, steady cardio at 60 to 70% of your max heart rate: you can still talk in full sentences. A 5-minute warm-up, the steady part, then a 5-minute cool-down. With live heart rate on, you hear and feel a nudge when you drift out of Zone 2. Minutes count from workouts with live heart rate in Arizona Fit." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cardio suave y constante al 60 a 70% de tu frecuencia cardiaca máxima: todavía puedes hablar con frases completas. Un calentamiento de 5 minutos, la parte constante y luego 5 minutos de enfriamiento. Con la frecuencia cardiaca en directo activada, oyes y sientes un aviso cuando sales de la zona 2. Los minutos cuentan en entrenamientos con frecuencia cardiaca en directo en Arizona Fit."
+          }
+        }
+      }
+    },
+    "Turn on live heart rate in Settings > Heart rate to get nudges and count your Zone 2 minutes." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa la frecuencia cardiaca en directo en Ajustes > Frecuencia cardiaca para recibir avisos y contar tus minutos en zona 2."
+          }
+        }
+      }
+    },
+    "Zone 2 · %lld–%lld bpm" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zona 2 · %lld–%lld lpm"
+          }
+        }
+      }
+    },
+    "In zone" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En zona"
+          }
+        }
+      }
+    },
+    "Ease off" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baja el ritmo"
+          }
+        }
+      }
+    },
+    "Pick it up" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sube el ritmo"
+          }
+        }
+      }
+    },
+    "Use my own max heart rate" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar mi propia frecuencia cardiaca máxima"
+          }
+        }
+      }
+    },
+    "Max heart rate" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frecuencia cardiaca máxima"
+          }
+        }
+      }
+    },
+    "Estimated from your age" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimada según tu edad"
+          }
+        }
+      }
+    },
+    "Heart-rate zones, Zone 2 included, are a share of your max heart rate. The usual estimate, 220 minus your age, can be off by 10 beats or more. If a fitness test or your doctor gave you a number, enter it here." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las zonas de frecuencia cardiaca, incluida la zona 2, son un porcentaje de tu frecuencia cardiaca máxima. La estimación habitual, 220 menos tu edad, puede fallar por 10 latidos o más. Si una prueba física o tu médico te dio un número, escríbelo aquí."
+          }
+        }
+      }
+    },
+    "Add your birthday in Apple Health, or your max heart rate in Settings > Heart rate, and turn on live heart rate to see zones and recovery." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agrega tu fecha de nacimiento en Salud de Apple, o tu frecuencia cardiaca máxima en Ajustes > Frecuencia cardiaca, y activa la frecuencia cardiaca en directo para ver zonas y recuperación."
+          }
+        }
+      }
+    },
+    "Zones use your max heart rate of %lld bpm from Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las zonas usan tu frecuencia cardiaca máxima de %lld lpm de Ajustes."
+          }
+        }
+      }
+    },
+    "Workouts by average heart rate, from Apple Health. Zones use your max heart rate from Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenamientos por frecuencia cardiaca promedio, de Salud de Apple. Las zonas usan tu frecuencia cardiaca máxima de Ajustes."
+          }
+        }
+      }
+    },
+    "Above Zone 2. Ease off a little." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por encima de la zona 2. Baja un poco el ritmo."
+          }
+        }
+      }
+    },
+    "Below Zone 2. Pick it up a little." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por debajo de la zona 2. Sube un poco el ritmo."
+          }
+        }
+      }
+    },
+    "Back in Zone 2." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De vuelta en la zona 2."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

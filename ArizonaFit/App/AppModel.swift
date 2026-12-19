@@ -41,6 +41,8 @@ struct ActiveWorkoutRequest: Identifiable, Hashable {
     var recordsRoute = false
     /// Exercises swapped or left out to go easy on sore spots (shown before starting).
     var soreSpotChanges: [SoreSpotSwap.Change] = []
+    /// Heart rates to stay between during the main part (Zone 2), with nudges when you drift out.
+    var zoneRange: HeartRateRange?
 }
 
 /// Starts the benchmark flow, optionally as the program's re-test session.
@@ -170,6 +172,16 @@ final class AppModel: ObservableObject {
         activeWorkout = ActiveWorkoutRequest(plan: eased.plan, kind: .hiit,
                                              skipPreview: skipPreview && eased.changes.isEmpty,
                                              soreSpotChanges: eased.changes)
+    }
+
+    /// A Zone 2 workout. Outdoor walks and rides record their route and get water reminders on hot days.
+    func startZoneTwo(_ plan: WorkoutPlan) {
+        let eased = easedForSoreSpots(plan)
+        activeWorkout = ActiveWorkoutRequest(plan: eased.plan, kind: .zoneTwo,
+                                             waterEveryMinutes: waterReminderMinutes(for: eased.plan),
+                                             recordsRoute: recordsRoute(for: eased.plan),
+                                             soreSpotChanges: eased.changes,
+                                             zoneRange: HeartRateRange(zone: ZoneTwo.zone, maxHeartRate: health.maxHeartRate))
     }
 
     /// The plan with exercises swapped (or left out) to go easy on the person's sore spots, and what changed.

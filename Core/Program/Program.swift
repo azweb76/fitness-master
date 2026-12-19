@@ -4,6 +4,8 @@ enum SessionKind: String, Codable, Hashable, Sendable {
     case strengthA, strengthB, cardio, easy, benchmark
     /// A class-style HIIT session (not part of the four-week plan).
     case hiit
+    /// Steady Zone 2 cardio (not part of the four-week plan).
+    case zoneTwo
 
     var title: String {
         switch self {
@@ -13,6 +15,7 @@ enum SessionKind: String, Codable, Hashable, Sendable {
         case .easy: return "Easy walk + mobility"
         case .benchmark: return "Re-test"
         case .hiit: return "HIIT class"
+        case .zoneTwo: return "Zone 2 cardio"
         }
     }
 }

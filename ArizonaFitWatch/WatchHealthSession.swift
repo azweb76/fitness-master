@@ -83,6 +83,7 @@ final class WatchHealthSession: NSObject, ObservableObject {
         case .cardio: return .running
         case .easy: return .walking
         case .hiit: return .highIntensityIntervalTraining
+        case .zoneTwo: return .mixedCardio
         case .benchmark, .none: return .functionalStrengthTraining
         }
     }
