@@ -41,6 +41,10 @@ struct RootView: View {
                 soreSpotChanges: request.soreSpotChanges,
                 lowImpactChanges: request.lowImpactChanges,
                 zoneRange: request.zoneRange,
+                celebrate: { engine in
+                    app.celebration(for: engine, programSessionID: request.programSessionID, kind: request.kind,
+                                    challengeDay: request.challengeDay)
+                },
                 onClose: { engine in
                     if let engine {
                         app.finish(engine, programSessionID: request.programSessionID, kind: request.kind,

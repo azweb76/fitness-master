@@ -10,6 +10,7 @@ struct ProgressRootView: View {
         NavigationStack {
             List {
                 benchmarkSection
+                levelSection
                 InsightsSection()
                 minutesSection
                 balanceSection
@@ -55,6 +56,35 @@ struct ProgressRootView: View {
             Section("Benchmark") {
                 Button("Take the benchmark") { app.startBenchmark() }
             }
+        }
+    }
+
+    // MARK: Level, badges and trek
+
+    private var levelSection: some View {
+        let status = app.motivation()
+        return Section {
+            NavigationLink {
+                MotivationView()
+            } label: {
+                HStack(spacing: DesignTokens.spaceSM) {
+                    LevelBadge(number: status.level.number, size: 36)
+                    VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                        Text(LocalizedStringKey(status.level.title)).font(.headline)
+                        XPBar(progress: status.level.progress)
+                        Text("\(status.badges.count) of \(Badge.allCases.count) badges · \(status.streak.shields) streak shields")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            NavigationLink {
+                TrekView(position: status.trek)
+            } label: {
+                TrekSummaryRow(position: status.trek)
+            }
+        } header: {
+            Text("Level & badges")
         }
     }
 

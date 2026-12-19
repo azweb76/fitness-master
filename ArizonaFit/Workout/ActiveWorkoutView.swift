@@ -55,6 +55,9 @@ struct ActiveWorkoutView: View {
     private let zoneRange: HeartRateRange?
     @State private var zoneCoach = ZoneCoach()
     @State private var zoneNudges = 0
+    /// What the finished workout earned (XP, badges, trek), for the finish screen.
+    private let celebrate: ((WorkoutEngine) -> Celebration?)?
+    @State private var celebration: Celebration?
     private let timer = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
 
     init(plan: WorkoutPlan,
@@ -70,7 +73,9 @@ struct ActiveWorkoutView: View {
          soreSpotChanges: [SoreSpotSwap.Change] = [],
          lowImpactChanges: [LowImpact.Change] = [],
          zoneRange: HeartRateRange? = nil,
+         celebrate: ((WorkoutEngine) -> Celebration?)? = nil,
          onClose: @escaping (WorkoutEngine?) -> Void) {
+        self.celebrate = celebrate
         self.zoneRange = zoneRange
         self.routes = routes
         self.soreSpotChanges = soreSpotChanges
@@ -105,7 +110,7 @@ struct ActiveWorkoutView: View {
                     restingView(next: next, kind: kind)
                 case .finished(let summary):
                     WorkoutSummaryView(summary: summary, title: engine.plan.title, units: units,
-                                       amrap: engine.amrapResult) {
+                                       amrap: engine.amrapResult, celebration: celebration) {
                         onClose(engine)
                     }
                 }
@@ -140,6 +145,9 @@ struct ActiveWorkoutView: View {
         .sensoryFeedback(.warning, trigger: waterRemindersShown)
         .sensoryFeedback(.impact(weight: .medium), trigger: zoneNudges)
         .onChange(of: engine.currentPosition) { _, _ in prepareInputs() }
+        .onChange(of: engine.isFinished) { _, finished in
+            if finished, celebration == nil { celebration = celebrate?(engine) }
+        }
         .onReceive(NotificationCenter.default.publisher(for: WorkoutCommand.notification)) { note in
             guard let raw = note.userInfo?["command"] as? String, let command = WorkoutCommand(rawValue: raw) else { return }
             let at = Date()
@@ -869,41 +877,60 @@ struct WorkoutSummaryView: View {
     let units: UnitSystem
     /// AMRAP result: full rounds and exercises into the next one.
     var amrap: (rounds: Int, extra: Int)? = nil
+    /// XP, level, badges and trek progress this workout earned.
+    var celebration: Celebration? = nil
     let onDone: () -> Void
 
     var body: some View {
-        VStack(spacing: DesignTokens.spaceLG) {
-            Spacer(minLength: DesignTokens.spaceMD)
-            Image(systemName: summary.endedEarly ? "checkmark.circle" : "checkmark.seal.fill")
-                .font(.system(size: 56))
-                .foregroundStyle(DesignTokens.complete)
-                .symbolRenderingMode(.hierarchical)
-                .accessibilityHidden(true)
-            (summary.endedEarly ? Text("Workout saved") : Text("Workout complete"))
-                .font(.title.weight(.bold))
-            Text(title).foregroundStyle(.secondary)
-            VStack(spacing: DesignTokens.spaceSM) {
-                LabeledContent("Time", value: ActiveWorkoutView.clock(TimeInterval(summary.activeSeconds)))
-                if let amrap {
-                    LabeledContent("Rounds", value: amrap.extra > 0 ? "\(amrap.rounds) + \(amrap.extra)" : "\(amrap.rounds)")
+        ScrollView {
+            VStack(spacing: DesignTokens.spaceLG) {
+                Image(systemName: summary.endedEarly ? "checkmark.circle" : "checkmark.seal.fill")
+                    .font(.system(size: 56))
+                    .foregroundStyle(DesignTokens.complete)
+                    .symbolRenderingMode(.hierarchical)
+                    .symbolEffect(.bounce, value: celebration != nil)
+                    .accessibilityHidden(true)
+                    .padding(.top, DesignTokens.spaceLG)
+                (summary.endedEarly ? Text("Workout saved") : Text("Workout complete"))
+                    .font(.title.weight(.bold))
+                Text(title).foregroundStyle(.secondary)
+                if let celebration {
+                    CelebrationCard(celebration: celebration)
+                        .padding(.horizontal, DesignTokens.spaceMD)
                 }
-                LabeledContent("Sets done", value: "\(summary.completedSets)")
-                if summary.skippedSets > 0 {
-                    LabeledContent("Skipped", value: "\(summary.skippedSets)")
+                VStack(spacing: DesignTokens.spaceSM) {
+                    LabeledContent("Time", value: ActiveWorkoutView.clock(TimeInterval(summary.activeSeconds)))
+                    if let amrap {
+                        LabeledContent("Rounds", value: amrap.extra > 0 ? "\(amrap.rounds) + \(amrap.extra)" : "\(amrap.rounds)")
+                    }
+                    LabeledContent("Sets done", value: "\(summary.completedSets)")
+                    if summary.skippedSets > 0 {
+                        LabeledContent("Skipped", value: "\(summary.skippedSets)")
+                    }
+                    if summary.volume > 0 {
+                        LabeledContent("Volume", value: "\(Int(summary.volume)) \(units.weightUnit)")
+                    }
                 }
-                if summary.volume > 0 {
-                    LabeledContent("Volume", value: "\(Int(summary.volume)) \(units.weightUnit)")
-                }
+                .fmCard()
+                .padding(.horizontal, DesignTokens.spaceMD)
             }
-            .fmCard()
-            .padding(.horizontal, DesignTokens.spaceMD)
-            Spacer()
+            .frame(maxWidth: 700)
+            .frame(maxWidth: .infinity)
+        }
+        .overlay {
+            if let celebration, CelebrationCard.isBig(celebration) {
+                ConfettiView().ignoresSafeArea()
+            }
+        }
+        .sensoryFeedback(.success, trigger: celebration.map(CelebrationCard.isBig) ?? false)
+        .safeAreaInset(edge: .bottom) {
             Button(action: onDone) {
                 Text("Done").font(.headline).frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
             .padding(DesignTokens.spaceMD)
+            .background(DesignTokens.groupedBackground)
         }
     }
 }

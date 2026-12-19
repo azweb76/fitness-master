@@ -12,6 +12,8 @@ struct TodayView: View {
             ScrollView {
                 VStack(spacing: DesignTokens.spaceMD) {
                     goalCard
+                    justFiveCard
+                    if training.data.hasCompletedOnboarding { LevelCard(status: app.motivation()) }
                     if training.isPrimaryUser { ReadinessCard() }
                     WeeklyReportCard()
                     todaysWorkouts
@@ -64,19 +66,49 @@ struct TodayView: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(Int(minutes)) of \(goal) minutes today")
             VStack(alignment: .leading, spacing: DesignTokens.spaceXS) {
-                Label("\(log.streak(now: now))-day streak", systemImage: "flame.fill")
-                    .font(.headline)
-                    .foregroundStyle(DesignTokens.partial)
+                let streak = log.streakStatus(now: now)
+                HStack(spacing: DesignTokens.spaceSM) {
+                    Label("\(streak.days)-day streak", systemImage: "flame.fill")
+                        .font(.headline)
+                        .foregroundStyle(DesignTokens.partial)
+                    if streak.shields > 0 {
+                        Label("\(streak.shields)", systemImage: "shield.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(DesignTokens.accent)
+                            .accessibilityLabel("\(streak.shields) streak shields")
+                    }
+                }
+                if let saved = streak.shieldDays.last, streak.days > 0,
+                   let daysAgo = Calendar.current.dateComponents([.day], from: saved, to: Calendar.current.startOfDay(for: now)).day,
+                   daysAgo <= 2 {
+                    Label(daysAgo <= 1 ? LocalizedStringKey("A shield saved your streak yesterday.")
+                                      : LocalizedStringKey("A shield saved your streak."),
+                          systemImage: "shield.lefthalf.filled")
+                        .font(.caption)
+                        .foregroundStyle(DesignTokens.accent)
+                }
                 Text("\(log.goalDaysThisMonth(goalMinutes: goal, now: now)) goal days this month")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                Text("Any workout counts, including the Workout app. One rest day between keeps it going.")
+                Text("Any workout counts, including the Workout app. One rest day between keeps it going, and shields cover extra missed days.")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
             }
             Spacer(minLength: 0)
         }
         .fmCard()
+    }
+
+    // MARK: Just 5 minutes
+
+    /// Until today has a workout: a five-minute option for low-energy days.
+    @ViewBuilder
+    private var justFiveCard: some View {
+        let log = training.log(including: health.externalWorkouts)
+        let now = Date()
+        if training.data.hasCompletedOnboarding, log.workoutCount(on: now) == 0 {
+            JustFiveCard(streak: log.streak(now: now)) { app.startJustFive() }
+        }
     }
 
     // MARK: Today's workouts (Arizona Fit + other apps)

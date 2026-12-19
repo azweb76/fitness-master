@@ -258,6 +258,28 @@ todos:
   - id: p8-zone-two
     content: "Phase 8 (Dan, 2026-12-19): Zone 2 cardio. Train > Zone 2 cardio: 30, 45 or 60 minutes on one steady activity from owned equipment (walk, hike, ride, easy run; treadmill, bike, elliptical or rower at a gym): 5-minute warm-up, the steady part, 5-minute cool-down (WorkoutPlan.targetZone = 2, SessionKind.zoneTwo, saved to Health as mixed cardio). During the steady part the screen shows the Zone 2 range (60-70% of max) and in zone / ease off / pick it up; after 20 s out of zone (2 bpm of slack at the edges) the phone and the watch tap (direction up or down) and the spoken coach says so, repeating every 90 s while out, and says when it's back (ZoneCoach). Settings > Heart rate > Max heart rate: use your own number instead of 220 minus age; every zone view uses it. Weekly Zone 2 minutes (from saved time in zones, this calendar week) against a goal of 60 to 300 min, default 150. Live heart rate must be on for nudges and minutes. ZoneTwoTests."
     status: completed
+  # Phase 9 — motivation (Dan picked these from the gamification ideas, 2026-12-19)
+  - id: p9-just-five
+    content: "Phase 9: Just 5 minutes on Today (until today has a workout): a five-minute bodyweight circuit that counts for the streak."
+    status: completed
+  - id: p9-streak-shields
+    content: "Phase 9: Streak shields: 3 workout days in a week earn one (keep 2); each missed day past the free rest day uses one. Worked out from history (Core/Motivation/StreakShields.swift)."
+    status: completed
+  - id: p9-xp-levels
+    content: "Phase 9: XP and levels (10 Arizona titles): 10 + 2/min per workout, +25 goal day, +30 record, +20 challenge day, +100 badge."
+    status: completed
+  - id: p9-badges
+    content: "Phase 9: 21 badges (first workout, early bird, beat the heat, streaks, records, 100 push-ups, challenge champion, trek stops…), Level & badges screen."
+    status: completed
+  - id: p9-trek
+    content: "Phase 9: Arizona trek: 0.1 mi per workout minute from Tucson to the Grand Canyon, 7 stops with a fact card each."
+    status: completed
+  - id: p9-celebration
+    content: "Phase 9: Finish screen celebration: XP gained, level bar, new badges, records, trek stop, confetti (off with Reduce Motion)."
+    status: completed
+  - id: p9-later
+    content: "Phase 9 later (not picked yet): comeback session, plan your week, weekly quests, surprise workout, household leaderboard and duels."
+    status: pending
 ---
 
 # Arizona Fit — Implementation Plan
@@ -268,7 +290,7 @@ Todos above are the source of truth; tick them off as they ship. Design and open
 Every feature has a phase. Nothing ships out of phase; later work stays here until the prior phase passes dogfood.
 
 ## Status (2026-12-19)
-Phases 1–8 are built (Dan asked to continue past dogfood). Phase 8 (heat-smart cardio, spoken coach, routes, interval timers, sore-spot swaps) was written without a Mac build: build and run the tests in Xcode first. Open: dogfood of each phase on device; App Store submission needs a paid developer team.
+Phases 1–9 are built (Dan asked to continue past dogfood). Phase 9 (motivation: Just 5 minutes, streak shields, XP and levels, badges, Arizona trek, finish celebration) needs a Mac build. Phase 8 (heat-smart cardio, spoken coach, routes, interval timers, sore-spot swaps) was written without a Mac build: build and run the tests in Xcode first. Open: dogfood of each phase on device; App Store submission needs a paid developer team.
 
 ## Next up
 1. Dan: dogfood Phases 1–4 on device (iPhone, iPad, Watch).

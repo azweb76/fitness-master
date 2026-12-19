@@ -34,7 +34,9 @@ final class TrainingLogTests: XCTestCase {
         let log = TrainingLog(workouts: [1, 3, 4, 6].map { workout(on: day($0), minutes: 30) }, calendar: calendar)
         XCTAssertEqual(log.streak(now: day(6, hour: 20)), 4)
         XCTAssertEqual(log.streak(now: day(8)), 4)   // rest day 7, still alive on 8
-        XCTAssertEqual(log.streak(now: day(9)), 0)   // two days missed
+        // Days 7 and 8 missed: the week of the 1st had 3 workout days, so its shield covers day 8.
+        XCTAssertEqual(log.streak(now: day(9)), 4)
+        XCTAssertEqual(log.streak(now: day(10)), 0)  // day 9 missed too, no shield left
     }
 
     func testStreakBreaksOnTwoMissedDays() {

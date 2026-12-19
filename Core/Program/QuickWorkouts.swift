@@ -97,6 +97,7 @@ enum QuickWorkouts {
             "Quick bodyweight · 15 min": "A short strength session for legs, push, pull and core with no equipment.",
             "Run / walk · 20 min": "Builds aerobic fitness with easy run intervals and walk breaks.",
             "Mobility · 10 min": "Loosens the spine and hips; a good warm-up or rest-day session.",
+            justFiveTitle: "For days when a full workout feels like too much. Five minutes still counts for your streak, and you can keep going once you've started.",
             deskResetTitle: "Undoes a few hours of sitting: neck, shoulders, chest, hips and wrists, standing up.",
             "Posture fix · 8 min": "For rounded shoulders and a forward head: opens the chest and strengthens the upper back.",
             "Flexibility · 15 min": "A full-body stretch for hamstrings, quads, hips and back. Best after a workout or in the evening.",
@@ -106,4 +107,20 @@ enum QuickWorkouts {
         return purposes[title]
     }
     static var deskReset: WorkoutPlan { recovery()[0] }
+
+    static let justFiveTitle = MotivationStatus.justFiveTitle
+
+    /// A five-minute bodyweight circuit for low-energy days. It still counts toward the streak.
+    /// Low impact and sore-spot swaps apply when it starts, like every other workout.
+    static var justFive: WorkoutPlan {
+        WorkoutPlan(title: justFiveTitle, blocks: [
+            .straightSets("jumping-jacks", count: 1, target: .duration(seconds: 30), recovery: .rest(10), section: .warmUp),
+            .straightSets(ExerciseLibrary.ID.airSquat, count: 1, target: .reps(12), recovery: .rest(15)),
+            .straightSets(ExerciseLibrary.ID.pushUp, count: 1, target: .reps(8), recovery: .rest(15)),
+            .straightSets("reverse-lunge", count: 1, target: .reps(10), recovery: .rest(15)),
+            .straightSets("glute-bridge", count: 1, target: .reps(12), recovery: .rest(15)),
+            .straightSets("mountain-climbers", count: 1, target: .duration(seconds: 30), recovery: .rest(15)),
+            .straightSets(ExerciseLibrary.ID.plank, count: 1, target: .duration(seconds: 30), recovery: .none),
+        ])
+    }
 }

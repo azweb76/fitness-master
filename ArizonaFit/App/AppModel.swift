@@ -254,13 +254,10 @@ final class AppModel: ObservableObject {
     /// Saves a finished (or ended-early) workout if anything was done, and sends it to Health.
     func finish(_ engine: WorkoutEngine, programSessionID: UUID?, kind: SessionKind?,
                 challengeDay: ChallengeDayRef? = nil) {
-        guard let summary = engine.summary, summary.completedSets > 0 else { return }
-        // A challenge day only counts when every set was done.
-        let challenge = summary.skippedSets == 0 && !summary.endedEarly ? challengeDay : nil
+        guard var workout = completedWorkout(engine, programSessionID: programSessionID, kind: kind,
+                                             challengeDay: challengeDay) else { return }
+        let summary = workout.summary
         let heartSamples = heartRate.stop()
-        var workout = CompletedWorkout(programSessionID: programSessionID, kind: kind,
-                                       title: engine.plan.title, summary: summary, log: engine.log,
-                                       challengeDay: challenge)
         workout.heartRate = HeartRateStats(samples: heartSamples)
         workout.heartRateSummary = HeartRateSummary(samples: heartSamples, maxHeartRate: health.maxHeartRate,
                                                     setEnds: engine.log.filter { !$0.skipped }.map(\.endedAt))
@@ -269,6 +266,43 @@ final class AppModel: ObservableObject {
         training.record(workout)
         DiagnosticLog.shared.record("finished \(workout.title): \(summary.completedSets) sets, \(summary.activeSeconds / 60) min, HR \(workout.heartRate == nil ? "none" : "recorded")")
         if training.isPrimaryUser { Task { await health.save(workout, heartRate: heartSamples, route: workout.route) } }
+    }
+
+    /// The workout `finish` would save, without heart rate or route. Nil when no set was done.
+    private func completedWorkout(_ engine: WorkoutEngine, programSessionID: UUID?, kind: SessionKind?,
+                                  challengeDay: ChallengeDayRef?) -> CompletedWorkout? {
+        guard let summary = engine.summary, summary.completedSets > 0 else { return nil }
+        // A challenge day only counts when every set was done.
+        let challenge = summary.skippedSets == 0 && !summary.endedEarly ? challengeDay : nil
+        return CompletedWorkout(programSessionID: programSessionID, kind: kind,
+                                title: engine.plan.title, summary: summary, log: engine.log,
+                                challengeDay: challenge)
+    }
+
+    // MARK: Motivation
+
+    /// XP, level, badges, trek and streak shields, from every workout (Apple Health ones included).
+    func motivation(now: Date = Date()) -> MotivationStatus {
+        MotivationStatus.compute(log: training.log(including: health.externalWorkouts),
+                                 goalMinutes: dailyGoalMinutes, now: now)
+    }
+
+    /// What a just-finished workout earns: XP, level, badges, trek stops and records. Shown on the finish screen.
+    func celebration(for engine: WorkoutEngine, programSessionID: UUID?, kind: SessionKind?,
+                     challengeDay: ChallengeDayRef?) -> Celebration? {
+        guard let workout = completedWorkout(engine, programSessionID: programSessionID, kind: kind,
+                                             challengeDay: challengeDay) else { return nil }
+        let now = max(Date(), workout.summary.endedAt)
+        let log = training.log(including: health.externalWorkouts)
+        let before = MotivationStatus.compute(log: log, goalMinutes: dailyGoalMinutes, now: now)
+        let after = MotivationStatus.compute(log: TrainingLog(workouts: log.workouts + [workout], external: log.external),
+                                             goalMinutes: dailyGoalMinutes, now: now)
+        return Celebration(before: before, after: after, workoutID: workout.id)
+    }
+
+    /// The five-minute workout for low-energy days.
+    func startJustFive() {
+        start(quick: QuickWorkouts.justFive)
     }
 
     /// Reschedules the daily reminder with an up-to-date message.

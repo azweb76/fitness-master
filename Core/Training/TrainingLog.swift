@@ -51,18 +51,9 @@ struct TrainingLog: Sendable {
 
     /// Workout days in a row, from any source and of any length, allowing one rest day between them
     /// (programs train 3–6 days a week). Alive while the last workout day is today, yesterday or the day before.
+    /// Streak shields cover extra missed days (see `streakStatus(now:)`).
     func streak(now: Date) -> Int {
-        let days = workoutDays
-        guard let last = days.last else { return 0 }
-        let today = calendar.startOfDay(for: now)
-        guard dayGap(from: last, to: today) <= 2 else { return 0 }
-        var count = 1
-        var index = days.count - 1
-        while index > 0, dayGap(from: days[index - 1], to: days[index]) <= 2 {
-            count += 1
-            index -= 1
-        }
-        return count
+        streakStatus(now: now).days
     }
 
     func goalDaysThisMonth(goalMinutes: Int, now: Date) -> Int {
@@ -86,7 +77,7 @@ struct TrainingLog: Sendable {
         }
     }
 
-    private func dayGap(from earlier: Date, to later: Date) -> Int {
+    func dayGap(from earlier: Date, to later: Date) -> Int {
         calendar.dateComponents([.day], from: calendar.startOfDay(for: earlier), to: calendar.startOfDay(for: later)).day ?? .max
     }
 
