@@ -39,6 +39,9 @@ struct ActiveWorkoutView: View {
     private let waterEveryMinutes: Int?
     @State private var waterRemindersShown = 0
     @State private var showingWater = false
+    /// Says the workout out loud when on (Settings, or the speaker button here).
+    @StateObject private var coach = SpokenCoach()
+    @AppStorage(SpokenCoach.enabledKey) private var coachOn = false
     private let timer = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
 
     init(plan: WorkoutPlan,
@@ -101,6 +104,12 @@ struct ActiveWorkoutView: View {
             engine.tick(now: date)
             liveActivity.update(engine: engine, heartRate: heartRate?.bpm, now: date)
             checkWaterReminder(at: date)
+            if coachOn {
+                coach.update(engine: engine, now: date, countedReps: heartRate?.watchReps, units: units)
+            }
+        }
+        .onChange(of: coachOn) { _, on in
+            if !on { coach.stop() }
         }
         .sensoryFeedback(.warning, trigger: waterRemindersShown)
         .onChange(of: engine.currentPosition) { _, _ in prepareInputs() }
@@ -139,6 +148,7 @@ struct ActiveWorkoutView: View {
         .onDisappear {
             setIdleTimerDisabled(false)
             liveActivity.end()
+            coach.stop()
         }
         .interactiveDismissDisabled()
         .sheet(item: $infoExercise) { ExerciseDetailSheet(exercise: $0) }
@@ -332,6 +342,7 @@ struct ActiveWorkoutView: View {
         if due > waterRemindersShown {
             waterRemindersShown = due
             showingWater = true
+            if coachOn { coach.say(.water, units: units) }
         }
     }
 
@@ -364,6 +375,16 @@ struct ActiveWorkoutView: View {
                     Image(systemName: "info.circle")
                 }
                 .accessibilityLabel("Exercise details and form video")
+            }
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            if !engine.isFinished {
+                Button {
+                    coachOn.toggle()
+                } label: {
+                    Image(systemName: coachOn ? "speaker.wave.2.fill" : "speaker.slash")
+                }
+                .accessibilityLabel(coachOn ? "Turn off spoken coach" : "Turn on spoken coach")
             }
         }
         ToolbarItem(placement: .topBarTrailing) {

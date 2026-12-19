@@ -1,0 +1,163 @@
+import Foundation
+import AVFoundation
+
+/// Speaks the workout out loud: each exercise and target, rests, countdowns, the last reps the watch counts,
+/// water breaks and the finish. Music gets quieter while it speaks. On or off in Settings and in the workout.
+@MainActor
+final class SpokenCoach: NSObject, ObservableObject {
+    static let enabledKey = "spokenCoachEnabled"
+
+    private let synthesizer = AVSpeechSynthesizer()
+    private var tracker = CoachTracker()
+    private let library: ExerciseLibrary
+
+    init(library: ExerciseLibrary = .bundled) {
+        self.library = library
+        super.init()
+        synthesizer.delegate = self
+    }
+
+    /// Call on every workout tick; says whatever is new.
+    func update(engine: WorkoutEngine, now: Date, countedReps: Int?, units: UnitSystem) {
+        for cue in tracker.cues(engine: engine, now: now, countedReps: countedReps) {
+            say(cue, units: units)
+        }
+    }
+
+    /// Says one cue now (for example a water break).
+    func say(_ cue: CoachCue, units: UnitSystem) {
+        let text = CoachSpeech.text(for: cue, library: library, units: units)
+        guard !text.isEmpty else { return }
+        // A countdown shouldn't wait behind a long sentence.
+        if case .countdown = cue, synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .word) }
+        speak(text)
+    }
+
+    /// Stops talking and forgets what was said (turned off, or the workout closed).
+    func stop() {
+        synthesizer.stopSpeaking(at: .immediate)
+        tracker = CoachTracker()
+        deactivateAudio()
+    }
+
+    private func speak(_ text: String) {
+        activateAudio()
+        let utterance = AVSpeechUtterance(string: text)
+        utterance.voice = AVSpeechSynthesisVoice(language: CoachSpeech.voiceLanguage)
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate
+        synthesizer.speak(utterance)
+    }
+
+    private func activateAudio() {
+        let session = AVAudioSession.sharedInstance()
+        do {
+            try session.setCategory(.playback, mode: .voicePrompt,
+                                    options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
+            try session.setActive(true)
+        } catch {
+            DiagnosticLog.shared.record("spoken coach: audio session: \(error.localizedDescription)")
+        }
+    }
+
+    private func deactivateAudio() {
+        guard !synthesizer.isSpeaking else { return }
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+
+    fileprivate func finishedSpeaking() {
+        deactivateAudio()
+    }
+}
+
+extension SpokenCoach: AVSpeechSynthesizerDelegate {
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        Task { @MainActor in self.finishedSpeaking() }
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        Task { @MainActor in self.finishedSpeaking() }
+    }
+}
+
+/// The words for each cue, in the app's language (English or Spanish).
+enum CoachSpeech {
+    /// The language the app runs in, so the voice matches the screen.
+    static var languageCode: String {
+        Bundle.main.preferredLocalizations.first ?? "en"
+    }
+
+    /// A voice for that language: the device's own accent when it matches, else US English or Mexican Spanish.
+    static var voiceLanguage: String {
+        let device = AVSpeechSynthesisVoice.currentLanguageCode()
+        if device.hasPrefix(languageCode) { return device }
+        return languageCode == "es" ? "es-MX" : "en-US"
+    }
+
+    static func text(for cue: CoachCue, library: ExerciseLibrary, units: UnitSystem) -> String {
+        switch cue {
+        case .startSet(let exerciseID, let set, let count, let target, let weight):
+            let name = library.exercise(id: exerciseID)?.name ?? exerciseID
+            var parts = [name + "."]
+            if count > 1 { parts.append(String(localized: "Set \(set) of \(count).")) }
+            parts.append(targetText(target, weight: weight, units: units))
+            return parts.joined(separator: " ")
+        case .rest(let seconds, let kind, let nextID):
+            let next = library.exercise(id: nextID)?.name ?? nextID
+            let length = duration(seconds)
+            return kind == .walk
+                ? String(localized: "Walk for \(length). Next: \(next).")
+                : String(localized: "Rest \(length). Next: \(next).")
+        case .countdown(let seconds):
+            return seconds == 10 ? String(localized: "10 seconds.") : "\(seconds)"
+        case .halfway:
+            return String(localized: "Halfway.")
+        case .repsLeft(let left):
+            switch left {
+            case 1: return String(localized: "Last one.")
+            case 2: return String(localized: "2 more.")
+            default: return String(localized: "3 more.")
+            }
+        case .water:
+            return String(localized: "Water break. Take a few sips.")
+        case .finished(let minutes, let sets):
+            return String(localized: "Workout complete. \(duration(minutes * 60)), \(sets) sets. Nice work.")
+        }
+    }
+
+    private static func targetText(_ target: SetTarget, weight: Double?, units: UnitSystem) -> String {
+        switch target {
+        case .reps(let reps):
+            if let weight, weight > 0 {
+                return String(localized: "\(reps) reps at \(mass(weight, units: units)).")
+            }
+            return String(localized: "\(reps) reps.")
+        case .duration(let seconds):
+            return duration(seconds) + "."
+        case .maxReps:
+            return String(localized: "As many good reps as you can.")
+        case .maxDuration:
+            return String(localized: "Hold as long as you can.")
+        case .repsInTime(let seconds):
+            return String(localized: "As many reps as you can in \(duration(seconds)).")
+        }
+    }
+
+    /// "1 minute, 30 seconds" in the app's language.
+    static func duration(_ seconds: Int) -> String {
+        let formatter = DateComponentsFormatter()
+        formatter.unitsStyle = .full
+        formatter.allowedUnits = seconds >= 3600 ? [.hour, .minute] : (seconds >= 60 ? [.minute, .second] : [.second])
+        formatter.zeroFormattingBehavior = .dropAll
+        var calendar = Calendar.current
+        calendar.locale = Locale(identifier: languageCode)
+        formatter.calendar = calendar
+        return formatter.string(from: TimeInterval(max(seconds, 0))) ?? "\(seconds)"
+    }
+
+    /// "25 pounds" / "12.5 kilograms".
+    private static func mass(_ value: Double, units: UnitSystem) -> String {
+        let measurement = Measurement(value: value, unit: units == .imperial ? UnitMass.pounds : UnitMass.kilograms)
+        return measurement.formatted(.measurement(width: .wide, usage: .asProvided)
+            .locale(Locale(identifier: languageCode)))
+    }
+}

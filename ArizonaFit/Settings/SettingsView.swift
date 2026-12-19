@@ -14,6 +14,7 @@ struct SettingsView: View {
     @State private var notificationsDenied = false
     @State private var testReminderSent = false
     @State private var confirmReset = false
+    @AppStorage(SpokenCoach.enabledKey) private var spokenCoach = false
 
     var body: some View {
         NavigationStack {
@@ -100,6 +101,14 @@ struct SettingsView: View {
                 HeartRateSettingsSection(heartRate: app.heartRate, health: health)
 
                 HeatSettingsSection(heat: app.heat)
+
+                Section {
+                    Toggle("Spoken coach", isOn: $spokenCoach)
+                } header: {
+                    Text("Workouts")
+                } footer: {
+                    Text("Says each exercise and target, counts down timed sets and rests, and calls out the last reps when Apple Watch counts them. Music gets quieter while it speaks. The speaker button in a workout turns it on or off too.")
+                }
 
                 Section {
                     Toggle("Daily reminder", isOn: Binding(

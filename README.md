@@ -2,7 +2,7 @@
 
 Personal fitness coach for iPhone. The body is the instrument; the phone is the coach, plan, and progress log. Native SwiftUI iOS app (iPhone + iPad), sibling to [PianoMaster](https://github.com/azweb76/piano-master) with the same Apple-HIG design system.
 
-**Status:** Phases 1–7 built, Phase 8 in progress. Phase 1: onboarding, fitness benchmark, 4-week plan, guided workouts with set logging, streak + daily goal, Progress, Apple Health (including Workout-app workouts), local storage. Phase 2: Build/Peak blocks and gym variant, weak-area focus sessions, re-test reminders, 30-day challenges, Siri "Log exercise", daily reminder, Live Activity, richer Progress (balance, pace, heart-rate zones). Phase 3: Apple Watch app (run sessions with heart rate and rest haptics, synced with the phone), opt-in iCloud sync between iPhone and iPad (needs a paid developer team), iPad sidebar layout. Phase 4: custom workouts, household profiles, form notes for every exercise, Siri "Start today's workout", App Store packaging ([docs/app-store](docs/app-store/)). Phase 5: richer Apple Watch workouts (pause, haptics, pace, quick log, goal ring), desk-reset and flexibility routines with desk-break reminders, exercises grouped by equipment, supersets. Phases 6 and 7: insights, widgets, smart progression, Spanish (see the [plan](plans/fitness-master.plan.md)). Phase 8: heat-smart cardio (Apple Weather heat check, cooler hours, indoor swap, water reminders). Next: dogfood on device.
+**Status:** Phases 1–7 built, Phase 8 in progress. Phase 1: onboarding, fitness benchmark, 4-week plan, guided workouts with set logging, streak + daily goal, Progress, Apple Health (including Workout-app workouts), local storage. Phase 2: Build/Peak blocks and gym variant, weak-area focus sessions, re-test reminders, 30-day challenges, Siri "Log exercise", daily reminder, Live Activity, richer Progress (balance, pace, heart-rate zones). Phase 3: Apple Watch app (run sessions with heart rate and rest haptics, synced with the phone), opt-in iCloud sync between iPhone and iPad (needs a paid developer team), iPad sidebar layout. Phase 4: custom workouts, household profiles, form notes for every exercise, Siri "Start today's workout", App Store packaging ([docs/app-store](docs/app-store/)). Phase 5: richer Apple Watch workouts (pause, haptics, pace, quick log, goal ring), desk-reset and flexibility routines with desk-break reminders, exercises grouped by equipment, supersets. Phases 6 and 7: insights, widgets, smart progression, Spanish (see the [plan](plans/fitness-master.plan.md)). Phase 8: heat-smart cardio (Apple Weather heat check, cooler hours, indoor swap, water reminders), spoken coach. Next: dogfood on device.
 
 ## Open in Xcode
 
@@ -45,7 +45,7 @@ The Apple Watch app is the `ArizonaFitWatch` target (watchOS 10+). It is embedde
 | 5 | Watch improvements, desk reset & flexibility, equipment grouping, supersets, heart rate (Watch / Bluetooth strap), Apple Watch rep counting — built |
 | 6 | Data and insights: strength trends, muscle map, readiness, heart-rate zones and recovery, rep quality, cardio fitness, body composition, patterns, export, weekly report — built |
 | 7 | First-run tour, feedback, widgets, Live Activity controls, smart progression, bar speed, share cards, accessibility and Spanish — built |
-| 8 | Heat-smart cardio — built; spoken coach, walk and run routes, interval timers, sore-spot swaps — in progress |
+| 8 | Heat-smart cardio, spoken coach — built; walk and run routes, interval timers, sore-spot swaps — in progress |
 
 ## Docs
 

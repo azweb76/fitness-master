@@ -6233,6 +6233,196 @@
           }
         }
       }
+    },
+    "Set %lld of %lld." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serie %1$lld de %2$lld."
+          }
+        }
+      }
+    },
+    "Walk for %@. Next: %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camina %1$@. Después: %2$@."
+          }
+        }
+      }
+    },
+    "Rest %@. Next: %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descansa %1$@. Después: %2$@."
+          }
+        }
+      }
+    },
+    "10 seconds." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10 segundos."
+          }
+        }
+      }
+    },
+    "Halfway." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vas por la mitad."
+          }
+        }
+      }
+    },
+    "Last one." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La última."
+          }
+        }
+      }
+    },
+    "2 more." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dos más."
+          }
+        }
+      }
+    },
+    "3 more." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tres más."
+          }
+        }
+      }
+    },
+    "Water break. Take a few sips." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausa para beber. Toma unos sorbos."
+          }
+        }
+      }
+    },
+    "Workout complete. %@, %lld sets. Nice work." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenamiento completo. %1$@, %2$lld series. ¡Buen trabajo!"
+          }
+        }
+      }
+    },
+    "%lld reps at %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld repeticiones con %2$@."
+          }
+        }
+      }
+    },
+    "%lld reps." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld repeticiones."
+          }
+        }
+      }
+    },
+    "As many good reps as you can." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tantas repeticiones buenas como puedas."
+          }
+        }
+      }
+    },
+    "Hold as long as you can." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguanta todo lo que puedas."
+          }
+        }
+      }
+    },
+    "As many reps as you can in %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tantas repeticiones como puedas en %@."
+          }
+        }
+      }
+    },
+    "Spoken coach" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenador por voz"
+          }
+        }
+      }
+    },
+    "Says each exercise and target, counts down timed sets and rests, and calls out the last reps when Apple Watch counts them. Music gets quieter while it speaks. The speaker button in a workout turns it on or off too." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dice cada ejercicio y su objetivo, cuenta hacia atrás las series con tiempo y los descansos, y anuncia las últimas repeticiones cuando el Apple Watch las cuenta. La música baja de volumen mientras habla. El botón del altavoz en un entrenamiento también lo activa o desactiva."
+          }
+        }
+      }
+    },
+    "Turn off spoken coach" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivar el entrenador por voz"
+          }
+        }
+      }
+    },
+    "Turn on spoken coach" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activar el entrenador por voz"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
