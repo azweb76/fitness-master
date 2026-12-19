@@ -37,6 +37,8 @@ struct ActiveWorkoutRequest: Identifiable, Hashable {
     var skipPreview = false
     /// Minutes between water reminders (outdoor walks and runs on hot days).
     var waterEveryMinutes: Int?
+    /// Records the GPS route (outdoor walks and runs, when route recording is on).
+    var recordsRoute = false
 }
 
 /// Starts the benchmark flow, optionally as the program's re-test session.
@@ -57,6 +59,7 @@ final class AppModel: ObservableObject {
     let insights: InsightsLoader
     let location: LocationService
     let heat: HeatService
+    let routes: RouteRecorder
 
     @Published var selectedTab: AppTab = .today
     @Published var activeWorkout: ActiveWorkoutRequest? {
@@ -66,6 +69,7 @@ final class AppModel: ObservableObject {
                 heartRate.start(kind: request.kind)
             } else if activeWorkout == nil, oldValue != nil {
                 heartRate.stop()
+                routes.reset()
             }
         }
     }
@@ -90,6 +94,7 @@ final class AppModel: ObservableObject {
         self.insights = InsightsLoader(health: self.health)
         self.location = LocationService()
         self.heat = HeatService(location: self.location, defaults: defaults)
+        self.routes = RouteRecorder(location: self.location)
         let stored = defaults.integer(forKey: Keys.dailyGoalMinutes(for: self.household.active))
         self.dailyGoalMinutes = stored > 0 ? stored : AppModel.defaultDailyGoalMinutes
         let health = self.health
@@ -142,7 +147,8 @@ final class AppModel: ObservableObject {
         } else {
             activeWorkout = ActiveWorkoutRequest(plan: session.plan, programSessionID: session.id, kind: session.kind,
                                                  skipPreview: skipPreview,
-                                                 waterEveryMinutes: waterReminderMinutes(for: session.plan))
+                                                 waterEveryMinutes: waterReminderMinutes(for: session.plan),
+                                                 recordsRoute: recordsRoute(for: session.plan))
         }
     }
 
@@ -150,6 +156,11 @@ final class AppModel: ObservableObject {
     func startIndoors(_ session: ProgramSession) {
         let plan = OutdoorCardio.indoorPlan(session.plan, equipment: training.profile.equipment)
         activeWorkout = ActiveWorkoutRequest(plan: plan, programSessionID: session.id, kind: session.kind)
+    }
+
+    /// Outdoor walks and runs record their route unless route recording is off in Settings.
+    func recordsRoute(for plan: WorkoutPlan) -> Bool {
+        OutdoorCardio.isOutdoor(plan) && RouteRecorder.isEnabled(defaults)
     }
 
     /// Water reminders for an outdoor walk or run when the heat check says it's warm.
@@ -170,7 +181,8 @@ final class AppModel: ObservableObject {
 
     func start(quick plan: WorkoutPlan, skipPreview: Bool = false) {
         activeWorkout = ActiveWorkoutRequest(plan: plan, skipPreview: skipPreview,
-                                             waterEveryMinutes: waterReminderMinutes(for: plan))
+                                             waterEveryMinutes: waterReminderMinutes(for: plan),
+                                             recordsRoute: recordsRoute(for: plan))
     }
 
     func start(_ challenge: Challenge, day: ChallengeDay) {
@@ -205,9 +217,11 @@ final class AppModel: ObservableObject {
         workout.heartRate = HeartRateStats(samples: heartSamples)
         workout.heartRateSummary = HeartRateSummary(samples: heartSamples, maxHeartRate: health.maxHeartRate,
                                                     setEnds: engine.log.filter { !$0.skipped }.map(\.endedAt))
+        routes.finish()
+        workout.route = routes.recordedRoute
         training.record(workout)
         DiagnosticLog.shared.record("finished \(workout.title): \(summary.completedSets) sets, \(summary.activeSeconds / 60) min, HR \(workout.heartRate == nil ? "none" : "recorded")")
-        if training.isPrimaryUser { Task { await health.save(workout, heartRate: heartSamples) } }
+        if training.isPrimaryUser { Task { await health.save(workout, heartRate: heartSamples, route: workout.route) } }
     }
 
     /// Reschedules the daily reminder with an up-to-date message.

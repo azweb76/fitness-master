@@ -42,6 +42,9 @@ struct ActiveWorkoutView: View {
     /// Says the workout out loud when on (Settings, or the speaker button here).
     @StateObject private var coach = SpokenCoach()
     @AppStorage(SpokenCoach.enabledKey) private var coachOn = false
+    /// GPS route of an outdoor walk or run (nil when not recording one).
+    private let routes: RouteRecorder?
+    @State private var splitsAnnounced = 0
     private let timer = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
 
     init(plan: WorkoutPlan,
@@ -53,7 +56,9 @@ struct ActiveWorkoutView: View {
          history: @escaping (String) -> [LoggedSet] = { _ in [] },
          workingWeights: [String: Double] = [:],
          waterEveryMinutes: Int? = nil,
+         routes: RouteRecorder? = nil,
          onClose: @escaping (WorkoutEngine?) -> Void) {
+        self.routes = routes
         self.workingWeights = workingWeights
         self.waterEveryMinutes = waterEveryMinutes
         self.startImmediately = startImmediately
@@ -104,6 +109,7 @@ struct ActiveWorkoutView: View {
             engine.tick(now: date)
             liveActivity.update(engine: engine, heartRate: heartRate?.bpm, now: date)
             checkWaterReminder(at: date)
+            syncRoute()
             if coachOn {
                 coach.update(engine: engine, now: date, countedReps: heartRate?.watchReps, units: units)
             }
@@ -346,6 +352,31 @@ struct ActiveWorkoutView: View {
         }
     }
 
+    // MARK: Route
+
+    /// Keeps the GPS route in step with the workout: recording while it runs, paused with it, finished with it.
+    /// Calls out each mile or km when the spoken coach is on.
+    private func syncRoute() {
+        guard let routes else { return }
+        switch engine.phase {
+        case .working, .resting:
+            routes.start()
+            routes.setPaused(engine.isPaused)
+        case .finished:
+            routes.finish()
+        case .notStarted:
+            return
+        }
+        let splits = routes.track.splits(unitMeters: units.splitMeters).filter { !$0.isPartial }
+        if splits.count > splitsAnnounced, let last = splits.last {
+            splitsAnnounced = splits.count
+            if coachOn {
+                coach.say(.split(number: last.number, seconds: Int(last.seconds.rounded()), isMiles: units == .imperial),
+                          units: units)
+            }
+        }
+    }
+
     // MARK: Chrome
 
     private var isRunning: Bool {
@@ -405,6 +436,7 @@ struct ActiveWorkoutView: View {
                 Text("Paused").font(.subheadline.weight(.semibold)).foregroundStyle(DesignTokens.partial)
             }
             if let heartRate { LiveHeartRateBadge(heartRate: heartRate) }
+            if let routes { LiveRouteBadge(routes: routes, units: units) }
             ProgressView(value: Double(engine.finishedSetCount), total: Double(max(engine.plan.totalSets, 1)))
             HStack {
                 Text("\(engine.finishedSetCount) of \(engine.plan.totalSets) sets")

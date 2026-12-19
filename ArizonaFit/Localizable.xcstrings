@@ -6204,16 +6204,6 @@
         }
       }
     },
-    "On walk and run days, Today shows how hot it feels where you are (from Apple Weather), the cooler hours and an indoor option. Hot days add water reminders to the workout. Uses your location only while you use the app." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los días de caminar o correr, Hoy muestra la sensación térmica donde estás (de Tiempo de Apple), las horas más frescas y una opción bajo techo. Los días de calor añaden recordatorios de agua al entrenamiento. Usa tu ubicación solo mientras usas la app."
-          }
-        }
-      }
-    },
     "Water break: take a few sips." : {
       "localizations" : {
         "es" : {
@@ -6420,6 +6410,126 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Activar el entrenador por voz"
+          }
+        }
+      }
+    },
+    "Location is off, so this route isn't recorded." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ubicación está desactivada, así que esta ruta no se registra."
+          }
+        }
+      }
+    },
+    "Average pace" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ritmo medio"
+          }
+        }
+      }
+    },
+    "Route" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruta"
+          }
+        }
+      }
+    },
+    "Mile" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Milla"
+          }
+        }
+      }
+    },
+    "Km" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Km"
+          }
+        }
+      }
+    },
+    "Route start" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicio de la ruta"
+          }
+        }
+      }
+    },
+    "Route finish" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Final de la ruta"
+          }
+        }
+      }
+    },
+    "Map of the route" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mapa de la ruta"
+          }
+        }
+      }
+    },
+    "Record walk and run routes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registrar rutas al caminar y correr"
+          }
+        }
+      }
+    },
+    "On walk and run days, Today shows how hot it feels where you are (from Apple Weather), the cooler hours and an indoor option. Hot days add water reminders to the workout. Routes map your outdoor walks and runs, with distance, pace and splits, and save to Apple Health. Location is used only while you use the app or record a workout." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los días de caminar o correr, Hoy muestra la sensación térmica donde estás (de Tiempo de Apple), las horas más frescas y una opción bajo techo. Los días de calor añaden recordatorios de agua al entrenamiento. Las rutas trazan tus caminatas y carreras al aire libre, con distancia, ritmo y parciales, y se guardan en Salud. La ubicación solo se usa mientras usas la app o registras un entrenamiento."
+          }
+        }
+      }
+    },
+    "Mile %lld in %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Milla %1$lld en %2$@."
+          }
+        }
+      }
+    },
+    "Kilometer %lld in %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kilómetro %1$lld en %2$@."
           }
         }
       }

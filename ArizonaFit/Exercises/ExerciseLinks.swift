@@ -74,6 +74,7 @@ struct WorkoutLogDetailView: View {
                 LabeledContent("Time", value: "\(Int(workout.minutes.rounded())) min")
                 LabeledContent("Sets", value: "\(workout.summary.completedSets)")
             }
+            if let route = workout.route, !route.isEmpty { WorkoutRouteSection(route: route, units: units) }
             WorkoutHeartRateSection(start: workout.summary.startedAt, end: workout.summary.endedAt, saved: workout.heartRate)
             if let zones = workout.heartRateSummary { WorkoutZonesSection(summary: zones) }
             ForEach(exerciseOrder, id: \.self) { id in

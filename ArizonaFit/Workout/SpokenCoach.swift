@@ -119,6 +119,10 @@ enum CoachSpeech {
             }
         case .water:
             return String(localized: "Water break. Take a few sips.")
+        case .split(let number, let seconds, let isMiles):
+            return isMiles
+                ? String(localized: "Mile \(number) in \(duration(seconds)).")
+                : String(localized: "Kilometer \(number) in \(duration(seconds)).")
         case .finished(let minutes, let sets):
             return String(localized: "Workout complete. \(duration(minutes * 60)), \(sets) sets. Nice work.")
         }

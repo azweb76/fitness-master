@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import CoreLocation
 import HealthKit
 
 /// Thin HealthKit wrapper: reads steps, resting heart rate and workouts from other apps
@@ -50,8 +51,23 @@ final class HealthService: ObservableObject {
     private var shareTypes: Set<HKSampleType> {
         // Heart rate: live readings from a Bluetooth strap or the watch are saved with the workout.
         // Body measurements entered in the app are saved to Health too.
+        // Walks and runs with a recorded route save their distance and map.
         [HKObjectType.workoutType(), HKQuantityType(.heartRate), HKQuantityType(.bodyMass),
-         HKQuantityType(.bodyFatPercentage), HKQuantityType(.waistCircumference)]
+         HKQuantityType(.bodyFatPercentage), HKQuantityType(.waistCircumference),
+         HKQuantityType(.distanceWalkingRunning), HKSeriesType.workoutRoute()]
+    }
+
+    /// Asks again when an update added data types (for example routes) that Health hasn't asked about yet.
+    /// Health shows its sheet only for the new types.
+    func requestNewTypesIfNeeded() async {
+        guard isAvailable, hasRequestedAccess else { return }
+        do {
+            let status = try await store.statusForAuthorizationRequest(toShare: shareTypes, read: readTypes)
+            guard status == .shouldRequest else { return }
+            try await store.requestAuthorization(toShare: shareTypes, read: readTypes)
+        } catch {
+            DiagnosticLog.shared.record("health: new permissions: \(error.localizedDescription)")
+        }
     }
 
     /// Heart-rate readings in a time window (any source: watch, strap, other apps), oldest first.
@@ -103,7 +119,8 @@ final class HealthService: ObservableObject {
 
     /// Saves a finished workout to Health. Write access can be off; failures are ignored.
     /// `heartRate`: live readings from the workout, saved with it when write access allows.
-    func save(_ workout: CompletedWorkout, heartRate: [HeartRateSample] = []) async {
+    /// `route`: the GPS track of an outdoor walk or run, saved as its distance and workout route.
+    func save(_ workout: CompletedWorkout, heartRate: [HeartRateSample] = [], route: RouteTrack? = nil) async {
         guard isAvailable, hasRequestedAccess,
               store.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized else { return }
         let configuration = HKWorkoutConfiguration()
@@ -122,10 +139,39 @@ final class HealthService: ObservableObject {
                 }
                 try? await builder.addSamples(samples)
             }
+            let distanceType = HKQuantityType(.distanceWalkingRunning)
+            if let route, !route.isEmpty, store.authorizationStatus(for: distanceType) == .sharingAuthorized {
+                let distance = HKQuantitySample(type: distanceType,
+                                                quantity: HKQuantity(unit: .meter(), doubleValue: route.distanceMeters),
+                                                start: workout.summary.startedAt, end: workout.summary.endedAt)
+                try? await builder.addSamples([distance])
+            }
             try await builder.endCollection(at: workout.summary.endedAt)
-            _ = try await builder.finishWorkout()
+            let saved = try await builder.finishWorkout()
+            if let route, !route.isEmpty, let saved {
+                await saveRoute(route, to: saved)
+            }
         } catch {
             builder.discardWorkout()
+        }
+    }
+
+    /// Attaches the GPS track to a saved workout, so Health and Fitness show the map.
+    private func saveRoute(_ route: RouteTrack, to workout: HKWorkout) async {
+        guard store.authorizationStatus(for: HKSeriesType.workoutRoute()) == .sharingAuthorized else { return }
+        let routeBuilder = HKWorkoutRouteBuilder(healthStore: store, device: .local())
+        let locations = route.points.map { point in
+            CLLocation(coordinate: CLLocationCoordinate2D(latitude: point.latitude, longitude: point.longitude),
+                       altitude: point.altitude ?? 0,
+                       horizontalAccuracy: point.horizontalAccuracy,
+                       verticalAccuracy: point.altitude == nil ? -1 : 10,
+                       timestamp: point.timestamp)
+        }
+        do {
+            try await routeBuilder.insertRouteData(locations)
+            _ = try await routeBuilder.finishRoute(with: workout, metadata: nil)
+        } catch {
+            DiagnosticLog.shared.record("health: route not saved: \(error.localizedDescription)")
         }
     }
 

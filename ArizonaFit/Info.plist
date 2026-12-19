@@ -29,9 +29,13 @@
 	<key>NSHealthShareUsageDescription</key>
 	<string>Arizona Fit reads your steps, heart rate, heart rate variability, sleep, VO2 max, body measurements and workouts from other apps such as Workout, so they count toward your goal and power your readiness score and insights.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Arizona Fit saves the workouts you finish to Apple Health, with heart rate from your watch or heart-rate sensor, and body measurements you enter.</string>
+	<string>Arizona Fit saves the workouts you finish to Apple Health, with heart rate from your watch or heart-rate sensor, the route and distance of outdoor walks and runs, and body measurements you enter.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Arizona Fit uses your location to check the heat before outdoor walks and runs.</string>
+	<string>Arizona Fit uses your location to check the heat before outdoor walks and runs, and to map the route of a walk or run you record.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Arizona Fit connects to your Bluetooth heart-rate sensor to show your heart rate during workouts.</string>
 	<key>NSSupportsLiveActivities</key>

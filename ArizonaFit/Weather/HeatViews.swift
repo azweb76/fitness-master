@@ -192,17 +192,18 @@ struct WeatherCreditView: View {
     }
 }
 
-/// Settings: the heat check on or off.
+/// Settings: the heat check and route recording for outdoor walks and runs.
 struct HeatSettingsSection: View {
     @ObservedObject var heat: HeatService
 
     var body: some View {
         Section {
             Toggle("Heat check for walks and runs", isOn: $heat.isEnabled)
+            RouteSettingsToggle()
         } header: {
             Text("Outdoor cardio")
         } footer: {
-            Text("On walk and run days, Today shows how hot it feels where you are (from Apple Weather), the cooler hours and an indoor option. Hot days add water reminders to the workout. Uses your location only while you use the app.")
+            Text("On walk and run days, Today shows how hot it feels where you are (from Apple Weather), the cooler hours and an indoor option. Hot days add water reminders to the workout. Routes map your outdoor walks and runs, with distance, pace and splits, and save to Apple Health. Location is used only while you use the app or record a workout.")
         }
     }
 }

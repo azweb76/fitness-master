@@ -37,6 +37,7 @@ struct RootView: View {
                 history: { training.log.lastSets(of: $0) },
                 workingWeights: training.profile.workingWeights,
                 waterEveryMinutes: request.waterEveryMinutes,
+                routes: request.recordsRoute ? app.routes : nil,
                 onClose: { engine in
                     if let engine {
                         app.finish(engine, programSessionID: request.programSessionID, kind: request.kind,
@@ -54,6 +55,7 @@ struct RootView: View {
         .task(id: scenePhase) {
             if scenePhase == .active {
                 await health.refresh()
+                if app.activeWorkout == nil { await health.requestNewTypesIfNeeded() }
                 await app.insights.load()
                 app.refreshWidgets()
                 await app.refreshReminder()

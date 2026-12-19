@@ -13,6 +13,8 @@ enum CoachCue: Hashable, Sendable {
     /// Reps left in the set, from the watch's count: 3, 2, 1.
     case repsLeft(Int)
     case water
+    /// A mile or km of a walk or run is done, with how long it took.
+    case split(number: Int, seconds: Int, isMiles: Bool)
     case finished(minutes: Int, sets: Int)
 }
 

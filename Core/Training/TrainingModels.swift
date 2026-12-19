@@ -82,6 +82,8 @@ struct CompletedWorkout: Codable, Hashable, Identifiable, Sendable {
     var heartRate: HeartRateStats?
     /// Time in heart-rate zones and recovery after sets, worked out when the workout was saved.
     var heartRateSummary: HeartRateSummary?
+    /// GPS track of an outdoor walk or run, when it was recorded.
+    var route: RouteTrack?
 
     var date: Date { summary.startedAt }
     var minutes: Double { Double(summary.activeSeconds) / 60 }

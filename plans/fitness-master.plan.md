@@ -244,8 +244,8 @@ todos:
     content: "Phase 8 (Dan, 2026-12-19): Spoken coach (AVSpeechSynthesizer, off by default): says each exercise, set and target (reps, weight, time), rests with what's next, 'halfway' on timed sets of a minute or more, '10 seconds' then 3-2-1 on timed sets and rests, the last 3 reps when Apple Watch counts them, water breaks and the finish. Voice follows the app language (English or Spanish). Ducks music. On/off in Settings > Workouts and the speaker button in a workout. CoachTracker (Core) decides what to say and is unit-tested."
     status: completed
   - id: p8-routes
-    content: "Phase 8 (Dan, 2026-12-19): Walk and run routes: GPS track during outdoor walks and runs (screen off too), live distance and pace, map and per-mile/km splits in the workout log, route and distance saved to Apple Health."
-    status: pending
+    content: "Phase 8 (Dan, 2026-12-19): Walk and run routes: GPS track (CoreLocation, fitness activity, background location mode, blue indicator) during outdoor walks and runs, in step with pause; filters inaccurate readings, standing still and GPS jumps. Live distance and pace in the workout bar, the spoken coach calls each mile or km. Workout log shows the map (start/finish, one line per stretch between pauses), distance, average pace and splits. Saved with the workout (CompletedWorkout.route) and to Apple Health as walking/running distance and a workout route (Health asks once for the new types). On by default; Settings > Outdoor cardio. RouteTrack (Core) is unit-tested."
+    status: completed
   - id: p8-intervals
     content: "Phase 8 (Dan, 2026-12-19): Interval timers: EMOM, AMRAP and Tabata builder in Train, big round timer, watch taps at each change (phone workouts) and on the watch."
     status: pending
