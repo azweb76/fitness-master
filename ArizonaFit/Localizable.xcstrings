@@ -3918,6 +3918,26 @@
         }
       }
     },
+    "Low impact" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bajo impacto"
+          }
+        }
+      }
+    },
+    "Low impact only" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo bajo impacto"
+          }
+        }
+      }
+    },
     "Lower back" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4267,6 +4287,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aún no hay medidas corporales en Salud. Añade una aquí o usa una báscula inteligente que escriba en Salud."
+          }
+        }
+      }
+    },
+    "No jumping or running in HIIT classes, your plan, quick workouts and your own workouts: jumping jacks become step jacks, burpees step back, runs become brisk walks." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin saltos ni carreras en las clases HIIT, tu plan, los entrenamientos rápidos y los tuyos: los jumping jacks pasan a ser con paso lateral, los burpees se hacen dando pasos atrás y las carreras se convierten en caminatas rápidas."
+          }
+        }
+      }
+    },
+    "No jumping or running: a foot stays on the floor. Turn this off in Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin saltos ni carreras: siempre un pie en el suelo. Desactívalo en Ajustes."
           }
         }
       }

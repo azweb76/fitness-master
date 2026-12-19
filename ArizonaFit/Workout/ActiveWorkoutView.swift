@@ -46,6 +46,8 @@ struct ActiveWorkoutView: View {
     private let routes: RouteRecorder?
     /// Exercises swapped to go easy on sore spots, shown on the preview.
     private let soreSpotChanges: [SoreSpotSwap.Change]
+    /// High-impact exercises swapped for low-impact ones, shown on the preview.
+    private let lowImpactChanges: [LowImpact.Change]
     @State private var splitsAnnounced = 0
     /// Interval workouts tap the wrist at each change when the watch app is open.
     @State private var tapTracker = CoachTracker()
@@ -66,11 +68,13 @@ struct ActiveWorkoutView: View {
          waterEveryMinutes: Int? = nil,
          routes: RouteRecorder? = nil,
          soreSpotChanges: [SoreSpotSwap.Change] = [],
+         lowImpactChanges: [LowImpact.Change] = [],
          zoneRange: HeartRateRange? = nil,
          onClose: @escaping (WorkoutEngine?) -> Void) {
         self.zoneRange = zoneRange
         self.routes = routes
         self.soreSpotChanges = soreSpotChanges
+        self.lowImpactChanges = lowImpactChanges
         self.workingWeights = workingWeights
         self.waterEveryMinutes = waterEveryMinutes
         self.startImmediately = startImmediately
@@ -88,7 +92,8 @@ struct ActiveWorkoutView: View {
             Group {
                 switch engine.phase {
                 case .notStarted:
-                    WorkoutPreview(plan: engine.plan, library: library, soreSpotChanges: soreSpotChanges) {
+                    WorkoutPreview(plan: engine.plan, library: library, soreSpotChanges: soreSpotChanges,
+                                   lowImpactChanges: lowImpactChanges) {
                         let start = Date()
                         engine.start(at: start)
                         now = start
@@ -789,10 +794,14 @@ struct WorkoutPreview: View {
     let plan: WorkoutPlan
     let library: ExerciseLibrary
     var soreSpotChanges: [SoreSpotSwap.Change] = []
+    var lowImpactChanges: [LowImpact.Change] = []
     let onStart: () -> Void
 
     var body: some View {
         List {
+            if !lowImpactChanges.isEmpty {
+                LowImpactChangesSection(changes: lowImpactChanges, library: library)
+            }
             if !soreSpotChanges.isEmpty {
                 SoreSpotChangesSection(changes: soreSpotChanges, library: library)
             }

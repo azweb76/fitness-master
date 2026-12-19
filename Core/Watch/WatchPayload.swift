@@ -66,9 +66,21 @@ struct WatchContext: Codable, Hashable, Sendable {
         let focus = HIITClass.focus(for: now)
         let todaysClass = WatchWorkoutOption(
             title: SessionKind.hiit.title, detail: focus.title,
-            plan: HIITClass.make(focus: focus, minutes: 45, equipment: data.profile.equipment, seed: HIITClass.seed(for: now)),
+            plan: HIITClass.make(focus: focus, minutes: 45, equipment: data.profile.equipment, seed: HIITClass.seed(for: now),
+                                 lowImpact: data.profile.lowImpact),
             kind: .hiit)
         var offered = quick
+        // Low impact only: the watch gets the same swaps as the phone.
+        // Ids stay the same so the watch's list doesn't change each time the phone sends.
+        func lowImpact(_ plan: WorkoutPlan) -> WorkoutPlan {
+            var adjusted = LowImpact.adjust(plan).plan
+            adjusted.id = plan.id
+            return adjusted
+        }
+        if data.profile.lowImpact {
+            if let plan = next?.plan { next?.plan = lowImpact(plan) }
+            for index in offered.indices { offered[index].plan = lowImpact(offered[index].plan) }
+        }
         offered.insert(todaysClass, at: custom.count)   // after the person's own workouts
         var context = WatchContext(next: next, quick: offered, units: data.profile.units)
         context.today = WatchToday(day: Calendar.current.startOfDay(for: now), minutes: fullLog.minutes(on: now), goalMinutes: goalMinutes,

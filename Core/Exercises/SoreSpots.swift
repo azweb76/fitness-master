@@ -66,7 +66,7 @@ enum JointLoad {
         "barbell-deadlift": [.lowerBack, .hip], "lat-pulldown": [.shoulder, .elbow], "seated-cable-row": [.elbow, .lowerBack],
         "leg-press": [.knee, .hip, .lowerBack],
         "wall-sit": [.knee], "step-up": [.knee, .ankle], "lateral-lunge": [.knee, .hip],
-        "jump-squat": [.knee, .ankle, .hip], "inverted-row": [.elbow, .shoulder],
+        "jump-squat": [.knee, .ankle, .hip], "squat-calf-raise": [.knee, .hip, .ankle], "inverted-row": [.elbow, .shoulder],
         "bench-dip": [.shoulder, .elbow, .wrist], "diamond-push-up": [.shoulder, .elbow, .wrist],
         "pike-push-up": [.shoulder, .wrist, .neck],
         // Dumbbells
@@ -109,6 +109,7 @@ enum JointLoad {
         OutdoorCardio.jogInPlace: [.knee, .ankle], OutdoorCardio.treadmill: [.knee, .ankle, .hip],
         "jumping-jacks": [.knee, .ankle], "jump-rope": [.ankle, .knee], "high-knees": [.knee, .ankle, .hip],
         "mountain-climbers": [.wrist, .shoulder, .hip], "burpee": [.wrist, .shoulder, .knee, .ankle, .lowerBack],
+        LowImpact.stepJacks: [], LowImpact.march: [.hip], LowImpact.stepBackBurpee: [.wrist, .shoulder, .knee, .lowerBack],
         "bike-ride": [], "stationary-bike": [], "elliptical": [], "rowing-machine": [.lowerBack],
         "stair-climber": [.knee, .ankle], "hike": [.knee, .ankle], "swim": [.shoulder, .neck],
         // Mobility that puts weight on a joint
@@ -215,7 +216,7 @@ enum SoreSpotSwap {
     }
 
     /// The same set for the stand-in: reps become a timed hold and the other way round when the metric differs.
-    private static func convert(_ set: PlannedSet, from old: Exercise, to new: Exercise) -> PlannedSet {
+    static func convert(_ set: PlannedSet, from old: Exercise, to new: Exercise) -> PlannedSet {
         var converted = set
         converted.weight = nil
         guard old.metric != new.metric else { return converted }

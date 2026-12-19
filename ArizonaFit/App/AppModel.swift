@@ -41,6 +41,8 @@ struct ActiveWorkoutRequest: Identifiable, Hashable {
     var recordsRoute = false
     /// Exercises swapped or left out to go easy on sore spots (shown before starting).
     var soreSpotChanges: [SoreSpotSwap.Change] = []
+    /// High-impact exercises swapped for low-impact ones (Low impact only is on; shown before starting).
+    var lowImpactChanges: [LowImpact.Change] = []
     /// Heart rates to stay between during the main part (Zone 2), with nudges when you drift out.
     var zoneRange: HeartRateRange?
 }
@@ -152,10 +154,10 @@ final class AppModel: ObservableObject {
             let eased = easedForSoreSpots(session.plan)
             activeWorkout = ActiveWorkoutRequest(plan: eased.plan, programSessionID: session.id, kind: session.kind,
                                                  // Swaps are shown on the preview before starting.
-                                                 skipPreview: skipPreview && eased.changes.isEmpty,
+                                                 skipPreview: skipPreview && eased.isUnchanged,
                                                  waterEveryMinutes: waterReminderMinutes(for: eased.plan),
                                                  recordsRoute: recordsRoute(for: eased.plan),
-                                                 soreSpotChanges: eased.changes)
+                                                 soreSpotChanges: eased.changes, lowImpactChanges: eased.lowImpactChanges)
         }
     }
 
@@ -163,15 +165,15 @@ final class AppModel: ObservableObject {
     func startIndoors(_ session: ProgramSession) {
         let eased = easedForSoreSpots(OutdoorCardio.indoorPlan(session.plan, equipment: training.profile.equipment))
         activeWorkout = ActiveWorkoutRequest(plan: eased.plan, programSessionID: session.id, kind: session.kind,
-                                             soreSpotChanges: eased.changes)
+                                             soreSpotChanges: eased.changes, lowImpactChanges: eased.lowImpactChanges)
     }
 
     /// A class-style HIIT session. It saves to Health as HIIT.
     func startClass(_ plan: WorkoutPlan, skipPreview: Bool = false) {
         let eased = easedForSoreSpots(plan)
         activeWorkout = ActiveWorkoutRequest(plan: eased.plan, kind: .hiit,
-                                             skipPreview: skipPreview && eased.changes.isEmpty,
-                                             soreSpotChanges: eased.changes)
+                                             skipPreview: skipPreview && eased.isUnchanged,
+                                             soreSpotChanges: eased.changes, lowImpactChanges: eased.lowImpactChanges)
     }
 
     /// A Zone 2 workout. Outdoor walks and rides record their route and get water reminders on hot days.
@@ -181,12 +183,24 @@ final class AppModel: ObservableObject {
                                              waterEveryMinutes: waterReminderMinutes(for: eased.plan),
                                              recordsRoute: recordsRoute(for: eased.plan),
                                              soreSpotChanges: eased.changes,
+                                             lowImpactChanges: eased.lowImpactChanges,
                                              zoneRange: HeartRateRange(zone: ZoneTwo.zone, maxHeartRate: health.maxHeartRate))
     }
 
-    /// The plan with exercises swapped (or left out) to go easy on the person's sore spots, and what changed.
-    func easedForSoreSpots(_ plan: WorkoutPlan) -> (plan: WorkoutPlan, changes: [SoreSpotSwap.Change]) {
-        SoreSpotSwap.adjust(plan, avoiding: training.profile.soreSpots, equipment: training.profile.equipment)
+    /// The plan made low impact (when that's on), then with exercises swapped (or left out) to go easy on
+    /// the person's sore spots, and what changed.
+    func easedForSoreSpots(_ plan: WorkoutPlan) -> EasedPlan {
+        let profile = training.profile
+        let low: (plan: WorkoutPlan, changes: [LowImpact.Change]) = profile.lowImpact ? LowImpact.adjust(plan) : (plan, [])
+        let sore = SoreSpotSwap.adjust(low.plan, avoiding: profile.soreSpots, equipment: profile.equipment)
+        return EasedPlan(plan: sore.plan, changes: sore.changes, lowImpactChanges: low.changes)
+    }
+
+    struct EasedPlan {
+        var plan: WorkoutPlan
+        var changes: [SoreSpotSwap.Change]
+        var lowImpactChanges: [LowImpact.Change]
+        var isUnchanged: Bool { changes.isEmpty && lowImpactChanges.isEmpty }
     }
 
     /// Outdoor walks and runs record their route unless route recording is off in Settings.
@@ -212,10 +226,10 @@ final class AppModel: ObservableObject {
 
     func start(quick plan: WorkoutPlan, skipPreview: Bool = false) {
         let eased = easedForSoreSpots(plan)
-        activeWorkout = ActiveWorkoutRequest(plan: eased.plan, skipPreview: skipPreview && eased.changes.isEmpty,
+        activeWorkout = ActiveWorkoutRequest(plan: eased.plan, skipPreview: skipPreview && eased.isUnchanged,
                                              waterEveryMinutes: waterReminderMinutes(for: eased.plan),
                                              recordsRoute: recordsRoute(for: eased.plan),
-                                             soreSpotChanges: eased.changes)
+                                             soreSpotChanges: eased.changes, lowImpactChanges: eased.lowImpactChanges)
     }
 
     func start(_ challenge: Challenge, day: ChallengeDay) {

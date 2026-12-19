@@ -58,11 +58,13 @@ enum HIITClass {
     /// Rest after each station before the next one starts.
     static let stationChange = 45
 
-    static func make(focus: Focus, minutes: Int, equipment: Set<Equipment>, seed: Int,
+    /// `lowImpact` builds the class with no jumping or running: step jacks, marches, step-back burpees and
+    /// low-impact machines in place of jumps, runs and the treadmill.
+    static func make(focus: Focus, minutes: Int, equipment: Set<Equipment>, seed: Int, lowImpact: Bool = false,
                      library: ExerciseLibrary = .bundled) -> WorkoutPlan {
         let owned = Equipment.expanding(equipment)
         let length = lengths.min { abs($0 - minutes) < abs($1 - minutes) } ?? 45
-        var picker = Picker(owned: owned, seed: seed, library: library)
+        var picker = Picker(owned: owned, seed: seed, lowImpact: lowImpact, library: library)
         var blocks: [PlannedBlock] = warmUp(long: length >= 45)
 
         let cardio = cardioStations(focus: focus, length: length, picker: &picker)
@@ -76,7 +78,10 @@ enum HIITClass {
         blocks += finisher(focus: focus, picker: &picker)
         blocks += coolDown(long: length >= 45)
 
-        return WorkoutPlan(title: "HIIT class · \(focus.title) · \(length) min", blocks: blocks)
+        let plan = WorkoutPlan(title: "HIIT class · \(focus.title) · \(length) min" + (lowImpact ? " · low impact" : ""),
+                               blocks: blocks)
+        // The warm-up's jumping jacks and jog, and anything else left, get their low-impact versions.
+        return lowImpact ? LowImpact.adjust(plan, library: library).plan : plan
     }
 
     // MARK: Stations
@@ -173,12 +178,14 @@ enum HIITClass {
     private struct Picker {
         let owned: Set<Equipment>
         let seed: Int
+        let lowImpact: Bool
         let library: ExerciseLibrary
         var used: Set<String> = []
 
-        init(owned: Set<Equipment>, seed: Int, library: ExerciseLibrary) {
+        init(owned: Set<Equipment>, seed: Int, lowImpact: Bool, library: ExerciseLibrary) {
             self.owned = owned
             self.seed = abs(seed)
+            self.lowImpact = lowImpact
             self.library = library
         }
 
@@ -199,7 +206,13 @@ enum HIITClass {
         static let finishers = ["burpee", "high-knees", "jump-squat", "mountain-climbers", "jumping-jacks"]
 
         private func available(_ ids: [String]) -> [String] {
-            ids.filter { library.exercise(id: $0)?.isAvailable(with: owned) == true }
+            var listed = ids
+            if lowImpact {
+                // Low-impact versions in the same place in the list, once each; no running on the treadmill.
+                var seen = Set<String>()
+                listed = ids.map(LowImpact.alternative(for:)).filter { $0 != OutdoorCardio.treadmill && seen.insert($0).inserted }
+            }
+            return listed.filter { library.exercise(id: $0)?.isAvailable(with: owned) == true }
         }
 
         /// From a list in order of preference: the first unused of the owned ones, rotated by the seed among

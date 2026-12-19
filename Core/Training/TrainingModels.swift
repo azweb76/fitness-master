@@ -49,6 +49,8 @@ struct TrainingProfile: Codable, Hashable, Sendable {
     var soreSpots: Set<SoreSpot> = []
     /// When the sore spots were last changed.
     var soreSpotsSince: Date?
+    /// Low impact only: HIIT classes and every other workout swap jumps and runs for joint-friendly moves.
+    var lowImpact = false
 
     init(equipment: Set<Equipment> = [.dumbbells], daysPerWeek: Int = 4, units: UnitSystem = .imperial,
          reminder: ReminderSettings = ReminderSettings()) {
@@ -70,6 +72,7 @@ struct TrainingProfile: Codable, Hashable, Sendable {
         workingWeights = try c.decodeIfPresent([String: Double].self, forKey: .workingWeights) ?? [:]
         soreSpots = try c.decodeIfPresent(Set<SoreSpot>.self, forKey: .soreSpots) ?? []
         soreSpotsSince = try c.decodeIfPresent(Date.self, forKey: .soreSpotsSince)
+        lowImpact = try c.decodeIfPresent(Bool.self, forKey: .lowImpact) ?? false
     }
 }
 

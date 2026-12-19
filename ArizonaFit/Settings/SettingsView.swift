@@ -88,6 +88,12 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    LowImpactToggle()
+                } footer: {
+                    Text("No jumping or running in HIIT classes, your plan, quick workouts and your own workouts: jumping jacks become step jacks, burpees step back, runs become brisk walks.")
+                }
+
+                Section {
                     if !health.isAvailable {
                         Text("Health isn't available on this device.").foregroundStyle(.secondary)
                     } else if health.hasRequestedAccess {

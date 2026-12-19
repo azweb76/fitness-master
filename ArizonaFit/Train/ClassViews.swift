@@ -14,8 +14,10 @@ struct HIITClassSection: View {
                 ForEach(HIITClass.lengths, id: \.self) { Text("\($0) min").tag($0) }
             }
             .pickerStyle(.segmented)
+            LowImpactToggle()
             ForEach([todaysFocus] + HIITClass.Focus.allCases.filter { $0 != todaysFocus }) { focus in
-                let plan = HIITClass.make(focus: focus, minutes: minutes, equipment: training.profile.equipment, seed: seed)
+                let plan = HIITClass.make(focus: focus, minutes: minutes, equipment: training.profile.equipment, seed: seed,
+                                          lowImpact: training.profile.lowImpact)
                 NavigationLink {
                     ClassDetailView(plan: plan, focus: focus)
                 } label: {

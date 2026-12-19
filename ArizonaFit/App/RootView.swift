@@ -39,6 +39,7 @@ struct RootView: View {
                 waterEveryMinutes: request.waterEveryMinutes,
                 routes: request.recordsRoute ? app.routes : nil,
                 soreSpotChanges: request.soreSpotChanges,
+                lowImpactChanges: request.lowImpactChanges,
                 zoneRange: request.zoneRange,
                 onClose: { engine in
                     if let engine {
