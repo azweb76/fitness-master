@@ -128,8 +128,23 @@ struct WatchWorkoutView: View {
         return ScrollView {
             VStack(spacing: 6) {
                 Text(name(block.exerciseID)).font(.headline).multilineTextAlignment(.center)
-                Text("Set \(position.set + 1) of \(block.sets.count)").font(.footnote).foregroundStyle(.secondary)
-                if block.supersetGroup != nil {
+                Group {
+                    switch engine.intervalProgress {
+                    case .minute(let minute, let total)?: Text("Minute \(minute) of \(total)")
+                    case .round(let round, let total)?: Text("Round \(round) of \(total)")
+                    case .openRound(let round)?: Text("Round \(round)")
+                    case nil: Text("Set \(position.set + 1) of \(block.sets.count)")
+                    }
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                if let left = engine.capRemainingSeconds(at: now) {
+                    Text("\(Self.clock(left)) left").font(.footnote.monospacedDigit()).foregroundStyle(.orange)
+                }
+                if let left = engine.windowRemainingSeconds(at: now) {
+                    Text("\(Self.clock(left)) left in this minute").font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+                }
+                if block.supersetGroup != nil, engine.plan.interval == nil {
                     Text(supersetNote(position)).font(.footnote).foregroundStyle(.blue)
                 }
                 if target.timeLimitSeconds != nil || target == .maxDuration {

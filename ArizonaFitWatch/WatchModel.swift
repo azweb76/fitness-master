@@ -1,6 +1,7 @@
 import Foundation
 import HealthKit
 import WatchConnectivity
+import WatchKit
 import WidgetKit
 
 /// The watch side of the phone link: keeps the latest workouts offered by the phone
@@ -100,6 +101,9 @@ extension WatchModel: WCSessionDelegate {
         if message[RepCountRelay.stopKey] != nil {
             Task { @MainActor in HeartRateRelaySession.shared.stopCounting() }
         }
+        if let raw = message[WatchTapRelay.key] as? String, let kind = WatchTapRelay.Kind(rawValue: raw) {
+            Task { @MainActor in WKInterfaceDevice.current().play(kind.haptic) }
+        }
         guard message[HeartRateRelay.stopKey] != nil else { return }
         Task { @MainActor in HeartRateRelaySession.shared.stop() }
     }
@@ -111,5 +115,17 @@ extension WatchModel: WCSessionDelegate {
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         Task { @MainActor in self.receive(applicationContext) }
+    }
+}
+
+extension WatchTapRelay.Kind {
+    /// The tap the watch plays for each change of a phone interval workout.
+    var haptic: WKHapticType {
+        switch self {
+        case .start: return .start
+        case .rest: return .stop
+        case .tick: return .click
+        case .finish: return .success
+        }
     }
 }

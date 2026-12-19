@@ -58,8 +58,9 @@ struct WatchContext: Codable, Hashable, Sendable {
         let custom = data.customWorkouts.map {
             WatchWorkoutOption(title: $0.plan.title, detail: "Your workout · \(Plural.count($0.plan.totalSets, "set"))", plan: $0.plan)
         }
-        let quick = custom + (QuickWorkouts.all(equipment: data.profile.equipment) + QuickWorkouts.recovery()).map {
-            WatchWorkoutOption(title: $0.title, detail: Plural.count($0.totalSets, "set"), plan: $0)
+        let quick = custom + (QuickWorkouts.all(equipment: data.profile.equipment) + QuickWorkouts.recovery()
+                              + IntervalWorkouts.presets(equipment: data.profile.equipment)).map {
+            WatchWorkoutOption(title: $0.title, detail: $0.interval?.format.subtitle ?? Plural.count($0.totalSets, "set"), plan: $0)
         }
         var context = WatchContext(next: next, quick: quick, units: data.profile.units)
         context.today = WatchToday(day: Calendar.current.startOfDay(for: now), minutes: fullLog.minutes(on: now), goalMinutes: goalMinutes,
@@ -107,5 +108,31 @@ enum WatchWorkoutTransfer {
     static func workout(from message: [String: Any]) -> CompletedWorkout? {
         guard let data = message[key] as? Data else { return nil }
         return try? JSONFileStore<CompletedWorkout>.decode(data)
+    }
+}
+
+/// Taps on the wrist at each change of an interval workout run on the phone (sent as live messages
+/// while the watch app is open, for example measuring heart rate).
+enum WatchTapRelay {
+    static let key = "tap"
+
+    enum Kind: String, Sendable {
+        /// Work starts.
+        case start
+        /// Rest starts.
+        case rest
+        /// 3, 2, 1.
+        case tick
+        case finish
+    }
+
+    static func kind(for cue: CoachCue) -> Kind? {
+        switch cue {
+        case .startSet: return .start
+        case .rest: return .rest
+        case .countdown(let seconds): return seconds <= 3 ? .tick : nil
+        case .finished: return .finish
+        case .halfway, .repsLeft, .water, .split: return nil
+        }
     }
 }

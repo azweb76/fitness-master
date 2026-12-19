@@ -6533,6 +6533,246 @@
           }
         }
       }
+    },
+    "left in the AMRAP" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "restantes del AMRAP"
+          }
+        }
+      }
+    },
+    "%@ left in this minute" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ restantes de este minuto"
+          }
+        }
+      }
+    },
+    "Minute %lld of %lld" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minuto %1$lld de %2$lld"
+          }
+        }
+      }
+    },
+    "Round %lld of %lld" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ronda %1$lld de %2$lld"
+          }
+        }
+      }
+    },
+    "Round %lld" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ronda %lld"
+          }
+        }
+      }
+    },
+    "Rounds" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rondas"
+          }
+        }
+      }
+    },
+    "%@ a round" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ por ronda"
+          }
+        }
+      }
+    },
+    "every minute" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cada minuto"
+          }
+        }
+      }
+    },
+    "Format" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formato"
+          }
+        }
+      }
+    },
+    "Every minute on the minute" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada minuto en punto"
+          }
+        }
+      }
+    },
+    "As many rounds as possible" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tantas rondas como puedas"
+          }
+        }
+      }
+    },
+    "20 seconds on, 10 off" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "20 segundos de trabajo, 10 de descanso"
+          }
+        }
+      }
+    },
+    "Build your own %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea tu propio %@"
+          }
+        }
+      }
+    },
+    "Interval timers" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temporizadores de intervalos"
+          }
+        }
+      }
+    },
+    "EMOM, AMRAP and Tabata with a big timer. With Arizona Fit open on your Apple Watch, your wrist taps at each change." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EMOM, AMRAP y Tabata con un temporizador grande. Con Arizona Fit abierto en tu Apple Watch, notarás un toque en la muñeca en cada cambio."
+          }
+        }
+      }
+    },
+    "Work" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trabajo"
+          }
+        }
+      }
+    },
+    "Total" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total"
+          }
+        }
+      }
+    },
+    "%lld s" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld s"
+          }
+        }
+      }
+    },
+    "At the start of every minute, do the reps, then rest for what's left of the minute. If the reps take the whole minute, go straight into the next one." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al empezar cada minuto, haz las repeticiones y descansa lo que quede del minuto. Si las repeticiones te llevan el minuto entero, pasa directamente al siguiente."
+          }
+        }
+      }
+    },
+    "Go round the exercises back to back, with no set rests, for as many rounds as you can before the time runs out. Rest when you need to; the clock keeps going." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz los ejercicios seguidos, sin descansos fijos, tantas rondas como puedas antes de que se acabe el tiempo. Descansa cuando lo necesites; el reloj sigue corriendo."
+          }
+        }
+      }
+    },
+    "Go all out while the clock runs, then rest for the short break. Classic Tabata is 8 rounds of 20 seconds on and 10 off: 4 minutes." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dalo todo mientras corre el reloj y descansa en la pausa corta. El Tabata clásico son 8 rondas de 20 segundos de trabajo y 10 de descanso: 4 minutos."
+          }
+        }
+      }
+    },
+    "With several exercises, they take turns: one each minute." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con varios ejercicios, se turnan: uno cada minuto."
+          }
+        }
+      }
+    },
+    "One round is every exercise once, in this order." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una ronda es cada ejercicio una vez, en este orden."
+          }
+        }
+      }
+    },
+    "With several exercises, they take turns: one each round." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con varios ejercicios, se turnan: uno en cada ronda."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -37,6 +37,8 @@ struct PlannedSet: Codable, Hashable, Sendable {
     /// Suggested load in the user's unit, for weighted exercises.
     var weight: Double?
     var recovery: Recovery
+    /// EMOM: the set and the rest after it fill this many seconds together (finish early, rest longer).
+    var windowSeconds: Int?
 
     init(_ target: SetTarget, weight: Double? = nil, recovery: Recovery = .none) {
         self.target = target
@@ -78,6 +80,8 @@ struct WorkoutPlan: Identifiable, Codable, Hashable, Sendable {
     var id: UUID = UUID()
     var title: String
     var blocks: [PlannedBlock]
+    /// EMOM, AMRAP or Tabata; nil for an ordinary workout.
+    var interval: IntervalSpec?
 
     var totalSets: Int { blocks.reduce(0) { $0 + $1.sets.count } }
 

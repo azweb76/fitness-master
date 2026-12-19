@@ -45,6 +45,8 @@ struct ActiveWorkoutView: View {
     /// GPS route of an outdoor walk or run (nil when not recording one).
     private let routes: RouteRecorder?
     @State private var splitsAnnounced = 0
+    /// Interval workouts tap the wrist at each change when the watch app is open.
+    @State private var tapTracker = CoachTracker()
     private let timer = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
 
     init(plan: WorkoutPlan,
@@ -87,7 +89,8 @@ struct ActiveWorkoutView: View {
                 case .resting(let next, _, let kind):
                     restingView(next: next, kind: kind)
                 case .finished(let summary):
-                    WorkoutSummaryView(summary: summary, title: engine.plan.title, units: units) {
+                    WorkoutSummaryView(summary: summary, title: engine.plan.title, units: units,
+                                       amrap: engine.amrapResult) {
                         onClose(engine)
                     }
                 }
@@ -110,6 +113,7 @@ struct ActiveWorkoutView: View {
             liveActivity.update(engine: engine, heartRate: heartRate?.bpm, now: date)
             checkWaterReminder(at: date)
             syncRoute()
+            sendWatchTaps(at: date)
             if coachOn {
                 coach.update(engine: engine, now: date, countedReps: heartRate?.watchReps, units: units)
             }
@@ -168,14 +172,24 @@ struct ActiveWorkoutView: View {
         let planned = block.sets[position.set]
         let exercise = library.exercise(id: block.exerciseID)
         let header = VStack(spacing: DesignTokens.spaceLG) {
+            if let left = engine.capRemainingSeconds(at: now) {
+                IntervalClock(seconds: left, caption: "left in the AMRAP")
+            }
             ExerciseHeader(exercise: exercise, fallbackName: block.exerciseID, section: block.section,
-                           setNumber: position.set + 1, setCount: block.sets.count)
+                           setNumber: position.set + 1, setCount: block.sets.count,
+                           progressText: engine.intervalProgress.map(Self.progressText))
             if let note = supersetNote(position) {
                 Label(note, systemImage: "arrow.triangle.2.circlepath")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(DesignTokens.accent)
             }
             targetDisplay(planned.target)
+            if let left = engine.windowRemainingSeconds(at: now) {
+                Text("\(Self.clock(left)) left in this minute")
+                    .font(.headline)
+                    .monospacedDigit()
+                    .foregroundStyle(left <= 10 ? DesignTokens.partial : .secondary)
+            }
         }
         let controls = VStack(spacing: DesignTokens.spaceLG) {
             if needsRepEntry(planned.target) {
@@ -202,8 +216,10 @@ struct ActiveWorkoutView: View {
                 HStack {
                     Button("Skip set") { engine.skipSet(at: Date()) }
                     Spacer()
-                    Button(engine.isInSuperset ? "Add a round" : "Add a set", systemImage: "plus.circle") {
-                        engine.addRound()
+                    if engine.plan.interval?.format != .amrap {
+                        Button(engine.isInSuperset ? "Add a round" : "Add a set", systemImage: "plus.circle") {
+                            engine.addRound()
+                        }
                     }
                 }
                 .disabled(engine.isPaused)
@@ -291,6 +307,12 @@ struct ActiveWorkoutView: View {
         let exercise = library.exercise(id: block.exerciseID)
         VStack(spacing: DesignTokens.spaceLG) {
             Spacer(minLength: DesignTokens.spaceMD)
+            if let left = engine.capRemainingSeconds(at: now) {
+                IntervalClock(seconds: left, caption: "left in the AMRAP")
+            }
+            if let progress = engine.intervalProgress {
+                Text(Self.progressText(progress)).font(.headline).foregroundStyle(.secondary)
+            }
             Label(kind == .walk ? "Walk" : "Rest", systemImage: kind == .walk ? "figure.walk" : "pause.circle")
                 .font(.title2.weight(.semibold))
                 .symbolRenderingMode(.hierarchical)
@@ -349,6 +371,18 @@ struct ActiveWorkoutView: View {
             waterRemindersShown = due
             showingWater = true
             if coachOn { coach.say(.water, units: units) }
+        }
+    }
+
+    // MARK: Watch taps
+
+    /// EMOM, AMRAP and Tabata on the phone: a tap on the watch when work starts, at rest, on 3-2-1 and at the end.
+    private func sendWatchTaps(at date: Date) {
+        guard engine.plan.interval != nil, let heartRate else { return }
+        for cue in tapTracker.cues(engine: engine, now: date) {
+            if let kind = WatchTapRelay.kind(for: cue) {
+                heartRate.sendToWatch([WatchTapRelay.key: kind.rawValue])
+            }
         }
     }
 
@@ -437,9 +471,17 @@ struct ActiveWorkoutView: View {
             }
             if let heartRate { LiveHeartRateBadge(heartRate: heartRate) }
             if let routes { LiveRouteBadge(routes: routes, units: units) }
-            ProgressView(value: Double(engine.finishedSetCount), total: Double(max(engine.plan.totalSets, 1)))
+            if let cap = engine.plan.interval?.capSeconds {
+                ProgressView(value: min(engine.activeSeconds(at: now), Double(cap)), total: Double(max(cap, 1)))
+            } else {
+                ProgressView(value: Double(engine.finishedSetCount), total: Double(max(engine.plan.totalSets, 1)))
+            }
             HStack {
-                Text("\(engine.finishedSetCount) of \(engine.plan.totalSets) sets")
+                if let progress = engine.intervalProgress {
+                    Text(Self.progressText(progress))
+                } else {
+                    Text("\(engine.finishedSetCount) of \(engine.plan.totalSets) sets")
+                }
                 Spacer()
                 if let next = engine.upNext {
                     let block = engine.plan.blocks[next.block]
@@ -567,6 +609,11 @@ struct ActiveWorkoutView: View {
     /// "Superset · next: Dumbbell row" (or "rest after this" at the end of a round).
     private func supersetNote(_ position: WorkoutPosition) -> String? {
         guard engine.plan.blocks[position.block].supersetGroup != nil else { return nil }
+        // An AMRAP circuit runs straight on, round after round.
+        if engine.plan.interval?.format == .amrap, let next = engine.upNext {
+            let name = library.exercise(id: engine.plan.blocks[next.block].exerciseID)?.name ?? ""
+            return String(localized: "Next: \(name)")
+        }
         if let next = engine.upNext, engine.plan.isSupersetContinuation(from: position, to: next) {
             let name = library.exercise(id: engine.plan.blocks[next.block].exerciseID)?.name ?? ""
             return "Superset · next: \(name)"
@@ -579,6 +626,15 @@ struct ActiveWorkoutView: View {
     static func clock(_ seconds: TimeInterval) -> String {
         let total = Int(seconds.rounded(.up))
         return String(format: "%d:%02d", total / 60, total % 60)
+    }
+
+    /// "Minute 3 of 10", "Round 3 of 8", "Round 4".
+    static func progressText(_ progress: IntervalProgress) -> LocalizedStringKey {
+        switch progress {
+        case .minute(let minute, let total): return "Minute \(minute) of \(total)"
+        case .round(let round, let total): return "Round \(round) of \(total)"
+        case .openRound(let round): return "Round \(round)"
+        }
     }
 
     static func number(_ value: Double) -> String {
@@ -626,6 +682,8 @@ struct ExerciseHeader: View {
     let section: WorkoutSection
     let setNumber: Int
     let setCount: Int
+    /// Interval workouts show "Minute 3 of 10" or "Round 4" instead of the set count.
+    var progressText: LocalizedStringKey? = nil
 
     var body: some View {
         VStack(spacing: DesignTokens.spaceXS) {
@@ -640,10 +698,34 @@ struct ExerciseHeader: View {
             Text(exercise?.name ?? fallbackName)
                 .font(DesignTokens.TypeStyle.hero)
                 .multilineTextAlignment(.center)
-            Text("Set \(setNumber) of \(setCount)")
-                .font(.headline)
-                .foregroundStyle(.secondary)
+            Group {
+                if let progressText {
+                    Text(progressText)
+                } else {
+                    Text("Set \(setNumber) of \(setCount)")
+                }
+            }
+            .font(.headline)
+            .foregroundStyle(.secondary)
         }
+    }
+}
+
+/// The time left in an AMRAP, large enough to read from across the room.
+struct IntervalClock: View {
+    let seconds: TimeInterval
+    let caption: LocalizedStringKey
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(ActiveWorkoutView.clock(seconds))
+                .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                .monospacedDigit()
+                .foregroundStyle(seconds <= 10 ? DesignTokens.partial : DesignTokens.accent)
+                .contentTransition(.numericText())
+            Text(caption).font(.caption).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -666,8 +748,13 @@ struct WorkoutPreview: View {
     var body: some View {
         List {
             Section {
+                if let interval = plan.interval {
+                    LabeledContent("Format", value: String(localized: String.LocalizationValue(interval.format.subtitle)))
+                }
                 LabeledContent("Estimated time", value: "\(Int((WorkoutEstimate.seconds(for: plan) / 60).rounded())) min")
-                LabeledContent("Sets", value: "\(plan.totalSets)")
+                if plan.interval?.format != .amrap {
+                    LabeledContent("Sets", value: "\(plan.totalSets)")
+                }
             }
             Section("Exercises") {
                 ForEach(Array(plan.blocks.enumerated()), id: \.offset) { _, block in
@@ -676,7 +763,7 @@ struct WorkoutPreview: View {
                         Label {
                             VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                                 Text(exercise?.name ?? block.exerciseID)
-                                Text(PlanText.sets(block))
+                                Text(PlanText.sets(block, format: plan.interval?.format))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -704,10 +791,13 @@ struct WorkoutPreview: View {
 
 enum PlanText {
     /// "3 × 10 reps", "5 × 1:00 · walk 1:30", "Max reps".
-    static func sets(_ block: PlannedBlock) -> String {
+    /// In an AMRAP each exercise is "15 reps a round"; EMOM sets say "every minute".
+    static func sets(_ block: PlannedBlock, format: IntervalSpec.Format? = nil) -> String {
         guard let first = block.sets.first else { return "" }
         let target = ActiveWorkoutView.describe(first.target)
+        if format == .amrap { return String(localized: "\(target) a round") }
         var text = block.sets.count > 1 ? "\(block.sets.count) × \(target)" : target
+        if first.windowSeconds != nil { text += " · " + String(localized: "every minute") }
         if first.recovery.kind == .walk, first.recovery.seconds > 0 {
             text += " · walk \(ActiveWorkoutView.clock(TimeInterval(first.recovery.seconds)))"
         }
@@ -719,6 +809,8 @@ struct WorkoutSummaryView: View {
     let summary: WorkoutSummary
     let title: String
     let units: UnitSystem
+    /// AMRAP result: full rounds and exercises into the next one.
+    var amrap: (rounds: Int, extra: Int)? = nil
     let onDone: () -> Void
 
     var body: some View {
@@ -734,6 +826,9 @@ struct WorkoutSummaryView: View {
             Text(title).foregroundStyle(.secondary)
             VStack(spacing: DesignTokens.spaceSM) {
                 LabeledContent("Time", value: ActiveWorkoutView.clock(TimeInterval(summary.activeSeconds)))
+                if let amrap {
+                    LabeledContent("Rounds", value: amrap.extra > 0 ? "\(amrap.rounds) + \(amrap.extra)" : "\(amrap.rounds)")
+                }
                 LabeledContent("Sets done", value: "\(summary.completedSets)")
                 if summary.skippedSets > 0 {
                     LabeledContent("Skipped", value: "\(summary.skippedSets)")

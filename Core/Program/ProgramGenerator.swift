@@ -219,9 +219,16 @@ enum WorkoutEstimate {
     static let openEndedSetSeconds: TimeInterval = 60
 
     static func seconds(for plan: WorkoutPlan) -> TimeInterval {
+        // An AMRAP lasts exactly as long as its time cap.
+        if let cap = plan.interval?.capSeconds { return TimeInterval(cap) }
         var total: TimeInterval = 0
         for (blockIndex, block) in plan.blocks.enumerated() {
             for (setIndex, set) in block.sets.enumerated() {
+                // An EMOM set and its rest fill a fixed window.
+                if let window = set.windowSeconds {
+                    total += TimeInterval(window)
+                    continue
+                }
                 switch set.target {
                 case .reps(let reps): total += TimeInterval(reps) * secondsPerRep
                 case .duration(let seconds), .repsInTime(let seconds): total += TimeInterval(seconds)

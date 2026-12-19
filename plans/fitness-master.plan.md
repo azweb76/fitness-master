@@ -247,8 +247,8 @@ todos:
     content: "Phase 8 (Dan, 2026-12-19): Walk and run routes: GPS track (CoreLocation, fitness activity, background location mode, blue indicator) during outdoor walks and runs, in step with pause; filters inaccurate readings, standing still and GPS jumps. Live distance and pace in the workout bar, the spoken coach calls each mile or km. Workout log shows the map (start/finish, one line per stretch between pauses), distance, average pace and splits. Saved with the workout (CompletedWorkout.route) and to Apple Health as walking/running distance and a workout route (Health asks once for the new types). On by default; Settings > Outdoor cardio. RouteTrack (Core) is unit-tested."
     status: completed
   - id: p8-intervals
-    content: "Phase 8 (Dan, 2026-12-19): Interval timers: EMOM, AMRAP and Tabata builder in Train, big round timer, watch taps at each change (phone workouts) and on the watch."
-    status: pending
+    content: "Phase 8 (Dan, 2026-12-19): Interval timers. Train > Interval timers: four presets and a builder for EMOM (minutes, exercises take turns each minute; PlannedSet.windowSeconds makes the set and its rest fill the minute), AMRAP (minutes, circuit back to back; WorkoutPlan.interval.capSeconds ends it, pauses don't count, result in rounds + exercises) and Tabata (rounds, work and rest seconds). Workout shows 'Minute 3 of 10' / 'Round 3 of 8' / 'Round 4', the AMRAP clock and time left in the minute. Phone workouts tap the wrist at work, rest, 3-2-1 and the end while the watch app is open (WatchTapRelay); presets also run on the watch, which already taps the countdown. Unit-tested in IntervalWorkoutsTests."
+    status: completed
   - id: p8-sore-spots
     content: "Phase 8 (Dan, 2026-12-19): Sore-spot swaps: mark a sore neck, shoulder, elbow, wrist, lower back, hip, knee or ankle; workouts swap in exercises that go easy on it, with the swaps shown before you start."
     status: pending

@@ -30,6 +30,30 @@ struct TrainView: View {
                     }
                 }
 
+                Section {
+                    ForEach(Array(IntervalWorkouts.presets(equipment: training.profile.equipment).enumerated()), id: \.offset) { _, plan in
+                        NavigationLink {
+                            SessionDetailView(plan: plan, isDone: false) { app.start(quick: plan, skipPreview: true) }
+                        } label: {
+                            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                                Text(plan.title)
+                                Text(SessionText.outline(plan)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                        }
+                    }
+                    ForEach(IntervalSpec.Format.allCases) { format in
+                        NavigationLink {
+                            IntervalBuilderView(format: format)
+                        } label: {
+                            Label("Build your own \(format.title)", systemImage: format.symbol)
+                        }
+                    }
+                } header: {
+                    Text("Interval timers")
+                } footer: {
+                    Text("EMOM, AMRAP and Tabata with a big timer. With Arizona Fit open on your Apple Watch, your wrist taps at each change.")
+                }
+
                 Section("Quick workouts") {
                     ForEach(Array(QuickWorkouts.all(equipment: training.profile.equipment).enumerated()), id: \.offset) { _, plan in
                         NavigationLink {
@@ -143,8 +167,13 @@ struct SessionDetailView: View {
                 if let purpose = QuickWorkouts.purpose(of: plan.title) {
                     Text(purpose).foregroundStyle(.secondary)
                 }
+                if let interval = plan.interval {
+                    LabeledContent("Format", value: String(localized: String.LocalizationValue(interval.format.subtitle)))
+                }
                 LabeledContent("Estimated time", value: "\(Int((WorkoutEstimate.seconds(for: plan) / 60).rounded())) min")
-                LabeledContent("Sets", value: "\(plan.totalSets)")
+                if plan.interval?.format != .amrap {
+                    LabeledContent("Sets", value: "\(plan.totalSets)")
+                }
                 if isDone {
                     Label("Done", systemImage: "checkmark.circle.fill").foregroundStyle(DesignTokens.complete)
                 }
@@ -161,7 +190,9 @@ struct SessionDetailView: View {
                                 Label {
                                     VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                                         Text(exercise?.name ?? block.exerciseID)
-                                        Text(block.supersetGroup.map { "Superset \($0) · " + PlanText.sets(block) } ?? PlanText.sets(block))
+                                        Text(plan.interval != nil
+                                             ? PlanText.sets(block, format: plan.interval?.format)
+                                             : block.supersetGroup.map { "Superset \($0) · " + PlanText.sets(block) } ?? PlanText.sets(block))
                                             .font(.caption).foregroundStyle(.secondary)
                                     }
                                 } icon: {

@@ -160,7 +160,7 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
             break
         }
         record(position, result: result, skipped: false, from: since, to: now)
-        advance(after: position, at: now, recovery: set(at: position).recovery)
+        advance(after: position, at: now, recovery: recovery(after: position, since: since, end: now))
     }
 
     /// Skip the current set. Recovery after a skipped set is skipped too.
@@ -260,8 +260,14 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
     }
 
     /// Advance time: ends a timed set when its clock runs out (logging the full time) and ends rests.
+    /// An AMRAP ends when its time cap is reached.
     mutating func tick(now: Date) {
         guard !isPaused else { return }
+        if let cap = plan.interval?.capSeconds, let startedAt, !isFinished, activeSeconds(at: now) >= TimeInterval(cap) {
+            let end = startedAt.addingTimeInterval(TimeInterval(cap) + pausedSeconds)
+            finish(at: min(now, max(end, startedAt)), early: false)
+            return
+        }
         switch phase {
         case .working(let position, let since):
             let target = set(at: position).target
@@ -273,7 +279,7 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
                 return
             }
             record(position, result: SetResult(durationSeconds: limit), skipped: false, from: since, to: end)
-            advance(after: position, at: end, recovery: set(at: position).recovery)
+            advance(after: position, at: end, recovery: recovery(after: position, since: since, end: end))
             tick(now: now)
         case .resting(let next, let until, _):
             guard now >= until else { return }
@@ -294,10 +300,30 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
         }
     }
 
+    /// AMRAP: seconds left before the time cap. Frozen while paused.
+    func capRemainingSeconds(at now: Date) -> TimeInterval? {
+        guard let cap = plan.interval?.capSeconds else { return nil }
+        return max(0, TimeInterval(cap) - activeSeconds(at: now))
+    }
+
+    /// EMOM: seconds left in the current minute (the set's window). Frozen while paused.
+    func windowRemainingSeconds(at now: Date) -> TimeInterval? {
+        guard case .working(let position, let since) = phase, let window = set(at: position).windowSeconds else { return nil }
+        return max(0, TimeInterval(window) - (pausedAt ?? now).timeIntervalSince(since))
+    }
+
     // MARK: Internals
 
     private func set(at position: WorkoutPosition) -> PlannedSet {
         plan.blocks[position.block].sets[position.set]
+    }
+
+    /// The set's recovery, or for an EMOM set the rest of its window.
+    private func recovery(after position: WorkoutPosition, since: Date, end: Date) -> Recovery {
+        let planned = set(at: position)
+        guard let window = planned.windowSeconds else { return planned.recovery }
+        let left = TimeInterval(window) - end.timeIntervalSince(since)
+        return .rest(max(0, Int(left.rounded())))
     }
 
     /// The next set in plan order (supersets alternate) that hasn't been logged yet.

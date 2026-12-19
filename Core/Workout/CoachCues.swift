@@ -108,7 +108,9 @@ struct CoachTracker: Sendable {
         case .working(let position, _):
             let block = engine.plan.blocks[position.block]
             let planned = block.sets[position.set]
-            return .startSet(exerciseID: block.exerciseID, set: position.set + 1, of: block.sets.count,
+            // Interval workouts have their own rounds and minutes on screen: "set 3 of 20" would mislead.
+            return .startSet(exerciseID: block.exerciseID, set: position.set + 1,
+                             of: engine.plan.interval == nil ? block.sets.count : 1,
                              target: planned.target, weight: planned.weight)
         case .resting(let next, let until, let kind):
             return .rest(seconds: Int(max(0, until.timeIntervalSince(now)).rounded()), kind: kind,
