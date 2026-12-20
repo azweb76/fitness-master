@@ -18,6 +18,10 @@ final class TrainingStore: ObservableObject {
     nonisolated static let primaryFile = JSONFileStore<TrainingData>.applicationSupport(named: "training.json")
 
     private var file: JSONFileStore<TrainingData>
+    var workoutCheckpointFile: JSONFileStore<WorkoutCheckpoint> {
+        JSONFileStore(url: file.url.appendingPathExtension("active"))
+    }
+
     private let ownerFile: JSONFileStore<TrainingData>
     private let generator = ProgramGenerator()
     private var pendingWatchWorkouts: [UUID: CompletedWorkout] = [:]

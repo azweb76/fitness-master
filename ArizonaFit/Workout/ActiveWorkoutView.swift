@@ -21,6 +21,7 @@ struct ActiveWorkoutView: View {
     @State private var confirmEnd = false
     @State private var liveActivity = WorkoutLiveActivity()
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var infoExercise: Exercise?
     /// True once the stepper changed reps in this set: the watch's count stops overwriting it.
@@ -55,12 +56,16 @@ struct ActiveWorkoutView: View {
     private let zoneRange: HeartRateRange?
     @State private var zoneCoach = ZoneCoach()
     @State private var zoneNudges = 0
-    /// What the finished workout earned (XP, badges, trek), for the finish screen.
-    private let celebrate: ((WorkoutEngine) -> Celebration?)?
-    @State private var celebration: Celebration?
+    private let checkpoint: ((WorkoutEngine, Date) -> String?)?
+    private let saveFinished: ((WorkoutEngine) -> WorkoutSaveResult)?
+    @State private var lastCheckpointAt = Date.distantPast
+    @State private var checkpointError: String?
+    @State private var completion: WorkoutSaveResult?
+    @State private var confirmDiscardAfterFailure = false
     private let timer = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
 
     init(plan: WorkoutPlan,
+         initialEngine: WorkoutEngine? = nil,
          library: ExerciseLibrary = .bundled,
          units: UnitSystem,
          startImmediately: Bool = false,
@@ -73,9 +78,11 @@ struct ActiveWorkoutView: View {
          soreSpotChanges: [SoreSpotSwap.Change] = [],
          lowImpactChanges: [LowImpact.Change] = [],
          zoneRange: HeartRateRange? = nil,
-         celebrate: ((WorkoutEngine) -> Celebration?)? = nil,
+         checkpoint: ((WorkoutEngine, Date) -> String?)? = nil,
+         saveFinished: ((WorkoutEngine) -> WorkoutSaveResult)? = nil,
          onClose: @escaping (WorkoutEngine?) -> Void) {
-        self.celebrate = celebrate
+        self.checkpoint = checkpoint
+        self.saveFinished = saveFinished
         self.zoneRange = zoneRange
         self.routes = routes
         self.soreSpotChanges = soreSpotChanges
@@ -89,7 +96,7 @@ struct ActiveWorkoutView: View {
         self.units = units
         self.history = history
         self.onClose = onClose
-        _engine = State(initialValue: WorkoutEngine(plan: plan))
+        _engine = State(initialValue: initialEngine ?? WorkoutEngine(plan: plan))
     }
 
     var body: some View {
@@ -109,10 +116,7 @@ struct ActiveWorkoutView: View {
                 case .resting(let next, _, let kind):
                     restingView(next: next, kind: kind)
                 case .finished(let summary):
-                    WorkoutSummaryView(summary: summary, title: engine.plan.title, units: units,
-                                       amrap: engine.amrapResult, celebration: celebration) {
-                        onClose(engine)
-                    }
+                    finishedView(summary)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -125,6 +129,13 @@ struct ActiveWorkoutView: View {
             }
             .safeAreaInset(edge: .top) {
                 if showingWater, isRunning { waterBanner }
+                if checkpointError != nil, isRunning {
+                    Label("Workout recovery couldn’t be updated. The app will try again.", systemImage: "exclamationmark.triangle")
+                        .font(.footnote)
+                        .padding(DesignTokens.spaceSM)
+                        .frame(maxWidth: .infinity)
+                        .background(.regularMaterial)
+                }
             }
         }
         .onReceive(timer) { date in
@@ -133,6 +144,7 @@ struct ActiveWorkoutView: View {
             liveActivity.update(engine: engine, heartRate: heartRate?.bpm, now: date)
             checkWaterReminder(at: date)
             syncRoute()
+            if isRunning, date.timeIntervalSince(lastCheckpointAt) >= 15 { writeCheckpoint(at: date) }
             sendWatchTaps(at: date)
             checkZone(at: date)
             if coachOn {
@@ -145,8 +157,12 @@ struct ActiveWorkoutView: View {
         .sensoryFeedback(.warning, trigger: waterRemindersShown)
         .sensoryFeedback(.impact(weight: .medium), trigger: zoneNudges)
         .onChange(of: engine.currentPosition) { _, _ in prepareInputs() }
-        .onChange(of: engine.isFinished) { _, finished in
-            if finished, celebration == nil { celebration = celebrate?(engine) }
+        .onChange(of: engine, initial: true) { _, current in
+            if current.isFinished { finishIfNeeded() }
+            else { writeCheckpoint(at: Date()) }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { writeCheckpoint(at: Date()) }
         }
         .onReceive(NotificationCenter.default.publisher(for: WorkoutCommand.notification)) { note in
             guard let raw = note.userInfo?["command"] as? String, let command = WorkoutCommand(rawValue: raw) else { return }
@@ -171,14 +187,19 @@ struct ActiveWorkoutView: View {
         } message: {
             Text("Sets you've finished are saved. Discarding throws this workout away.")
         }
+        .confirmationDialog("Discard unsaved workout?", isPresented: $confirmDiscardAfterFailure, titleVisibility: .visible) {
+            Button("Discard workout", role: .destructive) { onClose(nil) }
+        } message: {
+            Text("Your completed sets will be removed from this saved session.")
+        }
         .onAppear {
             setIdleTimerDisabled(true)
             if startImmediately, case .notStarted = engine.phase {
                 let start = Date()
                 engine.start(at: start)
                 now = start
-                prepareInputs()
             }
+            if isRunning { prepareInputs() }
         }
         .onDisappear {
             setIdleTimerDisabled(false)
@@ -187,6 +208,53 @@ struct ActiveWorkoutView: View {
         }
         .interactiveDismissDisabled()
         .sheet(item: $infoExercise) { ExerciseDetailSheet(exercise: $0) }
+    }
+
+    private func writeCheckpoint(at date: Date) {
+        guard isRunning, let checkpoint else { return }
+        lastCheckpointAt = date
+        checkpointError = checkpoint(engine, date)
+    }
+
+    private func finishIfNeeded() {
+        guard completion == nil, let saveFinished else { return }
+        completion = saveFinished(engine)
+    }
+
+    @ViewBuilder
+    private func finishedView(_ summary: WorkoutSummary) -> some View {
+        if saveFinished == nil {
+            WorkoutSummaryView(summary: summary, title: engine.plan.title, units: units, amrap: engine.amrapResult) {
+                onClose(engine)
+            }
+        } else {
+            switch completion {
+            case .saved(let celebration):
+                WorkoutSummaryView(summary: summary, title: engine.plan.title, units: units,
+                                   amrap: engine.amrapResult, celebration: celebration) {
+                    onClose(engine)
+                }
+            case .noSets:
+                VStack(spacing: DesignTokens.spaceMD) {
+                    Text("No sets were saved").font(.headline)
+                    Button("Done") { onClose(engine) }.buttonStyle(.borderedProminent)
+                }
+                .padding()
+            case .failed(let error):
+                ScrollView {
+                    VStack(spacing: DesignTokens.spaceMD) {
+                        Text("Couldn’t save workout").font(.headline)
+                        Text(error).foregroundStyle(.secondary)
+                        Button("Retry save") { completion = saveFinished?(engine) }.buttonStyle(.borderedProminent)
+                        Button("Discard workout", role: .destructive) { confirmDiscardAfterFailure = true }
+                    }
+                    .multilineTextAlignment(.center)
+                    .padding()
+                }
+            case nil:
+                ProgressView("Saving workout…")
+            }
+        }
     }
 
     // MARK: Working
@@ -437,8 +505,11 @@ struct ActiveWorkoutView: View {
         guard let routes else { return }
         switch engine.phase {
         case .working, .resting:
-            routes.start()
-            routes.setPaused(engine.isPaused)
+            if engine.isPaused { routes.setPaused(true) }
+            else {
+                routes.start()
+                routes.setPaused(false)
+            }
         case .finished:
             routes.finish()
         case .notStarted:

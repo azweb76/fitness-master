@@ -64,6 +64,7 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
     private(set) var log: [LoggedSet] = []
     private(set) var pausedAt: Date?
     private(set) var pausedSeconds: TimeInterval = 0
+    private(set) var completedPauses: [DateInterval] = []
     private(set) var startedAt: Date?
 
     init(plan: WorkoutPlan) {
@@ -248,6 +249,7 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
         guard let pausedAt else { return }
         let delta = max(0, now.timeIntervalSince(pausedAt))
         pausedSeconds += delta
+        if delta > 0 { completedPauses.append(DateInterval(start: pausedAt, end: now)) }
         self.pausedAt = nil
         switch phase {
         case .working(let position, let since):

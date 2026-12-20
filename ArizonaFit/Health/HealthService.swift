@@ -145,7 +145,8 @@ final class HealthService: ObservableObject {
     /// Saves a finished workout to Health. Write access can be off; failures are ignored.
     /// `heartRate`: live readings from the workout, saved with it when write access allows.
     /// `route`: the GPS track of an outdoor walk or run, saved as its distance and workout route.
-    func save(_ workout: CompletedWorkout, heartRate: [HeartRateSample] = [], route: RouteTrack? = nil) async {
+    func save(_ workout: CompletedWorkout, heartRate: [HeartRateSample] = [], route: RouteTrack? = nil,
+              pauses: [DateInterval] = []) async {
         guard isAvailable, hasRequestedAccess,
               store.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized else { return }
         let configuration = HKWorkoutConfiguration()
@@ -155,6 +156,14 @@ final class HealthService: ObservableObject {
         let builder = HKWorkoutBuilder(healthStore: store, configuration: configuration, device: .local())
         do {
             try await builder.beginCollection(at: workout.summary.startedAt)
+            if !pauses.isEmpty {
+                // HealthKit needs paired events to exclude paused time from the workout duration.
+                let events = pauses.flatMap { pause in
+                    [HKWorkoutEvent(type: .pause, dateInterval: DateInterval(start: pause.start, duration: 0), metadata: nil),
+                     HKWorkoutEvent(type: .resume, dateInterval: DateInterval(start: pause.end, duration: 0), metadata: nil)]
+                }
+                try await builder.addWorkoutEvents(events)
+            }
             let heartType = HKQuantityType(.heartRate)
             if !heartRate.isEmpty, store.authorizationStatus(for: heartType) == .sharingAuthorized {
                 let unit = HKUnit.count().unitDivided(by: .minute())

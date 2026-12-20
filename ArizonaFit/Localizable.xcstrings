@@ -2352,6 +2352,9 @@
         }
       }
     },
+    "Couldn’t open the saved workout" : {
+
+    },
     "Couldn’t open training data" : {
 
     },
@@ -2364,6 +2367,9 @@
           }
         }
       }
+    },
+    "Couldn’t save workout" : {
+
     },
     "Count reps with Apple Watch" : {
       "extractionState" : "stale",
@@ -5099,6 +5105,9 @@
         }
       }
     },
+    "No sets were saved" : {
+
+    },
     "No sleep, HRV or resting heart rate for last night, so the day started at a normal 70. Wearing Apple Watch overnight records all three." : {
 
     },
@@ -6041,6 +6050,9 @@
         }
       }
     },
+    "Recorded time: %@" : {
+
+    },
     "Recovery after sets" : {
       "localizations" : {
         "es" : {
@@ -6748,6 +6760,9 @@
           }
         }
       }
+    },
+    "Sets completed: %@" : {
+
     },
     "Sets done" : {
       "extractionState" : "stale",
@@ -7494,9 +7509,6 @@
         }
       }
     },
-    "Tap Done again to retry saving your workout." : {
-
-    },
     "Ten down" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7649,6 +7661,9 @@
           }
         }
       }
+    },
+    "This removes the saved session. Workouts already in your history are kept." : {
+
     },
     "This week" : {
       "localizations" : {
@@ -7885,6 +7900,9 @@
           }
         }
       }
+    },
+    "Try opening the workout again, or discard it to start a new one." : {
+
     },
     "Turn off spoken coach" : {
       "extractionState" : "stale",
@@ -8681,6 +8699,9 @@
       }
     },
     "Your age: %@" : {
+
+    },
+    "Your completed sets will be removed from this saved session." : {
 
     },
     "Your count" : {

@@ -8,12 +8,15 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var intents = IntentRouter.shared
     @State private var showingFeedback = false
+    @State private var sceneID = UUID()
     @AppStorage("hasSeenTour") private var hasSeenTour = false
 
     var body: some View {
         Group {
             if training.loadFailed {
                 TrainingRecoveryView()
+            } else if app.workoutRecovery != .none {
+                WorkoutRecoveryView().id(household.active.id)
             } else if training.data.hasCompletedOnboarding {
                 MainTabView().id(household.active.id)
             } else {
@@ -33,13 +36,20 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: .deviceDidShake)) { _ in showingFeedback = true }
         .sheet(isPresented: $showingFeedback) { FeedbackView() }
         .fullScreenCover(isPresented: Binding(
-            get: { training.data.hasCompletedOnboarding && !hasSeenTour && app.activeWorkout == nil && app.benchmark == nil },
+            get: { training.data.hasCompletedOnboarding && !hasSeenTour && app.workoutRecovery == .none &&
+                   app.activeWorkout == nil && app.benchmark == nil },
             set: { if !$0 { hasSeenTour = true } })) {
             AppTourView { hasSeenTour = true }
         }
-        .fullScreenCover(item: $app.activeWorkout) { request in
+        .onChange(of: app.activeWorkout?.id, initial: true) { _, _ in
+            if scenePhase == .active { app.claimWorkoutPresentation(for: sceneID) }
+        }
+        .fullScreenCover(item: Binding(
+            get: { app.workoutPresenter == sceneID ? app.activeWorkout : nil },
+            set: { _ in })) { request in
             ActiveWorkoutView(
                 plan: request.plan,
+                initialEngine: app.resumedWorkout?.pausedEngine(),
                 units: training.profile.units,
                 startImmediately: request.skipPreview,
                 heartRate: training.allowsOwnerServices ? app.heartRate : nil,
@@ -51,16 +61,19 @@ struct RootView: View {
                 soreSpotChanges: request.soreSpotChanges,
                 lowImpactChanges: request.lowImpactChanges,
                 zoneRange: request.zoneRange,
-                celebrate: { engine in
-                    app.celebration(for: engine, programSessionID: request.programSessionID, kind: request.kind,
-                                    challengeDay: request.challengeDay)
-                },
+                checkpoint: { engine, date in app.checkpointWorkout(engine, request: request, at: date) },
+                saveFinished: { engine in app.saveFinishedWorkout(engine, request: request) },
                 onClose: { engine in
-                    if let engine, !app.finish(engine, programSessionID: request.programSessionID, kind: request.kind,
-                                               challengeDay: request.challengeDay) { return }
-                    app.activeWorkout = nil
+                    if engine == nil { app.discardWorkout() }
+                    else { app.activeWorkout = nil }
                 })
-            .trainingSaveAlert(training, discardWorkout: app.hasUnsavedWorkout ? { app.activeWorkout = nil } : nil)
+            .trainingSaveAlert(training)
+            .onDisappear {
+                // A window can close while the workout is open. The checkpoint remains available.
+                if app.workoutPresenter == sceneID, app.activeWorkout?.id == request.id {
+                    app.activeWorkout = nil
+                }
+            }
         }
         .fullScreenCover(item: $app.benchmark) { request in
             BenchmarkFlowView(request: request) { app.benchmark = nil }
@@ -69,8 +82,10 @@ struct RootView: View {
                 .environmentObject(health)
                 .trainingSaveAlert(training)
         }
+        .onChange(of: training.generation) { _, _ in app.refreshWorkoutRecovery() }
         .task(id: scenePhase) {
             if scenePhase == .active {
+                app.claimWorkoutPresentation(for: sceneID)
                 training.retryWatchWorkouts()
                 let generation = training.generation
                 if training.allowsOwnerServices {

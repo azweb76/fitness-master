@@ -76,6 +76,13 @@ final class RouteRecorder: NSObject, ObservableObject {
     /// The recorded route, or nil when there's too little of it.
     var recordedRoute: RouteTrack? { track.isEmpty ? nil : track }
 
+    /// Keeps the saved track and starts the next point in a separate segment.
+    func restore(_ track: RouteTrack) {
+        reset()
+        self.track = track
+        segment = (track.points.last?.segment ?? -1) + 1
+    }
+
     /// Throws the track away (after saving, or when the workout is discarded).
     func reset() {
         finish()

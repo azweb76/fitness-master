@@ -31,6 +31,7 @@ final class LiveHeartRate: ObservableObject {
 
     let bluetooth: BluetoothHeartRateMonitor
     private var recorder = HeartRateRecorder()
+    var workoutSamples: [HeartRateSample] { isRunning ? recorder.samples : [] }
     private let defaults: UserDefaults
     private let healthStore = HKHealthStore()
     private static let sourceKey = "heartRateSource"

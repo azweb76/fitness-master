@@ -30,13 +30,13 @@ struct BenchmarkFlowView: View {
                     }
             }
         case .workout:
-            ActiveWorkoutView(plan: FitnessBenchmark.plan(), units: training.profile.units, onClose: { finished in
+            ActiveWorkoutView(plan: FitnessBenchmark.plan(), units: training.profile.units,
+                              saveFinished: { app.saveBenchmarkWorkout($0, request: request) }, onClose: { finished in
                 guard let finished else {
                     onClose()
                     return
                 }
                 engine = finished
-                app.finish(finished, programSessionID: request.programSessionID, kind: .benchmark)
                 let ranRun = finished.log.contains {
                     $0.exerciseID == BenchmarkTest.runWalk12.exerciseID && !$0.skipped
                 }

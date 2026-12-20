@@ -27,8 +27,8 @@ enum AppTab: String, Hashable, CaseIterable, Identifiable {
 }
 
 /// A workout to run full screen.
-struct ActiveWorkoutRequest: Identifiable, Hashable {
-    let id = UUID()
+struct ActiveWorkoutRequest: Identifiable, Codable, Hashable {
+    var id = UUID()
     var plan: WorkoutPlan
     var programSessionID: UUID?
     var kind: SessionKind?
@@ -72,11 +72,15 @@ final class AppModel: ObservableObject {
         didSet {
             // Live heart rate runs while a workout screen is open.
             if oldValue == nil, let request = activeWorkout {
-                if training.allowsOwnerServices { heartRate.start(kind: request.kind) }
+                if training.allowsOwnerServices, resumedWorkout?.engine.isFinished != true {
+                    heartRate.start(kind: request.kind)
+                }
             } else if activeWorkout == nil, oldValue != nil {
                 heartRate.stop()
-                pendingWorkout = nil
+                resumedWorkout = nil
+                workoutPresenter = nil
                 routes.reset()
+                refreshWorkoutRecovery()
             }
         }
     }
@@ -86,8 +90,18 @@ final class AppModel: ObservableObject {
     }
 
     private let defaults: UserDefaults
-    var hasUnsavedWorkout: Bool { pendingWorkout != nil }
-    private var pendingWorkout: (workout: CompletedWorkout, samples: [HeartRateSample])?
+    @Published var workoutRecovery: WorkoutRecoveryState = .none
+    @Published private(set) var workoutPresenter: UUID?
+
+    func claimWorkoutPresentation(for scene: UUID) {
+        guard activeWorkout != nil, workoutPresenter == nil else { return }
+        workoutPresenter = scene
+    }
+    var resumedWorkout: WorkoutCheckpoint?
+
+    private var canStartWorkout: Bool {
+        !training.loadFailed && workoutRecovery == .none && activeWorkout == nil && benchmark == nil
+    }
 
     var workoutReadiness: Readiness.Level? {
         training.allowsOwnerServices ? insights.readinessToday?.level : nil
@@ -140,6 +154,7 @@ final class AppModel: ObservableObject {
             cloud.scheduleSync()
             self?.training.onRemoteChange?()
         }
+        refreshWorkoutRecovery()
     }
 
     /// Writes what the Home Screen and Lock Screen widgets show, and asks them to reload.
@@ -162,6 +177,7 @@ final class AppModel: ObservableObject {
     static let goalOptions = [15, 20, 30, 45, 60]
 
     func start(_ session: ProgramSession, skipPreview: Bool = false) {
+        guard canStartWorkout else { return }
         if session.kind == .benchmark {
             benchmark = BenchmarkRequest(programSessionID: session.id)
         } else {
@@ -177,6 +193,7 @@ final class AppModel: ObservableObject {
 
     /// The session with indoor stand-ins for its walks and runs (hot days). It still counts as the plan's session.
     func startIndoors(_ session: ProgramSession) {
+        guard canStartWorkout else { return }
         let eased = easedForSoreSpots(OutdoorCardio.indoorPlan(session.plan, equipment: training.profile.equipment))
         activeWorkout = ActiveWorkoutRequest(plan: eased.plan, programSessionID: session.id, kind: session.kind,
                                              soreSpotChanges: eased.changes, lowImpactChanges: eased.lowImpactChanges)
@@ -184,6 +201,7 @@ final class AppModel: ObservableObject {
 
     /// A class-style HIIT session. It saves to Health as HIIT.
     func startClass(_ plan: WorkoutPlan, skipPreview: Bool = false) {
+        guard canStartWorkout else { return }
         let eased = easedForSoreSpots(plan)
         activeWorkout = ActiveWorkoutRequest(plan: eased.plan, kind: .hiit,
                                              skipPreview: skipPreview && eased.isUnchanged,
@@ -192,6 +210,7 @@ final class AppModel: ObservableObject {
 
     /// A Zone 2 workout. Outdoor walks and rides record their route and get water reminders on hot days.
     func startZoneTwo(_ plan: WorkoutPlan) {
+        guard canStartWorkout else { return }
         let eased = easedForSoreSpots(plan)
         activeWorkout = ActiveWorkoutRequest(plan: eased.plan, kind: .zoneTwo,
                                              waterEveryMinutes: waterReminderMinutes(for: eased.plan),
@@ -231,7 +250,7 @@ final class AppModel: ObservableObject {
     /// Siri's "Start today's workout": the next session of the plan, or Today if there's no plan yet.
     func startTodaysWorkout() {
         selectedTab = .today
-        guard !training.loadFailed, activeWorkout == nil, benchmark == nil else { return }
+        guard canStartWorkout else { return }
         guard training.data.hasCompletedOnboarding,
               let program = training.data.program,
               let next = training.log.nextSession(in: program) else { return }
@@ -239,6 +258,7 @@ final class AppModel: ObservableObject {
     }
 
     func start(quick plan: WorkoutPlan, skipPreview: Bool = false) {
+        guard canStartWorkout else { return }
         let eased = easedForSoreSpots(plan)
         activeWorkout = ActiveWorkoutRequest(plan: eased.plan, skipPreview: skipPreview && eased.isUnchanged,
                                              waterEveryMinutes: waterReminderMinutes(for: eased.plan),
@@ -247,6 +267,7 @@ final class AppModel: ObservableObject {
     }
 
     func start(_ challenge: Challenge, day: ChallengeDay) {
+        guard canStartWorkout else { return }
         activeWorkout = ActiveWorkoutRequest(plan: challenge.plan(for: day),
                                              challengeDay: ChallengeDayRef(challengeID: challenge.id, day: day.number))
     }
@@ -262,41 +283,8 @@ final class AppModel: ObservableObject {
     }
 
     func startBenchmark() {
+        guard canStartWorkout else { return }
         benchmark = BenchmarkRequest()
-    }
-
-    /// Saves a finished (or ended-early) workout if anything was done, and sends it to Health.
-    @discardableResult
-    func finish(_ engine: WorkoutEngine, programSessionID: UUID?, kind: SessionKind?,
-                challengeDay: ChallengeDayRef? = nil) -> Bool {
-        if pendingWorkout == nil {
-            guard var workout = completedWorkout(engine, programSessionID: programSessionID, kind: kind,
-                                                 challengeDay: challengeDay) else { return true }
-            let samples = training.allowsOwnerServices ? heartRate.stop() : []
-            workout.heartRate = HeartRateStats(samples: samples)
-            workout.heartRateSummary = HeartRateSummary(samples: samples, maxHeartRate: workoutMaxHeartRate,
-                                                        setEnds: engine.log.filter { !$0.skipped }.map(\.endedAt))
-            routes.finish()
-            workout.route = routes.recordedRoute
-            pendingWorkout = (workout, samples)
-        }
-        guard let (workout, heartSamples) = pendingWorkout, training.record(workout) else { return false }
-        pendingWorkout = nil
-        let summary = workout.summary
-        DiagnosticLog.shared.record("finished \(workout.title): \(summary.completedSets) sets, \(summary.activeSeconds / 60) min, HR \(workout.heartRate == nil ? "none" : "recorded")")
-        if training.allowsOwnerServices { Task { await health.save(workout, heartRate: heartSamples, route: workout.route) } }
-        return true
-    }
-
-    /// The workout `finish` would save, without heart rate or route. Nil when no set was done.
-    private func completedWorkout(_ engine: WorkoutEngine, programSessionID: UUID?, kind: SessionKind?,
-                                  challengeDay: ChallengeDayRef?) -> CompletedWorkout? {
-        guard let summary = engine.summary, summary.completedSets > 0 else { return nil }
-        // A challenge day only counts when every set was done.
-        let challenge = summary.skippedSets == 0 && !summary.endedEarly ? challengeDay : nil
-        return CompletedWorkout(programSessionID: programSessionID, kind: kind,
-                                title: engine.plan.title, summary: summary, log: engine.log,
-                                challengeDay: challenge)
     }
 
     // MARK: Motivation
@@ -305,19 +293,6 @@ final class AppModel: ObservableObject {
     func motivation(now: Date = Date()) -> MotivationStatus {
         MotivationStatus.compute(log: training.log(including: health.externalWorkouts),
                                  goalMinutes: dailyGoalMinutes, now: now)
-    }
-
-    /// What a just-finished workout earns: XP, level, badges, trek stops and records. Shown on the finish screen.
-    func celebration(for engine: WorkoutEngine, programSessionID: UUID?, kind: SessionKind?,
-                     challengeDay: ChallengeDayRef?) -> Celebration? {
-        guard let workout = completedWorkout(engine, programSessionID: programSessionID, kind: kind,
-                                             challengeDay: challengeDay) else { return nil }
-        let now = max(Date(), workout.summary.endedAt)
-        let log = training.log(including: health.externalWorkouts)
-        let before = MotivationStatus.compute(log: log, goalMinutes: dailyGoalMinutes, now: now)
-        let after = MotivationStatus.compute(log: TrainingLog(workouts: log.workouts + [workout], external: log.external),
-                                             goalMinutes: dailyGoalMinutes, now: now)
-        return Celebration(before: before, after: after, workoutID: workout.id)
     }
 
     /// The five-minute workout for low-energy days.
@@ -344,6 +319,7 @@ final class AppModel: ObservableObject {
               let member = household.household.member(id: member.id), household.activate(member) else { return }
         heartRate.stop()
         training.load(file: household.trainingFile(for: member), isPrimaryUser: member.isPrimary)
+        refreshWorkoutRecovery()
         let stored = defaults.integer(forKey: Keys.dailyGoalMinutes(for: member))
         dailyGoalMinutes = stored > 0 ? stored : AppModel.defaultDailyGoalMinutes
         selectedTab = .today

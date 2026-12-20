@@ -44,22 +44,12 @@ struct TrainingRecoveryView: View {
 }
 
 extension View {
-    func trainingSaveAlert(_ store: TrainingStore, enabled: Bool = true,
-                           discardWorkout: (() -> Void)? = nil) -> some View {
+    func trainingSaveAlert(_ store: TrainingStore, enabled: Bool = true) -> some View {
         alert("Couldn’t save training data", isPresented: Binding(
             get: { enabled && store.saveError != nil }, set: { if !$0 { store.saveError = nil } })) {
-                if let discardWorkout {
-                    Button("Keep workout", role: .cancel) { store.saveError = nil }
-                    Button("Discard unsaved workout", role: .destructive) {
-                        store.saveError = nil
-                        discardWorkout()
-                    }
-                } else {
-                    Button("OK") { store.saveError = nil }
-                }
+                Button("OK") { store.saveError = nil }
             } message: {
                 if let error = store.saveError { Text(error) }
-                if discardWorkout != nil { Text("Tap Done again to retry saving your workout.") }
             }
     }
 }
