@@ -34,7 +34,9 @@ struct WorkoutCheckpoint: Codable, Equatable {
 
     func completedWorkout() -> CompletedWorkout? {
         guard let summary = engine.summary, summary.completedSets > 0 else { return nil }
-        let challenge = summary.skippedSets == 0 && !summary.endedEarly ? request.challengeDay : nil
+        let shortened = request.durationSelection?.reason.isShortened == true
+        let duration = request.durationSelection?.record(for: engine, prescription: request.plan)
+        let challenge = !shortened && summary.skippedSets == 0 && !summary.endedEarly ? request.challengeDay : nil
         return CompletedWorkout(
             id: request.id, programSessionID: request.programSessionID, kind: request.kind,
             title: engine.plan.title, summary: summary, log: engine.log, challengeDay: challenge,
@@ -43,9 +45,13 @@ struct WorkoutCheckpoint: Codable, Equatable {
                                                setEnds: engine.log.filter { !$0.skipped }.map(\.endedAt)),
             route: route.flatMap { $0.isEmpty ? nil : $0 },
             programCredit: request.programSessionID.map { _ in
-                (request.programTargets ?? ProgramWorkoutTargets(plan: request.plan)).credit(for: engine)
+                (request.programTargets ?? ProgramWorkoutTargets(plan: request.plan))
+                    .credit(for: engine, timedPrescription: shortened ? request.plan : nil,
+                            acceptedCappedPrescription: shortened && request.plan.interval?.capSeconds != nil &&
+                                duration?.completion == .completed)
             },
-            replay: WorkoutReplay(plan: engine.plan, log: engine.log, source: request.workoutSource, units: units))
+            replay: WorkoutReplay(plan: engine.plan, log: engine.log, source: request.workoutSource, units: units),
+            durationRecord: duration)
     }
 
     func validate(for profile: Profile) throws {

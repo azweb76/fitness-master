@@ -28,6 +28,17 @@ struct TodayScheduledWorkout: View {
                 sessionContent(session, indoors: false)
             case .indoors(let session):
                 sessionContent(session, indoors: true)
+            case .shortened(let session, let indoors, let minutes):
+                Text("Week \(session.week.formatted()) of \(session.weeks.formatted())")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                heading(Text(CoachCopy.title(recommendation.primary)), symbol: indoors ? "house" : "timer")
+                if let detail = app.coachWorkoutDetail(.shortened(session, indoors: indoors, minutes: minutes)) {
+                    Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                }
+                if indoors || OutdoorCardio.isOutdoor(session.remaining) {
+                    HeatCard(heat: app.heat, units: training.profile.units)
+                }
+                startButton("Preview shortened workout")
             case .routine(let routine):
                 heading(Text(CoachCopy.title(.routine(routine))), symbol: "figure.cooldown")
                 if let detail = app.coachWorkoutDetail(.routine(routine)) {
@@ -127,7 +138,7 @@ struct TodayScheduledWorkout: View {
             workoutOptionsMenu
         }
         switch recommendation.primary {
-        case .session, .indoors, .routine, .benchmark, .browse: timeMenu
+        case .session, .indoors, .shortened, .routine, .benchmark, .browse: timeMenu
         default: EmptyView()
         }
     }
@@ -150,8 +161,8 @@ struct TodayScheduledWorkout: View {
 
     private var timeMenu: some View {
         Menu {
-            Button("No time limit") { app.updateCoachTimeBudget(nil) }
-            ForEach([5, 10, 15, 20, 30], id: \.self) { minutes in
+            Button("Full workout") { app.updateCoachTimeBudget(nil) }
+            ForEach(WorkoutDurationAdapter.minutes, id: \.self) { minutes in
                 Button("\(minutes.formatted()) minutes") { app.updateCoachTimeBudget(minutes) }
             }
         } label: {

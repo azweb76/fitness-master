@@ -48,8 +48,15 @@ struct ProgramWorkoutTargets: Codable, Hashable, Sendable {
         adapted = adapted || !indices.isEmpty
     }
 
-    func credit(for engine: WorkoutEngine) -> ProgramWorkoutCredit {
-        let completed = Set(engine.log.filter { !$0.skipped }.map(\.position))
+    func credit(for engine: WorkoutEngine, timedPrescription: WorkoutPlan? = nil,
+                acceptedCappedPrescription: Bool = false) -> ProgramWorkoutCredit {
+        if acceptedCappedPrescription {
+            return ProgramWorkoutCredit(requiredSetCount: requiredSetCount,
+                                        creditedPositions: positionsByBlock.flatMap { $0 } + waivedPositions,
+                                        adapted: adapted, attemptWasPartial: false)
+        }
+        let completed = timedPrescription.map { WorkoutDurationSelection.completedPositions(in: engine, prescription: $0) }
+            ?? Set(engine.log.filter { !$0.skipped }.map(\.position))
         var credited: [WorkoutPosition] = []
         var allPrescribedSetsDone = true
         for (block, positions) in positionsByBlock.enumerated() {

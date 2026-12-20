@@ -73,6 +73,15 @@ struct WorkoutLogDetailView: View {
                 LabeledContent("Date", value: workout.date.formatted(date: .abbreviated, time: .shortened))
                 LabeledContent("Time", value: "\(Int(workout.minutes.rounded())) min")
                 LabeledContent("Sets", value: "\(workout.summary.completedSets)")
+                if let record = workout.durationRecord {
+                    LabeledContent("Selected time", value: "\(record.selection.selectedMinutes.formatted()) min")
+                    LabeledContent("Original estimate", value: "\(Int(ceil(Double(record.selection.originalSeconds) / 60)).formatted()) min")
+                    if record.selection.reason.isShortened {
+                        Label(record.completion == .completed ? "Shortened workout completed" : "Shortened workout partially completed",
+                              systemImage: record.completion == .completed ? "checkmark.circle" : "circle.lefthalf.filled")
+                            .font(.subheadline)
+                    }
+                }
                 if workout.programCredit?.attemptWasPartial == true {
                     Label("Partial program workout", systemImage: "circle.lefthalf.filled")
                 }

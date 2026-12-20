@@ -40,6 +40,8 @@ struct IntervalSpec: Codable, Hashable, Sendable {
     var format: Format
     /// AMRAP: the workout ends when this much workout time has passed.
     var capSeconds: Int?
+    /// Exercise slots in one cycle. Older saved plans can infer this from their set order.
+    var roundSize: Int?
 }
 
 /// One exercise in an interval workout, with its reps or seconds.
@@ -89,7 +91,7 @@ enum IntervalWorkouts {
                 return PlannedBlock(move.exerciseID, sets: [set(move)])
             }
         }
-        return WorkoutPlan(title: "EMOM · \(minutes) min", blocks: blocks, interval: IntervalSpec(format: .emom))
+        return WorkoutPlan(title: "EMOM · \(minutes) min", blocks: blocks, interval: IntervalSpec(format: .emom, roundSize: moves.count))
     }
 
     /// As many rounds as possible of the circuit in `minutes`. The exercises run back to back with no rest.
@@ -111,7 +113,7 @@ enum IntervalWorkouts {
             return block
         }
         return WorkoutPlan(title: "AMRAP · \(minutes) min", blocks: blocks,
-                           interval: IntervalSpec(format: .amrap, capSeconds: minutes * 60))
+                           interval: IntervalSpec(format: .amrap, capSeconds: minutes * 60, roundSize: moves.count))
     }
 
     /// `rounds` bursts of `work` seconds with `rest` seconds between. Several exercises take turns.
@@ -129,7 +131,7 @@ enum IntervalWorkouts {
         }
         let seconds = rounds * (max(work, 5) + max(rest, 0)) - max(rest, 0)
         let minutes = max(1, Int((Double(seconds) / 60).rounded()))
-        return WorkoutPlan(title: "Tabata · \(minutes) min", blocks: blocks, interval: IntervalSpec(format: .tabata))
+        return WorkoutPlan(title: "Tabata · \(minutes) min", blocks: blocks, interval: IntervalSpec(format: .tabata, roundSize: ids.count))
     }
 
     /// Ready-made interval workouts for Train and the watch, using what the person owns.

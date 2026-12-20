@@ -225,23 +225,22 @@ enum WorkoutEstimate {
     static func seconds(for plan: WorkoutPlan) -> TimeInterval {
         // An AMRAP lasts exactly as long as its time cap.
         if let cap = plan.interval?.capSeconds { return TimeInterval(cap) }
-        var total: TimeInterval = 0
-        for (blockIndex, block) in plan.blocks.enumerated() {
-            for (setIndex, set) in block.sets.enumerated() {
-                // An EMOM set and its rest fill a fixed window.
-                if let window = set.windowSeconds {
-                    total += TimeInterval(window)
-                    continue
-                }
-                switch set.target {
-                case .reps(let reps): total += TimeInterval(reps) * secondsPerRep
-                case .duration(let seconds), .repsInTime(let seconds): total += TimeInterval(seconds)
-                case .maxReps, .maxDuration: total += openEndedSetSeconds
-                }
-                let isLast = blockIndex == plan.blocks.count - 1 && setIndex == block.sets.count - 1
-                if !isLast { total += TimeInterval(set.recovery.seconds) }
-            }
+        let order = plan.setOrder
+        return order.enumerated().reduce(0) { total, item in
+            let (index, position) = item
+            let set = plan.blocks[position.block].sets[position.set]
+            if let window = set.windowSeconds { return total + TimeInterval(window) }
+            let next = index + 1
+            let usesRecovery = next < order.count && !plan.isSupersetContinuation(from: position, to: order[next])
+            return total + workSeconds(for: set.target) + (usesRecovery ? TimeInterval(set.recovery.seconds) : 0)
         }
-        return total
+    }
+
+    static func workSeconds(for target: SetTarget) -> TimeInterval {
+        switch target {
+        case .reps(let reps): TimeInterval(reps) * secondsPerRep
+        case .duration(let seconds), .repsInTime(let seconds): TimeInterval(seconds)
+        case .maxReps, .maxDuration: openEndedSetSeconds
+        }
     }
 }

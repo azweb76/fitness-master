@@ -97,6 +97,7 @@ struct CompletedWorkout: Codable, Hashable, Identifiable, Sendable {
     var programCredit: ProgramWorkoutCredit?
     /// Exact prescription for repeat, including format, exercise order, and set inputs.
     var replay: WorkoutReplay?
+    var durationRecord: WorkoutDurationRecord?
 
     var date: Date { summary.startedAt }
     var minutes: Double { Double(summary.activeSeconds) / 60 }

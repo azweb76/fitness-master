@@ -10271,6 +10271,182 @@
           }
         }
       }
+    },
+    "Fewer sets or exercises. Main movements, warm-up, and cool-down are kept." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menos series o ejercicios. Se mantienen los movimientos principales, el calentamiento y la vuelta a la calma."
+          }
+        }
+      }
+    },
+    "Full workout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenamiento completo"
+          }
+        }
+      }
+    },
+    "Original estimate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duración original estimada"
+          }
+        }
+      }
+    },
+    "Preview %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver %@"
+          }
+        }
+      }
+    },
+    "Preview shortened workout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver entrenamiento abreviado"
+          }
+        }
+      }
+    },
+    "Selected time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiempo seleccionado"
+          }
+        }
+      }
+    },
+    "Shortened indoor workout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenamiento abreviado en interiores"
+          }
+        }
+      }
+    },
+    "Shortened workout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenamiento abreviado"
+          }
+        }
+      }
+    },
+    "Shortened workout completed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenamiento abreviado completado"
+          }
+        }
+      }
+    },
+    "Shortened workout partially completed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenamiento abreviado completado en parte"
+          }
+        }
+      }
+    },
+    "The circuit and work-to-rest pattern stay the same." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se mantienen el circuito y los intervalos de ejercicio y descanso."
+          }
+        }
+      }
+    },
+    "The full workout fits your selected time." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El entrenamiento completo cabe en el tiempo seleccionado."
+          }
+        }
+      }
+    },
+    "The main activity is shorter. Warm-up, cool-down, and recovery are kept." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La actividad principal es más corta. Se mantienen el calentamiento, la vuelta a la calma y la recuperación."
+          }
+        }
+      }
+    },
+    "This shorter workout counts toward your activity. Finishing the full workout is required for challenge credit." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este entrenamiento abreviado cuenta como actividad. Para completar el reto debes terminar el entrenamiento completo."
+          }
+        }
+      }
+    },
+    "This workout needs more than %@ minutes to keep its essential parts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este entrenamiento necesita más de %@ minutos para conservar sus partes esenciales."
+          }
+        }
+      }
+    },
+    "Workout length" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duración del entrenamiento"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

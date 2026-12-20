@@ -9,6 +9,8 @@ enum CoachCopy {
         case .nextBlock: String(localized: "Start the next block")
         case .session(let session): String(localized: String.LocalizationValue(session.scheduled.kind.title))
         case .indoors: String(localized: "Indoor workout")
+        case .shortened(_, let indoors, _):
+            indoors ? String(localized: "Shortened indoor workout") : String(localized: "Shortened workout")
         case .routine(.fiveMinutes): String(localized: "5-minute workout")
         case .routine(.mobility): String(localized: "Mobility")
         case .routine(.deskReset): String(localized: "5-minute desk reset")

@@ -62,8 +62,23 @@ struct RootView: View {
                 soreSpotChanges: request.soreSpotChanges,
                 lowImpactChanges: request.lowImpactChanges,
                 zoneRange: request.zoneRange,
-                checkpoint: { engine, date in app.checkpointWorkout(engine, request: request, at: date) },
-                saveFinished: { engine in app.saveFinishedWorkout(engine, request: request) },
+                initialDuration: request.durationSelection,
+                isChallenge: request.challengeDay != nil,
+                selectDuration: { minutes in app.selectWorkoutDuration(minutes, requestID: request.id) },
+                durationFallback: { minutes in app.durationFallback(within: minutes) },
+                startDurationFallback: { routine in app.startDurationFallback(routine, requestID: request.id) },
+                checkpoint: { engine, date in
+                    let current = app.activeWorkout ?? request
+                    guard current.id == request.id else { return nil }
+                    return app.checkpointWorkout(engine, request: current, at: date)
+                },
+                saveFinished: { engine in
+                    let current = app.activeWorkout ?? request
+                    guard current.id == request.id else {
+                        return .failed(String(localized: "Workout details were unavailable."))
+                    }
+                    return app.saveFinishedWorkout(engine, request: current)
+                },
                 remainingSession: { app.remainingSession(after: request) },
                 onClose: { engine in
                     if engine == nil { app.discardWorkout() }

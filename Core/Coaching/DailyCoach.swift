@@ -50,6 +50,7 @@ enum DailyCoach {
         case nextBlock(ProgramLevel)
         case session(Session)
         case indoors(Session)
+        case shortened(Session, indoors: Bool, minutes: Int)
         case routine(Routine)
         case deferSession(Session)
         case browse
@@ -151,6 +152,12 @@ enum DailyCoach {
             let safeIndoor = eligible(indoorNeeds) && !indoorNeeds.isOutdoor
             if safeIndoor {
                 if let minutes, indoorNeeds.seconds > Double(minutes) * 60 {
+                    let preparedIndoor = WorkoutPreparation(indoor, profile: data.profile, library: library).plan
+                    if !(readiness == .low && activity.recentLoad),
+                       WorkoutDurationAdapter.option(for: preparedIndoor, minutes: minutes, library: library) != nil {
+                        return choice(.shortened(session, indoors: true, minutes: minutes), [.outdoorHeat, .limitedTime(minutes)],
+                                      [.indoors(session), lighter], cooler: cooler)
+                    }
                     return choice(lighter ?? .browse, [.outdoorHeat, .limitedTime(minutes)], [.indoors(session)], cooler: cooler)
                 }
                 if readiness == .low, activity.recentLoad, let lighter {
@@ -168,6 +175,11 @@ enum DailyCoach {
             return choice(lighter ?? .browse, [.sessionDeferred], [planned])
         }
         if let minutes, needs.seconds > Double(minutes) * 60 {
+            if !(readiness == .low && activity.recentLoad),
+               WorkoutDurationAdapter.option(for: prepared.plan, minutes: minutes, library: library) != nil {
+                return choice(.shortened(session, indoors: false, minutes: minutes), [.limitedTime(minutes)] + adjustments,
+                              [planned, lighter])
+            }
             return choice(lighter ?? .browse, [.limitedTime(minutes)], [planned])
         }
         if readiness == .low, activity.recentLoad, let lighter {

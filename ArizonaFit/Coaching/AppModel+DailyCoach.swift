@@ -39,6 +39,8 @@ extension AppModel {
         case .nextBlock: training.rebuildProgram(goalMinutes: dailyGoalMinutes, advance: true)
         case .session(let session): start(session.scheduled)
         case .indoors(let session): startIndoors(session.scheduled)
+        case .shortened(let session, let indoors, let minutes):
+            startShortenedSession(session.scheduled, indoors: indoors, minutes: minutes)
         case .routine(let routine): start(quick: routine.plan, source: routine.source)
         case .deferSession(let session): deferCoachSession(session.scheduled.id)
         case .browse: selectedTab = .train
@@ -66,6 +68,10 @@ extension AppModel {
         case .indoors(let session):
             plan = OutdoorCardio.indoorPlan(session.remaining, equipment: training.profile.equipment)
         case .routine(let routine): plan = routine.plan
+        case .shortened(let session, let indoors, let minutes):
+            let full = indoors ? OutdoorCardio.indoorPlan(session.remaining, equipment: training.profile.equipment) : session.remaining
+            let prepared = easedForSoreSpots(full).plan
+            return WorkoutDurationAdapter.option(for: prepared, minutes: minutes).map { CoachCopy.durationAndExercises($0.plan) }
         default: return nil
         }
         return CoachCopy.durationAndExercises(easedForSoreSpots(plan).plan)

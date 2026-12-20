@@ -48,6 +48,8 @@ struct ActiveWorkoutRequest: Identifiable, Codable, Hashable {
     var programTargets: ProgramWorkoutTargets?
     var workoutSource: WorkoutCatalogID?
     var prefersSavedInputs: Bool?
+    var durationSource: WorkoutDurationSource?
+    var durationSelection: WorkoutDurationSelection?
 }
 
 /// Starts the benchmark flow, optionally as the program's re-test session.
@@ -200,7 +202,7 @@ final class AppModel: ObservableObject {
         startProgramWorkout(session, indoors: true, skipPreview: false)
     }
 
-    private func startProgramWorkout(_ session: ProgramSession, indoors: Bool, skipPreview: Bool) {
+    private func startProgramWorkout(_ session: ProgramSession, indoors: Bool, skipPreview: Bool, minutes: Int? = nil) {
         var prescription = training.log.prescription(for: session)
         if indoors {
             prescription.plan = OutdoorCardio.indoorPlan(prescription.plan, equipment: training.profile.equipment)
@@ -208,12 +210,25 @@ final class AppModel: ObservableObject {
         let eased = easedForSoreSpots(prescription.plan)
         prescription.targets.omitBlocks(eased.removedBlocks)
         prescription.targets.adapted = indoors || !eased.isUnchanged
-        activeWorkout = ActiveWorkoutRequest(plan: eased.plan, programSessionID: session.id, kind: session.kind,
+        var request = ActiveWorkoutRequest(plan: eased.plan, programSessionID: session.id, kind: session.kind,
                                              skipPreview: skipPreview && eased.isUnchanged,
                                              waterEveryMinutes: indoors ? nil : waterReminderMinutes(for: eased.plan),
                                              recordsRoute: !indoors && recordsRoute(for: eased.plan),
                                              soreSpotChanges: eased.changes, lowImpactChanges: eased.lowImpactChanges,
+                                             zoneRange: eased.plan.targetZone.flatMap {
+                                                 HeartRateRange(zone: $0, maxHeartRate: workoutMaxHeartRate)
+                                             },
                                              programTargets: prescription.targets)
+        if let minutes {
+            guard request.applyDuration(minutes) else { return }
+            request.skipPreview = false
+        }
+        activeWorkout = request
+    }
+
+    func startShortenedSession(_ session: ProgramSession, indoors: Bool, minutes: Int) {
+        guard canStartWorkout, session.kind != .benchmark else { return }
+        startProgramWorkout(session, indoors: indoors, skipPreview: false, minutes: minutes)
     }
 
     func finishRemainingExercises(in session: ProgramSession) {
@@ -275,6 +290,8 @@ final class AppModel: ObservableObject {
         case .session(let session): start(session.scheduled)
         case .indoors(let session): startIndoors(session.scheduled)
         case .routine(let routine): start(quick: routine.plan, source: routine.source)
+        case .shortened(let session, let indoors, let minutes):
+            startShortenedSession(session.scheduled, indoors: indoors, minutes: minutes)
         default: break
         }
     }

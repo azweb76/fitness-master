@@ -506,4 +506,42 @@ final class AppModelTests: XCTestCase {
         XCTAssertNil(model.coachTimeBudget?.value(on: date + 86_400))
     }
 
+
+    func testSiriAndTodayPreviewTheSameShortenedSession() throws {
+        let model = makeModel()
+        let date = Date()
+        model.health.customMaxHeartRate = 180
+        let plan = ZoneTwo.make(exerciseID: ExerciseLibrary.ID.briskWalk, minutes: 30)
+        let scheduled = ProgramSession(kind: .zoneTwo, plan: plan)
+        var data = TrainingData()
+        data.hasCompletedOnboarding = true
+        data.benchmarks = [BenchmarkResult(date: date, pushUps: 5, plankSeconds: 30, squatsIn60: 15, runWalkMeters: 1500)]
+        data.program = Program(title: "Plan", weeks: [ProgramWeek(number: 1, isDeload: false, sessions: [scheduled])])
+        XCTAssertTrue(model.training.replaceAll(with: data))
+        model.updateCoachTimeBudget(15)
+        let recommendation = model.dailyRecommendation()
+        guard case .shortened(let session, let indoors, let minutes) = recommendation.primary else {
+            return XCTFail("Expected the shortened scheduled session")
+        }
+        XCTAssertEqual(session.scheduled.id, scheduled.id)
+        XCTAssertFalse(indoors)
+        XCTAssertEqual(minutes, 15)
+        XCTAssertEqual(model.coachWidgetSnapshot()?.nextWorkout, CoachCopy.title(recommendation.primary))
+        model.startTodaysWorkout()
+        let request = try XCTUnwrap(model.activeWorkout)
+        XCTAssertFalse(request.skipPreview)
+        XCTAssertEqual(request.programSessionID, scheduled.id)
+        XCTAssertEqual(request.plan.targetZone, ZoneTwo.zone)
+        XCTAssertEqual(request.zoneRange, HeartRateRange(zone: ZoneTwo.zone, maxHeartRate: 180))
+        XCTAssertEqual(WorkoutEstimate.seconds(for: request.plan), 900)
+        XCTAssertEqual(model.training.data.program?.weeks.first?.sessions.first?.plan, plan)
+
+        XCTAssertNil(model.selectWorkoutDuration(10, requestID: request.id))
+        XCTAssertEqual(model.activeWorkout, request)
+        XCTAssertNotNil(model.durationFallback(within: 5))
+        let restored = try XCTUnwrap(model.selectWorkoutDuration(nil, requestID: request.id))
+        XCTAssertEqual(restored.plan, plan)
+        XCTAssertNil(restored.durationSelection)
+    }
+
 }

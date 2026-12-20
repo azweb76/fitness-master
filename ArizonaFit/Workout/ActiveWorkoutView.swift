@@ -60,6 +60,12 @@ struct ActiveWorkoutView: View {
     private let checkpoint: ((WorkoutEngine, Date) -> String?)?
     private let saveFinished: ((WorkoutEngine) -> WorkoutSaveResult)?
     private let remainingSession: (() -> ProgramSession?)?
+    private let isChallenge: Bool
+    private let selectDuration: ((Int?) -> ActiveWorkoutRequest?)?
+    private let durationFallback: ((Int) -> DailyCoach.Routine?)?
+    private let startDurationFallback: ((DailyCoach.Routine) -> Void)?
+    @State private var durationSelection: WorkoutDurationSelection?
+    @State private var unavailableMinutes: Int?
     @State private var lastCheckpointAt = Date.distantPast
     @State private var checkpointError: String?
     @State private var completion: WorkoutSaveResult?
@@ -81,6 +87,11 @@ struct ActiveWorkoutView: View {
          soreSpotChanges: [SoreSpotSwap.Change] = [],
          lowImpactChanges: [LowImpact.Change] = [],
          zoneRange: HeartRateRange? = nil,
+         initialDuration: WorkoutDurationSelection? = nil,
+         isChallenge: Bool = false,
+         selectDuration: ((Int?) -> ActiveWorkoutRequest?)? = nil,
+         durationFallback: ((Int) -> DailyCoach.Routine?)? = nil,
+         startDurationFallback: ((DailyCoach.Routine) -> Void)? = nil,
          checkpoint: ((WorkoutEngine, Date) -> String?)? = nil,
          saveFinished: ((WorkoutEngine) -> WorkoutSaveResult)? = nil,
          remainingSession: (() -> ProgramSession?)? = nil,
@@ -93,6 +104,11 @@ struct ActiveWorkoutView: View {
         self.soreSpotChanges = soreSpotChanges
         self.lowImpactChanges = lowImpactChanges
         self.workingWeights = workingWeights
+        self.isChallenge = isChallenge
+        self.selectDuration = selectDuration
+        self.durationFallback = durationFallback
+        self.startDurationFallback = startDurationFallback
+        _durationSelection = State(initialValue: initialDuration)
         self.prefersSavedInputs = prefersSavedInputs
         self.waterEveryMinutes = waterEveryMinutes
         self.startImmediately = startImmediately
@@ -111,7 +127,7 @@ struct ActiveWorkoutView: View {
                 switch engine.phase {
                 case .notStarted:
                     WorkoutPreview(plan: engine.plan, library: library, soreSpotChanges: soreSpotChanges,
-                                   lowImpactChanges: lowImpactChanges) {
+                                   lowImpactChanges: lowImpactChanges, durationPicker: durationPicker) {
                         let start = Date()
                         engine.start(at: start)
                         now = start
@@ -127,7 +143,7 @@ struct ActiveWorkoutView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(DesignTokens.groupedBackground.ignoresSafeArea())
-            .navigationTitle(engine.isFinished ? "" : engine.plan.title)
+            .navigationTitle(engine.isFinished ? "" : workoutTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             .safeAreaInset(edge: .bottom) {
@@ -214,6 +230,26 @@ struct ActiveWorkoutView: View {
         }
         .interactiveDismissDisabled()
         .sheet(item: $infoExercise) { ExerciseDetailSheet(exercise: $0) }
+    }
+
+    private var workoutTitle: String {
+        durationSelection?.reason.isShortened == true ? String(localized: "Shortened workout") : engine.plan.title
+    }
+
+    private var durationPicker: WorkoutDurationPicker? {
+        guard let selectDuration else { return nil }
+        return WorkoutDurationPicker(
+            selection: durationSelection, unavailableMinutes: unavailableMinutes,
+            isChallenge: isChallenge, fallback: unavailableMinutes.flatMap { durationFallback?($0) },
+            onSelect: { minutes in
+                if let request = selectDuration(minutes) {
+                    durationSelection = request.durationSelection
+                    unavailableMinutes = nil
+                    engine = WorkoutEngine(plan: request.plan)
+                } else {
+                    unavailableMinutes = minutes
+                }
+            }, onFallback: { routine in startDurationFallback?(routine) })
     }
 
     private func writeCheckpoint(at date: Date) {
@@ -883,10 +919,12 @@ struct WorkoutPreview: View {
     let library: ExerciseLibrary
     var soreSpotChanges: [SoreSpotSwap.Change] = []
     var lowImpactChanges: [LowImpact.Change] = []
+    var durationPicker: WorkoutDurationPicker?
     let onStart: () -> Void
 
     var body: some View {
         List {
+            if let durationPicker { durationPicker }
             if !lowImpactChanges.isEmpty {
                 LowImpactChangesSection(changes: lowImpactChanges, library: library)
             }
@@ -897,7 +935,7 @@ struct WorkoutPreview: View {
                 if let interval = plan.interval {
                     LabeledContent("Format", value: String(localized: String.LocalizationValue(interval.format.subtitle)))
                 }
-                LabeledContent("Estimated time", value: "\(Int((WorkoutEstimate.seconds(for: plan) / 60).rounded())) min")
+                LabeledContent("Estimated time", value: "\(Int(ceil(WorkoutEstimate.seconds(for: plan) / 60))) min")
                 if plan.interval?.format != .amrap {
                     LabeledContent("Sets", value: "\(plan.totalSets)")
                 }
@@ -929,6 +967,7 @@ struct WorkoutPreview: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
+            .disabled(durationPicker?.unavailableMinutes != nil)
             .padding(DesignTokens.spaceMD)
             .background(.regularMaterial)
         }
@@ -942,7 +981,10 @@ enum PlanText {
         guard let first = block.sets.first else { return "" }
         let target = ActiveWorkoutView.describe(first.target)
         if format == .amrap { return String(localized: "\(target) a round") }
-        var text = block.sets.count > 1 ? "\(block.sets.count) × \(target)" : target
+        let targets = block.sets.map(\.target)
+        var text = targets.allSatisfy { $0 == first.target }
+            ? (block.sets.count > 1 ? "\(block.sets.count) × \(target)" : target)
+            : ListFormatter.localizedString(byJoining: targets.map(ActiveWorkoutView.describe))
         if first.windowSeconds != nil { text += " · " + String(localized: "every minute") }
         if first.recovery.kind == .walk, first.recovery.seconds > 0 {
             text += " · walk \(ActiveWorkoutView.clock(TimeInterval(first.recovery.seconds)))"
