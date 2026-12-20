@@ -11,12 +11,17 @@ struct PhoneWidgetSnapshot: Codable, Hashable, Sendable {
     var streak: Int
     var minutesToday: Double
     var goalMinutes: Int
-    /// "Strength A · week 2", or nil when there's no plan.
+    /// Today's coaching recommendation, written by the phone app.
     var nextWorkout: String?
     var nextWorkoutDetail: String?
     var readinessScore: Int?
     /// "Train as planned".
     var readinessTitle: String?
+    var recommendationExpiresAt: Date?
+
+    func hasRecommendation(on date: Date, calendar: Calendar = .current) -> Bool {
+        calendar.isDate(updatedAt, inSameDayAs: date) && (recommendationExpiresAt.map { date < $0 } ?? true)
+    }
 
     var goalProgress: Double { goalMinutes > 0 ? min(minutesToday / Double(goalMinutes), 1) : 0 }
 

@@ -11,7 +11,7 @@ struct TodayView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: DesignTokens.spaceMD) {
-                    TodayScheduledWorkout(action: TodayPlan(data: training.data).action)
+                    TodayScheduledWorkout(recommendation: app.dailyRecommendation(now: now))
                     TodayProgressHeader(log: log, now: now, goal: app.dailyGoalMinutes, weeklyGoal: training.profile.daysPerWeek)
                     TodayQuickActions()
                     otherActions(log: log, now: now)

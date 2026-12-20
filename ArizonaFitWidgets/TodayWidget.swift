@@ -29,10 +29,15 @@ struct TodayProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<TodayEntry>) -> Void) {
         let now = Date()
-        let entry = TodayEntry(date: now, snapshot: PhoneWidgetSnapshot.load())
-        // Refresh after midnight so yesterday's minutes don't linger; the app reloads us whenever it changes.
-        let midnight = Calendar.current.startOfDay(for: now.addingTimeInterval(86_400)).addingTimeInterval(60)
-        completion(Timeline(entries: [entry], policy: .after(midnight)))
+        let snapshot = PhoneWidgetSnapshot.load()
+        let calendar = Calendar.current
+        let midnight = calendar.dateInterval(of: .day, for: now)?.end ?? now.addingTimeInterval(86_400)
+        var entries = [TodayEntry(date: now, snapshot: snapshot)]
+        if let expiry = snapshot?.recommendationExpiresAt, expiry > now, expiry < midnight {
+            entries.append(TodayEntry(date: expiry, snapshot: snapshot))
+        }
+        entries.append(TodayEntry(date: midnight, snapshot: snapshot))
+        completion(Timeline(entries: entries, policy: .after(midnight.addingTimeInterval(60))))
     }
 }
 
@@ -44,6 +49,9 @@ struct TodayWidgetView: View {
     private var goal: Int { entry.snapshot?.goalMinutes ?? 30 }
     private var progress: Double { goal > 0 ? min(minutes / Double(goal), 1) : 0 }
     private var streak: Int { entry.snapshot?.streak ?? 0 }
+    private var nextWorkout: String? {
+        entry.snapshot?.hasRecommendation(on: entry.date) == true ? entry.snapshot?.nextWorkout : nil
+    }
 
     var body: some View {
         switch family {
@@ -61,7 +69,7 @@ struct TodayWidgetView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Label("\(streak)-day streak", systemImage: "flame.fill").font(.headline).widgetAccentable()
                 Text("\(Int(minutes)) of \(goal) min today")
-                Text(entry.snapshot?.nextWorkout ?? "Open Arizona Fit to plan").lineLimit(1)
+                Text(nextWorkout ?? "Open Arizona Fit to plan").lineLimit(1)
             }
         case .systemMedium:
             HStack(spacing: 16) {
@@ -72,7 +80,7 @@ struct TodayWidgetView: View {
                         Label("Readiness \(score) · \(entry.snapshot?.readinessTitle ?? "")", systemImage: "gauge.with.needle")
                             .font(.subheadline)
                     }
-                    if let next = entry.snapshot?.nextWorkout {
+                    if let next = nextWorkout {
                         VStack(alignment: .leading, spacing: 0) {
                             Text("Next: \(next)").font(.subheadline.weight(.semibold)).lineLimit(1)
                             if let detail = entry.snapshot?.nextWorkoutDetail {

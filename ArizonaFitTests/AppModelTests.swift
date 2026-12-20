@@ -473,4 +473,37 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(relaunched.training.log.completedSessionIDs, [session.id])
     }
 
+
+    func testTodaySiriAndWidgetShareTheTimeBudgetRecommendation() throws {
+        let model = makeModel()
+        let date = Date()
+        let plan = WorkoutPlan(title: "Long workout", blocks: [
+            .straightSets("push-up", count: 1, target: .duration(seconds: 1200), recovery: .none)
+        ])
+        let session = ProgramSession(kind: .strengthA, plan: plan)
+        var data = TrainingData()
+        data.hasCompletedOnboarding = true
+        data.benchmarks = [BenchmarkResult(date: date, pushUps: 5, plankSeconds: 30, squatsIn60: 15, runWalkMeters: 1500)]
+        data.program = Program(title: "Plan", weeks: [ProgramWeek(number: 1, isDeload: false, sessions: [session])])
+        XCTAssertTrue(model.training.replaceAll(with: data))
+        model.updateCoachTimeBudget(5)
+        let primary = model.dailyRecommendation().primary
+        guard case .routine(let routine) = primary else { return XCTFail("Expected short routine") }
+        XCTAssertEqual(model.coachWidgetSnapshot()?.nextWorkout, CoachCopy.title(primary))
+        model.startTodaysWorkout()
+        XCTAssertEqual(model.activeWorkout?.workoutSource, routine.source)
+        XCTAssertNil(model.activeWorkout?.programSessionID)
+        XCTAssertTrue(model.training.data.workouts.isEmpty)
+
+        model.activeWorkout = nil
+        let owner = model.household.active
+        let guest = try XCTUnwrap(model.household.add(name: "Guest"))
+        model.switchPerson(to: guest)
+        XCTAssertNil(model.coachTimeBudget)
+        XCTAssertNil(model.coachWidgetSnapshot())
+        model.switchPerson(to: owner)
+        XCTAssertEqual(model.coachTimeBudget?.value(on: date), 5)
+        XCTAssertNil(model.coachTimeBudget?.value(on: date + 86_400))
+    }
+
 }

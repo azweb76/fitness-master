@@ -86,6 +86,7 @@ struct RootView: View {
                 .trainingSaveAlert(training)
         }
         .onChange(of: training.generation) { _, _ in app.refreshWorkoutRecovery() }
+        .onChange(of: app.workoutRecovery) { _, _ in app.refreshWidgets() }
         .task(id: scenePhase) {
             if scenePhase == .active {
                 app.claimWorkoutPresentation(for: sceneID)

@@ -9875,6 +9875,402 @@
           }
         }
       }
+    },
+    "5-minute workout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenamiento de 5 minutos"
+          }
+        }
+      }
+    },
+    "Choose a workout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige un entrenamiento"
+          }
+        }
+      }
+    },
+    "Cooler hours: %@–%@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Horas más frescas: %1$@–%2$@."
+          }
+        }
+      }
+    },
+    "Do the planned workout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hacer el entrenamiento previsto"
+          }
+        }
+      }
+    },
+    "Finish remaining exercises" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminar los ejercicios pendientes"
+          }
+        }
+      }
+    },
+    "Indoor workout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenamiento en interiores"
+          }
+        }
+      }
+    },
+    "It’s been at least a week since your last logged workout. An easier option is available if you want one." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha pasado al menos una semana desde tu último entrenamiento registrado. Puedes elegir una opción más suave."
+          }
+        }
+      }
+    },
+    "Leave the planned workout for later" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dejar el entrenamiento previsto para más tarde"
+          }
+        }
+      }
+    },
+    "No time limit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin límite de tiempo"
+          }
+        }
+      }
+    },
+    "Opens Arizona Fit and previews today's recommended workout." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre Arizona Fit y muestra el entrenamiento recomendado para hoy."
+          }
+        }
+      }
+    },
+    "Recover your workout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recuperar tu entrenamiento"
+          }
+        }
+      }
+    },
+    "Some exercises change to work around your sore spots." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos ejercicios cambian para evitar las zonas con molestias."
+          }
+        }
+      }
+    },
+    "Some lifts fell short of the target last time. Check the suggested starting weights." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La última vez no alcanzaste el objetivo en algunos levantamientos. Revisa los pesos iniciales sugeridos."
+          }
+        }
+      }
+    },
+    "Start indoors" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empezar en interiores"
+          }
+        }
+      }
+    },
+    "Start the next block" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empezar el siguiente bloque"
+          }
+        }
+      }
+    },
+    "The heat check favors exercising indoors or waiting for cooler hours." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La previsión aconseja entrenar en interiores o esperar a horas más frescas."
+          }
+        }
+      }
+    },
+    "The planned workout couldn’t be adapted to your low-impact preference." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El entrenamiento previsto no se pudo adaptar a tu preferencia de bajo impacto."
+          }
+        }
+      }
+    },
+    "The planned workout needs equipment you haven’t selected." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El entrenamiento previsto requiere equipo que no has seleccionado."
+          }
+        }
+      }
+    },
+    "The planned workout still uses an area you marked sore." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El entrenamiento previsto aún trabaja una zona que has marcado con molestias."
+          }
+        }
+      }
+    },
+    "The planned workout takes longer than the %@ minutes you have." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El entrenamiento previsto dura más de los %@ minutos que tienes."
+          }
+        }
+      }
+    },
+    "The sets you already logged are saved. This session picks up the rest." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las series registradas ya están guardadas. Esta sesión incluye las que faltan."
+          }
+        }
+      }
+    },
+    "This is the next session in your training plan." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta es la siguiente sesión de tu plan de entrenamiento."
+          }
+        }
+      }
+    },
+    "Time available" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiempo disponible"
+          }
+        }
+      }
+    },
+    "%@ min available" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ min disponibles"
+          }
+        }
+      }
+    },
+    "%@ minutes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ minutos"
+          }
+        }
+      }
+    },
+    "Why this workout?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Por qué este entrenamiento?"
+          }
+        }
+      }
+    },
+    "You already logged a similar activity today. You can do the planned workout later." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoy ya registraste una actividad similar. Puedes hacer el entrenamiento previsto más tarde."
+          }
+        }
+      }
+    },
+    "You also logged similar training recently. An easier session is available while your planned workout stays on the list." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hace poco registraste un entrenamiento similar. Puedes hacer una sesión más suave y dejar el entrenamiento previsto en tu plan."
+          }
+        }
+      }
+    },
+    "You finished this block. Start the next one when you’re ready." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has terminado este bloque. Empieza el siguiente cuando estés listo."
+          }
+        }
+      }
+    },
+    "Your benchmark helps build a plan around your starting point." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La evaluación ayuda a crear un plan según tu punto de partida."
+          }
+        }
+      }
+    },
+    "Your last workout is saved and ready to resume." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu último entrenamiento está guardado y puedes retomarlo."
+          }
+        }
+      }
+    },
+    "Your latest benchmark can build your next plan." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu última evaluación sirve para crear el siguiente plan."
+          }
+        }
+      }
+    },
+    "Your low-impact preference changes some exercises." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu preferencia de bajo impacto cambia algunos ejercicios."
+          }
+        }
+      }
+    },
+    "Your plan calls for a re-test to check your progress." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu plan incluye una nueva evaluación para comprobar tu progreso."
+          }
+        }
+      }
+    },
+    "Your planned workout stays next in your plan and will be recommended again on another day." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El entrenamiento sigue siendo el siguiente de tu plan y se recomendará otro día."
+          }
+        }
+      }
+    },
+    "Your readiness is low today." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoy tu nivel de recuperación es bajo."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

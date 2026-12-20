@@ -4,101 +4,186 @@ struct TodayScheduledWorkout: View {
     @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var training: TrainingStore
 
-    let action: TodayPlan.Action
+    let recommendation: DailyCoach.Recommendation
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
-            switch action {
+            switch recommendation.primary {
+            case .recover:
+                heading("Recover your workout", symbol: "arrow.clockwise.circle")
             case .benchmark:
                 heading("Fitness benchmark", symbol: "flag.checkered")
-                Text("About 25 min · Get a four-week plan based on your results.")
-                    .foregroundStyle(.secondary)
+                Text("About 25 min · Get a four-week plan based on your results.").foregroundStyle(.secondary)
                 HeatCard(heat: app.heat, units: training.profile.units)
-                startButton("Take the benchmark") { app.startBenchmark() }
+                startButton("Take the benchmark")
             case .buildPlan:
                 heading("Build your plan", symbol: "calendar")
-                Text("Use your latest benchmark to build a four-week plan.")
-                    .foregroundStyle(.secondary)
-                startButton("Build your plan") { training.rebuildProgram(goalMinutes: app.dailyGoalMinutes) }
+                Text("Use your latest benchmark to build a four-week plan.").foregroundStyle(.secondary)
+                startButton("Build your plan")
             case .nextBlock(let level):
                 heading("Block complete", symbol: "checkmark.seal.fill")
-                Text("Build your next four-week block using your latest benchmark.")
-                    .foregroundStyle(.secondary)
-                startButton("Start \(String(localized: String.LocalizationValue(level.title)))") {
-                    training.rebuildProgram(goalMinutes: app.dailyGoalMinutes, advance: true)
+                Text("Build your next four-week block using your latest benchmark.").foregroundStyle(.secondary)
+                startButton("Start \(String(localized: String.LocalizationValue(level.title)))")
+            case .session(let session):
+                sessionContent(session, indoors: false)
+            case .indoors(let session):
+                sessionContent(session, indoors: true)
+            case .routine(let routine):
+                heading(Text(CoachCopy.title(.routine(routine))), symbol: "figure.cooldown")
+                if let detail = app.coachWorkoutDetail(.routine(routine)) {
+                    Text(detail).font(.subheadline).foregroundStyle(.secondary)
                 }
-            case .session(let session, let week, let weeks, let remaining, let partial):
-                sessionContent(session, week: week, weeks: weeks, remaining: remaining, partial: partial)
+                if let reason = recommendation.reasons.first {
+                    Text(CoachCopy.reason(reason)).font(.subheadline).foregroundStyle(.secondary)
+                }
+                if recommendation.reasons.contains(.outdoorHeat) {
+                    HeatCard(heat: app.heat, units: training.profile.units)
+                }
+                startButton("Start workout")
+            case .deferSession, .browse:
+                heading("Choose a workout", symbol: "list.bullet")
+                if let reason = recommendation.reasons.first {
+                    Text(CoachCopy.reason(reason)).font(.subheadline).foregroundStyle(.secondary)
+                }
+                if recommendation.reasons.contains(.outdoorHeat) {
+                    HeatCard(heat: app.heat, units: training.profile.units)
+                }
+                startButton("Browse workouts")
             }
+            coachControls
         }
         .fmCard()
     }
 
     @ViewBuilder
-    private func sessionContent(_ session: ProgramSession, week: Int, weeks: Int, remaining: WorkoutPlan, partial: Bool) -> some View {
-        Text("Week \(week.formatted()) of \(weeks.formatted())")
+    private func sessionContent(_ session: DailyCoach.Session, indoors: Bool) -> some View {
+        let scheduled = session.scheduled
+        Text("Week \(session.week.formatted()) of \(session.weeks.formatted())")
             .font(.subheadline)
             .foregroundStyle(.secondary)
-        heading(LocalizedStringKey(session.kind.title), symbol: session.kind.symbol)
-        if session.kind == .benchmark {
-            Text("About 25 min · Check your progress before the next block.")
-                .foregroundStyle(.secondary)
-            if OutdoorCardio.isOutdoor(remaining) {
+        heading(indoors ? Text("Indoor workout") : Text(LocalizedStringKey(scheduled.kind.title)),
+                symbol: indoors ? "house" : scheduled.kind.symbol)
+        if scheduled.kind == .benchmark {
+            Text("About 25 min · Check your progress before the next block.").foregroundStyle(.secondary)
+            if OutdoorCardio.isOutdoor(session.remaining) {
                 HeatCard(heat: app.heat, units: training.profile.units)
             }
-            startButton("Start re-test") { app.start(session) }
+            startButton("Start re-test")
         } else {
-            let eased = app.easedForSoreSpots(remaining)
-            let conditions = OutdoorCardio.isOutdoor(eased.plan)
-            let minutes = max(1, Int((WorkoutEstimate.seconds(for: eased.plan) / 60).rounded()))
-            let exerciseCount = Set(eased.plan.blocks.map(\.exerciseID)).count
-            Text("About \(minutes.formatted()) min · Exercises: \(exerciseCount.formatted())")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-
-            if conditions || !eased.changes.isEmpty || app.workoutReadiness == .low {
+            let plan = indoors
+                ? OutdoorCardio.indoorPlan(session.remaining, equipment: training.profile.equipment)
+                : session.remaining
+            let eased = app.easedForSoreSpots(plan)
+            let outdoor = !indoors && OutdoorCardio.isOutdoor(eased.plan)
+            Text(CoachCopy.durationAndExercises(eased.plan)).font(.subheadline).foregroundStyle(.secondary)
+            if indoors || outdoor || !eased.changes.isEmpty || app.workoutReadiness == .low {
                 Divider()
-                TodayWorkoutConditions(isOutdoor: conditions, sorenessChanges: eased.changes.count) {
-                    app.startIndoors(session)
+                if indoors {
+                    HeatCard(heat: app.heat, units: training.profile.units)
+                }
+                TodayWorkoutConditions(isOutdoor: outdoor, sorenessChanges: eased.changes.count) {
+                    app.startIndoors(scheduled)
                 }
             }
-            startButton(partial ? "Finish remaining exercises" : "Start workout") { app.start(session) }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: DesignTokens.spaceMD) { sessionLinks(session, plan: eased.plan, partial: partial) }
-                VStack(alignment: .leading, spacing: DesignTokens.spaceXS) { sessionLinks(session, plan: eased.plan, partial: partial) }
+            startButton(indoors ? "Start indoors" : session.partial ? "Finish remaining exercises" : "Start workout")
+            NavigationLink("See exercises") {
+                SessionDetailView(plan: eased.plan, isDone: false, isPartial: session.partial) {
+                    if indoors { app.startIndoors(scheduled) }
+                    else { app.start(scheduled, skipPreview: true) }
+                }
             }
-            if partial { MarkProgramCompleteButton(sessionID: session.id) }
+            .font(.subheadline)
+            .frame(minHeight: 44)
+            if session.partial { MarkProgramCompleteButton(sessionID: scheduled.id) }
+        }
+    }
+
+    private var coachControls: some View {
+        VStack(alignment: .leading, spacing: DesignTokens.spaceXS) {
+            DisclosureGroup("Why this workout?") {
+                VStack(alignment: .leading, spacing: DesignTokens.spaceXS) {
+                    ForEach(recommendation.reasons.indices, id: \.self) { index in
+                        Text(CoachCopy.reason(recommendation.reasons[index]))
+                            .foregroundStyle(.secondary)
+                    }
+                    if let window = recommendation.coolerWindow {
+                        Text("Cooler hours: \(window.start.formatted(date: .omitted, time: .shortened))–\(window.end.formatted(date: .omitted, time: .shortened)).")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.top, DesignTokens.spaceXS)
+            }
+            .font(.subheadline)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: DesignTokens.spaceMD) { coachMenus }
+                VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) { coachMenus }
+            }
         }
     }
 
     @ViewBuilder
-    private func sessionLinks(_ session: ProgramSession, plan: WorkoutPlan, partial: Bool) -> some View {
-        NavigationLink("See exercises") {
-            SessionDetailView(plan: plan, isDone: false, isPartial: partial) { app.start(session, skipPreview: true) }
+    private var coachMenus: some View {
+        if recommendation.primary != .browse || !recommendation.alternatives.isEmpty {
+            workoutOptionsMenu
         }
-        .font(.subheadline)
-        .frame(minHeight: 44)
-        Button {
-            app.selectedTab = .train
+        switch recommendation.primary {
+        case .session, .indoors, .routine, .benchmark, .browse: timeMenu
+        default: EmptyView()
+        }
+    }
+
+    private var workoutOptionsMenu: some View {
+        Menu {
+            ForEach(recommendation.alternatives.indices, id: \.self) { index in
+                let action = recommendation.alternatives[index]
+                Button(CoachCopy.alternative(action)) { app.takeCoachAction(action) }
+            }
+            if recommendation.primary != .browse && !recommendation.alternatives.contains(.browse) {
+                Button("Browse workouts", systemImage: "square.grid.2x2") { app.takeCoachAction(.browse) }
+            }
         } label: {
-            Text("Change workout")
+            Label("Change workout", systemImage: "arrow.left.arrow.right")
                 .multilineTextAlignment(.leading)
                 .frame(minHeight: 44)
         }
-        .font(.subheadline)
+    }
+
+    private var timeMenu: some View {
+        Menu {
+            Button("No time limit") { app.updateCoachTimeBudget(nil) }
+            ForEach([5, 10, 15, 20, 30], id: \.self) { minutes in
+                Button("\(minutes.formatted()) minutes") { app.updateCoachTimeBudget(minutes) }
+            }
+        } label: {
+            if let minutes = app.coachTimeBudget?.value(on: Date()) {
+                Label("\(minutes.formatted()) min available", systemImage: "clock")
+                    .multilineTextAlignment(.leading)
+                    .frame(minHeight: 44)
+            } else {
+                Label("Time available", systemImage: "clock")
+                    .multilineTextAlignment(.leading)
+                    .frame(minHeight: 44)
+            }
+        }
     }
 
     private func heading(_ label: LocalizedStringKey, symbol: String) -> some View {
-        Label(label, systemImage: symbol)
+        heading(Text(label), symbol: symbol)
+    }
+
+    private func heading(_ label: Text, symbol: String) -> some View {
+        Label { label } icon: { Image(systemName: symbol) }
             .font(.title2.bold())
             .accessibilityAddTraits(.isHeader)
     }
 
-    private func startButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Text(title).frame(maxWidth: .infinity).multilineTextAlignment(.center) }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .accessibilityIdentifier("today.primaryWorkoutAction")
+    private func startButton(_ title: LocalizedStringKey) -> some View {
+        Button { app.takeCoachAction(recommendation.primary) } label: {
+            Text(title).frame(maxWidth: .infinity).multilineTextAlignment(.center)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
+        .accessibilityIdentifier("today.primaryWorkoutAction")
     }
 }
 

@@ -95,6 +95,9 @@ final class AppModel: ObservableObject {
     }
 
     private let defaults: UserDefaults
+    private var coachingUpdates: AnyCancellable?
+    @Published private(set) var coachTimeBudget: CoachTimeBudget?
+    @Published private(set) var coachDeferral: CoachSessionDeferral?
     @Published var workoutRecovery: WorkoutRecoveryState = .none
     @Published private(set) var workoutPresenter: UUID?
 
@@ -159,22 +162,22 @@ final class AppModel: ObservableObject {
             cloud.scheduleSync()
             self?.training.onRemoteChange?()
         }
+        reloadCoachTimeBudget()
         refreshWorkoutRecovery()
+        coachingUpdates = heat.$advice.combineLatest(insights.$recovery, self.health.$externalWorkouts)
+            .dropFirst()
+            .sink { [weak self] _ in
+                // These publishers fire before assignment. Read a coherent snapshot after the update.
+                Task { @MainActor in
+                    self?.objectWillChange.send()
+                    self?.refreshWidgets()
+                }
+            }
     }
 
     /// Writes what the Home Screen and Lock Screen widgets show, and asks them to reload.
     func refreshWidgets() {
-        guard training.allowsOwnerServices else { return }
-        let now = Date()
-        let log = training.log(including: health.externalWorkouts)
-        let next = training.data.program.flatMap { training.log.nextSession(in: $0) }
-        let nextPlan = next.map { training.log.prescription(for: $0.session).plan }
-        let readiness = insights.readinessToday
-        let snapshot = PhoneWidgetSnapshot(
-            updatedAt: now, streak: log.streak(now: now), minutesToday: log.minutes(on: now), goalMinutes: dailyGoalMinutes,
-            nextWorkout: next.map { "\($0.session.plan.title) · week \($0.week)" },
-            nextWorkoutDetail: nextPlan.map { "\(Plural.count($0.blocks.count, "exercise")) · \(Plural.count($0.totalSets, "set"))" },
-            readinessScore: readiness?.score, readinessTitle: readiness?.level.title)
+        guard let snapshot = coachWidgetSnapshot() else { return }
         snapshot.save()
         WidgetCenter.shared.reloadTimelines(ofKind: PhoneWidgetSnapshot.widgetKind)
     }
@@ -264,14 +267,44 @@ final class AppModel: ObservableObject {
         return heat.currentAdvice?.waterReminderMinutes
     }
 
-    /// Siri's "Start today's workout": the next session of the plan, or Today if there's no plan yet.
+    /// Siri opens Today for setup and recovery. Training recommendations open a preview.
     func startTodaysWorkout() {
         selectedTab = .today
-        guard canStartWorkout else { return }
-        guard training.data.hasCompletedOnboarding,
-              let program = training.data.program,
-              let next = training.log.nextSession(in: program) else { return }
-        start(next.session)
+        guard canStartWorkout, training.data.hasCompletedOnboarding else { return }
+        switch dailyRecommendation().primary {
+        case .session(let session): start(session.scheduled)
+        case .indoors(let session): startIndoors(session.scheduled)
+        case .routine(let routine): start(quick: routine.plan, source: routine.source)
+        default: break
+        }
+    }
+
+    func updateCoachTimeBudget(_ minutes: Int?, now: Date = Date()) {
+        let budget = minutes.map { CoachTimeBudget(date: now, minutes: $0) }
+        coachTimeBudget = budget
+        let key = Keys.coachTimeBudget(for: household.active)
+        if let budget, let data = try? JSONEncoder().encode(budget) {
+            defaults.set(data, forKey: key)
+        } else {
+            defaults.removeObject(forKey: key)
+        }
+        refreshWidgets()
+    }
+
+    func deferCoachSession(_ id: UUID, now: Date = Date()) {
+        let deferral = CoachSessionDeferral(date: now, sessionID: id)
+        coachDeferral = deferral
+        if let data = try? JSONEncoder().encode(deferral) {
+            defaults.set(data, forKey: Keys.coachDeferral(for: household.active))
+        }
+        refreshWidgets()
+    }
+
+    private func reloadCoachTimeBudget() {
+        coachTimeBudget = defaults.data(forKey: Keys.coachTimeBudget(for: household.active))
+            .flatMap { try? JSONDecoder().decode(CoachTimeBudget.self, from: $0) }
+        coachDeferral = defaults.data(forKey: Keys.coachDeferral(for: household.active))
+            .flatMap { try? JSONDecoder().decode(CoachSessionDeferral.self, from: $0) }
     }
 
     func start(quick plan: WorkoutPlan, skipPreview: Bool = false, source: WorkoutCatalogID? = nil) {
@@ -362,6 +395,7 @@ final class AppModel: ObservableObject {
               let member = household.household.member(id: member.id), household.activate(member) else { return }
         heartRate.stop()
         training.load(file: household.trainingFile(for: member), isPrimaryUser: member.isPrimary)
+        reloadCoachTimeBudget()
         refreshWorkoutRecovery()
         let stored = defaults.integer(forKey: Keys.dailyGoalMinutes(for: member))
         dailyGoalMinutes = stored > 0 ? stored : AppModel.defaultDailyGoalMinutes
@@ -375,9 +409,19 @@ final class AppModel: ObservableObject {
         if household.active.id == member.id { switchPerson(to: household.household.primary) }
         guard household.active.id != member.id, household.remove(member) else { return }
         defaults.removeObject(forKey: Keys.dailyGoalMinutes(for: member))
+        defaults.removeObject(forKey: Keys.coachTimeBudget(for: member))
+        defaults.removeObject(forKey: Keys.coachDeferral(for: member))
     }
 
     private enum Keys {
+        static func coachDeferral(for member: HouseholdMember) -> String {
+            member.isPrimary ? "coachDeferral" : "coachDeferral.\(member.id.uuidString)"
+        }
+
+        static func coachTimeBudget(for member: HouseholdMember) -> String {
+            member.isPrimary ? "coachTimeBudget" : "coachTimeBudget.\(member.id.uuidString)"
+        }
+
         /// The owner keeps the original key, so their goal carries over.
         static func dailyGoalMinutes(for member: HouseholdMember) -> String {
             member.isPrimary ? "dailyGoalMinutes" : "dailyGoalMinutes.\(member.id.uuidString)"

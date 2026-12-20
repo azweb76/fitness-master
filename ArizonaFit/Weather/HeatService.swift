@@ -49,20 +49,27 @@ final class HeatService: ObservableObject {
 
     /// Advice that's recent enough to act on (last few hours).
     var currentAdvice: HeatAdvice? {
-        guard let advice, let fetchedAt, Date().timeIntervalSince(fetchedAt) < 3 * 3600 else { return nil }
+        guard isEnabled, let expiresAt = adviceExpiresAt, Date() < expiresAt else { return nil }
         return advice
+    }
+
+    var adviceExpiresAt: Date? {
+        fetchedAt?.addingTimeInterval(3 * 3600)
     }
 
     func refresh(force: Bool = false) async {
         guard isEnabled else { return }
         if !force, advice != nil, let fetchedAt, Date().timeIntervalSince(fetchedAt) < Self.refreshInterval { return }
         status = .loading
-        guard let here = await location.currentLocation() else {
+        let here = await location.currentLocation()
+        guard isEnabled else { return }
+        guard let here else {
             status = .noLocation
             return
         }
         do {
             let (current, hourly) = try await WeatherService.shared.weather(for: here, including: .current, .hourly)
+            guard isEnabled else { return }
             let snapshot = WeatherSnapshot(
                 date: current.date,
                 temperatureCelsius: current.temperature.converted(to: .celsius).value,
@@ -78,6 +85,7 @@ final class HeatService: ObservableObject {
             fetchedAt = now
             status = .ready
         } catch {
+            guard isEnabled else { return }
             DiagnosticLog.shared.record("weather: \(error.localizedDescription)")
             status = .unavailable
             return
