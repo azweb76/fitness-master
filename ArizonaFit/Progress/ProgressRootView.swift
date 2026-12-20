@@ -9,6 +9,8 @@ struct ProgressRootView: View {
     var body: some View {
         NavigationStack {
             List {
+                weeklySummarySection
+                historySection
                 benchmarkSection
                 levelSection
                 dailyContextSection
@@ -18,7 +20,6 @@ struct ProgressRootView: View {
                 paceSection
                 zonesSection
                 recordsSection
-                historySection
             }
             .listStyle(.insetGrouped)
             .navigationTitle("Progress")
@@ -27,6 +28,62 @@ struct ProgressRootView: View {
                 await health.refresh()
                 if training.allowsOwnerServices { await app.insights.load(force: true) }
             }
+        }
+    }
+
+    private var weeklySummarySection: some View {
+        let now = Date()
+        let progress = WeeklyProgress(data: training.data, external: training.allowsOwnerServices ? health.externalWorkouts : [],
+                                      dailyGoalMinutes: app.dailyGoalMinutes, now: now)
+        let action = app.dailyRecommendation(now: now).primary
+        return Section {
+            LabeledContent("Training days", value: "\(progress.report?.workoutDays ?? 0) of \(progress.targetDays)")
+            LabeledContent("Training minutes", value: "\(Int((progress.report?.minutes ?? 0).rounded())) of \(progress.targetMinutes)")
+            LabeledContent("Daily goals met", value: progress.goalDays.formatted())
+            if let report = progress.report, report.scheduledSessions > 0 || report.programSessionsCompleted > 0 {
+                LabeledContent("Program sessions completed", value: report.programSessionsCompleted.formatted())
+            }
+            if let records = progress.report?.records, !records.isEmpty {
+                ForEach(records, id: \.self) { Label($0, systemImage: "trophy") }
+            }
+            if let trend = progress.strength, let change = trend.change,
+               let exercise = ExerciseLibrary.bundled.exercise(id: trend.exerciseID) {
+                NavigationLink {
+                    ExerciseTrendView(trend: trend)
+                } label: {
+                    VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                        LabeledContent(exercise.name, value: StrengthText.percent(change))
+                        Text(trend.isWeighted ? "Estimated 1RM change · 4 weeks" : "Best set reps change · 4 weeks")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            if let focus = progress.balanceFocus {
+                NavigationLink {
+                    MuscleMapView()
+                } label: {
+                    LabeledContent("Muscle balance focus", value: focus.title)
+                }
+            }
+            Button {
+                switch action {
+                case .session, .indoors, .shortened, .routine, .browse:
+                    app.takeCoachAction(action)
+                default:
+                    app.selectedTab = .today
+                }
+            } label: {
+                VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                    Text("Next action").font(.caption).foregroundStyle(.secondary)
+                    Text(CoachCopy.title(action))
+                }
+            }
+            .accessibilityIdentifier("progress.nextAction")
+            NavigationLink("Weekly reports") { WeeklyReportsList() }
+                .accessibilityIdentifier("progress.weeklyReports")
+        } header: {
+            Text("This week")
         }
     }
 
@@ -79,7 +136,12 @@ struct ProgressRootView: View {
             }
         } else {
             Section("Benchmark") {
-                Button("Take the benchmark") { app.startBenchmark() }
+                if data.benchmarkEstimate != nil {
+                    Text("Your plan is based on your starting estimates.").foregroundStyle(.secondary)
+                    Button("Take your first measured benchmark") { app.startBenchmark() }
+                } else {
+                    Button("Take the benchmark") { app.startBenchmark() }
+                }
             }
         }
     }
@@ -245,44 +307,10 @@ struct ProgressRootView: View {
         }
     }
 
-    // MARK: History
-
-    @ViewBuilder
     private var historySection: some View {
-        let entries = training.log(including: health.externalWorkouts).history.prefix(30)
-        if entries.isEmpty {
-            Section("Workouts") {
-                Text("Finished workouts show up here, including ones from the Workout app when Apple Health is connected.")
-                    .foregroundStyle(.secondary)
-            }
-        } else {
-            Section {
-                ForEach(Array(entries)) { entry in
-                    switch entry {
-                    case .app(let workout):
-                        NavigationLink {
-                            WorkoutLogDetailView(workout: workout, units: training.profile.units)
-                        } label: {
-                            HistoryRow(entry: entry, units: training.profile.units)
-                        }
-                            .swipeActions {
-                                Button("Delete", role: .destructive) { training.deleteWorkout(id: workout.id) }
-                            }
-                    case .health(let workout):
-                        NavigationLink {
-                            HealthWorkoutDetailView(workout: workout, units: training.profile.units)
-                        } label: {
-                            HistoryRow(entry: entry, units: training.profile.units)
-                        }
-                    }
-                }
-            } header: {
-                Text("Recent workouts")
-            } footer: {
-                if training.allowsOwnerServices && health.hasRequestedAccess {
-                    Text("Workouts from the Workout app and other apps come from Apple Health and count toward your goal and streak.")
-                }
-            }
+        Section {
+            NavigationLink("Training history") { TrainingHistoryView() }
+                .accessibilityIdentifier("progress.history")
         }
     }
 }

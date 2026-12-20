@@ -47,6 +47,27 @@ enum DataExport {
         return csv(rows)
     }
 
+    static func historyCSV(_ workouts: [TrainingHistory.Row]) -> String {
+        var rows = [["id", "date", "workout", "activity", "source", "minutes", "sets", "distance_meters", "completion", "record", "exercises"]]
+        let iso = ISO8601DateFormatter()
+        for row in workouts {
+            let sets: String
+            let distance: String
+            switch row.entry {
+            case .app(let workout):
+                sets = String(workout.summary.completedSets)
+                distance = ""
+            case .health(let workout):
+                sets = ""
+                distance = workout.distanceMeters.map(number) ?? ""
+            }
+            rows.append([row.id.uuidString, iso.string(from: row.entry.date), row.title, row.activity, row.source.title,
+                         number(row.entry.minutes), sets, distance, row.completion.rawValue, row.isRecord ? "yes" : "no",
+                         row.exercises.joined(separator: "; ")])
+        }
+        return csv(rows)
+    }
+
     static func csv(_ rows: [[String]]) -> String {
         rows.map { $0.map(escape).joined(separator: ",") }.joined(separator: "\n") + "\n"
     }

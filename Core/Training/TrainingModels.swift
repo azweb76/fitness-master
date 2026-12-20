@@ -184,6 +184,7 @@ struct TrainingData: Codable, Hashable, Sendable {
     var hasCompletedOnboarding = false
     var profile = TrainingProfile()
     var benchmarks: [BenchmarkResult] = []
+    var benchmarkEstimate: BenchmarkResult?
     var program: Program?
     var programStartedAt: Date?
     var trainingSchedule: TrainingSchedule?
@@ -245,6 +246,7 @@ struct TrainingData: Codable, Hashable, Sendable {
         hasCompletedOnboarding = try c.decodeIfPresent(Bool.self, forKey: .hasCompletedOnboarding) ?? false
         profile = try c.decodeIfPresent(TrainingProfile.self, forKey: .profile) ?? TrainingProfile()
         benchmarks = try c.decodeIfPresent([BenchmarkResult].self, forKey: .benchmarks) ?? []
+        benchmarkEstimate = try c.decodeIfPresent(BenchmarkResult.self, forKey: .benchmarkEstimate)
         program = try c.decodeIfPresent(Program.self, forKey: .program)
         programStartedAt = try c.decodeIfPresent(Date.self, forKey: .programStartedAt)
         trainingSchedule = try c.decodeIfPresent(TrainingSchedule.self, forKey: .trainingSchedule)
@@ -262,6 +264,7 @@ struct TrainingData: Codable, Hashable, Sendable {
 
     var baselineBenchmark: BenchmarkResult? { benchmarks.min { $0.date < $1.date } }
     var latestBenchmark: BenchmarkResult? { benchmarks.max { $0.date < $1.date } }
+    var programBenchmark: BenchmarkResult? { latestBenchmark ?? benchmarkEstimate }
 }
 
 enum TrainingSchemaError: LocalizedError {

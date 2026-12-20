@@ -7,14 +7,11 @@ struct InsightsSection: View {
     @EnvironmentObject private var health: HealthService
 
     var body: some View {
-        let workouts = training.insightWorkouts
-        let plateaus = StrengthTrends(workouts: workouts).plateaus(now: Date()).count
-        let under = MuscleBalance(workouts: workouts).underTrained(now: Date()).first
         Section {
             link("Strength trends", "chart.line.uptrend.xyaxis",
-                 plateaus > 0 ? "\(Plural.count(plateaus, "lift")) on a plateau" : "1-rep max and volume per lift") { StrengthTrendsView() }
+                 "1-rep max and volume per lift") { StrengthTrendsView() }
             link("Muscle balance", "figure.arms.open",
-                 under.map { "\($0.title) needs more work" } ?? "Weekly sets on a body map") { MuscleMapView() }
+                 "Weekly sets on a body map") { MuscleMapView() }
             if training.allowsOwnerServices {
                 link("Health age", "heart.text.clipboard",
                      healthAgeTeaser ?? "How old your body acts, from Apple Health") { HealthAgeView() }

@@ -10,6 +10,56 @@ final class TrainingPersistenceTests: XCTestCase {
         try test(folder)
     }
 
+    func testStartingEstimatesSeedPlanWithoutBenchmarkHistoryOrCredit() throws {
+        try withFolder { folder in
+            let file = JSONFileStore<TrainingData>(url: folder.appendingPathComponent("training.json"))
+            let store = TrainingStore(file: file)
+            let date = Date(timeIntervalSinceReferenceDate: 10_000)
+            let profile = TrainingProfile(daysPerWeek: 4)
+
+            XCTAssertFalse(store.setBenchmarkEstimate(pushUps: -1, plankSeconds: 0, squatsIn60: 15,
+                                                      runWalkMeters: 0, profile: profile, goalMinutes: 25))
+            XCTAssertFalse(store.setBenchmarkEstimate(pushUps: 0, plankSeconds: 0, squatsIn60: 15,
+                                                      runWalkMeters: .infinity, profile: profile, goalMinutes: 25))
+            XCTAssertFalse(store.data.hasCompletedOnboarding)
+            XCTAssertTrue(store.setBenchmarkEstimate(pushUps: 0, plankSeconds: 0, squatsIn60: 15,
+                                                     runWalkMeters: 0, profile: profile, goalMinutes: 25, now: date))
+
+            let reloaded = TrainingStore(file: file)
+            XCTAssertTrue(reloaded.data.hasCompletedOnboarding)
+            XCTAssertEqual(reloaded.profile, profile)
+            let estimate = try XCTUnwrap(reloaded.data.benchmarkEstimate)
+            XCTAssertEqual(estimate.date, date)
+            XCTAssertFalse(estimate.isMeasured)
+            XCTAssertEqual(estimate.pushUps, 0)
+            XCTAssertEqual(estimate.runWalkMeters, 0)
+            XCTAssertEqual(reloaded.data.programBenchmark, estimate)
+            XCTAssertFalse(reloaded.canSetBenchmarkEstimate)
+            XCTAssertTrue(reloaded.data.benchmarks.isEmpty)
+            XCTAssertTrue(reloaded.data.workouts.isEmpty)
+            XCTAssertTrue(reloaded.log.completedSessionIDs.isEmpty)
+            guard case .session(let session, let week, _, _, _) = TodayPlan(data: reloaded.data, now: date).action else {
+                return XCTFail("Expected a training session after saving estimates")
+            }
+            XCTAssertEqual(week, 1)
+            XCTAssertNotEqual(session.kind, .benchmark)
+            let beforeRebuild = reloaded.data.program?.id
+            reloaded.rebuildProgram(goalMinutes: 20, now: date)
+            XCTAssertNotEqual(reloaded.data.program?.id, beforeRebuild)
+
+            let measured = BenchmarkResult(date: date.addingTimeInterval(1), pushUps: 15, plankSeconds: 60,
+                                           squatsIn60: 30, runWalkMeters: 2_000)
+            XCTAssertTrue(measured.isMeasured)
+            XCTAssertEqual(BenchmarkComparison(baseline: estimate, retest: measured).compared, 0)
+            XCTAssertFalse(reloaded.recordBenchmark(estimate, goalMinutes: 20))
+            XCTAssertTrue(reloaded.recordBenchmark(measured, goalMinutes: 20))
+            XCTAssertEqual(reloaded.data.baselineBenchmark, measured)
+            XCTAssertEqual(reloaded.data.programBenchmark, measured)
+            XCTAssertEqual(reloaded.data.benchmarks, [measured])
+            XCTAssertEqual(reloaded.data.benchmarkEstimate, estimate)
+        }
+    }
+
     func testLegacyFileLoadsAndNewerSchemaIsProtected() throws {
         try withFolder { folder in
             let file = JSONFileStore<TrainingData>(url: folder.appendingPathComponent("training.json"))

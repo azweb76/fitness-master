@@ -163,7 +163,24 @@ final class TrainingStore: ObservableObject {
         }
     }
     var profile: TrainingProfile { data.profile }
-    var hasBenchmark: Bool { !data.benchmarks.isEmpty }
+    var hasBenchmark: Bool { data.latestBenchmark != nil }
+    var canSetBenchmarkEstimate: Bool { data.programBenchmark == nil && data.program == nil && !loadFailed }
+
+    @discardableResult
+    func setBenchmarkEstimate(pushUps: Int, plankSeconds: Int, squatsIn60: Int, runWalkMeters: Double,
+                              profile: TrainingProfile, goalMinutes: Int, now: Date = Date()) -> Bool {
+        guard canSetBenchmarkEstimate, pushUps >= 0, plankSeconds >= 0, squatsIn60 >= 0,
+              runWalkMeters.isFinite, runWalkMeters >= 0 else { return false }
+        let estimate = BenchmarkResult(date: now, pushUps: pushUps, plankSeconds: plankSeconds,
+                                       squatsIn60: squatsIn60, runWalkMeters: runWalkMeters, estimated: true)
+        return update {
+            $0.profile = profile
+            $0.profileUpdatedAt = now
+            $0.hasCompletedOnboarding = true
+            $0.benchmarkEstimate = estimate
+            startProgram(.foundations, from: estimate, goalMinutes: goalMinutes, now: now, data: &$0)
+        }
+    }
 
     @discardableResult
     func completeOnboarding(profile: TrainingProfile) -> Bool {
@@ -186,6 +203,7 @@ final class TrainingStore: ObservableObject {
     /// moves up a level (Foundations → Build → Peak); otherwise the current level restarts.
     @discardableResult
     func recordBenchmark(_ result: BenchmarkResult, goalMinutes: Int, scheduledWorkoutID: UUID? = nil) -> Bool {
+        guard result.isMeasured else { return false }
         var completingSessionID: UUID?
         if let scheduledWorkoutID {
             completingSessionID = data.workouts.first { $0.id == scheduledWorkoutID && $0.kind == .benchmark }?.programSessionID
@@ -202,11 +220,7 @@ final class TrainingStore: ObservableObject {
                 $0.workouts[index].programCredit?.markedCompleteAt = Date()
             }
             $0.benchmarks.append(result)
-            $0.program = generator.program(level, ProgramInputs(
-                benchmark: result, equipment: $0.profile.equipment,
-                dailyGoalMinutes: goalMinutes, daysPerWeek: $0.profile.daysPerWeek))
-            $0.programStartedAt = result.date
-            $0.arrangeScheduleForNewProgram(now: result.date)
+            startProgram(level, from: result, goalMinutes: goalMinutes, now: result.date, data: &$0)
         }
     }
 
@@ -222,15 +236,20 @@ final class TrainingStore: ObservableObject {
     /// `advance` moves to the next level (used when a block is complete).
     /// Workouts already done stay in history; the new block starts at week 1.
     func rebuildProgram(goalMinutes: Int, advance: Bool = false, now: Date = Date()) {
-        guard let latest = data.latestBenchmark else { return }
+        guard let latest = data.programBenchmark else { return }
         let level = advance ? currentLevel.next : currentLevel
         update {
-            $0.program = generator.program(level, ProgramInputs(
-                benchmark: latest, equipment: $0.profile.equipment,
-                dailyGoalMinutes: goalMinutes, daysPerWeek: $0.profile.daysPerWeek))
-            $0.programStartedAt = now
-            $0.arrangeScheduleForNewProgram(now: now)
+            startProgram(level, from: latest, goalMinutes: goalMinutes, now: now, data: &$0)
         }
+    }
+
+    private func startProgram(_ level: ProgramLevel, from benchmark: BenchmarkResult, goalMinutes: Int,
+                              now: Date, data: inout TrainingData) {
+        data.program = generator.program(level, ProgramInputs(
+            benchmark: benchmark, equipment: data.profile.equipment,
+            dailyGoalMinutes: goalMinutes, daysPerWeek: data.profile.daysPerWeek))
+        data.programStartedAt = now
+        data.arrangeScheduleForNewProgram(now: now)
     }
 
     // MARK: Training calendar

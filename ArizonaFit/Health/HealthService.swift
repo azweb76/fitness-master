@@ -234,22 +234,28 @@ final class HealthService: ObservableObject {
         }
     }
 
-    /// Workouts from every source except this app, so Arizona Fit's own saved workouts aren't counted twice.
+    /// Full history is loaded only on demand in the owner’s history screen.
+    func allExternalWorkouts() async throws -> [ExternalWorkout] {
+        guard isAvailable, hasRequestedAccess else { return [] }
+        return try await readExternalWorkouts(start: nil, limit: nil)
+    }
+
     private func otherAppWorkouts() async -> [ExternalWorkout] {
-        let ownBundleID = Bundle.main.bundleIdentifier ?? HKSource.default().bundleIdentifier
         let start = Calendar.current.date(byAdding: .day, value: -Self.externalWindowDays, to: Date()) ?? Date()
+        return (try? await readExternalWorkouts(start: start, limit: 1000)) ?? []
+    }
+
+    /// Exclude Arizona Fit’s own HealthKit samples to avoid duplicate entries.
+    private func readExternalWorkouts(start: Date?, limit: Int?) async throws -> [ExternalWorkout] {
+        let ownBundleID = Bundle.main.bundleIdentifier ?? HKSource.default().bundleIdentifier
+        let predicate = start.map { HKQuery.predicateForSamples(withStart: $0, end: nil) }
         let descriptor = HKSampleQueryDescriptor(
-            predicates: [.workout(HKQuery.predicateForSamples(withStart: start, end: nil))],
+            predicates: [.workout(predicate)],
             sortDescriptors: [SortDescriptor(\.startDate, order: .reverse)],
-            limit: 1000)
-        do {
-            let workouts = try await descriptor.result(for: store)
-            return workouts
-                .filter { !$0.sourceRevision.source.bundleIdentifier.hasPrefix(ownBundleID) }   // also skips the watch app (…ArizonaFit.watchkitapp)
-                .map(Self.external(from:))
-        } catch {
-            return []
-        }
+            limit: limit)
+        return try await descriptor.result(for: store)
+            .filter { !$0.sourceRevision.source.bundleIdentifier.hasPrefix(ownBundleID) }
+            .map(Self.external(from:))
     }
 
     static func external(from workout: HKWorkout) -> ExternalWorkout {

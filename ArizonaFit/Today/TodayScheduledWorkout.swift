@@ -16,6 +16,11 @@ struct TodayScheduledWorkout: View {
                 Text("About 25 min · Get a four-week plan based on your results.").foregroundStyle(.secondary)
                 HeatCard(heat: app.heat, units: training.profile.units)
                 startButton("Take the benchmark")
+                if training.canSetBenchmarkEstimate {
+                    NavigationLink("Skip benchmark and enter estimates") {
+                        BenchmarkEstimateForm(profile: training.profile)
+                    }
+                }
             case .buildPlan:
                 heading("Build your plan", symbol: "calendar")
                 Text("Use your latest benchmark to build a four-week plan.").foregroundStyle(.secondary)

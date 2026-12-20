@@ -9,6 +9,9 @@ struct CorrelationsView: View {
     var body: some View {
         let findings = Correlations(workouts: training.insightWorkouts, recovery: insights.recoveryByDay).findings()
         List {
+            if training.isShowingSampleData {
+                Section { Label("Sample data preview", systemImage: "eye").foregroundStyle(.secondary) }
+            }
             if findings.isEmpty {
                 Section {
                     Text("Not enough data for patterns yet. After about 10 strength workouts (and nights of sleep tracked in Apple Health), patterns show up here.")
@@ -38,10 +41,14 @@ struct CorrelationsView: View {
 /// Last week's summary, plus earlier weeks.
 struct WeeklyReportView: View {
     let report: WeeklyReport
+    var showsSampleData = false
     let units: UnitSystem
 
     var body: some View {
         List {
+            if showsSampleData {
+                Section { Label("Sample data preview", systemImage: "eye").foregroundStyle(.secondary) }
+            }
             Section {
                 LabeledContent("Workouts", value: "\(report.workouts)")
                 LabeledContent("Minutes", value: "\(Int(report.minutes.rounded()))")
@@ -117,12 +124,15 @@ struct WeeklyReportsList: View {
             }
         }
         List {
+            if training.isShowingSampleData {
+                Section { Label("Sample data preview", systemImage: "eye").foregroundStyle(.secondary) }
+            }
             if reports.isEmpty {
                 Text("Your first report appears the Monday after your first week of training.").foregroundStyle(.secondary)
             }
             ForEach(reports, id: \.weekStart) { report in
                 NavigationLink {
-                    WeeklyReportView(report: report, units: training.profile.units)
+                    WeeklyReportView(report: report, showsSampleData: training.isShowingSampleData, units: training.profile.units)
                 } label: {
                     LabeledContent("Week of \(report.weekStart.formatted(date: .abbreviated, time: .omitted))",
                                    value: "\(Plural.count(report.workouts, "workout"))")

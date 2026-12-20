@@ -43,8 +43,11 @@ struct TrainingLog: Sendable {
 
     /// Days where trained minutes reached the goal.
     func goalDays(goalMinutes: Int) -> [Date] {
-        let days = Set(timedEntries.map { calendar.startOfDay(for: $0.date) })
-        return days.filter { goalMet(on: $0, goalMinutes: goalMinutes) }.sorted()
+        var dailyMinutes: [Date: Double] = [:]
+        for entry in timedEntries {
+            dailyMinutes[calendar.startOfDay(for: entry.date), default: 0] += entry.minutes
+        }
+        return dailyMinutes.keys.filter { dailyMinutes[$0, default: 0] >= Double(goalMinutes) }.sorted()
     }
 
     /// Days with at least one workout from any source (ArizonaFit, Workout app, Watch, …), any length.
@@ -157,11 +160,29 @@ struct TrainingLog: Sendable {
     }
 
     func personalRecords() -> [PersonalRecord] {
+        recordSummary().records
+    }
+
+    /// Workouts that exceeded an earlier best, excluding initial benchmarks for each metric.
+    func recordSummary() -> (records: [PersonalRecord], workoutIDs: Set<UUID>) {
         var records: [String: PersonalRecord] = [:]
+        var workoutIDs = Set<UUID>()
         for workout in workouts {
+            var previous: [String: PersonalRecord] = [:]
             for set in workout.log where !set.skipped {
                 guard let result = set.result else { continue }
                 var record = records[set.exerciseID] ?? PersonalRecord(exerciseID: set.exerciseID, date: workout.date)
+                let prior = previous[set.exerciseID] ?? record
+                previous[set.exerciseID] = prior
+                if let best = prior.bestReps, let reps = result.reps, reps > best {
+                    workoutIDs.insert(workout.id)
+                }
+                if let best = prior.bestWeight, let weight = result.weight, weight > best {
+                    workoutIDs.insert(workout.id)
+                }
+                if let best = prior.longestSeconds, let seconds = result.durationSeconds, seconds > best {
+                    workoutIDs.insert(workout.id)
+                }
                 var improved = false
                 if let reps = result.reps, reps > (record.bestReps ?? 0) { record.bestReps = reps; improved = true }
                 if let weight = result.weight, weight > (record.bestWeight ?? 0) { record.bestWeight = weight; improved = true }
@@ -170,6 +191,6 @@ struct TrainingLog: Sendable {
                 records[set.exerciseID] = record
             }
         }
-        return records.values.sorted { $0.date > $1.date }
+        return (records.values.sorted { $0.date > $1.date }, workoutIDs)
     }
 }

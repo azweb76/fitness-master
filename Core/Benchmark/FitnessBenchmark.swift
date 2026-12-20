@@ -82,6 +82,10 @@ struct BenchmarkResult: Codable, Hashable, Identifiable, Sendable {
     var runWalkMeters: Double?
     /// From HealthKit when allowed; lower is better. Not scored, but counts in re-test comparison.
     var restingHeartRate: Int?
+    // An absent marker means measured, including results written by older versions.
+    var estimated: Bool?
+
+    var isMeasured: Bool { estimated != true }
 
     func value(for test: BenchmarkTest) -> Double? {
         switch test {
@@ -122,6 +126,11 @@ struct BenchmarkComparison: Hashable, Sendable {
     let compared: Int
 
     init(baseline: BenchmarkResult, retest: BenchmarkResult) {
+        guard baseline.isMeasured, retest.isMeasured else {
+            self.improved = 0
+            self.compared = 0
+            return
+        }
         var improved = 0
         var compared = 0
         for test in BenchmarkTest.allCases {

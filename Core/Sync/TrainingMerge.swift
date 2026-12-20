@@ -15,6 +15,10 @@ enum TrainingMerge {
 
         merged.benchmarks = union(local.benchmarks, remote.benchmarks, id: \.id).sorted { $0.date < $1.date }
 
+        if newer(remote.benchmarkEstimate?.date, than: local.benchmarkEstimate?.date) {
+            merged.benchmarkEstimate = remote.benchmarkEstimate
+        }
+
         merged.deletedWorkoutIDs = local.deletedWorkoutIDs.union(remote.deletedWorkoutIDs)
         let remoteWorkouts = Dictionary(remote.workouts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         merged.workouts = union(local.workouts, remote.workouts, id: \.id)

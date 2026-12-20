@@ -13,7 +13,7 @@ struct TodayPlan {
     let action: Action
 
     init(data: TrainingData, now: Date = Date(), calendar: Calendar = .current) {
-        guard data.latestBenchmark != nil else {
+        guard data.programBenchmark != nil else {
             action = .benchmark
             return
         }

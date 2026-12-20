@@ -13,6 +13,9 @@ struct MuscleMapView: View {
         let under = balance.underTrained(weeks: weeks, now: now)
         let imbalances = balance.imbalances(weeks: weeks, now: now)
         List {
+            if training.isShowingSampleData {
+                Section { Label("Sample data preview", systemImage: "eye").foregroundStyle(.secondary) }
+            }
             Section {
                 Picker("Period", selection: $weeks) {
                     Text("1 week").tag(1)

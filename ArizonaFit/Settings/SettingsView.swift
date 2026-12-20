@@ -80,8 +80,12 @@ struct SettingsView: View {
 
                 Section {
                     Button("Rebuild my plan") { confirmRebuild = true }
-                        .disabled(!training.hasBenchmark)
-                    Button("Retake the benchmark") { app.startBenchmark() }
+                        .disabled(training.data.programBenchmark == nil)
+                    Button {
+                        app.startBenchmark()
+                    } label: {
+                        Text(training.hasBenchmark ? "Retake the benchmark" : "Take the benchmark")
+                    }
                     NavigationLink("Find my weights") { WeightFinderListView() }
                     NavigationLink {
                         SoreSpotsView()
@@ -92,7 +96,11 @@ struct SettingsView: View {
                 } header: {
                     Text("Plan")
                 } footer: {
-                    Text("Rebuilding starts the four-week block again at week 1 from your latest benchmark. Your history is kept.")
+                    if training.hasBenchmark {
+                        Text("Rebuilding starts the four-week block again at week 1 from your latest benchmark. Your history is kept.")
+                    } else if training.data.benchmarkEstimate != nil {
+                        Text("Rebuilding starts the four-week block again at week 1 using your starting estimates. Your history is kept.")
+                    }
                 }
 
                 Section {

@@ -91,6 +91,9 @@ struct OnboardingFlowView: View {
         OnboardingPage(symbol: "flag.checkered", title: "Find your starting point",
                        detail: "The benchmark takes about 25 minutes: push-ups, plank, squats and a 12-minute run/walk.",
                        actionTitle: "Take the benchmark") {
+            NavigationLink("Skip benchmark and enter estimates") {
+                BenchmarkEstimateForm(profile: profile)
+            }
             Button("Later") { finish(startBenchmark: false) }
                 .padding(.top, DesignTokens.spaceXS)
         } action: {

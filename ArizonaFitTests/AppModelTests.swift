@@ -494,8 +494,11 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(model.training.updateProfile { $0.units = .metric })
 
         let relaunched = makeModel()
-        let history = RecentWorkout.list(relaunched.training.data.workouts)
-        let recent = try XCTUnwrap(history.first)
+        let history = TrainingHistory(log: relaunched.training.log)
+        guard case .app(let original)? = history.matching(.init(query: "Recorded strength")).first?.entry else {
+            return XCTFail("Expected to find the original workout in training history")
+        }
+        let recent = try XCTUnwrap(RecentWorkout(original))
         XCTAssertFalse(recent.reconstructed)
         XCTAssertEqual(recent.workout.id, request.id)
         relaunched.repeatWorkout(recent)

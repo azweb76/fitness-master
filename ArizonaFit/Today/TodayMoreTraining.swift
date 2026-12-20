@@ -6,14 +6,14 @@ struct TodayMoreTraining: View {
 
     var body: some View {
         List {
-            if training.hasBenchmark {
+            if training.data.programBenchmark != nil {
                 Section {
                     NavigationLink {
                         SoreSpotsView()
                     } label: {
                         Label("Sore spots", systemImage: "bandage")
                     }
-                    if needsRetest {
+                    if !training.hasBenchmark || needsRetest {
                         Button("Take the benchmark", systemImage: "flag.checkered") { app.startBenchmark() }
                     }
                 }

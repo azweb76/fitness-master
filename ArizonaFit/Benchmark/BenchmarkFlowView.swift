@@ -84,6 +84,13 @@ struct BenchmarkFlowView: View {
                 Label("Do the run/walk outside or on a treadmill so you can read the distance.", systemImage: "info.circle")
                     .font(.callout)
             }
+            if request.programSessionID == nil, training.canSetBenchmarkEstimate {
+                Section {
+                    NavigationLink("Skip benchmark and enter estimates") {
+                        BenchmarkEstimateForm(profile: training.profile, onSave: onClose)
+                    }
+                }
+            }
         }
         .listStyle(.insetGrouped)
         .safeAreaInset(edge: .bottom) {

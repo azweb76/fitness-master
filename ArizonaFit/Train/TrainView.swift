@@ -152,6 +152,11 @@ struct TrainView: View {
                         .foregroundStyle(.secondary)
                     Button("Take the benchmark") { app.startBenchmark() }
                         .buttonStyle(.borderedProminent)
+                    if training.canSetBenchmarkEstimate {
+                        NavigationLink("Skip benchmark and enter estimates") {
+                            BenchmarkEstimateForm(profile: training.profile)
+                        }
+                    }
                 }
                 .padding(.vertical, DesignTokens.spaceXS)
             }

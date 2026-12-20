@@ -343,8 +343,8 @@ final class AppModel: ObservableObject {
 
     /// Focus session for the weakest area right now.
     func focusSuggestion(now: Date = Date()) -> (area: FitnessArea, plan: WorkoutPlan)? {
-        guard training.hasBenchmark else { return nil }
-        let ranked = WeakAreaAnalyzer().rank(benchmark: training.data.latestBenchmark,
+        guard let benchmark = training.data.programBenchmark else { return nil }
+        let ranked = WeakAreaAnalyzer().rank(benchmark: benchmark,
                                              workouts: training.data.workouts, now: now)
         guard let weakest = ranked.first else { return nil }
         return (weakest.area, FocusSessions.plan(for: weakest.area, level: weakest.level ?? 3,

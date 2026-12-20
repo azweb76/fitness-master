@@ -48,19 +48,26 @@ struct RecentWorkout: Identifiable {
 
     var id: UUID { workout.id }
 
+    init?(_ workout: CompletedWorkout) {
+        guard workout.kind != .benchmark, let replay = workout.replay ?? Self.reconstruct(workout) else { return nil }
+        self.workout = workout
+        self.replay = replay
+        reconstructed = workout.replay == nil
+    }
+
     static func list(_ workouts: [CompletedWorkout], limit: Int = 20) -> [Self] {
         guard limit > 0 else { return [] }
         var sources = Set<WorkoutCatalogID>()
         var titles = Set<String>()
         var result: [Self] = []
-        for workout in workouts.sorted(by: { $0.date > $1.date }) where workout.kind != .benchmark {
-            guard let replay = workout.replay ?? reconstruct(workout) else { continue }
-            if let source = replay.source, source.canFavorite {
+        for workout in workouts.sorted(by: { $0.date > $1.date }) {
+            guard let recent = Self(workout) else { continue }
+            if let source = recent.replay.source, source.canFavorite {
                 guard sources.insert(source).inserted else { continue }
             } else {
                 guard titles.insert(workout.title.lowercased()).inserted else { continue }
             }
-            result.append(Self(workout: workout, replay: replay, reconstructed: workout.replay == nil))
+            result.append(recent)
             if result.count == limit { break }
         }
         return result

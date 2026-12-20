@@ -11,6 +11,9 @@ struct StrengthTrendsView: View {
         let all = trends.trends()
         let plateaus = trends.plateaus(now: Date())
         List {
+            if training.isShowingSampleData {
+                Section { Label("Sample data preview", systemImage: "eye").foregroundStyle(.secondary) }
+            }
             if !plateaus.isEmpty {
                 Section {
                     ForEach(plateaus) { plateau in
@@ -36,7 +39,7 @@ struct StrengthTrendsView: View {
                 Section {
                     ForEach(all) { trend in
                         NavigationLink {
-                            ExerciseTrendView(trend: trend)
+                            ExerciseTrendView(trend: trend, showsSampleData: training.isShowingSampleData)
                         } label: {
                             TrendRow(trend: trend, name: name(trend.exerciseID), units: training.profile.units)
                         }
@@ -88,6 +91,7 @@ private struct TrendRow: View {
 /// One lift in detail: best over time and volume per session.
 struct ExerciseTrendView: View {
     let trend: ExerciseTrend
+    var showsSampleData = false
     @EnvironmentObject private var training: TrainingStore
     @EnvironmentObject private var insights: InsightsLoader
 
@@ -95,6 +99,9 @@ struct ExerciseTrendView: View {
         let units = training.profile.units
         let exercise = ExerciseLibrary.bundled.exercise(id: trend.exerciseID)
         List {
+            if showsSampleData {
+                Section { Label("Sample data preview", systemImage: "eye").foregroundStyle(.secondary) }
+            }
             Section {
                 Chart(trend.points) { point in
                     LineMark(x: .value("Date", point.date), y: .value("Best", point.best))
