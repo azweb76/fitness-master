@@ -72,9 +72,10 @@ final class AppModel: ObservableObject {
         didSet {
             // Live heart rate runs while a workout screen is open.
             if oldValue == nil, let request = activeWorkout {
-                heartRate.start(kind: request.kind)
+                if training.allowsOwnerServices { heartRate.start(kind: request.kind) }
             } else if activeWorkout == nil, oldValue != nil {
                 heartRate.stop()
+                pendingWorkout = nil
                 routes.reset()
             }
         }
@@ -85,6 +86,16 @@ final class AppModel: ObservableObject {
     }
 
     private let defaults: UserDefaults
+    var hasUnsavedWorkout: Bool { pendingWorkout != nil }
+    private var pendingWorkout: (workout: CompletedWorkout, samples: [HeartRateSample])?
+
+    var workoutReadiness: Readiness.Level? {
+        training.allowsOwnerServices ? insights.readinessToday?.level : nil
+    }
+
+    var workoutMaxHeartRate: Double? {
+        training.allowsOwnerServices ? health.maxHeartRate : nil
+    }
 
     init(defaults: UserDefaults = .standard,
          training: TrainingStore? = nil,
@@ -121,16 +132,19 @@ final class AppModel: ObservableObject {
         self.watch.onRepStatus = { liveHeartRate.receiveRepStatus($0) }
         self.heartRate.sendToWatch = { relayWatch.sendLive($0) }
         let cloud = self.cloud, watch = self.watch
-        self.training.onChange = { [weak self] in
-            cloud.scheduleSync()
+        self.training.onRemoteChange = { [weak self] in
             watch.pushContext()
             self?.refreshWidgets()
+        }
+        self.training.onChange = { [weak self] in
+            cloud.scheduleSync()
+            self?.training.onRemoteChange?()
         }
     }
 
     /// Writes what the Home Screen and Lock Screen widgets show, and asks them to reload.
     func refreshWidgets() {
-        guard training.isPrimaryUser else { return }
+        guard training.allowsOwnerServices else { return }
         let now = Date()
         let log = training.log(including: health.externalWorkouts)
         let next = training.data.program.flatMap { training.log.nextSession(in: $0) }
@@ -184,7 +198,7 @@ final class AppModel: ObservableObject {
                                              recordsRoute: recordsRoute(for: eased.plan),
                                              soreSpotChanges: eased.changes,
                                              lowImpactChanges: eased.lowImpactChanges,
-                                             zoneRange: HeartRateRange(zone: ZoneTwo.zone, maxHeartRate: health.maxHeartRate))
+                                             zoneRange: HeartRateRange(zone: ZoneTwo.zone, maxHeartRate: workoutMaxHeartRate))
     }
 
     /// The plan made low impact (when that's on), then with exercises swapped (or left out) to go easy on
@@ -217,7 +231,7 @@ final class AppModel: ObservableObject {
     /// Siri's "Start today's workout": the next session of the plan, or Today if there's no plan yet.
     func startTodaysWorkout() {
         selectedTab = .today
-        guard activeWorkout == nil, benchmark == nil else { return }
+        guard !training.loadFailed, activeWorkout == nil, benchmark == nil else { return }
         guard training.data.hasCompletedOnboarding,
               let program = training.data.program,
               let next = training.log.nextSession(in: program) else { return }
@@ -252,20 +266,26 @@ final class AppModel: ObservableObject {
     }
 
     /// Saves a finished (or ended-early) workout if anything was done, and sends it to Health.
+    @discardableResult
     func finish(_ engine: WorkoutEngine, programSessionID: UUID?, kind: SessionKind?,
-                challengeDay: ChallengeDayRef? = nil) {
-        guard var workout = completedWorkout(engine, programSessionID: programSessionID, kind: kind,
-                                             challengeDay: challengeDay) else { return }
+                challengeDay: ChallengeDayRef? = nil) -> Bool {
+        if pendingWorkout == nil {
+            guard var workout = completedWorkout(engine, programSessionID: programSessionID, kind: kind,
+                                                 challengeDay: challengeDay) else { return true }
+            let samples = training.allowsOwnerServices ? heartRate.stop() : []
+            workout.heartRate = HeartRateStats(samples: samples)
+            workout.heartRateSummary = HeartRateSummary(samples: samples, maxHeartRate: workoutMaxHeartRate,
+                                                        setEnds: engine.log.filter { !$0.skipped }.map(\.endedAt))
+            routes.finish()
+            workout.route = routes.recordedRoute
+            pendingWorkout = (workout, samples)
+        }
+        guard let (workout, heartSamples) = pendingWorkout, training.record(workout) else { return false }
+        pendingWorkout = nil
         let summary = workout.summary
-        let heartSamples = heartRate.stop()
-        workout.heartRate = HeartRateStats(samples: heartSamples)
-        workout.heartRateSummary = HeartRateSummary(samples: heartSamples, maxHeartRate: health.maxHeartRate,
-                                                    setEnds: engine.log.filter { !$0.skipped }.map(\.endedAt))
-        routes.finish()
-        workout.route = routes.recordedRoute
-        training.record(workout)
         DiagnosticLog.shared.record("finished \(workout.title): \(summary.completedSets) sets, \(summary.activeSeconds / 60) min, HR \(workout.heartRate == nil ? "none" : "recorded")")
-        if training.isPrimaryUser { Task { await health.save(workout, heartRate: heartSamples, route: workout.route) } }
+        if training.allowsOwnerServices { Task { await health.save(workout, heartRate: heartSamples, route: workout.route) } }
+        return true
     }
 
     /// The workout `finish` would save, without heart rate or route. Nil when no set was done.
@@ -320,9 +340,10 @@ final class AppModel: ObservableObject {
 
     /// Switches who is training: their plan, history, goal and reminder.
     func switchPerson(to member: HouseholdMember) {
-        guard member.id != household.active.id, activeWorkout == nil, benchmark == nil else { return }
-        household.activate(member)
-        training.load(file: .applicationSupport(named: Household.fileName(for: member)), isPrimaryUser: member.isPrimary)
+        guard member.id != household.active.id, activeWorkout == nil, benchmark == nil,
+              let member = household.household.member(id: member.id), household.activate(member) else { return }
+        heartRate.stop()
+        training.load(file: household.trainingFile(for: member), isPrimaryUser: member.isPrimary)
         let stored = defaults.integer(forKey: Keys.dailyGoalMinutes(for: member))
         dailyGoalMinutes = stored > 0 ? stored : AppModel.defaultDailyGoalMinutes
         selectedTab = .today
@@ -333,7 +354,7 @@ final class AppModel: ObservableObject {
     func removePerson(_ member: HouseholdMember) {
         guard !member.isPrimary else { return }
         if household.active.id == member.id { switchPerson(to: household.household.primary) }
-        household.remove(member)
+        guard household.active.id != member.id, household.remove(member) else { return }
         defaults.removeObject(forKey: Keys.dailyGoalMinutes(for: member))
     }
 

@@ -3,6 +3,7 @@ import SwiftUI
 struct RootView: View {
     @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var training: TrainingStore
+    @EnvironmentObject private var household: HouseholdStore
     @EnvironmentObject private var health: HealthService
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var intents = IntentRouter.shared
@@ -11,15 +12,24 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if training.data.hasCompletedOnboarding {
-                MainTabView()
+            if training.loadFailed {
+                TrainingRecoveryView()
+            } else if training.data.hasCompletedOnboarding {
+                MainTabView().id(household.active.id)
             } else {
-                OnboardingFlowView()
+                OnboardingFlowView().id(household.active.id)
                     // A new household member can switch back before finishing setup.
                     .overlay(alignment: .topTrailing) { PersonSwitcher().padding() }
             }
         }
         .tint(DesignTokens.accent)
+        .trainingSaveAlert(training, enabled: app.activeWorkout == nil && app.benchmark == nil)
+        .alert("Couldn’t update people", isPresented: Binding(
+            get: { household.saveError != nil }, set: { if !$0 { household.saveError = nil } })) {
+            Button("OK") { household.saveError = nil }
+        } message: {
+            if let error = household.saveError { Text(error) }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .deviceDidShake)) { _ in showingFeedback = true }
         .sheet(isPresented: $showingFeedback) { FeedbackView() }
         .fullScreenCover(isPresented: Binding(
@@ -32,8 +42,8 @@ struct RootView: View {
                 plan: request.plan,
                 units: training.profile.units,
                 startImmediately: request.skipPreview,
-                heartRate: app.heartRate,
-                readiness: app.insights.readinessToday?.level,
+                heartRate: training.allowsOwnerServices ? app.heartRate : nil,
+                readiness: app.workoutReadiness,
                 history: { training.log.lastSets(of: $0) },
                 workingWeights: training.profile.workingWeights,
                 waterEveryMinutes: request.waterEveryMinutes,
@@ -46,24 +56,30 @@ struct RootView: View {
                                     challengeDay: request.challengeDay)
                 },
                 onClose: { engine in
-                    if let engine {
-                        app.finish(engine, programSessionID: request.programSessionID, kind: request.kind,
-                                   challengeDay: request.challengeDay)
-                    }
+                    if let engine, !app.finish(engine, programSessionID: request.programSessionID, kind: request.kind,
+                                               challengeDay: request.challengeDay) { return }
                     app.activeWorkout = nil
                 })
+            .trainingSaveAlert(training, discardWorkout: app.hasUnsavedWorkout ? { app.activeWorkout = nil } : nil)
         }
         .fullScreenCover(item: $app.benchmark) { request in
             BenchmarkFlowView(request: request) { app.benchmark = nil }
                 .environmentObject(app)
                 .environmentObject(training)
                 .environmentObject(health)
+                .trainingSaveAlert(training)
         }
         .task(id: scenePhase) {
             if scenePhase == .active {
-                await health.refresh()
-                if app.activeWorkout == nil { await health.requestNewTypesIfNeeded() }
-                await app.insights.load()
+                training.retryWatchWorkouts()
+                let generation = training.generation
+                if training.allowsOwnerServices {
+                    await health.refresh()
+                    if training.canSync(generation), app.activeWorkout == nil {
+                        await health.requestNewTypesIfNeeded()
+                    }
+                    if training.canSync(generation) { await app.insights.load() }
+                }
                 app.refreshWidgets()
                 await app.refreshReminder()
                 await app.cloud.sync()

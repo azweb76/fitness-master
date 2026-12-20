@@ -67,6 +67,41 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(model.training.data.workouts.first?.programSessionID, sessionID)
     }
 
+    func testGuestCannotUseOwnersHeartRateSettingsForZoneTwo() throws {
+        let model = makeModel()
+        model.health.customMaxHeartRate = 190
+        XCTAssertEqual(model.workoutMaxHeartRate, 190)
+        let guest = try XCTUnwrap(model.household.add(name: "Guest"))
+        model.switchPerson(to: guest)
+        XCTAssertEqual(model.household.active.id, guest.id)
+        XCTAssertNil(model.workoutMaxHeartRate)
+        XCTAssertNil(model.workoutReadiness)
+        model.startZoneTwo(ZoneTwo.make(exerciseID: ExerciseLibrary.ID.briskWalk, minutes: 20))
+        XCTAssertNil(model.activeWorkout?.zoneRange)
+        model.activeWorkout = nil
+        model.switchPerson(to: model.household.household.primary)
+        XCTAssertEqual(model.workoutMaxHeartRate, 190)
+    }
+
+    func testFailedWorkoutWriteCanBeRetriedFromSummary() throws {
+        let model = makeModel()
+        XCTAssertTrue(model.training.completeOnboarding(profile: TrainingProfile()))
+        let obstacle = folder.appendingPathComponent("training.json.previous")
+        try FileManager.default.createDirectory(at: obstacle, withIntermediateDirectories: false)
+        let plan = WorkoutPlan(title: "Test", blocks: [.straightSets("push-up", count: 1, target: .reps(5), recovery: .none)])
+        let start = Date()
+        var engine = WorkoutEngine(plan: plan)
+        engine.start(at: start)
+        engine.completeSet(SetResult(reps: 5), at: start + 20)
+
+        XCTAssertFalse(model.finish(engine, programSessionID: nil, kind: nil))
+        XCTAssertTrue(model.training.data.workouts.isEmpty)
+        XCTAssertNotNil(model.training.saveError)
+        try FileManager.default.removeItem(at: obstacle)
+        XCTAssertTrue(model.finish(engine, programSessionID: nil, kind: nil))
+        XCTAssertEqual(makeModel().training.data.workouts.count, 1)
+    }
+
     func testStartingBenchmarkSessionOpensBenchmarkFlow() {
         let model = makeModel()
         let session = ProgramSession(kind: .benchmark, plan: FitnessBenchmark.plan())

@@ -16,9 +16,11 @@ struct JSONFileStore<Value: Codable>: Sendable {
     }
 
     func load() throws -> Value? {
-        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-        let data = try Data(contentsOf: url)
-        return try Self.decoder.decode(Value.self, from: data)
+        do {
+            return try Self.decoder.decode(Value.self, from: Data(contentsOf: url))
+        } catch CocoaError.fileReadNoSuchFile {
+            return nil
+        }
     }
 
     func save(_ value: Value) throws {
@@ -28,9 +30,11 @@ struct JSONFileStore<Value: Codable>: Sendable {
     }
 
     func delete() throws {
-        if FileManager.default.fileExists(atPath: url.path) {
+        do {
             try FileManager.default.removeItem(at: url)
-        }
+        } catch CocoaError.fileNoSuchFile {
+            // Already deleted.
+        } catch CocoaError.fileReadNoSuchFile {}
     }
 
     static func encode(_ value: Value) throws -> Data { try encoder.encode(value) }

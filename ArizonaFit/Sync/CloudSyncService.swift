@@ -36,79 +36,154 @@ final class CloudSyncService: ObservableObject {
     private static let enabledKey = "iCloudSyncEnabled"
     private static let recordID = CKRecord.ID(recordName: "training")
 
+    /// The production client uses CloudKit. Tests can hold a fetch or upload at an await.
+    struct Client {
+        var accountAvailable: @MainActor () async throws -> Bool
+        var fetch: @MainActor () async throws -> CKRecord?
+        var upload: @MainActor (CKRecord, TrainingData) async throws -> Void
+    }
+
     @Published private(set) var status: Status = .off
     @Published var isEnabled: Bool {
         didSet {
-            UserDefaults.standard.set(isEnabled, forKey: Self.enabledKey)
-            if isEnabled { Task { await sync() } } else { status = .off }
+            guard isEnabled != oldValue else { return }
+            defaults.set(isEnabled, forKey: Self.enabledKey)
+            scopeChanged()
         }
     }
 
     private let store: TrainingStore
+    private let defaults: UserDefaults
+    private let debounce: Duration
     private var pending: Task<Void, Never>?
-    private var isSyncing = false
+    private var running: Task<Void, Never>?
+    private var syncRequested = false
+    private var scope = UUID()
     private lazy var database = CKContainer(identifier: Self.containerID).privateCloudDatabase
+    private var client: Client?
 
-    init(store: TrainingStore) {
+    init(store: TrainingStore, defaults: UserDefaults = .standard, client: Client? = nil,
+         debounce: Duration = .seconds(3)) {
         self.store = store
-        self.isEnabled = Self.isAvailable && UserDefaults.standard.bool(forKey: Self.enabledKey)
+        self.defaults = defaults
+        self.client = client
+        self.debounce = debounce
+        self.isEnabled = (Self.isAvailable || client != nil) && defaults.bool(forKey: Self.enabledKey)
+        store.onProfileLoad = { [weak self] in self?.scopeChanged() }
     }
 
-    /// Syncs a few seconds after a local change, so a burst of changes is one upload.
-    func scheduleSync() {
-        guard Self.isAvailable, isEnabled else { return }
+    private var canRun: Bool {
+        (Self.isAvailable || client != nil) && isEnabled && store.allowsOwnerServices
+    }
+
+    private func scopeChanged() {
+        scope = UUID()
         pending?.cancel()
-        pending = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(3))
-            guard !Task.isCancelled else { return }
-            await self?.sync()
+        pending = nil
+        running?.cancel()
+        syncRequested = canRun
+        status = isEnabled ? .unavailable(String(localized: "Sync paused")) : .off
+        startIfRequested()
+    }
+
+    /// Coalesces local changes. Changes made during an upload still request a follow-up.
+    func scheduleSync() {
+        guard canRun else { return }
+        pending?.cancel()
+        let scope = self.scope
+        pending = Task { [weak self, debounce] in
+            do { try await Task.sleep(for: debounce) } catch { return }
+            guard let self, self.scope == scope, !Task.isCancelled else { return }
+            self.pending = nil
+            await self.sync()
         }
     }
 
     func sync() async {
-        // Syncs the device owner's training only (it's their iCloud).
-        guard Self.isAvailable, isEnabled, !isSyncing, store.isPrimaryUser else { return }
-        isSyncing = true
-        defer { isSyncing = false }
-        status = .syncing
+        guard canRun else { return }
+        syncRequested = true
+        startIfRequested()
+        await running?.value
+    }
 
+    private func startIfRequested() {
+        guard canRun, running == nil, syncRequested else { return }
+        syncRequested = false
+        let token = store.generation
+        let scope = self.scope
+        running = Task { [weak self] in
+            guard let self else { return }
+            await self.run(token: token, scope: scope)
+            self.running = nil
+            self.startIfRequested()
+        }
+    }
+
+    private func run(token: UUID, scope: UUID) async {
         do {
-            let account = try await CKContainer(identifier: Self.containerID).accountStatus()
-            guard account == .available else {
+            try validate(token, scope)
+            status = .syncing
+            let available: Bool
+            if let client {
+                available = try await client.accountAvailable()
+            } else {
+                available = try await CKContainer(identifier: Self.containerID).accountStatus() == .available
+            }
+            try validate(token, scope)
+            guard available else {
                 status = .unavailable("Sign in to iCloud in Settings to sync.")
                 return
             }
             for attempt in 1...3 {
                 do {
-                    try await syncOnce()
+                    try await syncOnce(token, scope)
+                    try validate(token, scope)
                     status = .synced(Date())
                     return
                 } catch let error as CKError where error.code == .serverRecordChanged && attempt < 3 {
-                    continue   // another device saved in between: fetch and merge again
+                    try validate(token, scope)
                 }
             }
         } catch {
+            guard (try? validate(token, scope)) != nil else { return }
             status = .failed(error.localizedDescription)
             DiagnosticLog.shared.record("iCloud sync failed: \(error.localizedDescription)")
         }
     }
 
-    private func syncOnce() async throws {
-        let existing = try await fetchRecord()
+    private func validate(_ token: UUID, _ scope: UUID) throws {
+        try Task.checkCancellation()
+        guard canRun, self.scope == scope, store.canSync(token) else { throw CancellationError() }
+    }
+
+    private func syncOnce(_ token: UUID, _ scope: UUID) async throws {
+        try validate(token, scope)
+        let existing: CKRecord?
+        if let client { existing = try await client.fetch() }
+        else { existing = try await fetchRecord() }
+        try validate(token, scope)
         var merged = store.data
-        if let existing, let remote = try Self.data(in: existing) {
+        if let existing {
+            let remote = try Self.data(in: existing)
             merged = TrainingMerge.merge(local: store.data, remote: remote)
-            store.replaceAll(with: merged)
-            if merged == remote { return }   // iCloud already has everything
+            guard store.replaceAll(with: merged) else { throw CocoaError(.fileWriteUnknown) }
+            if merged == remote { return }
         }
         let record = existing ?? CKRecord(recordType: "Training", recordID: Self.recordID)
+        try validate(token, scope)
+        if let client { try await client.upload(record, merged) }
+        else { try await upload(record, data: merged) }
+    }
+
+    private func upload(_ record: CKRecord, data: TrainingData) async throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("training-\(UUID().uuidString).json")
-        try JSONFileStore<TrainingData>.encode(merged).write(to: url)
         defer { try? FileManager.default.removeItem(at: url) }
+        try JSONFileStore<TrainingData>.encode(data).write(to: url)
         record["data"] = CKAsset(fileURL: url)
         record["updatedAt"] = Date() as NSDate
-        _ = try await database.modifyRecords(saving: [record], deleting: [], savePolicy: .ifServerRecordUnchanged)
-            .saveResults[Self.recordID]?.get()
+        let result = try await database.modifyRecords(saving: [record], deleting: [], savePolicy: .ifServerRecordUnchanged)
+        guard let saved = result.saveResults[record.recordID] else { throw CocoaError(.fileWriteUnknown) }
+        _ = try saved.get()
     }
 
     private func fetchRecord() async throws -> CKRecord? {
@@ -119,8 +194,10 @@ final class CloudSyncService: ObservableObject {
         }
     }
 
-    private static func data(in record: CKRecord) throws -> TrainingData? {
-        guard let asset = record["data"] as? CKAsset, let url = asset.fileURL else { return nil }
+    private static func data(in record: CKRecord) throws -> TrainingData {
+        guard let asset = record["data"] as? CKAsset, let url = asset.fileURL else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
         return try JSONFileStore<TrainingData>.decode(Data(contentsOf: url))
     }
 }

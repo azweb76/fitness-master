@@ -69,7 +69,7 @@ struct OnboardingFlowView: View {
             }
             .fmCard()
         } action: {
-            next(.health)
+            next(training.allowsOwnerServices ? .health : .ready)
         }
     }
 
@@ -103,7 +103,7 @@ struct OnboardingFlowView: View {
     }
 
     private func finish(startBenchmark: Bool) {
-        training.completeOnboarding(profile: profile)
+        guard training.completeOnboarding(profile: profile) else { return }
         if startBenchmark { app.startBenchmark() }
     }
 }

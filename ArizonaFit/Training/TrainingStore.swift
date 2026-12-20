@@ -18,23 +18,73 @@ final class TrainingStore: ObservableObject {
     nonisolated static let primaryFile = JSONFileStore<TrainingData>.applicationSupport(named: "training.json")
 
     private var file: JSONFileStore<TrainingData>
+    private let ownerFile: JSONFileStore<TrainingData>
     private let generator = ProgramGenerator()
+    private var pendingWatchWorkouts: [UUID: CompletedWorkout] = [:]
 
-    /// False while someone other than the device owner is training: Apple Health, the watch
-    /// and iCloud belong to the owner, so their data stays out of this person's log.
+    // A load invalidates operations started under the previous profile.
+    private(set) var generation = UUID()
+    var onProfileLoad: (() -> Void)?
+    @Published private(set) var loadError: String?
+    @Published var saveError: String?
+    @Published private(set) var isRestoring = false
+    var loadFailed: Bool { loadError != nil }
+
+    /// Health, Watch and iCloud belong to the device owner.
     @Published private(set) var isPrimaryUser: Bool
+    var allowsOwnerServices: Bool { isPrimaryUser && !loadFailed }
 
-    init(file: JSONFileStore<TrainingData> = TrainingStore.primaryFile, isPrimaryUser: Bool = true) {
+    func canSync(_ token: UUID) -> Bool {
+        allowsOwnerServices && generation == token
+    }
+
+    init(file: JSONFileStore<TrainingData> = TrainingStore.primaryFile, isPrimaryUser: Bool = true,
+         ownerFile: JSONFileStore<TrainingData>? = nil) {
         self.file = file
+        self.ownerFile = ownerFile ?? (isPrimaryUser ? file : TrainingStore.primaryFile)
         self.isPrimaryUser = isPrimaryUser
-        self.data = (try? file.load()) ?? TrainingData()
+        self.data = TrainingData()
+        load(file: file, isPrimaryUser: isPrimaryUser)
     }
 
     /// Switches to another household member's training.
     func load(file: JSONFileStore<TrainingData>, isPrimaryUser: Bool) {
         self.file = file
         self.isPrimaryUser = isPrimaryUser
-        data = (try? file.load()) ?? TrainingData()
+        generation = UUID()
+        saveError = nil
+        do {
+            data = try file.loadTraining()
+            loadError = nil
+            canRestoreBackup = true
+        } catch {
+            data = TrainingData()
+            loadError = error.localizedDescription
+            canRestoreBackup = !(error is TrainingSchemaError)
+        }
+        retryWatchWorkouts()
+        onProfileLoad?()
+    }
+
+    func retryLoad() { load(file: file, isPrimaryUser: isPrimaryUser) }
+
+    private var canRestoreBackup = true
+
+    var backupDate: Date? {
+        guard loadFailed, canRestoreBackup else { return nil }
+        return file.lastGoodBackup?.date
+    }
+
+    func restoreBackup() {
+        guard loadFailed, canRestoreBackup, !isRestoring else { return }
+        isRestoring = true
+        defer { isRestoring = false }
+        do {
+            guard let backup = file.lastGoodBackup else { throw CocoaError(.fileReadCorruptFile) }
+            try file.restoreTraining(backup.bytes)
+            retryLoad()
+            if !loadFailed { onChange?() }
+        } catch { saveError = error.localizedDescription }
     }
 
     var log: TrainingLog { TrainingLog(workouts: data.workouts) }
@@ -70,23 +120,48 @@ final class TrainingStore: ObservableObject {
     }
 
     /// The device owner's data, whoever is active (for the watch).
-    func primaryData() -> TrainingData {
-        isPrimaryUser ? data : ((try? Self.primaryFile.load()) ?? TrainingData())
+    func primaryData() -> TrainingData? {
+        if isPrimaryUser { return allowsOwnerServices ? data : nil }
+        return try? ownerFile.loadTraining()
     }
 
     /// Records a workout for the device owner, whoever is active (a workout from their watch).
-    func recordForPrimary(_ workout: CompletedWorkout) {
-        guard !isPrimaryUser else { record(workout); return }
-        var owner = (try? Self.primaryFile.load()) ?? TrainingData()
-        guard !owner.workouts.contains(where: { $0.id == workout.id }),
-              !owner.deletedWorkoutIDs.contains(workout.id) else { return }
-        owner.workouts.append(workout)
-        try? Self.primaryFile.save(owner)
+    @discardableResult
+    func recordForPrimary(_ workout: CompletedWorkout) -> Bool {
+        if saveWatchWorkout(workout) {
+            pendingWatchWorkouts.removeValue(forKey: workout.id)
+            return true
+        }
+        pendingWatchWorkouts[workout.id] = workout
+        return false
+    }
+
+    func retryWatchWorkouts() {
+        for workout in Array(pendingWatchWorkouts.values) { recordForPrimary(workout) }
+    }
+
+    private func saveWatchWorkout(_ workout: CompletedWorkout) -> Bool {
+        if isPrimaryUser {
+            guard allowsOwnerServices else { return false }
+            if data.hasHandled(workout) { return true }
+            return record(workout)
+        }
+        do {
+            var owner = try ownerFile.loadTraining()
+            guard !owner.hasHandled(workout) else { return true }
+            owner.workouts.append(workout)
+            try ownerFile.saveTraining(owner)
+            return true
+        } catch {
+            saveError = String(localized: "Couldn’t save the device owner’s Watch workout. \(error.localizedDescription)")
+            return false
+        }
     }
     var profile: TrainingProfile { data.profile }
     var hasBenchmark: Bool { !data.benchmarks.isEmpty }
 
-    func completeOnboarding(profile: TrainingProfile) {
+    @discardableResult
+    func completeOnboarding(profile: TrainingProfile) -> Bool {
         update {
             $0.profile = profile
             $0.hasCompletedOnboarding = true
@@ -94,7 +169,8 @@ final class TrainingStore: ObservableObject {
         }
     }
 
-    func updateProfile(_ change: (inout TrainingProfile) -> Void) {
+    @discardableResult
+    func updateProfile(_ change: (inout TrainingProfile) -> Void) -> Bool {
         update {
             change(&$0.profile)
             $0.profileUpdatedAt = Date()
@@ -103,9 +179,10 @@ final class TrainingStore: ObservableObject {
 
     /// Saves a benchmark and starts a block from it. A re-test at the end of a finished block
     /// moves up a level (Foundations → Build → Peak); otherwise the current level restarts.
-    func recordBenchmark(_ result: BenchmarkResult, goalMinutes: Int) {
+    @discardableResult
+    func recordBenchmark(_ result: BenchmarkResult, goalMinutes: Int) -> Bool {
         let level = blockIsFinished ? currentLevel.next : (data.program == nil ? .foundations : currentLevel)
-        update {
+        return update {
             $0.benchmarks.append(result)
             $0.program = generator.program(level, ProgramInputs(
                 benchmark: result, equipment: $0.profile.equipment,
@@ -167,10 +244,10 @@ final class TrainingStore: ObservableObject {
     // MARK: Workouts
 
     /// Adds a workout. Ignores one already saved (the watch may send the same workout twice).
-    func record(_ workout: CompletedWorkout) {
-        guard !data.workouts.contains(where: { $0.id == workout.id }),
-              !data.deletedWorkoutIDs.contains(workout.id) else { return }
-        update { $0.workouts.append(workout) }
+    @discardableResult
+    func record(_ workout: CompletedWorkout) -> Bool {
+        guard !loadFailed, !data.hasHandled(workout) else { return false }
+        return update { $0.workouts.append(workout) }
     }
 
     func deleteWorkout(id: UUID) {
@@ -183,12 +260,13 @@ final class TrainingStore: ObservableObject {
     // MARK: Custom workouts
 
     /// Adds or updates a workout the person built.
-    func saveCustom(_ workout: CustomWorkout, now: Date = Date()) {
+    @discardableResult
+    func saveCustom(_ workout: CustomWorkout, now: Date = Date()) -> Bool {
         var workout = workout
         workout.name = workout.name.trimmingCharacters(in: .whitespacesAndNewlines)
         workout.items = workout.items.map(\.clamped)
         workout.updatedAt = now
-        update {
+        return update {
             if let index = $0.customWorkouts.firstIndex(where: { $0.id == workout.id }) {
                 $0.customWorkouts[index] = workout
             } else {
@@ -209,24 +287,122 @@ final class TrainingStore: ObservableObject {
 
     /// Called after every local change (iCloud sync and the watch listen here).
     var onChange: (() -> Void)?
+    var onRemoteChange: (() -> Void)?
 
     /// Replaces the data with a merged copy from iCloud. Doesn't call `onChange`, so it doesn't echo back.
-    func replaceAll(with merged: TrainingData) {
-        guard merged != data else { return }
-        update(notify: false) { $0 = merged }
+    @discardableResult
+    func replaceAll(with merged: TrainingData) -> Bool {
+        guard !loadFailed else { return false }
+        if merged == data { return true }
+        guard update(notify: false, { $0 = merged }) else { return false }
+        onRemoteChange?()
+        return true
     }
 
     func resetAll() {
-        update { $0 = TrainingData() }
+        guard !loadFailed else { return }
+        do {
+            _ = try file.loadTraining()
+            try file.save(TrainingData())
+            retryLoad()
+            try file.clearAuxiliaryFiles()
+            onChange?()
+        } catch { saveError = error.localizedDescription }
     }
 
-    private func update(notify: Bool = true, _ change: (inout TrainingData) -> Void) {
-        change(&data)
-        if notify { onChange?() }
+    @discardableResult
+    private func update(notify: Bool = true, _ change: (inout TrainingData) -> Void) -> Bool {
+        guard !loadFailed else { return false }
+        var next = data
+        change(&next)
         do {
-            try file.save(data)
+            try file.saveTraining(next)
+            saveError = nil
+            data = next
+            if notify { onChange?() }
+            return true
         } catch {
-            assertionFailure("Saving training data failed: \(error)")
+            saveError = error.localizedDescription
+            return false
+        }
+    }
+}
+
+private extension TrainingData {
+    func hasHandled(_ workout: CompletedWorkout) -> Bool {
+        deletedWorkoutIDs.contains(workout.id) || workouts.contains { $0.id == workout.id }
+    }
+}
+
+extension JSONFileStore where Value == TrainingData {
+    private var backups: [URL] {
+        ["previous", "older"].map { url.appendingPathExtension($0) }
+    }
+
+    func loadTraining() throws -> TrainingData {
+        if let data = try load() { return data }
+        for backup in backups {
+            if try Self(url: backup).load() != nil { throw CocoaError(.fileReadNoSuchFile) }
+        }
+        return TrainingData()
+    }
+
+    var lastGoodBackup: (bytes: Data, date: Date)? {
+        for backup in backups {
+            guard let bytes = try? Data(contentsOf: backup), (try? Self.decode(bytes)) != nil,
+                  let date = try? backup.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate else { continue }
+            return (bytes, date)
+        }
+        return nil
+    }
+
+    func saveTraining(_ value: TrainingData) throws {
+        let next = try Self.encode(value)
+        let previous: Data?
+        do {
+            let bytes = try Data(contentsOf: url)
+            _ = try Self.decode(bytes)
+            previous = bytes
+        } catch CocoaError.fileReadNoSuchFile {
+            _ = try loadTraining()
+            previous = nil
+        }
+        if let previous {
+            // Each replacement is atomic. If rotation or the final write fails, the
+            // primary stays at the last successful save.
+            if let backup = lastGoodBackup, backup.bytes != previous {
+                try writeBackup(backup.bytes, to: backups[1], dated: backup.date)
+            }
+            let date = try url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+            try writeBackup(previous, to: backups[0], dated: date)
+        }
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try next.write(to: url, options: .atomic)
+    }
+
+    private func writeBackup(_ bytes: Data, to destination: URL, dated date: Date?) throws {
+        try bytes.write(to: destination, options: .atomic)
+        if let date {
+            try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: destination.path)
+        }
+    }
+
+    func restoreTraining(_ bytes: Data) throws {
+        let damaged = url.appendingPathExtension("damaged")
+        do {
+            try FileManager.default.copyItem(at: url, to: damaged)
+        } catch CocoaError.fileNoSuchFile {
+            // Recovery can also start from a missing primary.
+        } catch CocoaError.fileReadNoSuchFile {
+        } catch CocoaError.fileWriteFileExists {
+            // Keep the first damaged copy. A failed restore can be retried.
+        }
+        try bytes.write(to: url, options: .atomic)
+    }
+
+    func clearAuxiliaryFiles() throws {
+        for fileURL in backups + ["active", "damaged"].map({ url.appendingPathExtension($0) }) {
+            try Self(url: fileURL).delete()
         }
     }
 }

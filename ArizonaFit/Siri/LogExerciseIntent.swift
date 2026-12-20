@@ -35,6 +35,8 @@ struct LogExerciseIntent: AppIntent {
         guard let library = ExerciseLibrary.bundled.exercise(id: exercise.id) else {
             throw $exercise.needsValueError("Which exercise?")
         }
+        let store = TrainingStore.shared
+        let generation = store.generation
         var reps = self.reps
         var seconds = self.seconds
         if library.metric == .reps, reps == nil {
@@ -43,11 +45,15 @@ struct LogExerciseIntent: AppIntent {
         if library.metric == .duration, seconds == nil {
             seconds = try await $seconds.requestValue("For how many seconds?")
         }
-        let store = TrainingStore.shared
+        guard generation == store.generation else {
+            return .result(dialog: "The active profile changed. Ask again when the right person is selected.")
+        }
         let workout = QuickLog.workout(exercise: library, sets: min(max(sets, 1), 20), reps: reps.map { min(max($0, 1), 1000) },
                                        seconds: seconds.map { min(max($0, 1), 7200) },
                                        weight: weight, endingAt: Date())
-        store.record(workout)
+        guard store.record(workout) else {
+            return .result(dialog: "Couldn’t save the workout. Open Arizona Fit to check your training data.")
+        }
         let count = store.log.workoutCount(on: Date())
         let suffix = count > 1 ? " That's \(count) workouts today." : ""
         return .result(dialog: "Logged \(workout.title).\(suffix)")

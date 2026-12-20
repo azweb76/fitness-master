@@ -106,7 +106,7 @@ struct ExerciseTrendView: View {
                 .accessibilityLabel(trend.isWeighted ? "Estimated one-rep max over time" : "Best set over time")
                 LabeledContent("Latest", value: StrengthText.best(trend.latest?.best ?? 0, weighted: trend.isWeighted, units: units))
                 LabeledContent("All-time best", value: StrengthText.best(trend.allTimeBest, weighted: trend.isWeighted, units: units))
-                if trend.isWeighted, let kg = insights.latestWeightKg,
+                if training.allowsOwnerServices, trend.isWeighted, let kg = insights.latestWeightKg,
                    let ratio = BodyComposition.relativeStrength(oneRepMax: trend.allTimeBest, bodyweightKg: kg, units: units) {
                     LabeledContent("Relative to bodyweight", value: String(format: "%.2f×", ratio))
                 }
@@ -136,7 +136,7 @@ struct ExerciseTrendView: View {
                             trend.change.map { "\(StrengthText.percent($0)) since my first session" } ?? ""].filter { !$0.isEmpty }))
             }
         }
-        .task { await insights.load() }
+        .task { if training.allowsOwnerServices { await insights.load() } }
     }
 }
 

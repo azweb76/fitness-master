@@ -15,16 +15,18 @@ struct InsightsSection: View {
                  plateaus > 0 ? "\(Plural.count(plateaus, "lift")) on a plateau" : "1-rep max and volume per lift") { StrengthTrendsView() }
             link("Muscle balance", "figure.arms.open",
                  under.map { "\($0.title) needs more work" } ?? "Weekly sets on a body map") { MuscleMapView() }
-            link("Health age", "heart.text.clipboard",
-                 healthAgeTeaser ?? "How old your body acts, from Apple Health") { HealthAgeView() }
-            link("Body battery", "bolt.heart",
-                 bodyBatteryTeaser ?? "Charged by sleep, used by workouts") { BodyBatteryView() }
-            link("Readiness", "gauge.with.needle",
-                 insights.readinessToday.map { "Today \($0.score) · \($0.level.title)" } ?? "HRV, resting heart rate and sleep") { ReadinessView() }
-            link("Heart rate zones", "heart.text.square", "Time in zones and recovery after sets") { HeartRateTrendsView() }
-            link("Cardio fitness", "figure.run", "Pace vs heart rate, VO2 max") { CardioFitnessView() }
-            link("Body composition", "scalemass", "Weight and measurements next to strength") { BodyCompositionView() }
-            link("Patterns", "sparkles", "What helps you perform best") { CorrelationsView() }
+            if training.allowsOwnerServices {
+                link("Health age", "heart.text.clipboard",
+                     healthAgeTeaser ?? "How old your body acts, from Apple Health") { HealthAgeView() }
+                link("Body battery", "bolt.heart",
+                     bodyBatteryTeaser ?? "Charged by sleep, used by workouts") { BodyBatteryView() }
+                link("Readiness", "gauge.with.needle",
+                     insights.readinessToday.map { "Today \($0.score) · \($0.level.title)" } ?? "HRV, resting heart rate and sleep") { ReadinessView() }
+                link("Heart rate zones", "heart.text.square", "Time in zones and recovery after sets") { HeartRateTrendsView() }
+                link("Cardio fitness", "figure.run", "Pace vs heart rate, VO2 max") { CardioFitnessView() }
+                link("Body composition", "scalemass", "Weight and measurements next to strength") { BodyCompositionView() }
+                link("Patterns", "sparkles", "What helps you perform best") { CorrelationsView() }
+            }
             link("Weekly reports", "calendar", "Volume, records and next week's focus") { WeeklyReportsList() }
             if training.data.workouts.count < TrainingStore.sampleThreshold {
                 Toggle("Preview with sample data", isOn: $training.previewsSampleData)
@@ -36,7 +38,7 @@ struct InsightsSection: View {
                 Text("Showing eight weeks of sample training so you can explore. It turns off by itself once you've logged \(TrainingStore.sampleThreshold) workouts, and is never saved.")
             }
         }
-        .task { await insights.load() }
+        .task { if training.allowsOwnerServices { await insights.load() } }
     }
 
     private var healthAgeTeaser: String? {

@@ -5,6 +5,7 @@ import Combine
 @MainActor
 final class HouseholdStore: ObservableObject {
     @Published private(set) var household: Household
+    @Published var saveError: String?
     private let file: JSONFileStore<Household>
 
     init(file: JSONFileStore<Household> = Household.file) {
@@ -20,7 +21,7 @@ final class HouseholdStore: ObservableObject {
     func add(name: String) -> HouseholdMember? {
         var copy = household
         let member = copy.add(name: name)
-        if member != nil { save(copy) }
+        guard let member, save(copy) else { return nil }
         return member
     }
 
@@ -31,21 +32,44 @@ final class HouseholdStore: ObservableObject {
     }
 
     /// Removes the person and erases their training.
-    func remove(_ member: HouseholdMember) {
+    func remove(_ member: HouseholdMember) -> Bool {
         var copy = household
-        guard let removed = copy.remove(id: member.id) else { return }
-        try? JSONFileStore<TrainingData>.applicationSupport(named: Household.fileName(for: removed)).delete()
-        save(copy)
+        guard let removed = copy.remove(id: member.id) else { return false }
+        let trainingFile = trainingFile(for: removed)
+        do {
+            try trainingFile.clearAuxiliaryFiles()
+            try trainingFile.delete()
+            return save(copy)
+        } catch {
+            saveError = error.localizedDescription
+            return false
+        }
     }
 
-    func activate(_ member: HouseholdMember) {
+    func trainingFile(for member: HouseholdMember) -> JSONFileStore<TrainingData> {
+        JSONFileStore(url: file.url.deletingLastPathComponent().appendingPathComponent(Household.fileName(for: member)))
+    }
+
+    @discardableResult
+    func activate(_ member: HouseholdMember) -> Bool {
         var copy = household
         copy.activate(id: member.id)
-        save(copy)
+        guard copy.active.id == member.id else { return false }
+        return save(copy)
     }
 
-    private func save(_ value: Household) {
-        household = value
-        try? file.save(value)
+    @discardableResult
+    private func save(_ value: Household) -> Bool {
+        do {
+            // Refuse to replace a damaged household index with the fallback profile.
+            _ = try file.load()
+            try file.save(value)
+            household = value
+            saveError = nil
+            return true
+        } catch {
+            saveError = error.localizedDescription
+            return false
+        }
     }
 }

@@ -22,8 +22,9 @@ struct ProgressRootView: View {
             .listStyle(.insetGrouped)
             .navigationTitle("Progress")
             .refreshable {
+                guard training.allowsOwnerServices else { return }
                 await health.refresh()
-                await app.insights.load(force: true)
+                if training.allowsOwnerServices { await app.insights.load(force: true) }
             }
         }
     }
@@ -179,7 +180,7 @@ struct ProgressRootView: View {
 
     @ViewBuilder
     private var zonesSection: some View {
-        let counts = stats.zoneCounts(days: 28, now: Date(), maxHeartRate: health.maxHeartRate)
+        let counts = stats.zoneCounts(days: 28, now: Date(), maxHeartRate: app.workoutMaxHeartRate)
         if !counts.isEmpty {
             Section {
                 ForEach(1...5, id: \.self) { zone in
@@ -254,7 +255,7 @@ struct ProgressRootView: View {
             } header: {
                 Text("Recent workouts")
             } footer: {
-                if health.hasRequestedAccess {
+                if training.allowsOwnerServices && health.hasRequestedAccess {
                     Text("Workouts from the Workout app and other apps come from Apple Health and count toward your goal and streak.")
                 }
             }

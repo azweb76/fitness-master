@@ -36,10 +36,11 @@ struct TodayView: View {
             .navigationTitle("Today")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { PersonSwitcher() } }
             .refreshable {
+                guard training.allowsOwnerServices else { return }
                 await health.refresh()
-                await app.insights.load(force: true)
+                if training.allowsOwnerServices { await app.insights.load(force: true) }
             }
-            .task { await app.insights.load() }
+            .task { if training.allowsOwnerServices { await app.insights.load() } }
         }
     }
 

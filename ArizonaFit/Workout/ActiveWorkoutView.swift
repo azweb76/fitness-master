@@ -891,7 +891,7 @@ struct WorkoutSummaryView: View {
                     .symbolEffect(.bounce, value: celebration != nil)
                     .accessibilityHidden(true)
                     .padding(.top, DesignTokens.spaceLG)
-                (summary.endedEarly ? Text("Workout saved") : Text("Workout complete"))
+                (summary.endedEarly ? Text("Workout ended early") : Text("Workout complete"))
                     .font(.title.weight(.bold))
                 Text(title).foregroundStyle(.secondary)
                 if let celebration {

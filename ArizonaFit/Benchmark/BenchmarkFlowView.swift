@@ -143,9 +143,9 @@ struct BenchmarkFlowView: View {
     private func buildResult(meters: Double?) {
         guard let engine else { return }
         Task {
-            await health.refresh()
+            if training.allowsOwnerServices { await health.refresh() }
             let built = FitnessBenchmark.result(from: engine.log, date: engine.summary?.startedAt ?? Date(),
-                                                runWalkMeters: meters, restingHeartRate: training.isPrimaryUser ? health.restingHeartRate : nil)
+                                                runWalkMeters: meters, restingHeartRate: training.allowsOwnerServices ? health.restingHeartRate : nil)
             result = built
             step = .result
         }
@@ -198,8 +198,7 @@ struct BenchmarkFlowView: View {
             .listStyle(.insetGrouped)
             .safeAreaInset(edge: .bottom) {
                 Button {
-                    training.recordBenchmark(result, goalMinutes: app.dailyGoalMinutes)
-                    onClose()
+                    if training.recordBenchmark(result, goalMinutes: app.dailyGoalMinutes) { onClose() }
                 } label: {
                     Text("Start my plan").font(.headline).frame(maxWidth: .infinity)
                 }

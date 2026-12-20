@@ -93,25 +93,27 @@ struct SettingsView: View {
                     Text("No jumping or running in HIIT classes, your plan, quick workouts and your own workouts: jumping jacks become step jacks, burpees step back, runs become brisk walks.")
                 }
 
-                Section {
-                    if !health.isAvailable {
-                        Text("Health isn't available on this device.").foregroundStyle(.secondary)
-                    } else if health.hasRequestedAccess {
-                        Label("Connected", systemImage: "heart.fill").foregroundStyle(DesignTokens.missed)
-                        Text("Change what Arizona Fit can read or write in the Health app → Sharing → Apps.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    } else {
-                        Button("Connect Apple Health") { Task { await health.requestAccess() } }
+                if training.allowsOwnerServices {
+                    Section {
+                        if !health.isAvailable {
+                            Text("Health isn't available on this device.").foregroundStyle(.secondary)
+                        } else if health.hasRequestedAccess {
+                            Label("Connected", systemImage: "heart.fill").foregroundStyle(DesignTokens.missed)
+                            Text("Change what Arizona Fit can read or write in the Health app → Sharing → Apps.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Button("Connect Apple Health") { Task { await health.requestAccess() } }
+                        }
+                    } header: {
+                        Text("Apple Health")
+                    } footer: {
+                        Text("Reads steps, resting heart rate and workouts from other apps (like Workout on iPhone or Apple Watch), which count toward your goal and streak. Saves finished workouts.")
                     }
-                } header: {
-                    Text("Apple Health")
-                } footer: {
-                    Text("Reads steps, resting heart rate and workouts from other apps (like Workout on iPhone or Apple Watch), which count toward your goal and streak. Saves finished workouts.")
-                }
 
-                HeartRateSettingsSection(heartRate: app.heartRate, health: health)
-                MaxHeartRateSection(health: health)
+                    HeartRateSettingsSection(heartRate: app.heartRate, health: health)
+                    MaxHeartRateSection(health: health)
+                }
 
                 HeatSettingsSection(heat: app.heat)
 
@@ -179,19 +181,19 @@ struct SettingsView: View {
                     }
                 }
 
-                if CloudSyncService.isAvailable {
-                Section {
-                    Toggle("Sync with iCloud", isOn: $cloud.isEnabled)
-                    if cloud.isEnabled {
-                        LabeledContent("Status", value: cloud.status.text)
-                        Button("Sync now") { Task { await cloud.sync() } }
-                            .disabled(cloud.status == .syncing)
+                if training.allowsOwnerServices && CloudSyncService.isAvailable {
+                    Section {
+                        Toggle("Sync with iCloud", isOn: $cloud.isEnabled)
+                        if cloud.isEnabled {
+                            LabeledContent("Status", value: cloud.status.text)
+                            Button("Sync now") { Task { await cloud.sync() } }
+                                .disabled(cloud.status == .syncing)
+                        }
+                    } header: {
+                        Text("iCloud")
+                    } footer: {
+                        Text("Keeps your plan, benchmarks and workouts the same on your iPhone and iPad, using your private iCloud storage.")
                     }
-                } header: {
-                    Text("iCloud")
-                } footer: {
-                    Text("Keeps your plan, benchmarks and workouts the same on your iPhone and iPad, using your private iCloud storage.")
-                }
                 }
 
                 Section {

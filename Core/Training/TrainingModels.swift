@@ -100,6 +100,9 @@ struct CompletedWorkout: Codable, Hashable, Identifiable, Sendable {
 
 /// Everything ArizonaFit keeps on device, saved as one JSON file.
 struct TrainingData: Codable, Hashable, Sendable {
+    private static let currentSchemaVersion = 1
+    private var schemaVersion = TrainingData.currentSchemaVersion
+
     var hasCompletedOnboarding = false
     var profile = TrainingProfile()
     var benchmarks: [BenchmarkResult] = []
@@ -120,6 +123,10 @@ struct TrainingData: Codable, Hashable, Sendable {
     // Missing keys (older saves) fall back to defaults so an app update never loses data.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        let version = try c.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 0
+        guard (0...Self.currentSchemaVersion).contains(version) else {
+            throw TrainingSchemaError.unsupported(version)
+        }
         hasCompletedOnboarding = try c.decodeIfPresent(Bool.self, forKey: .hasCompletedOnboarding) ?? false
         profile = try c.decodeIfPresent(TrainingProfile.self, forKey: .profile) ?? TrainingProfile()
         benchmarks = try c.decodeIfPresent([BenchmarkResult].self, forKey: .benchmarks) ?? []
@@ -136,6 +143,17 @@ struct TrainingData: Codable, Hashable, Sendable {
 
     var baselineBenchmark: BenchmarkResult? { benchmarks.min { $0.date < $1.date } }
     var latestBenchmark: BenchmarkResult? { benchmarks.max { $0.date < $1.date } }
+}
+
+enum TrainingSchemaError: LocalizedError {
+    case unsupported(Int)
+
+    var errorDescription: String? {
+        switch self {
+        case .unsupported(let version):
+            String(localized: "This training file uses an unsupported format (version \(version)). Update Arizona Fit and try again.")
+        }
+    }
 }
 
 /// A workout recorded by another app (Apple Workout app, Watch, …) and read from Apple Health.

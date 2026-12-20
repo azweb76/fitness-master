@@ -127,7 +127,7 @@ struct WeightFinderView: View {
                         }
                     }
                     WatchRepCounter(heartRate: app.heartRate, exerciseID: exercise.id,
-                                    usesWatch: app.activeWorkout == nil) { count, times, speeds in
+                                    usesWatch: training.allowsOwnerServices && app.activeWorkout == nil) { count, times, speeds in
                         reps = count
                         watchTimes = times
                         watchSpeeds = speeds
@@ -167,8 +167,7 @@ struct WeightFinderView: View {
                             .foregroundStyle(DesignTokens.complete)
                     } else {
                         Button("Train at \(WeightFinder.number(result.hypertrophy)) \(units.weightUnit)") {
-                            training.updateProfile { $0.workingWeights[exercise.id] = result.hypertrophy }
-                            saved = true
+                            saved = training.updateProfile { $0.workingWeights[exercise.id] = result.hypertrophy }
                         }
                     }
                 } header: {
@@ -196,7 +195,7 @@ struct WeightFinderView: View {
         }
         .onAppear {
             // Count reps with the watch: open its session unless a workout already has one.
-            if app.activeWorkout == nil, !app.heartRate.isRunning, app.heartRate.source == .appleWatch,
+            if training.allowsOwnerServices, app.activeWorkout == nil, !app.heartRate.isRunning, app.heartRate.source == .appleWatch,
                app.heartRate.countRepsWithWatch,
                RepCountProfile.forExercise(exercise) != nil {
                 app.heartRate.start(kind: nil)

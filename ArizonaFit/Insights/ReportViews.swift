@@ -92,7 +92,7 @@ struct WeeklyReportCard: View {
         let calendar = Calendar.current
         let weekday = calendar.component(.weekday, from: Date())   // 2 = Monday
         if (2...4).contains(weekday), let lastWeek = calendar.date(byAdding: .weekOfYear, value: -1, to: Date()),
-           let report = WeeklyReport.make(weekOf: lastWeek, data: training.data, external: health.externalWorkouts) {
+           let report = WeeklyReport.make(weekOf: lastWeek, data: training.data, external: training.allowsOwnerServices ? health.externalWorkouts : []) {
             NavigationLink {
                 WeeklyReportView(report: report, units: training.profile.units)
             } label: {
@@ -128,7 +128,7 @@ struct WeeklyReportsList: View {
         let calendar = Calendar.current
         let reports = (1...8).compactMap { offset in
             calendar.date(byAdding: .weekOfYear, value: -offset, to: Date()).flatMap {
-                WeeklyReport.make(weekOf: $0, data: training.insightData, external: health.externalWorkouts)
+                WeeklyReport.make(weekOf: $0, data: training.insightData, external: training.allowsOwnerServices ? health.externalWorkouts : [])
             }
         }
         List {

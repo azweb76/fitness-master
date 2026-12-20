@@ -70,14 +70,14 @@ struct CustomWorkoutEditor: View {
                 }
             }
             .scrollDismissesKeyboard(.interactively)
+            .trainingSaveAlert(training)
             .navigationTitle(isNew ? "New workout" : "Edit workout")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        training.saveCustom(workout)
-                        dismiss()
+                        if training.saveCustom(workout) { dismiss() }
                     }
                     .disabled(!workout.isValid)
                 }

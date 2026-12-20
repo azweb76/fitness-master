@@ -4,7 +4,6 @@ import SwiftUI
 struct ZoneTwoSection: View {
     @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var training: TrainingStore
-    @EnvironmentObject private var health: HealthService
     @AppStorage("zoneTwoMinutes") private var minutes = 45
     @AppStorage("zoneTwoActivity") private var activity = ExerciseLibrary.ID.briskWalk
     @AppStorage("zoneTwoWeeklyGoal") private var weeklyGoal = ZoneTwo.defaultWeeklyGoalMinutes
@@ -14,7 +13,7 @@ struct ZoneTwoSection: View {
         let activities = ZoneTwo.activities(equipment: training.profile.equipment)
         let chosen = activities.contains(activity) ? activity : (activities.first ?? ExerciseLibrary.ID.briskWalk)
         let done = ZoneTwo.minutesThisWeek(training.data.workouts, now: Date())
-        let range = HeartRateRange(zone: ZoneTwo.zone, maxHeartRate: health.maxHeartRate)
+        let range = HeartRateRange(zone: ZoneTwo.zone, maxHeartRate: app.workoutMaxHeartRate)
         Section {
             VStack(alignment: .leading, spacing: DesignTokens.spaceXS) {
                 HStack {
@@ -36,11 +35,13 @@ struct ZoneTwoSection: View {
 
             if let range {
                 LabeledContent("Your Zone 2", value: "\(range.low)–\(range.high) bpm")
-            } else {
+            } else if training.allowsOwnerServices {
                 Text("Add your birthday in Apple Health, or your max heart rate in Settings > Heart rate, to see your Zone 2.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
-            ZoneTwoHeartRateNote(heartRate: app.heartRate)
+            if training.allowsOwnerServices {
+                ZoneTwoHeartRateNote(heartRate: app.heartRate)
+            }
 
             Picker("Length", selection: $minutes) {
                 ForEach(ZoneTwo.lengths, id: \.self) { Text("\($0) min").tag($0) }
