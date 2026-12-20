@@ -36,6 +36,7 @@ extension ActiveWorkoutRequest {
 extension AppModel {
     func selectWorkoutDuration(_ minutes: Int?, requestID: UUID) -> ActiveWorkoutRequest? {
         guard var request = activeWorkout, request.id == requestID, request.applyDuration(minutes) else { return nil }
+        request.unavailableDurationMinutes = nil
         activeWorkout = request
         return request
     }

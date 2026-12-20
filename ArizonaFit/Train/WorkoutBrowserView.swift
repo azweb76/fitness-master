@@ -131,7 +131,7 @@ struct WorkoutCatalogDetail: View {
         } else {
             SessionDetailView(plan: entry.preparedPlan, isDone: false,
                               isPartial: entry.session.map { training.log.programStatus(for: $0.id) == .partial && $0.kind != .benchmark } ?? false,
-                              canStart: entry.requirements.fitsEquipment) {
+                              canStart: entry.session?.kind != .benchmark || entry.requirements.fitsEquipment) {
                 app.startDiscoveredWorkout(entry)
             }
             .toolbar {

@@ -249,9 +249,7 @@ struct SettingsView: View {
 
 extension SettingsView {
     private var otherEquipmentSummary: String {
-        let names = EquipmentSettingsView.options.filter { training.profile.equipment.contains($0) }
-            .map { String(localized: String.LocalizationValue($0.displayName)) }
-        return names.isEmpty ? String(localized: "None") : names.joined(separator: ", ")
+        training.profile.defaultEquipmentLocation.displayName
     }
 
     private var reminderTime: Binding<Date> {

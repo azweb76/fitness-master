@@ -118,17 +118,20 @@ struct WatchContext: Codable, Hashable, Sendable {
         }
         func adjustedOption(on date: Date) -> WatchWorkoutOption? {
             guard var option = scheduledOption(on: date) else { return nil }
-            if data.profile.lowImpact {
-                let adjusted = lowImpact(option.plan)
-                option.programTargets?.adapted = adjusted != option.plan
-                option.plan = adjusted
-            }
+            let adjusted = EquipmentPrescription(plan: option.plan, targets: option.programTargets, profile: data.profile,
+                                                 equipment: data.profile.equipment)
+            guard adjusted.canStart else { return nil }
+            let id = option.plan.id
+            option.plan = adjusted.plan
+            option.plan.id = id
+            option.programTargets = adjusted.targets
             return option
         }
         if data.profile.lowImpact {
             for index in offered.indices { offered[index].plan = lowImpact(offered[index].plan) }
         }
         offered.insert(todaysClass, at: custom.count)   // after the person's own workouts
+        offered = offered.filter { WorkoutRequirements(plan: $0.plan, profile: data.profile).fitsEquipment }
         var context = WatchContext(next: adjustedOption(on: now), quick: offered, units: data.profile.units)
         if data.activeSchedule != nil {
             let today = TrainingDay(now, calendar: calendar)

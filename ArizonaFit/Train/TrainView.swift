@@ -118,7 +118,7 @@ struct TrainView: View {
                         NavigationLink {
                             SessionDetailView(plan: log.prescription(for: session).plan, isDone: done.contains(session.id),
                                               isPartial: partial) {
-                                app.start(session, skipPreview: true)
+                                app.start(session)
                             }
                         } label: {
                             HStack {

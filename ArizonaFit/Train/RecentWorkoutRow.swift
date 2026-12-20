@@ -8,7 +8,7 @@ struct RecentWorkoutRow: View {
     var body: some View {
         let plan = recent.replay.plan(in: training.profile.units)
         let prepared = app.easedForSoreSpots(plan).plan
-        let canStart = WorkoutRequirements(plan: prepared, profile: training.profile).fitsEquipment
+        let canStart = recent.workout.kind != .benchmark || WorkoutRequirements(plan: prepared, profile: training.profile).fitsEquipment
         HStack {
             NavigationLink {
                 SessionDetailView(plan: prepared, isDone: false, canStart: canStart) { app.repeatWorkout(recent) }

@@ -62,18 +62,21 @@ extension AppModel {
     }
 
     func coachWorkoutDetail(_ action: DailyCoach.Action) -> String? {
-        let plan: WorkoutPlan
+        func prepared(_ plan: WorkoutPlan, indoors: Bool = false) -> WorkoutPlan {
+            EquipmentPrescription(plan: plan, targets: nil, profile: training.profile,
+                                  equipment: training.profile.equipment, indoors: indoors).plan
+        }
         switch action {
-        case .session(let session): plan = session.remaining
+        case .session(let session):
+            return CoachCopy.durationAndExercises(session.scheduled.kind == .benchmark ? session.remaining : prepared(session.remaining))
         case .indoors(let session):
-            plan = OutdoorCardio.indoorPlan(session.remaining, equipment: training.profile.equipment)
-        case .routine(let routine): plan = routine.plan
+            return CoachCopy.durationAndExercises(prepared(session.remaining, indoors: true))
+        case .routine(let routine):
+            return CoachCopy.durationAndExercises(prepared(routine.plan))
         case .shortened(let session, let indoors, let minutes):
-            let full = indoors ? OutdoorCardio.indoorPlan(session.remaining, equipment: training.profile.equipment) : session.remaining
-            let prepared = easedForSoreSpots(full).plan
-            return WorkoutDurationAdapter.option(for: prepared, minutes: minutes).map { CoachCopy.durationAndExercises($0.plan) }
+            return WorkoutDurationAdapter.option(for: prepared(session.remaining, indoors: indoors), minutes: minutes)
+                .map { CoachCopy.durationAndExercises($0.plan) }
         default: return nil
         }
-        return CoachCopy.durationAndExercises(easedForSoreSpots(plan).plan)
     }
 }

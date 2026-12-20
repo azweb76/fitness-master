@@ -84,18 +84,16 @@ struct TodayScheduledWorkout: View {
             }
             startButton("Start re-test")
         } else {
-            let plan = indoors
-                ? OutdoorCardio.indoorPlan(session.remaining, equipment: training.profile.equipment)
-                : session.remaining
-            let eased = app.easedForSoreSpots(plan)
+            let eased = EquipmentPrescription(plan: session.remaining, targets: nil, profile: training.profile,
+                                               equipment: training.profile.equipment, indoors: indoors)
             let outdoor = !indoors && OutdoorCardio.isOutdoor(eased.plan)
             Text(CoachCopy.durationAndExercises(eased.plan)).font(.subheadline).foregroundStyle(.secondary)
-            if indoors || outdoor || !eased.changes.isEmpty || app.workoutReadiness == .low {
+            if indoors || outdoor || !eased.soreSpotChanges.isEmpty || app.workoutReadiness == .low {
                 Divider()
                 if indoors {
                     HeatCard(heat: app.heat, units: training.profile.units)
                 }
-                TodayWorkoutConditions(isOutdoor: outdoor, sorenessChanges: eased.changes.count) {
+                TodayWorkoutConditions(isOutdoor: outdoor, sorenessChanges: eased.soreSpotChanges.count) {
                     app.startIndoors(scheduled)
                 }
             }
@@ -103,7 +101,7 @@ struct TodayScheduledWorkout: View {
             NavigationLink("See exercises") {
                 SessionDetailView(plan: eased.plan, isDone: false, isPartial: session.partial) {
                     if indoors { app.startIndoors(scheduled) }
-                    else { app.start(scheduled, skipPreview: true) }
+                    else { app.start(scheduled) }
                 }
             }
             .font(.subheadline)

@@ -38,7 +38,51 @@ struct DeskBreakSettings: Codable, Hashable, Sendable {
 }
 
 struct TrainingProfile: Codable, Hashable, Sendable {
-    var equipment: Set<Equipment> = [.dumbbells]
+    private(set) var equipmentLocations: [EquipmentLocation]
+    private(set) var defaultEquipmentLocationID = EquipmentLocation.homeID
+
+    var defaultEquipmentLocation: EquipmentLocation {
+        equipmentLocation(defaultEquipmentLocationID) ?? equipmentLocations[0]
+    }
+
+    var equipment: Set<Equipment> {
+        get { defaultEquipmentLocation.equipment }
+        set { setEquipment(newValue, at: defaultEquipmentLocation.id) }
+    }
+
+    func equipmentLocation(_ id: String) -> EquipmentLocation? {
+        equipmentLocations.first { $0.id == id }
+    }
+
+    mutating func setDefaultEquipmentLocation(_ id: String) {
+        if equipmentLocation(id) != nil { defaultEquipmentLocationID = id }
+    }
+
+    mutating func setEquipment(_ equipment: Set<Equipment>, at id: String) {
+        guard let index = equipmentLocations.firstIndex(where: { $0.id == id }) else { return }
+        equipmentLocations[index].equipment = equipment
+    }
+
+    @discardableResult
+    mutating func addEquipmentLocation(named name: String) -> String? {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return nil }
+        let id = UUID().uuidString
+        equipmentLocations.append(EquipmentLocation(id: id, name: name, equipment: []))
+        return id
+    }
+
+    mutating func renameEquipmentLocation(_ id: String, to name: String) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, let index = equipmentLocations.firstIndex(where: { $0.id == id && $0.isCustom }) else { return }
+        equipmentLocations[index].name = name
+    }
+
+    mutating func removeEquipmentLocation(_ id: String) {
+        guard equipmentLocation(id)?.isCustom == true else { return }
+        equipmentLocations.removeAll { $0.id == id }
+        if defaultEquipmentLocationID == id { defaultEquipmentLocationID = EquipmentLocation.homeID }
+    }
     var daysPerWeek: Int = 4
     var units: UnitSystem = .imperial
     var reminder = ReminderSettings()
@@ -54,17 +98,46 @@ struct TrainingProfile: Codable, Hashable, Sendable {
 
     init(equipment: Set<Equipment> = [.dumbbells], daysPerWeek: Int = 4, units: UnitSystem = .imperial,
          reminder: ReminderSettings = ReminderSettings()) {
-        self.equipment = equipment
+        equipmentLocations = EquipmentLocation.presets(homeEquipment: equipment)
         self.daysPerWeek = daysPerWeek
         self.units = units
         self.reminder = reminder
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case equipment, equipmentLocations, defaultEquipmentLocationID, daysPerWeek, units, reminder
+        case deskBreaks, workingWeights, soreSpots, soreSpotsSince, lowImpact
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(equipment, forKey: .equipment)
+        try c.encode(equipmentLocations, forKey: .equipmentLocations)
+        try c.encode(defaultEquipmentLocationID, forKey: .defaultEquipmentLocationID)
+        try c.encode(daysPerWeek, forKey: .daysPerWeek)
+        try c.encode(units, forKey: .units)
+        try c.encode(reminder, forKey: .reminder)
+        try c.encode(deskBreaks, forKey: .deskBreaks)
+        try c.encode(workingWeights, forKey: .workingWeights)
+        try c.encode(soreSpots, forKey: .soreSpots)
+        try c.encodeIfPresent(soreSpotsSince, forKey: .soreSpotsSince)
+        try c.encode(lowImpact, forKey: .lowImpact)
     }
 
     // Missing keys (older saves) fall back to defaults.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let defaults = TrainingProfile()
-        equipment = try c.decodeIfPresent(Set<Equipment>.self, forKey: .equipment) ?? defaults.equipment
+        let legacy = try c.decodeIfPresent(Set<Equipment>.self, forKey: .equipment) ?? defaults.equipment
+        let saved = try c.decodeIfPresent([EquipmentLocation].self, forKey: .equipmentLocations) ?? []
+        let presets = EquipmentLocation.presets(homeEquipment: legacy)
+        equipmentLocations = presets.map { preset in
+            var location = preset
+            location.equipment = saved.first { $0.id == preset.id }?.equipment ?? preset.equipment
+            return location
+        } + saved.filter(\.isCustom)
+        let preferred = try c.decodeIfPresent(String.self, forKey: .defaultEquipmentLocationID)
+        defaultEquipmentLocationID = equipmentLocations.first { $0.id == preferred }?.id ?? EquipmentLocation.homeID
         daysPerWeek = try c.decodeIfPresent(Int.self, forKey: .daysPerWeek) ?? defaults.daysPerWeek
         units = try c.decodeIfPresent(UnitSystem.self, forKey: .units) ?? defaults.units
         reminder = try c.decodeIfPresent(ReminderSettings.self, forKey: .reminder) ?? defaults.reminder

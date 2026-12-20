@@ -135,7 +135,8 @@ enum DailyCoach {
             return choice(planned, [.scheduledRetest], [routine(easier: readiness == .low)])
         }
 
-        let prepared = WorkoutPreparation(session.remaining, profile: data.profile, library: library)
+        let prepared = EquipmentPrescription(plan: session.remaining, targets: nil, profile: data.profile,
+                                             equipment: data.profile.equipment, library: library)
         let needs = requirements(prepared.plan)
         let activity = activitySignals(for: session, plan: prepared.plan, requirements: needs,
                                        log: log, now: context.now, library: library)
@@ -150,27 +151,28 @@ enum DailyCoach {
         let mayDefer = activity.similarToday || activity.returning
         let deferChoice: Action? = mayDefer ? .deferSession(session) : nil
         var adjustments: [Reason] = []
-        if !prepared.changes.isEmpty { adjustments.append(.soreSpotSwaps) }
+        if !prepared.soreSpotChanges.isEmpty { adjustments.append(.soreSpotSwaps) }
         if !prepared.lowImpactChanges.isEmpty { adjustments.append(.lowImpactSwaps) }
-        if !eligible(needs) {
+        if !prepared.canStart || !eligible(needs) {
             let reason: Reason
-            if !needs.fitsEquipment { reason = .equipmentUnavailable }
-            else if !needs.avoidsSoreSpots { reason = .soreSpotConflict }
+            if !prepared.changes.isEmpty { reason = .equipmentUnavailable }
+            else if !needs.avoidsSoreSpots || !prepared.soreSpotChanges.isEmpty { reason = .soreSpotConflict }
             else { reason = .lowImpactUnavailable }
-            return choice(lighter ?? .browse, [reason] + feedbackReasons, [.browse])
+            return choice(lighter ?? .browse, [reason] + feedbackReasons, [reason == .equipmentUnavailable ? planned : .browse])
         }
 
         if needs.isOutdoor, let heat = context.heat, heat.suggestion != .goNow {
             let cooler = heat.coolerWindow.flatMap { $0.end > context.now ? $0 : nil }
-            let indoor = OutdoorCardio.indoorPlan(session.remaining, equipment: data.profile.equipment)
-            let indoorNeeds = requirements(WorkoutPreparation(indoor, profile: data.profile, library: library).plan)
-            let safeIndoor = eligible(indoorNeeds) && !indoorNeeds.isOutdoor
+            let indoor = EquipmentPrescription(plan: session.remaining, targets: nil, profile: data.profile,
+                                                equipment: data.profile.equipment, indoors: true, library: library)
+            let indoorNeeds = requirements(indoor.plan)
+            let safeIndoor = indoor.canStart && eligible(indoorNeeds) && !indoorNeeds.isOutdoor
             if safeIndoor {
                 if !feedbackReasons.isEmpty, let lighter {
                     return choice(lighter, [.outdoorHeat] + feedbackReasons, [.indoors(session)], cooler: cooler)
                 }
                 if let minutes, indoorNeeds.seconds > Double(minutes) * 60 {
-                    let preparedIndoor = WorkoutPreparation(indoor, profile: data.profile, library: library).plan
+                    let preparedIndoor = indoor.plan
                     if !(readiness == .low && activity.recentLoad),
                        WorkoutDurationAdapter.option(for: preparedIndoor, minutes: minutes, library: library) != nil {
                         return choice(.shortened(session, indoors: true, minutes: minutes), [.outdoorHeat, .limitedTime(minutes)] + feedbackReasons,

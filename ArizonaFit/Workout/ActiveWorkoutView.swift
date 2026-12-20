@@ -47,7 +47,17 @@ struct ActiveWorkoutView: View {
     @StateObject private var coach = SpokenCoach()
     @AppStorage(SpokenCoach.enabledKey) private var coachOn = false
     /// GPS route of an outdoor walk or run (nil when not recording one).
-    private let routes: RouteRecorder?
+    private let routeRecorder: RouteRecorder?
+    private let initialRecordsRoute: Bool
+    private var routes: RouteRecorder? {
+        (previewRequest?.recordsRoute ?? initialRecordsRoute) ? routeRecorder : nil
+    }
+    private let equipmentLocations: [EquipmentLocation]
+    private let initialEquipmentLocationID: String?
+    private let initialEquipmentCanStart: Bool
+    private let initialEquipmentChanges: [EquipmentPrescription.Change]
+    private let selectEquipmentLocation: ((String) -> ActiveWorkoutRequest?)?
+    @State private var previewRequest: ActiveWorkoutRequest?
     /// Exercises swapped to go easy on sore spots, shown on the preview.
     private let soreSpotChanges: [SoreSpotSwap.Change]
     /// High-impact exercises swapped for low-impact ones, shown on the preview.
@@ -88,9 +98,16 @@ struct ActiveWorkoutView: View {
          prefersSavedInputs: Bool = false,
          waterEveryMinutes: Int? = nil,
          routes: RouteRecorder? = nil,
+         recordsRoute: Bool = false,
+         equipmentLocations: [EquipmentLocation] = [],
+         equipmentLocationID: String? = nil,
+         equipmentCanStart: Bool = true,
+         equipmentChanges: [EquipmentPrescription.Change] = [],
+         selectEquipmentLocation: ((String) -> ActiveWorkoutRequest?)? = nil,
          soreSpotChanges: [SoreSpotSwap.Change] = [],
          lowImpactChanges: [LowImpact.Change] = [],
          zoneRange: HeartRateRange? = nil,
+         initialUnavailableDuration: Int? = nil,
          initialDuration: WorkoutDurationSelection? = nil,
          isChallenge: Bool = false,
          selectDuration: ((Int?) -> ActiveWorkoutRequest?)? = nil,
@@ -104,7 +121,13 @@ struct ActiveWorkoutView: View {
         self.saveFinished = saveFinished
         self.remainingSession = remainingSession
         self.zoneRange = zoneRange
-        self.routes = routes
+        routeRecorder = routes
+        initialRecordsRoute = recordsRoute
+        self.equipmentLocations = equipmentLocations
+        initialEquipmentLocationID = equipmentLocationID
+        initialEquipmentChanges = equipmentChanges
+        initialEquipmentCanStart = equipmentCanStart
+        self.selectEquipmentLocation = selectEquipmentLocation
         self.soreSpotChanges = soreSpotChanges
         self.lowImpactChanges = lowImpactChanges
         self.workingWeights = workingWeights
@@ -113,6 +136,7 @@ struct ActiveWorkoutView: View {
         self.durationFallback = durationFallback
         self.startDurationFallback = startDurationFallback
         _durationSelection = State(initialValue: initialDuration)
+        _unavailableMinutes = State(initialValue: initialUnavailableDuration)
         self.prefersSavedInputs = prefersSavedInputs
         self.waterEveryMinutes = waterEveryMinutes
         self.startImmediately = startImmediately
@@ -132,8 +156,14 @@ struct ActiveWorkoutView: View {
             Group {
                 switch engine.phase {
                 case .notStarted:
-                    WorkoutPreview(plan: engine.plan, library: library, soreSpotChanges: soreSpotChanges,
-                                   lowImpactChanges: lowImpactChanges, durationPicker: durationPicker) {
+                    WorkoutPreview(plan: engine.plan, library: library,
+                                   soreSpotChanges: previewRequest?.soreSpotChanges ?? soreSpotChanges,
+                                   lowImpactChanges: previewRequest?.lowImpactChanges ?? lowImpactChanges,
+                                   equipmentLocations: equipmentLocations,
+                                   equipmentLocation: equipmentLocationBinding,
+                                   equipmentChanges: previewRequest?.equipmentChanges ?? initialEquipmentChanges,
+                                   equipmentCanStart: previewRequest?.equipmentCanStart ?? initialEquipmentCanStart,
+                                   durationPicker: durationPicker) {
                         let start = Date()
                         engine.start(at: start)
                         now = start
@@ -242,6 +272,32 @@ struct ActiveWorkoutView: View {
         durationSelection?.reason.isShortened == true ? String(localized: "Shortened workout") : engine.plan.title
     }
 
+    private var equipmentLocationBinding: Binding<String>? {
+        guard let initialEquipmentLocationID, let selectEquipmentLocation else { return nil }
+        return Binding(
+            get: { previewRequest?.equipmentLocationID ?? initialEquipmentLocationID },
+            set: { id in
+                let minutes = unavailableMinutes ?? durationSelection?.selectedMinutes
+                guard let request = selectEquipmentLocation(id) else { return }
+                updatePreview(request)
+                if let minutes, request.durationSelection?.selectedMinutes != minutes {
+                    if let resized = selectDuration?(minutes) {
+                        updatePreview(resized)
+                    } else {
+                        unavailableMinutes = minutes
+                    }
+                }
+            }
+        )
+    }
+
+    private func updatePreview(_ request: ActiveWorkoutRequest) {
+        previewRequest = request
+        durationSelection = request.durationSelection
+        unavailableMinutes = request.unavailableDurationMinutes
+        engine = WorkoutEngine(plan: request.plan)
+    }
+
     private var durationPicker: WorkoutDurationPicker? {
         guard let selectDuration else { return nil }
         return WorkoutDurationPicker(
@@ -249,9 +305,7 @@ struct ActiveWorkoutView: View {
             isChallenge: isChallenge, fallback: unavailableMinutes.flatMap { durationFallback?($0) },
             onSelect: { minutes in
                 if let request = selectDuration(minutes) {
-                    durationSelection = request.durationSelection
-                    unavailableMinutes = nil
-                    engine = WorkoutEngine(plan: request.plan)
+                    updatePreview(request)
                 } else {
                     unavailableMinutes = minutes
                 }
@@ -508,7 +562,7 @@ struct ActiveWorkoutView: View {
 
     /// Shows the water banner once per interval of workout time (pauses don't count).
     private func checkWaterReminder(at date: Date) {
-        guard let minutes = waterEveryMinutes, minutes > 0, isRunning, !engine.isPaused else { return }
+        guard let minutes = (previewRequest == nil ? waterEveryMinutes : previewRequest?.waterEveryMinutes), minutes > 0, isRunning, !engine.isPaused else { return }
         let due = Int(engine.activeSeconds(at: date) / Double(minutes * 60))
         if due > waterRemindersShown {
             waterRemindersShown = due
@@ -925,11 +979,42 @@ struct WorkoutPreview: View {
     let library: ExerciseLibrary
     var soreSpotChanges: [SoreSpotSwap.Change] = []
     var lowImpactChanges: [LowImpact.Change] = []
+    var equipmentLocations: [EquipmentLocation] = []
+    var equipmentLocation: Binding<String>?
+    var equipmentChanges: [EquipmentPrescription.Change] = []
+    var equipmentCanStart = true
     var durationPicker: WorkoutDurationPicker?
     let onStart: () -> Void
 
     var body: some View {
         List {
+            if let equipmentLocation {
+                Section {
+                    Picker("Equipment location", selection: equipmentLocation) {
+                        ForEach(equipmentLocations) { location in
+                            Text(location.displayName).tag(location.id)
+                        }
+                    }
+                } footer: {
+                    Text("This location applies to this workout only.")
+                }
+            }
+            if !equipmentChanges.isEmpty {
+                Section("Equipment substitutions") {
+                    ForEach(Array(equipmentChanges.enumerated()), id: \.offset) { _, change in
+                        let original = library.exercise(id: change.from)?.name ?? change.from
+                        if let replacement = change.to {
+                            let substitute = library.exercise(id: replacement)?.name ?? replacement
+                            Text("\(original) → \(substitute)")
+                        } else {
+                            Text("\(original) left out because its equipment is unavailable.")
+                        }
+                    }
+                }
+            }
+            if !equipmentCanStart || plan.totalSets == 0 {
+                Text("There are no eligible exercises for the main workout at this location.")
+            }
             if let durationPicker { durationPicker }
             if !lowImpactChanges.isEmpty {
                 LowImpactChangesSection(changes: lowImpactChanges, library: library)
@@ -973,7 +1058,7 @@ struct WorkoutPreview: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
-            .disabled(durationPicker?.unavailableMinutes != nil)
+            .disabled(!equipmentCanStart || plan.totalSets == 0 || durationPicker?.unavailableMinutes != nil)
             .padding(DesignTokens.spaceMD)
             .background(.regularMaterial)
         }

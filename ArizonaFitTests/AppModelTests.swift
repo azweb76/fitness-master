@@ -25,6 +25,50 @@ final class AppModelTests: XCTestCase {
         return AppModel(defaults: defaults, training: store, household: household)
     }
 
+    func testEquipmentLocationsIsolatedAcrossProfiles() throws {
+        let model = makeModel()
+        let owner = model.household.active
+        let guest = try XCTUnwrap(model.household.add(name: "Guest"))
+        XCTAssertTrue(model.training.updateProfile { $0.setDefaultEquipmentLocation("gym") })
+
+        model.switchPerson(to: guest)
+        XCTAssertEqual(model.training.profile.defaultEquipmentLocationID, EquipmentLocation.homeID)
+        XCTAssertTrue(model.training.updateProfile { $0.setEquipment([.bands], at: "travel") })
+        model.switchPerson(to: owner)
+        XCTAssertEqual(model.training.profile.defaultEquipmentLocationID, "gym")
+        XCTAssertEqual(model.training.profile.equipmentLocation("travel")?.equipment, [])
+        model.switchPerson(to: guest)
+        XCTAssertEqual(model.training.profile.equipmentLocation("travel")?.equipment, [.bands])
+    }
+
+    func testTemporaryEquipmentSwitchPreservesProgramAndRemainingPositions() throws {
+        let model = makeModel()
+        let plan = WorkoutPlan(title: "Strength", blocks: [
+            .straightSets("barbell-bench-press", count: 3, target: .reps(10), recovery: .none)
+        ])
+        let session = ProgramSession(kind: .strengthA, plan: plan)
+        var data = TrainingData()
+        data.profile.setDefaultEquipmentLocation("gym")
+        data.program = Program(title: "Plan", weeks: [ProgramWeek(number: 1, isDeload: false, sessions: [session])])
+        XCTAssertTrue(model.training.replaceAll(with: data))
+
+        model.start(session)
+        let gym = try XCTUnwrap(model.activeWorkout)
+        XCTAssertEqual(gym.plan, plan)
+        let travel = try XCTUnwrap(model.selectWorkoutEquipment("travel", requestID: gym.id))
+        XCTAssertEqual(travel.id, gym.id)
+        XCTAssertEqual(travel.programSessionID, session.id)
+        XCTAssertEqual(travel.programTargets?.positionsByBlock, gym.programTargets?.positionsByBlock)
+        XCTAssertEqual(travel.programTargets?.adapted, true)
+        XCTAssertEqual(travel.equipmentChanges?.first?.from, "barbell-bench-press")
+        var travelProfile = data.profile
+        travelProfile.equipment = []
+        XCTAssertTrue(WorkoutRequirements(plan: travel.plan, profile: travelProfile).fitsEquipment)
+        XCTAssertEqual(model.training.data.program, data.program)
+        XCTAssertEqual(model.training.profile.defaultEquipmentLocationID, "gym")
+        XCTAssertEqual(model.selectWorkoutEquipment("gym", requestID: gym.id)?.plan, plan)
+    }
+
     func testDailyGoalDefaultsAndPersists() {
         let model = makeModel()
         XCTAssertEqual(model.dailyGoalMinutes, AppModel.defaultDailyGoalMinutes)

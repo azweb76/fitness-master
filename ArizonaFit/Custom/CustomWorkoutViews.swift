@@ -444,14 +444,12 @@ struct CustomWorkoutDetailView: View {
     }
 
     private var canStart: Bool {
-        let plan = app.easedForSoreSpots(current.plan).plan
-        return training.data.customWorkouts.contains(where: { $0.id == current.id }) &&
-            WorkoutRequirements(plan: plan, profile: training.profile).fitsEquipment
+        training.data.customWorkouts.contains { $0.id == current.id }
     }
 
     var body: some View {
         SessionDetailView(plan: current.plan, isDone: false, canStart: canStart) {
-            app.start(quick: current.plan, skipPreview: true, source: .custom(current.id))
+            app.start(quick: current.plan, source: .custom(current.id))
         }
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {

@@ -92,7 +92,7 @@ final class DailyCoachTests: XCTestCase {
     }
 
     func testEquipmentIssueDoesNotRecommendAnUnstartablePlan() {
-        var data = data(exerciseID: "barbell-bench-press", target: .reps(10))
+        var data = data(exerciseID: "unavailable-exercise", target: .reps(10))
         data.profile.equipment = []
         let result = DailyCoach.recommend(.init(data: data, now: now))
         XCTAssertEqual(result.reasons, [.equipmentUnavailable])
@@ -101,6 +101,14 @@ final class DailyCoachTests: XCTestCase {
         } else {
             XCTAssertEqual(result.primary, .browse)
         }
+    }
+
+    func testAvailableEquipmentSubstitutionKeepsScheduledRecommendation() {
+        var data = data(exerciseID: "barbell-bench-press", target: .reps(10))
+        data.profile.equipment = []
+        let result = DailyCoach.recommend(.init(data: data, now: now))
+        guard case .session(let session) = result.primary else { return XCTFail("Expected the adapted session") }
+        XCTAssertEqual(session.remaining.blocks.first?.exerciseID, "barbell-bench-press")
     }
 
     func testRecentLiftThatFellShortAddsProgressionReason() throws {
