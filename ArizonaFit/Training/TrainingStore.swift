@@ -184,9 +184,22 @@ final class TrainingStore: ObservableObject {
     /// Saves a benchmark and starts a block from it. A re-test at the end of a finished block
     /// moves up a level (Foundations → Build → Peak); otherwise the current level restarts.
     @discardableResult
-    func recordBenchmark(_ result: BenchmarkResult, goalMinutes: Int) -> Bool {
-        let level = blockIsFinished ? currentLevel.next : (data.program == nil ? .foundations : currentLevel)
+    func recordBenchmark(_ result: BenchmarkResult, goalMinutes: Int, scheduledWorkoutID: UUID? = nil) -> Bool {
+        var completingSessionID: UUID?
+        if let scheduledWorkoutID {
+            completingSessionID = data.workouts.first { $0.id == scheduledWorkoutID && $0.kind == .benchmark }?.programSessionID
+        }
+        let completed = log.completedSessionIDs
+        let finishedByRetest = completingSessionID.map { id in
+            data.program?.weeks.flatMap(\.sessions).allSatisfy {
+                $0.id == id || completed.contains($0.id)
+            } ?? false
+        } ?? false
+        let level = (blockIsFinished || finishedByRetest) ? currentLevel.next : currentLevel
         return update {
+            if completingSessionID != nil, let index = $0.workouts.firstIndex(where: { $0.id == scheduledWorkoutID }) {
+                $0.workouts[index].programCredit?.markedCompleteAt = Date()
+            }
             $0.benchmarks.append(result)
             $0.program = generator.program(level, ProgramInputs(
                 benchmark: result, equipment: $0.profile.equipment,
@@ -252,6 +265,15 @@ final class TrainingStore: ObservableObject {
     func record(_ workout: CompletedWorkout) -> Bool {
         guard !loadFailed, !data.hasHandled(workout) else { return false }
         return update { $0.workouts.append(workout) }
+    }
+
+    @discardableResult
+    func markProgramSessionComplete(_ id: UUID, now: Date = Date()) -> Bool {
+        guard log.programStatus(for: id) == .partial,
+              data.program?.weeks.flatMap(\.sessions).contains(where: { $0.id == id && $0.kind != .benchmark }) == true,
+              let latest = log.workouts.last(where: { $0.programSessionID == id && $0.programCredit != nil }),
+              let index = data.workouts.firstIndex(where: { $0.id == latest.id }) else { return false }
+        return update { $0.workouts[index].programCredit?.markedCompleteAt = now }
     }
 
     func deleteWorkout(id: UUID) {

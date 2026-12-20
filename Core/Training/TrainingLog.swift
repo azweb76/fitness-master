@@ -83,7 +83,37 @@ struct TrainingLog: Sendable {
 
     // MARK: Program position
 
-    var completedSessionIDs: Set<UUID> { Set(workouts.compactMap(\.programSessionID)) }
+    var completedSessionIDs: Set<UUID> { completedSessionIDs(before: .distantFuture) }
+
+    func completedSessionIDs(before end: Date) -> Set<UUID> {
+        let attempts = Dictionary(grouping: workouts.filter { $0.programSessionID != nil && $0.date < end }, by: \.programSessionID)
+        return Set(attempts.compactMap { id, attempts in
+            status(of: attempts, before: end).isComplete ? id : nil
+        })
+    }
+
+    func programStatus(for id: UUID) -> ProgramSessionStatus {
+        status(of: workouts.filter { $0.programSessionID == id }, before: .distantFuture)
+    }
+
+    func prescription(for session: ProgramSession) -> ProgramPrescription {
+        let attempts = workouts.filter { $0.programSessionID == session.id }
+        let completed = status(of: attempts, before: .distantFuture).isComplete
+        let positions = Set(attempts.compactMap(\.programCredit).flatMap(\.creditedPositions))
+        return ProgramPrescription(plan: session.plan, alreadyDone: completed ? [] : positions)
+    }
+
+    private func status(of attempts: [CompletedWorkout], before end: Date) -> ProgramSessionStatus {
+        guard !attempts.isEmpty else { return .pending }
+        if attempts.contains(where: { $0.programCredit == nil }) { return .completed }
+        let credit = attempts.compactMap(\.programCredit)
+        if credit.contains(where: { $0.markedCompleteAt.map { $0 < end } == true }) { return .markedComplete }
+        let positions = Set(credit.flatMap(\.creditedPositions))
+        guard let required = credit.map(\.requiredSetCount).max(), required > 0, positions.count >= required else {
+            return .partial
+        }
+        return credit.contains(where: \.adapted) ? .completedAdapted : .completed
+    }
 
     /// First program session not yet done, with its week number. Nil when the block is finished.
     func nextSession(in program: Program) -> (week: Int, session: ProgramSession)? {

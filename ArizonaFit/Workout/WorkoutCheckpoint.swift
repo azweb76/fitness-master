@@ -40,7 +40,10 @@ struct WorkoutCheckpoint: Codable, Equatable {
             heartRate: HeartRateStats(samples: heartRate),
             heartRateSummary: HeartRateSummary(samples: heartRate, maxHeartRate: maxHeartRate,
                                                setEnds: engine.log.filter { !$0.skipped }.map(\.endedAt)),
-            route: route.flatMap { $0.isEmpty ? nil : $0 })
+            route: route.flatMap { $0.isEmpty ? nil : $0 },
+            programCredit: request.programSessionID.map { _ in
+                (request.programTargets ?? ProgramWorkoutTargets(plan: request.plan)).credit(for: engine)
+            })
     }
 
     func validate(for profile: Profile) throws {

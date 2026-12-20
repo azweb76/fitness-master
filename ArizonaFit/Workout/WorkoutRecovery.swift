@@ -113,7 +113,12 @@ extension AppModel {
         if hasRecordedWorkout(request.id) { return .saved(nil) }
         guard let summary = engine.summary, summary.completedSets > 0 else { return .noSets }
         let workout = CompletedWorkout(id: request.id, programSessionID: request.programSessionID,
-                                       kind: .benchmark, title: engine.plan.title, summary: summary, log: engine.log)
+                                       kind: .benchmark, title: engine.plan.title, summary: summary, log: engine.log,
+                                       programCredit: request.programSessionID.map { _ in
+                                           ProgramWorkoutCredit(requiredSetCount: engine.plan.totalSets,
+                                                                creditedPositions: [], adapted: false,
+                                                                attemptWasPartial: summary.endedEarly || summary.skippedSets > 0)
+                                       })
         guard training.record(workout) else {
             let error = training.saveError ?? String(localized: "Couldn’t save training data.")
             training.saveError = nil

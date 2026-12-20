@@ -36,6 +36,11 @@ struct BenchmarkFlowView: View {
                     onClose()
                     return
                 }
+                if request.programSessionID != nil,
+                   finished.summary?.endedEarly != false || finished.summary?.skippedSets != 0 {
+                    onClose()
+                    return
+                }
                 engine = finished
                 let ranRun = finished.log.contains {
                     $0.exerciseID == BenchmarkTest.runWalk12.exerciseID && !$0.skipped
@@ -198,7 +203,10 @@ struct BenchmarkFlowView: View {
             .listStyle(.insetGrouped)
             .safeAreaInset(edge: .bottom) {
                 Button {
-                    if training.recordBenchmark(result, goalMinutes: app.dailyGoalMinutes) { onClose() }
+                    if training.recordBenchmark(result, goalMinutes: app.dailyGoalMinutes,
+                                                scheduledWorkoutID: request.programSessionID == nil ? nil : request.id) {
+                        onClose()
+                    }
                 } label: {
                     Text("Start my plan").font(.headline).frame(maxWidth: .infinity)
                 }

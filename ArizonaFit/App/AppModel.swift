@@ -45,6 +45,7 @@ struct ActiveWorkoutRequest: Identifiable, Codable, Hashable {
     var lowImpactChanges: [LowImpact.Change] = []
     /// Heart rates to stay between during the main part (Zone 2), with nudges when you drift out.
     var zoneRange: HeartRateRange?
+    var programTargets: ProgramWorkoutTargets?
 }
 
 /// Starts the benchmark flow, optionally as the program's re-test session.
@@ -70,16 +71,18 @@ final class AppModel: ObservableObject {
     @Published var selectedTab: AppTab = .today
     @Published var activeWorkout: ActiveWorkoutRequest? {
         didSet {
-            // Live heart rate runs while a workout screen is open.
-            if oldValue == nil, let request = activeWorkout {
+            guard oldValue?.id != activeWorkout?.id else { return }
+            if oldValue != nil {
+                heartRate.stop()
+                resumedWorkout = nil
+                routes.reset()
+            }
+            if let request = activeWorkout {
                 if training.allowsOwnerServices, resumedWorkout?.engine.isFinished != true {
                     heartRate.start(kind: request.kind)
                 }
-            } else if activeWorkout == nil, oldValue != nil {
-                heartRate.stop()
-                resumedWorkout = nil
+            } else {
                 workoutPresenter = nil
-                routes.reset()
                 refreshWorkoutRecovery()
             }
         }
@@ -163,11 +166,12 @@ final class AppModel: ObservableObject {
         let now = Date()
         let log = training.log(including: health.externalWorkouts)
         let next = training.data.program.flatMap { training.log.nextSession(in: $0) }
+        let nextPlan = next.map { training.log.prescription(for: $0.session).plan }
         let readiness = insights.readinessToday
         let snapshot = PhoneWidgetSnapshot(
             updatedAt: now, streak: log.streak(now: now), minutesToday: log.minutes(on: now), goalMinutes: dailyGoalMinutes,
             nextWorkout: next.map { "\($0.session.plan.title) · week \($0.week)" },
-            nextWorkoutDetail: next.map { "\(Plural.count($0.session.plan.blocks.count, "exercise")) · \(Plural.count($0.session.plan.totalSets, "set"))" },
+            nextWorkoutDetail: nextPlan.map { "\(Plural.count($0.blocks.count, "exercise")) · \(Plural.count($0.totalSets, "set"))" },
             readinessScore: readiness?.score, readinessTitle: readiness?.level.title)
         snapshot.save()
         WidgetCenter.shared.reloadTimelines(ofKind: PhoneWidgetSnapshot.widgetKind)
@@ -181,22 +185,41 @@ final class AppModel: ObservableObject {
         if session.kind == .benchmark {
             benchmark = BenchmarkRequest(programSessionID: session.id)
         } else {
-            let eased = easedForSoreSpots(session.plan)
-            activeWorkout = ActiveWorkoutRequest(plan: eased.plan, programSessionID: session.id, kind: session.kind,
-                                                 // Swaps are shown on the preview before starting.
-                                                 skipPreview: skipPreview && eased.isUnchanged,
-                                                 waterEveryMinutes: waterReminderMinutes(for: eased.plan),
-                                                 recordsRoute: recordsRoute(for: eased.plan),
-                                                 soreSpotChanges: eased.changes, lowImpactChanges: eased.lowImpactChanges)
+            startProgramWorkout(session, indoors: false, skipPreview: skipPreview)
         }
     }
 
     /// The session with indoor stand-ins for its walks and runs (hot days). It still counts as the plan's session.
     func startIndoors(_ session: ProgramSession) {
         guard canStartWorkout else { return }
-        let eased = easedForSoreSpots(OutdoorCardio.indoorPlan(session.plan, equipment: training.profile.equipment))
+        startProgramWorkout(session, indoors: true, skipPreview: false)
+    }
+
+    private func startProgramWorkout(_ session: ProgramSession, indoors: Bool, skipPreview: Bool) {
+        var prescription = training.log.prescription(for: session)
+        if indoors {
+            prescription.plan = OutdoorCardio.indoorPlan(prescription.plan, equipment: training.profile.equipment)
+        }
+        let eased = easedForSoreSpots(prescription.plan)
+        prescription.targets.omitBlocks(eased.removedBlocks)
+        prescription.targets.adapted = indoors || !eased.isUnchanged
         activeWorkout = ActiveWorkoutRequest(plan: eased.plan, programSessionID: session.id, kind: session.kind,
-                                             soreSpotChanges: eased.changes, lowImpactChanges: eased.lowImpactChanges)
+                                             skipPreview: skipPreview && eased.isUnchanged,
+                                             waterEveryMinutes: indoors ? nil : waterReminderMinutes(for: eased.plan),
+                                             recordsRoute: !indoors && recordsRoute(for: eased.plan),
+                                             soreSpotChanges: eased.changes, lowImpactChanges: eased.lowImpactChanges,
+                                             programTargets: prescription.targets)
+    }
+
+    func finishRemainingExercises(in session: ProgramSession) {
+        guard activeWorkout?.programSessionID == session.id, !training.loadFailed,
+              training.log.programStatus(for: session.id) == .partial else { return }
+        startProgramWorkout(session, indoors: false, skipPreview: false)
+    }
+
+    func remainingSession(after request: ActiveWorkoutRequest) -> ProgramSession? {
+        guard let id = request.programSessionID, training.log.programStatus(for: id) == .partial else { return nil }
+        return training.data.program?.weeks.flatMap(\.sessions).first { $0.id == id && $0.kind != .benchmark }
     }
 
     /// A class-style HIIT session. It saves to Health as HIIT.
@@ -226,13 +249,15 @@ final class AppModel: ObservableObject {
         let profile = training.profile
         let low: (plan: WorkoutPlan, changes: [LowImpact.Change]) = profile.lowImpact ? LowImpact.adjust(plan) : (plan, [])
         let sore = SoreSpotSwap.adjust(low.plan, avoiding: profile.soreSpots, equipment: profile.equipment)
-        return EasedPlan(plan: sore.plan, changes: sore.changes, lowImpactChanges: low.changes)
+        return EasedPlan(plan: sore.plan, changes: sore.changes, lowImpactChanges: low.changes,
+                         removedBlocks: sore.removedBlocks)
     }
 
     struct EasedPlan {
         var plan: WorkoutPlan
         var changes: [SoreSpotSwap.Change]
         var lowImpactChanges: [LowImpact.Change]
+        var removedBlocks: [Int]
         var isUnchanged: Bool { changes.isEmpty && lowImpactChanges.isEmpty }
     }
 

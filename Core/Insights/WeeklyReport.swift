@@ -13,6 +13,8 @@ struct WeeklyReport: Hashable, Sendable {
     var previousVolume: Double
     var targetDays: Int
     var workoutDays: Int
+    var programSessionsCompleted: Int
+    var partialProgramWorkouts: Int
     var records: [String]
     /// The least-trained muscles to focus on next week.
     var focus: [Muscle]
@@ -32,7 +34,9 @@ struct WeeklyReport: Hashable, Sendable {
         let mine = data.workouts.filter { inWeek($0.date, week.start, week.end) }
         let theirs = external.filter { inWeek($0.startDate, week.start, week.end) }
         let previous = data.workouts.filter { inWeek($0.date, previousStart, week.start) }
-        guard !mine.isEmpty || !theirs.isEmpty else { return nil }
+        let log = TrainingLog(workouts: data.workouts, calendar: calendar)
+        let newCompletions = log.completedSessionIDs(before: week.end).subtracting(log.completedSessionIDs(before: week.start))
+        guard !mine.isEmpty || !theirs.isEmpty || !newCompletions.isEmpty else { return nil }
 
         func totals(_ workouts: [CompletedWorkout]) -> (sets: Int, volume: Double) {
             (workouts.reduce(0) { $0 + $1.summary.completedSets }, workouts.reduce(0) { $0 + $1.summary.volume })
@@ -53,6 +57,8 @@ struct WeeklyReport: Hashable, Sendable {
                             sets: now.sets, volume: now.volume,
                             previousSets: before.sets, previousVolume: before.volume,
                             targetDays: data.profile.daysPerWeek, workoutDays: days.count,
+                            programSessionsCompleted: newCompletions.count,
+                            partialProgramWorkouts: mine.count { $0.programCredit?.attemptWasPartial == true },
                             records: records, focus: focus)
     }
 }

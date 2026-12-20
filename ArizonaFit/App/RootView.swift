@@ -63,10 +63,12 @@ struct RootView: View {
                 zoneRange: request.zoneRange,
                 checkpoint: { engine, date in app.checkpointWorkout(engine, request: request, at: date) },
                 saveFinished: { engine in app.saveFinishedWorkout(engine, request: request) },
+                remainingSession: { app.remainingSession(after: request) },
                 onClose: { engine in
                     if engine == nil { app.discardWorkout() }
                     else { app.activeWorkout = nil }
                 })
+            .id(request.id)
             .trainingSaveAlert(training)
             .onDisappear {
                 // A window can close while the workout is open. The checkpoint remains available.

@@ -45,6 +45,12 @@ struct WeeklyReportView: View {
             Section {
                 LabeledContent("Workouts", value: "\(report.workouts)")
                 LabeledContent("Minutes", value: "\(Int(report.minutes.rounded()))")
+                if report.programSessionsCompleted > 0 {
+                    LabeledContent("Program sessions completed", value: "\(report.programSessionsCompleted)")
+                }
+                if report.partialProgramWorkouts > 0 {
+                    LabeledContent("Partial program workouts", value: "\(report.partialProgramWorkouts)")
+                }
                 LabeledContent("Sets", value: "\(report.sets)\(report.setsChange == 0 ? "" : " (\(report.setsChange > 0 ? "+" : "")\(report.setsChange))")")
                 if report.volume > 0 {
                     LabeledContent("Volume", value: "\(Int(report.volume)) \(units.weightUnit)\(report.volumeChange.map { " (\(StrengthText.percent($0)))" } ?? "")")

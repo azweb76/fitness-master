@@ -341,4 +341,70 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(restored.completedPauses, [DateInterval(start: start + 20, end: start + 620)])
     }
 
+
+    func testFinishingRemainingExercisesFromSummaryAdvancesProgramOnce() throws {
+        let plan = WorkoutPlan(title: "Test", blocks: [
+            .straightSets("push-up", count: 2, target: .reps(5), recovery: .none)
+        ])
+        let model = makeModel()
+        let a = ProgramSession(kind: .strengthA, plan: plan)
+        let b = ProgramSession(kind: .strengthB, plan: plan)
+        var data = TrainingData()
+        data.program = Program(title: "Test", weeks: [ProgramWeek(number: 1, isDeload: false, sessions: [a, b])])
+        XCTAssertTrue(model.training.replaceAll(with: data))
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        model.start(a)
+        let request = try XCTUnwrap(model.activeWorkout)
+        var engine = WorkoutEngine(plan: request.plan)
+        engine.start(at: date)
+        engine.completeSet(SetResult(reps: 5), at: date + 10)
+        engine.end(at: date + 15)
+        guard case .saved = model.saveFinishedWorkout(engine, request: request, at: date + 15) else {
+            return XCTFail("Partial work should save")
+        }
+        XCTAssertEqual(model.remainingSession(after: request)?.id, a.id)
+        model.finishRemainingExercises(in: a)
+        let continued = try XCTUnwrap(model.activeWorkout)
+        XCTAssertNotEqual(continued.id, request.id)
+        XCTAssertEqual(continued.plan.totalSets, 1)
+        var remainder = WorkoutEngine(plan: continued.plan)
+        remainder.start(at: date + 60)
+        remainder.completeSet(SetResult(reps: 5), at: date + 70)
+        guard case .saved = model.saveFinishedWorkout(remainder, request: continued, at: date + 70) else {
+            return XCTFail("Continuation should save")
+        }
+        XCTAssertEqual(model.training.log.completedSessionIDs, [a.id])
+        XCTAssertEqual(model.training.log.nextSession(in: try XCTUnwrap(data.program))?.session.id, b.id)
+        XCTAssertEqual(model.training.data.workouts.reduce(0) { $0 + $1.summary.completedSets }, 2)
+        XCTAssertEqual(model.training.data.workouts.reduce(0) { $0 + $1.summary.activeSeconds }, 25)
+    }
+
+
+    func testScheduledRetestAdvancesOnlyAfterResultsAreSaved() throws {
+        let model = makeModel()
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let plan = WorkoutPlan(title: "Re-test", blocks: [
+            .straightSets("push-up", count: 1, target: .reps(5), recovery: .none)
+        ])
+        let session = ProgramSession(kind: .benchmark, plan: plan)
+        var data = TrainingData()
+        data.program = Program(title: "Test", weeks: [ProgramWeek(number: 4, isDeload: false, sessions: [session])],
+                               level: .foundations)
+        XCTAssertTrue(model.training.replaceAll(with: data))
+        model.start(session)
+        let request = try XCTUnwrap(model.benchmark)
+        var engine = WorkoutEngine(plan: plan)
+        engine.start(at: date)
+        engine.completeSet(SetResult(reps: 5), at: date + 10)
+        guard case .saved = model.saveBenchmarkWorkout(engine, request: request) else {
+            return XCTFail("Expected benchmark activity to save")
+        }
+        XCTAssertEqual(model.training.log.programStatus(for: session.id), .partial)
+        XCTAssertEqual(model.training.log.nextSession(in: try XCTUnwrap(data.program))?.session.id, session.id)
+        let result = BenchmarkResult(date: date, pushUps: 5, plankSeconds: 30, squatsIn60: 15, runWalkMeters: 1600)
+        XCTAssertTrue(model.training.recordBenchmark(result, goalMinutes: 30, scheduledWorkoutID: request.id))
+        XCTAssertTrue(model.training.log.completedSessionIDs.contains(session.id))
+        XCTAssertEqual(model.training.currentLevel, .build)
+    }
+
 }

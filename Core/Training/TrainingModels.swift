@@ -93,6 +93,8 @@ struct CompletedWorkout: Codable, Hashable, Identifiable, Sendable {
     var heartRateSummary: HeartRateSummary?
     /// GPS track of an outdoor walk or run, when it was recorded.
     var route: RouteTrack?
+    /// Nil preserves credit for older records and for finalized benchmark sessions.
+    var programCredit: ProgramWorkoutCredit?
 
     var date: Date { summary.startedAt }
     var minutes: Double { Double(summary.activeSeconds) / 60 }

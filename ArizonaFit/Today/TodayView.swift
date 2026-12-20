@@ -166,8 +166,11 @@ struct TodayView: View {
             }
             .fmCard()
         } else if let program = training.data.program, let next = training.log.nextSession(in: program) {
-            SessionCard(week: next.week, session: next.session, progress: training.log.progress(in: program),
-                        onStart: { app.start(next.session) },
+            let partial = next.session.kind != .benchmark && training.log.programStatus(for: next.session.id) == .partial
+            let presentation = ProgramSession(id: next.session.id, kind: next.session.kind,
+                                              plan: training.log.prescription(for: next.session).plan)
+            SessionCard(week: next.week, session: presentation, progress: training.log.progress(in: program),
+                        isPartial: partial, onStart: { app.start(next.session) },
                         onStartFromDetail: { app.start(next.session, skipPreview: true) })
         } else {
             VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
@@ -192,7 +195,7 @@ struct TodayView: View {
     private var nextSessionPlan: WorkoutPlan? {
         guard let program = training.data.program, let next = training.log.nextSession(in: program),
               next.session.kind != .benchmark else { return nil }
-        return next.session.plan
+        return training.log.prescription(for: next.session).plan
     }
 
     // MARK: Heat check
@@ -201,7 +204,7 @@ struct TodayView: View {
     @ViewBuilder
     private var heatCard: some View {
         if let program = training.data.program, let next = training.log.nextSession(in: program),
-           next.session.kind != .benchmark, OutdoorCardio.isOutdoor(next.session.plan) {
+           next.session.kind != .benchmark, OutdoorCardio.isOutdoor(training.log.prescription(for: next.session).plan) {
             HeatCard(heat: app.heat, units: training.profile.units) { app.startIndoors(next.session) }
         }
     }
@@ -328,6 +331,7 @@ struct SessionCard: View {
     let week: Int
     let session: ProgramSession
     let progress: (done: Int, total: Int)
+    var isPartial = false
     let onStart: () -> Void
     /// Start from the "See exercises" screen (no second preview).
     var onStartFromDetail: (() -> Void)?
@@ -353,13 +357,18 @@ struct SessionCard: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Button(action: onStart) {
-                Text(session.kind == .benchmark ? "Start re-test" : "Start workout").frame(maxWidth: .infinity)
+                Text(isPartial ? "Finish remaining exercises" : session.kind == .benchmark ? "Start re-test" : "Start workout")
+                    .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
+            if isPartial {
+                MarkProgramCompleteButton(sessionID: session.id)
+            }
             if session.kind != .benchmark {
                 NavigationLink("See exercises") {
-                    SessionDetailView(plan: session.plan, isDone: false, onStart: onStartFromDetail ?? onStart)
+                    SessionDetailView(plan: session.plan, isDone: false, isPartial: isPartial,
+                                      onStart: onStartFromDetail ?? onStart)
                 }
                 .font(.subheadline)
                 .frame(maxWidth: .infinity)

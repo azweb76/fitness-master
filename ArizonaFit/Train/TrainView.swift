@@ -116,8 +116,10 @@ struct TrainView: View {
             ForEach(program.weeks, id: \.number) { week in
                 Section {
                     ForEach(week.sessions) { session in
+                        let partial = session.kind != .benchmark && log.programStatus(for: session.id) == .partial
                         NavigationLink {
-                            SessionDetailView(plan: session.plan, isDone: done.contains(session.id)) {
+                            SessionDetailView(plan: log.prescription(for: session).plan, isDone: done.contains(session.id),
+                                              isPartial: partial) {
                                 app.start(session, skipPreview: true)
                             }
                         } label: {
@@ -129,6 +131,8 @@ struct TrainView: View {
                                     Image(systemName: "checkmark.circle.fill")
                                         .foregroundStyle(DesignTokens.complete)
                                         .accessibilityLabel("Done")
+                                } else if partial {
+                                    Text("Partial").font(.caption).foregroundStyle(.secondary)
                                 }
                             }
                         }
@@ -161,6 +165,7 @@ struct TrainView: View {
 struct SessionDetailView: View {
     let plan: WorkoutPlan
     let isDone: Bool
+    var isPartial = false
     let onStart: () -> Void
 
     var library: ExerciseLibrary = .bundled
@@ -215,7 +220,8 @@ struct SessionDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
             Button(action: onStart) {
-                Text(isDone ? "Do it again" : "Start").font(.headline).frame(maxWidth: .infinity)
+                Text(isPartial ? "Finish remaining exercises" : isDone ? "Do it again" : "Start")
+                    .font(.headline).frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)

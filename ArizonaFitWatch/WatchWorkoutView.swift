@@ -308,7 +308,10 @@ struct WatchWorkoutView: View {
         Task {
             await health.end(at: summary.endedAt, save: done)
             onClose(done ? CompletedWorkout(programSessionID: option.programSessionID, kind: option.kind,
-                                            title: engine.plan.title, summary: summary, log: engine.log) : nil)
+                                            title: engine.plan.title, summary: summary, log: engine.log,
+                                            programCredit: option.programSessionID.map { _ in
+                                                (option.programTargets ?? ProgramWorkoutTargets(plan: option.plan)).credit(for: engine)
+                                            }) : nil)
         }
     }
 

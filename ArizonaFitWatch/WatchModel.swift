@@ -37,7 +37,11 @@ final class WatchModel: NSObject, ObservableObject {
     /// Workouts to offer: the next plan session first, then quick workouts.
     var options: [WatchWorkoutOption] {
         guard let context else { return [] }
-        return (context.next.map { [$0] } ?? []) + context.quick
+        return (nextProgramWorkout.map { [$0] } ?? []) + context.quick
+    }
+
+    private var nextProgramWorkout: WatchWorkoutOption? {
+        context?.next?.applyingLocalWorkouts(localWorkouts)
     }
 
     var units: UnitSystem { context?.units ?? .imperial }
@@ -65,7 +69,7 @@ final class WatchModel: NSObject, ObservableObject {
 
     /// Writes what the complication shows into the shared App Group and asks WidgetKit to redraw.
     func updateComplication() {
-        WatchWidgetSnapshot(today: today(), nextTitle: context?.next?.title)
+        WatchWidgetSnapshot(today: today(), nextTitle: nextProgramWorkout?.title)
             .save(to: UserDefaults(suiteName: WatchWidgetSnapshot.appGroup))
         WidgetCenter.shared.reloadAllTimelines()
     }
@@ -73,10 +77,9 @@ final class WatchModel: NSObject, ObservableObject {
     fileprivate func receive(_ message: [String: Any]) {
         guard let context = WatchContext(message: message) else { return }
         self.context = context
-        // Workouts still queued for the phone aren't in its numbers yet; keep only those.
-        let pending = Set(WCSession.isSupported() ? WCSession.default.outstandingUserInfoTransfers
-            .compactMap { WatchWorkoutTransfer.workout(from: $0.userInfo)?.id } : [])
-        localWorkouts.removeAll { !pending.contains($0.id) }
+        // Rebuild pending workout credit from the system queue, including after relaunch.
+        let pending = WCSession.isSupported() ? WCSession.default.outstandingUserInfoTransfers : []
+        localWorkouts = pending.compactMap { WatchWorkoutTransfer.workout(from: $0.userInfo) }
         updateComplication()
         if let data = try? JSONFileStore<WatchContext>.encode(context) {
             UserDefaults.standard.set(data, forKey: Self.contextKey)

@@ -16,7 +16,18 @@ enum TrainingMerge {
         merged.benchmarks = union(local.benchmarks, remote.benchmarks, id: \.id).sorted { $0.date < $1.date }
 
         merged.deletedWorkoutIDs = local.deletedWorkoutIDs.union(remote.deletedWorkoutIDs)
+        let remoteWorkouts = Dictionary(remote.workouts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         merged.workouts = union(local.workouts, remote.workouts, id: \.id)
+            .map { workout in
+                guard let remoteWorkout = remoteWorkouts[workout.id],
+                      workout.programSessionID == remoteWorkout.programSessionID,
+                      let marked = remoteWorkout.programCredit?.markedCompleteAt,
+                      var credit = workout.programCredit else { return workout }
+                var updated = workout
+                credit.markedCompleteAt = min(credit.markedCompleteAt ?? marked, marked)
+                updated.programCredit = credit
+                return updated
+            }
             .filter { !merged.deletedWorkoutIDs.contains($0.id) }
             .sorted { $0.date == $1.date ? $0.id.uuidString < $1.id.uuidString : $0.date < $1.date }
 

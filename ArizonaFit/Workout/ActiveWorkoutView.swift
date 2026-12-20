@@ -58,6 +58,7 @@ struct ActiveWorkoutView: View {
     @State private var zoneNudges = 0
     private let checkpoint: ((WorkoutEngine, Date) -> String?)?
     private let saveFinished: ((WorkoutEngine) -> WorkoutSaveResult)?
+    private let remainingSession: (() -> ProgramSession?)?
     @State private var lastCheckpointAt = Date.distantPast
     @State private var checkpointError: String?
     @State private var completion: WorkoutSaveResult?
@@ -80,9 +81,11 @@ struct ActiveWorkoutView: View {
          zoneRange: HeartRateRange? = nil,
          checkpoint: ((WorkoutEngine, Date) -> String?)? = nil,
          saveFinished: ((WorkoutEngine) -> WorkoutSaveResult)? = nil,
+         remainingSession: (() -> ProgramSession?)? = nil,
          onClose: @escaping (WorkoutEngine?) -> Void) {
         self.checkpoint = checkpoint
         self.saveFinished = saveFinished
+        self.remainingSession = remainingSession
         self.zoneRange = zoneRange
         self.routes = routes
         self.soreSpotChanges = soreSpotChanges
@@ -231,7 +234,8 @@ struct ActiveWorkoutView: View {
             switch completion {
             case .saved(let celebration):
                 WorkoutSummaryView(summary: summary, title: engine.plan.title, units: units,
-                                   amrap: engine.amrapResult, celebration: celebration) {
+                                   amrap: engine.amrapResult, celebration: celebration,
+                                   partialSession: remainingSession?()) {
                     onClose(engine)
                 }
             case .noSets:
@@ -950,6 +954,7 @@ struct WorkoutSummaryView: View {
     var amrap: (rounds: Int, extra: Int)? = nil
     /// XP, level, badges and trek progress this workout earned.
     var celebration: Celebration? = nil
+    var partialSession: ProgramSession?
     let onDone: () -> Void
 
     var body: some View {
@@ -962,8 +967,12 @@ struct WorkoutSummaryView: View {
                     .symbolEffect(.bounce, value: celebration != nil)
                     .accessibilityHidden(true)
                     .padding(.top, DesignTokens.spaceLG)
-                (summary.endedEarly ? Text("Workout ended early") : Text("Workout complete"))
-                    .font(.title.weight(.bold))
+                Group {
+                    if partialSession != nil { Text("Workout partially complete") }
+                    else if summary.endedEarly { Text("Workout ended early") }
+                    else { Text("Workout complete") }
+                }
+                .font(.title.weight(.bold))
                 Text(title).foregroundStyle(.secondary)
                 if let celebration {
                     CelebrationCard(celebration: celebration)
@@ -984,6 +993,10 @@ struct WorkoutSummaryView: View {
                 }
                 .fmCard()
                 .padding(.horizontal, DesignTokens.spaceMD)
+                if let partialSession {
+                    RemainingProgramActions(session: partialSession)
+                        .padding(.horizontal, DesignTokens.spaceMD)
+                }
             }
             .frame(maxWidth: 700)
             .frame(maxWidth: .infinity)
@@ -996,7 +1009,8 @@ struct WorkoutSummaryView: View {
         .sensoryFeedback(.success, trigger: celebration.map(CelebrationCard.isBig) ?? false)
         .safeAreaInset(edge: .bottom) {
             Button(action: onDone) {
-                Text("Done").font(.headline).frame(maxWidth: .infinity)
+                Text(partialSession == nil ? "Done" : "Leave for later")
+                    .font(.headline).frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)

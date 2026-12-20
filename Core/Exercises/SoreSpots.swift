@@ -139,8 +139,8 @@ enum SoreSpotSwap {
     private static let notSubstitutes: Set<String> = [ExerciseLibrary.ID.runWalkTest, "swim", "hike", "kb-turkish-get-up"]
 
     static func adjust(_ plan: WorkoutPlan, avoiding spots: Set<SoreSpot>, equipment: Set<Equipment>,
-                       library: ExerciseLibrary = .bundled) -> (plan: WorkoutPlan, changes: [Change]) {
-        guard !spots.isEmpty else { return (plan, []) }
+                       library: ExerciseLibrary = .bundled) -> (plan: WorkoutPlan, changes: [Change], removedBlocks: [Int]) {
+        guard !spots.isEmpty else { return (plan, [], []) }
         var adjusted = plan
         var changes: [String: Change] = [:]
         var used = Set(plan.blocks.map(\.exerciseID))
@@ -162,11 +162,11 @@ enum SoreSpotSwap {
         }
         for index in removed.reversed() { adjusted.blocks.remove(at: index) }
         // Nothing left to do: keep the workout as it was rather than an empty one.
-        guard !adjusted.blocks.isEmpty else { return (plan, []) }
+        guard !adjusted.blocks.isEmpty else { return (plan, [], []) }
         if !changes.isEmpty { adjusted.id = UUID() }
         let order = plan.blocks.map(\.exerciseID)
         let sorted = changes.values.sorted { (order.firstIndex(of: $0.from) ?? 0) < (order.firstIndex(of: $1.from) ?? 0) }
-        return (adjusted, sorted)
+        return (adjusted, sorted, removed)
     }
 
     /// The best stand-in that loads none of the sore spots, or nil.

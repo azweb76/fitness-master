@@ -8,6 +8,22 @@ struct WatchWorkoutOption: Codable, Hashable, Identifiable, Sendable {
     var plan: WorkoutPlan
     var programSessionID: UUID?
     var kind: SessionKind?
+    var programTargets: ProgramWorkoutTargets?
+
+    /// The phone may be offline. Apply Watch attempts that are newer than its last context.
+    func applyingLocalWorkouts(_ workouts: [CompletedWorkout]) -> WatchWorkoutOption? {
+        guard let programSessionID, let programTargets else { return self }
+        let positions = Set(workouts.filter { $0.programSessionID == programSessionID }
+            .compactMap(\.programCredit).flatMap(\.creditedPositions))
+        guard !positions.isEmpty else { return self }
+        let prescription = ProgramPrescription(plan: plan, mappedTargets: programTargets, alreadyDone: positions)
+        guard prescription.plan.totalSets > 0 else { return nil }
+        var option = self
+        option.plan = prescription.plan
+        option.programTargets = prescription.targets
+        option.detail = String(localized: "\(prescription.plan.totalSets) sets remaining")
+        return option
+    }
 }
 
 /// Today's progress as the phone sees it (including Apple Health workouts).
@@ -49,11 +65,16 @@ struct WatchContext: Codable, Hashable, Sendable {
         let fullLog = TrainingLog(workouts: data.workouts, external: external)
         var next: WatchWorkoutOption?
         if let program = data.program, let found = log.nextSession(in: program), found.session.kind != .benchmark {
+            let prescription = log.prescription(for: found.session)
+            let partial = log.programStatus(for: found.session.id) == .partial
             next = WatchWorkoutOption(title: found.session.kind.title,
-                                      detail: "Week \(found.week) · \(found.session.plan.title)",
-                                      plan: found.session.plan,
+                                      detail: partial
+                                          ? String(localized: "\(prescription.plan.totalSets) sets remaining")
+                                          : "Week \(found.week) · \(found.session.plan.title)",
+                                      plan: prescription.plan,
                                       programSessionID: found.session.id,
-                                      kind: found.session.kind)
+                                      kind: found.session.kind,
+                                      programTargets: prescription.targets)
         }
         let custom = data.customWorkouts.map {
             WatchWorkoutOption(title: $0.plan.title, detail: "Your workout · \(Plural.count($0.plan.totalSets, "set"))", plan: $0.plan)
@@ -78,7 +99,11 @@ struct WatchContext: Codable, Hashable, Sendable {
             return adjusted
         }
         if data.profile.lowImpact {
-            if let plan = next?.plan { next?.plan = lowImpact(plan) }
+            if let plan = next?.plan {
+                let adjusted = lowImpact(plan)
+                next?.plan = adjusted
+                next?.programTargets?.adapted = adjusted != plan
+            }
             for index in offered.indices { offered[index].plan = lowImpact(offered[index].plan) }
         }
         offered.insert(todaysClass, at: custom.count)   // after the person's own workouts

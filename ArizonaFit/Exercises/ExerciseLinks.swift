@@ -73,6 +73,9 @@ struct WorkoutLogDetailView: View {
                 LabeledContent("Date", value: workout.date.formatted(date: .abbreviated, time: .shortened))
                 LabeledContent("Time", value: "\(Int(workout.minutes.rounded())) min")
                 LabeledContent("Sets", value: "\(workout.summary.completedSets)")
+                if workout.programCredit?.attemptWasPartial == true {
+                    Label("Partial program workout", systemImage: "circle.lefthalf.filled")
+                }
             }
             if let route = workout.route, !route.isEmpty { WorkoutRouteSection(route: route, units: units) }
             WorkoutHeartRateSection(start: workout.summary.startedAt, end: workout.summary.endedAt, saved: workout.heartRate)
