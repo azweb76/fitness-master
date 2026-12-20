@@ -15,6 +15,9 @@ enum CoachCopy {
         case .routine(.mobility): String(localized: "Mobility")
         case .routine(.deskReset): String(localized: "5-minute desk reset")
         case .deferSession: String(localized: "Leave the planned workout for later")
+        case .calendar(.paused): String(localized: "Training paused")
+        case .calendar(.complete): String(localized: "Today's session is complete")
+        case .calendar: String(localized: "Rest day")
         case .browse: String(localized: "Browse workouts")
         }
     }
@@ -55,6 +58,7 @@ enum CoachCopy {
         case .outdoorHeat: String(localized: "The heat check favors exercising indoors or waiting for cooler hours.")
         case .limitedTime(let minutes): String(localized: "The planned workout takes longer than the \(minutes.formatted()) minutes you have.")
         case .sessionDeferred: String(localized: "Your planned workout stays next in your plan and will be recommended again on another day.")
+        case .datedSessionDeferred: String(localized: "Your workout stays on today’s calendar. Start it later or choose a new day.")
         case .previousHighEffort: String(localized: "You reported high effort in a recent workout with these exercises.")
         case .previousDiscomfort: String(localized: "Your feedback mentioned discomfort in an area this workout uses.")
         }

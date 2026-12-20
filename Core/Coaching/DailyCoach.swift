@@ -48,6 +48,7 @@ enum DailyCoach {
         case benchmark
         case buildPlan
         case nextBlock(ProgramLevel)
+        case calendar(TrainingSchedule.Status)
         case session(Session)
         case indoors(Session)
         case shortened(Session, indoors: Bool, minutes: Int)
@@ -60,7 +61,7 @@ enum DailyCoach {
         case interruptedWorkout, benchmarkNeeded, planNeeded, blockComplete, scheduled, remainingSets, scheduledRetest
         case equipmentUnavailable, soreSpotConflict, lowImpactUnavailable, soreSpotSwaps, lowImpactSwaps
         case lowReadiness, recentTraining, similarActivityToday, returningAfterGap, buildBackUp
-        case outdoorHeat, limitedTime(Int), sessionDeferred
+        case outdoorHeat, limitedTime(Int), sessionDeferred, datedSessionDeferred
         case previousHighEffort, previousDiscomfort
     }
 
@@ -110,7 +111,9 @@ enum DailyCoach {
         }
 
         let session: Session
-        switch TodayPlan(data: data).action {
+        switch TodayPlan(data: data, now: context.now, calendar: context.calendar).action {
+        case .calendar(let status):
+            return choice(.calendar(status), [], [routine(easier: true), .browse])
         case .benchmark:
             if let minutes, minutes < 25 {
                 return choice(routine(easier: readiness == .low) ?? .browse, [.limitedTime(minutes)], [.benchmark])
@@ -124,6 +127,7 @@ enum DailyCoach {
             session = Session(scheduled: scheduled, week: week, weeks: weeks, remaining: remaining, partial: partial)
         }
         let planned = Action.session(session)
+        let deferredReason: Reason = data.activeSchedule == nil ? .sessionDeferred : .datedSessionDeferred
         if session.scheduled.kind == .benchmark {
             if let minutes, minutes < 25 {
                 return choice(routine(easier: readiness == .low) ?? .browse, [.limitedTime(minutes)], [planned])
@@ -179,7 +183,7 @@ enum DailyCoach {
                     return choice(lighter, [.outdoorHeat, .lowReadiness, .recentTraining], [.indoors(session)], cooler: cooler)
                 }
                 if context.deferredSessionID == session.scheduled.id {
-                    return choice(lighter ?? .browse, [.sessionDeferred, .outdoorHeat] + feedbackReasons,
+                    return choice(lighter ?? .browse, [deferredReason, .outdoorHeat] + feedbackReasons,
                                   [.indoors(session)], cooler: cooler)
                 }
                 return choice(.indoors(session), [.outdoorHeat] + adjustments + feedbackReasons,
@@ -189,7 +193,7 @@ enum DailyCoach {
         }
 
         if context.deferredSessionID == session.scheduled.id {
-            return choice(lighter ?? .browse, [.sessionDeferred] + feedbackReasons, [planned])
+            return choice(lighter ?? .browse, [deferredReason] + feedbackReasons, [planned])
         }
         if !feedbackReasons.isEmpty, let lighter {
             return choice(lighter, feedbackReasons, [planned, deferChoice])

@@ -47,6 +47,11 @@ struct WatchToday: Codable, Hashable, Sendable {
     var progress: Double { goalMinutes > 0 ? min(minutes / Double(goalMinutes), 1) : 0 }
 }
 
+struct DatedWatchWorkout: Codable, Hashable, Sendable {
+    let day: TrainingDay
+    var option: WatchWorkoutOption
+}
+
 /// What the phone tells the watch (sent as the WatchConnectivity application context).
 struct WatchContext: Codable, Hashable, Sendable {
     var next: WatchWorkoutOption?
@@ -55,20 +60,29 @@ struct WatchContext: Codable, Hashable, Sendable {
     var today: WatchToday?
     /// Exercises the person can do with their equipment, for quick log on the watch.
     var exerciseIDs: [String] = []
+    /// The coming week, so an offline Watch can select the right session after midnight.
+    var datedWorkouts: [DatedWatchWorkout]?
+
+    func programWorkout(on date: Date, calendar: Calendar = .current) -> WatchWorkoutOption? {
+        guard let datedWorkouts else { return next }
+        let day = TrainingDay(date, calendar: calendar)
+        return datedWorkouts.first { $0.day == day }?.option
+    }
 
     static let key = "context"
 
     /// Builds the context from the phone's data. A re-test isn't offered: it needs the phone's benchmark flow.
     /// `external` are Apple Health workouts from other apps (they count toward goal and streak).
     static func make(from data: TrainingData, goalMinutes: Int = 30, external: [ExternalWorkout] = [],
-                     now: Date = Date()) -> WatchContext {
-        let log = TrainingLog(workouts: data.workouts)
-        let fullLog = TrainingLog(workouts: data.workouts, external: external)
-        var next: WatchWorkoutOption?
-        if let program = data.program, let found = log.nextSession(in: program), found.session.kind != .benchmark {
+                     now: Date = Date(), calendar: Calendar = .current) -> WatchContext {
+        let log = TrainingLog(workouts: data.workouts, importedCredits: data.importedSessionCredits)
+        let fullLog = TrainingLog(workouts: data.workouts, external: external, calendar: calendar)
+        func scheduledOption(on date: Date) -> WatchWorkoutOption? {
+            guard let found = data.scheduledSession(on: date, calendar: calendar),
+                  found.session.kind != .benchmark else { return nil }
             let prescription = log.prescription(for: found.session)
             let partial = log.programStatus(for: found.session.id) == .partial
-            next = WatchWorkoutOption(title: found.session.kind.title,
+            return WatchWorkoutOption(title: found.session.kind.title,
                                       detail: partial
                                           ? String(localized: "\(prescription.plan.totalSets) sets remaining")
                                           : "Week \(found.week) · \(found.session.plan.title)",
@@ -102,17 +116,28 @@ struct WatchContext: Codable, Hashable, Sendable {
             adjusted.id = plan.id
             return adjusted
         }
-        if data.profile.lowImpact {
-            if let plan = next?.plan {
-                let adjusted = lowImpact(plan)
-                next?.plan = adjusted
-                next?.programTargets?.adapted = adjusted != plan
+        func adjustedOption(on date: Date) -> WatchWorkoutOption? {
+            guard var option = scheduledOption(on: date) else { return nil }
+            if data.profile.lowImpact {
+                let adjusted = lowImpact(option.plan)
+                option.programTargets?.adapted = adjusted != option.plan
+                option.plan = adjusted
             }
+            return option
+        }
+        if data.profile.lowImpact {
             for index in offered.indices { offered[index].plan = lowImpact(offered[index].plan) }
         }
         offered.insert(todaysClass, at: custom.count)   // after the person's own workouts
-        var context = WatchContext(next: next, quick: offered, units: data.profile.units)
-        context.today = WatchToday(day: Calendar.current.startOfDay(for: now), minutes: fullLog.minutes(on: now), goalMinutes: goalMinutes,
+        var context = WatchContext(next: adjustedOption(on: now), quick: offered, units: data.profile.units)
+        if data.activeSchedule != nil {
+            let today = TrainingDay(now, calendar: calendar)
+            context.datedWorkouts = (0..<7).compactMap { offset in
+                let day = today.adding(offset, calendar: calendar)
+                return adjustedOption(on: day.date(in: calendar)).map { DatedWatchWorkout(day: day, option: $0) }
+            }
+        }
+        context.today = WatchToday(day: calendar.startOfDay(for: now), minutes: fullLog.minutes(on: now), goalMinutes: goalMinutes,
                                    streak: fullLog.streak(now: now))
         context.exerciseIDs = ExerciseLibrary.bundled.available(with: data.profile.equipment).map(\.id)
         return context

@@ -67,7 +67,12 @@ struct TrainView: View {
                     .navigationTitle("Training plan")
                     .listStyle(.insetGrouped)
             } label: {
-                Label("Training plan", systemImage: "calendar")
+                Label("Training plan", systemImage: "list.bullet.rectangle")
+            }
+            NavigationLink {
+                TrainingCalendarView()
+            } label: {
+                Label("Training calendar", systemImage: "calendar")
             }
             NavigationLink {
                 WorkoutBrowserView()

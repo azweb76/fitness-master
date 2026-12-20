@@ -159,6 +159,7 @@ final class AppModel: ObservableObject {
         self.training.onRemoteChange = { [weak self] in
             watch.pushContext()
             self?.refreshWidgets()
+            Task { await self?.refreshTrainingReminder() }
         }
         self.training.onChange = { [weak self] in
             cloud.scheduleSync()
@@ -395,13 +396,24 @@ final class AppModel: ObservableObject {
 
     /// Reschedules the daily reminder with an up-to-date message.
     func refreshReminder() async {
-        let settings = training.profile.reminder
-        let next = training.data.program.flatMap { training.log.nextSession(in: $0) }
-        let body = ReminderText.body(nextSession: next?.session, week: next?.week,
-                                     streak: training.log(including: health.externalWorkouts).streak(now: Date()),
-                                     goalMinutes: dailyGoalMinutes)
-        await ReminderScheduler.apply(settings, body: body)
+        await refreshTrainingReminder()
         await ReminderScheduler.applyDeskBreaks(training.profile.deskBreaks)
+    }
+
+    private func refreshTrainingReminder(now: Date = Date()) async {
+        let data = training.data
+        let settings = training.profile.reminder
+        if data.activeSchedule != nil {
+            let slots = ReminderText.slots(data: data, now: now, hour: settings.hour, minute: settings.minute,
+                                          goalMinutes: dailyGoalMinutes)
+            await ReminderScheduler.apply(settings, slots: slots)
+        } else {
+            let next = data.scheduledSession(on: now)
+            let body = ReminderText.body(nextSession: next?.session, week: next?.week,
+                                         streak: training.log(including: health.externalWorkouts).streak(now: now),
+                                         goalMinutes: dailyGoalMinutes)
+            await ReminderScheduler.apply(settings, body: body)
+        }
     }
 
     // MARK: Household

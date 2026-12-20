@@ -16,7 +16,7 @@ struct WatchHomeView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
-                if let next = model.context?.next {
+                if let next = model.nextProgramWorkout {
                     Section("Up next") { row(next) }
                 }
                 if let quick = model.context?.quick, !quick.isEmpty {

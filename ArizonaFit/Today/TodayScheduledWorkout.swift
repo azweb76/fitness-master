@@ -24,6 +24,9 @@ struct TodayScheduledWorkout: View {
                 heading("Block complete", symbol: "checkmark.seal.fill")
                 Text("Build your next four-week block using your latest benchmark.").foregroundStyle(.secondary)
                 startButton("Start \(String(localized: String.LocalizationValue(level.title)))")
+            case .calendar:
+                heading(Text(CoachCopy.title(recommendation.primary)), symbol: "calendar")
+                NavigationLink("Open training calendar") { TrainingCalendarView() }
             case .session(let session):
                 sessionContent(session, indoors: false)
             case .indoors(let session):

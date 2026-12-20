@@ -41,6 +41,14 @@ enum TrainingMerge {
             merged.programStartedAt = remote.programStartedAt
         }
 
+        if let schedule = remote.trainingSchedule {
+            merged.trainingSchedule = local.trainingSchedule.map {
+                TrainingSchedule.merge($0, schedule, programID: merged.program?.id)
+            } ?? schedule
+        }
+        merged.importedSessionCredits = local.importedSessionCredits.merging(
+            remote.importedSessionCredits, uniquingKeysWith: ImportedSessionCredit.preferred)
+
         if newer(remote.challengesUpdatedAt, than: local.challengesUpdatedAt) {
             merged.challenges = remote.challenges
             merged.challengesUpdatedAt = remote.challengesUpdatedAt

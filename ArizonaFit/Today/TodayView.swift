@@ -11,7 +11,17 @@ struct TodayView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: DesignTokens.spaceMD) {
-                    TodayScheduledWorkout(recommendation: app.dailyRecommendation(now: now))
+                    let recommendation = app.dailyRecommendation(now: now)
+                    TodayScheduledWorkout(recommendation: recommendation)
+                    if !hasCalendarLink(recommendation) {
+                        NavigationLink {
+                            TrainingCalendarView()
+                        } label: {
+                            TodayLinkRow(title: "Training calendar", symbol: "calendar")
+                        }
+                        .buttonStyle(.plain)
+                        .fmCard()
+                    }
                     TodayProgressHeader(log: log, now: now, goal: app.dailyGoalMinutes, weeklyGoal: training.profile.daysPerWeek)
                     TodayQuickActions()
                     otherActions(log: log, now: now)
@@ -30,6 +40,11 @@ struct TodayView: View {
             }
             .task { if training.allowsOwnerServices { await app.insights.load() } }
         }
+    }
+
+    private func hasCalendarLink(_ recommendation: DailyCoach.Recommendation) -> Bool {
+        if case .calendar = recommendation.primary { return true }
+        return false
     }
 
     private func otherActions(log: TrainingLog, now: Date) -> some View {

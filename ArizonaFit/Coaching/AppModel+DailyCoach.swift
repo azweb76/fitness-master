@@ -33,7 +33,7 @@ extension AppModel {
 
     func takeCoachAction(_ action: DailyCoach.Action) {
         switch action {
-        case .recover: selectedTab = .today
+        case .recover, .calendar: selectedTab = .today
         case .benchmark: startBenchmark()
         case .buildPlan: training.rebuildProgram(goalMinutes: dailyGoalMinutes)
         case .nextBlock: training.rebuildProgram(goalMinutes: dailyGoalMinutes, advance: true)

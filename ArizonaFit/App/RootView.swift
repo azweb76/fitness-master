@@ -125,6 +125,12 @@ struct RootView: View {
                 app.watch.pushContext()
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            app.objectWillChange.send()
+            app.refreshWidgets()
+            app.watch.pushContext()
+            Task { await app.refreshReminder() }
+        }
         .task { await SiriIndexing.indexExercises() }
         .onChange(of: intents.pending, initial: true) { _, request in
             guard let request else { return }

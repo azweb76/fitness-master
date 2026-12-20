@@ -2,15 +2,18 @@ import Foundation
 
 /// Read-only questions about training history. Pure; pass a Calendar to fix the time zone in tests.
 /// Workouts from other apps (Apple Workout app, Watch) count toward minutes, goal days and the streak;
-/// program progress, records and progression use ArizonaFit workouts only.
+/// An explicitly linked import can also complete a program session without duplicating training time.
 struct TrainingLog: Sendable {
     let workouts: [CompletedWorkout]
     let external: [ExternalWorkout]
+    let importedCredits: [UUID: ImportedSessionCredit]
     var calendar: Calendar = .current
 
-    init(workouts: [CompletedWorkout], external: [ExternalWorkout] = [], calendar: Calendar = .current) {
+    init(workouts: [CompletedWorkout], external: [ExternalWorkout] = [],
+         importedCredits: [UUID: ImportedSessionCredit] = [:], calendar: Calendar = .current) {
         self.workouts = workouts.sorted { $0.date < $1.date }
         self.external = external.sorted { $0.startDate < $1.startDate }
+        self.importedCredits = importedCredits
         self.calendar = calendar
     }
 
@@ -87,18 +90,20 @@ struct TrainingLog: Sendable {
 
     func completedSessionIDs(before end: Date) -> Set<UUID> {
         let attempts = Dictionary(grouping: workouts.filter { $0.programSessionID != nil && $0.date < end }, by: \.programSessionID)
+        let imported = importedCredits.values.filter { $0.completedAt < end }.map(\.sessionID)
         return Set(attempts.compactMap { id, attempts in
             status(of: attempts, before: end).isComplete ? id : nil
-        })
+        }).union(imported)
     }
 
     func programStatus(for id: UUID) -> ProgramSessionStatus {
-        status(of: workouts.filter { $0.programSessionID == id }, before: .distantFuture)
+        if importedCredits.values.contains(where: { $0.sessionID == id }) { return .completed }
+        return status(of: workouts.filter { $0.programSessionID == id }, before: .distantFuture)
     }
 
     func prescription(for session: ProgramSession) -> ProgramPrescription {
         let attempts = workouts.filter { $0.programSessionID == session.id }
-        let completed = status(of: attempts, before: .distantFuture).isComplete
+        let completed = programStatus(for: session.id).isComplete
         let positions = Set(attempts.compactMap(\.programCredit).flatMap(\.creditedPositions))
         return ProgramPrescription(plan: session.plan, alreadyDone: completed ? [] : positions)
     }

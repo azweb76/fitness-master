@@ -33,10 +33,18 @@ struct SettingsView: View {
                     Picker("Daily goal", selection: $app.dailyGoalMinutes) {
                         ForEach(AppModel.goalOptions, id: \.self) { Text("\($0) min").tag($0) }
                     }
-                    Stepper(value: Binding(get: { training.profile.daysPerWeek },
-                                           set: { value in training.updateProfile { $0.daysPerWeek = value } }),
-                            in: 3...6) {
-                        LabeledContent("Days per week", value: "\(training.profile.daysPerWeek)")
+                    if let schedule = training.data.activeSchedule {
+                        NavigationLink {
+                            TrainingCalendarView()
+                        } label: {
+                            LabeledContent("Days per week", value: schedule.weekdays.count.formatted())
+                        }
+                    } else {
+                        Stepper(value: Binding(get: { training.profile.daysPerWeek },
+                                               set: { value in training.updateProfile { $0.daysPerWeek = value } }),
+                                in: 3...6) {
+                            LabeledContent("Days per week", value: "\(training.profile.daysPerWeek)")
+                        }
                     }
                     Toggle("I train at a gym", isOn: Binding(
                         get: { training.profile.equipment.contains(.gym) },

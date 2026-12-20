@@ -59,6 +59,21 @@ struct WeeklyReportView: View {
             } header: {
                 Text("Week of \(report.weekStart.formatted(date: .abbreviated, time: .omitted))")
             }
+            if report.scheduledSessions > 0 || report.pausedDays > 0 {
+                Section("Calendar adherence") {
+                    LabeledContent("Completed on time",
+                                   value: "\(report.scheduledSessionsCompleted) of \(report.scheduledSessions)")
+                    if report.scheduledSessionsCompletedLate > 0 {
+                        LabeledContent("Completed after the planned day", value: report.scheduledSessionsCompletedLate.formatted())
+                    }
+                    if report.missedSessions > 0 {
+                        LabeledContent("Missed sessions", value: report.missedSessions.formatted())
+                    }
+                    if report.pausedDays > 0 {
+                        LabeledContent("Paused days", value: report.pausedDays.formatted())
+                    }
+                }
+            }
             if !report.records.isEmpty {
                 Section("New records") {
                     ForEach(report.records, id: \.self) { Label($0, systemImage: "trophy.fill").foregroundStyle(.primary) }

@@ -113,6 +113,37 @@ struct TrainingData: Codable, Hashable, Sendable {
     var benchmarks: [BenchmarkResult] = []
     var program: Program?
     var programStartedAt: Date?
+    var trainingSchedule: TrainingSchedule?
+    var importedSessionCredits: [UUID: ImportedSessionCredit] = [:]
+
+    var activeSchedule: TrainingSchedule? {
+        guard let trainingSchedule, trainingSchedule.programID == program?.id else { return nil }
+        return trainingSchedule
+    }
+
+    func scheduledSession(on now: Date, calendar: Calendar = .current) -> (week: Int, session: ProgramSession)? {
+        guard let program else { return nil }
+        let log = TrainingLog(workouts: workouts, importedCredits: importedSessionCredits, calendar: calendar)
+        guard let schedule = activeSchedule else { return log.nextSession(in: program) }
+        let today = TrainingDay(now, calendar: calendar)
+        guard !schedule.isPaused(today),
+              let entry = schedule.entries.first(where: { $0.day == today }),
+              !log.programStatus(for: entry.id).isComplete else { return nil }
+        for week in program.weeks {
+            if let session = week.sessions.first(where: { $0.id == entry.id }) { return (week.number, session) }
+        }
+        return nil
+    }
+
+    mutating func arrangeScheduleForNewProgram(now: Date, calendar: Calendar = .current) {
+        guard var schedule = trainingSchedule, let program else { return }
+        let log = TrainingLog(workouts: workouts, importedCredits: importedSessionCredits, calendar: calendar)
+        schedule.arrange(program: program, from: TrainingDay(now, calendar: calendar),
+                         completed: log.completedSessionIDs, calendar: calendar)
+        schedule.updatedAt = now
+        schedule.revision = UUID()
+        trainingSchedule = schedule
+    }
     var workouts: [CompletedWorkout] = []
     var workoutFeedback: [UUID: WorkoutFeedbackEdit] = [:]
     var challenges: [ChallengeEnrollment] = []
@@ -143,6 +174,8 @@ struct TrainingData: Codable, Hashable, Sendable {
         benchmarks = try c.decodeIfPresent([BenchmarkResult].self, forKey: .benchmarks) ?? []
         program = try c.decodeIfPresent(Program.self, forKey: .program)
         programStartedAt = try c.decodeIfPresent(Date.self, forKey: .programStartedAt)
+        trainingSchedule = try c.decodeIfPresent(TrainingSchedule.self, forKey: .trainingSchedule)
+        importedSessionCredits = try c.decodeIfPresent([UUID: ImportedSessionCredit].self, forKey: .importedSessionCredits) ?? [:]
         workouts = try c.decodeIfPresent([CompletedWorkout].self, forKey: .workouts) ?? []
         workoutFeedback = try c.decodeIfPresent([UUID: WorkoutFeedbackEdit].self, forKey: .workoutFeedback) ?? [:]
         challenges = try c.decodeIfPresent([ChallengeEnrollment].self, forKey: .challenges) ?? []

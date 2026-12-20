@@ -91,7 +91,7 @@ final class TrainingStore: ObservableObject {
         } catch { saveError = error.localizedDescription }
     }
 
-    var log: TrainingLog { TrainingLog(workouts: data.workouts) }
+    var log: TrainingLog { TrainingLog(workouts: data.workouts, importedCredits: data.importedSessionCredits) }
 
     // MARK: Sample data for Insights
 
@@ -120,7 +120,8 @@ final class TrainingStore: ObservableObject {
     /// Log that also counts workouts from other apps (read from Apple Health) toward goals and streak.
     /// Only for the device owner: Health holds their workouts, not other household members'.
     func log(including external: [ExternalWorkout]) -> TrainingLog {
-        TrainingLog(workouts: data.workouts, external: isPrimaryUser ? external : [])
+        TrainingLog(workouts: data.workouts, external: isPrimaryUser ? external : [],
+                    importedCredits: data.importedSessionCredits)
     }
 
     /// The device owner's data, whoever is active (for the watch).
@@ -205,6 +206,7 @@ final class TrainingStore: ObservableObject {
                 benchmark: result, equipment: $0.profile.equipment,
                 dailyGoalMinutes: goalMinutes, daysPerWeek: $0.profile.daysPerWeek))
             $0.programStartedAt = result.date
+            $0.arrangeScheduleForNewProgram(now: result.date)
         }
     }
 
@@ -227,7 +229,43 @@ final class TrainingStore: ObservableObject {
                 benchmark: latest, equipment: $0.profile.equipment,
                 dailyGoalMinutes: goalMinutes, daysPerWeek: $0.profile.daysPerWeek))
             $0.programStartedAt = now
+            $0.arrangeScheduleForNewProgram(now: now)
         }
+    }
+
+    // MARK: Training calendar
+
+    func saveSchedule(_ proposed: TrainingSchedule, replacing original: TrainingSchedule?,
+                      completed: Set<UUID>, now: Date = Date()) -> Bool {
+        guard data.trainingSchedule == original, data.program?.id == proposed.programID,
+              log.completedSessionIDs == completed, (3...6).contains(proposed.weekdays.count),
+              proposed.weekdays.isSubset(of: Set(1...7)) else { return false }
+        var schedule = proposed
+        schedule.updatedAt = now
+        schedule.revision = UUID()
+        return update {
+            $0.trainingSchedule = schedule
+            if $0.profile.daysPerWeek != schedule.weekdays.count {
+                $0.profile.daysPerWeek = schedule.weekdays.count
+                $0.profileUpdatedAt = now
+            }
+        }
+    }
+
+    func canCredit(_ workout: ExternalWorkout, to entry: TrainingSchedule.Entry, now: Date = Date()) -> Bool {
+        allowsOwnerServices && data.activeSchedule?.entries.contains(entry) == true &&
+            data.program?.weeks.contains(where: { $0.sessions.contains { $0.id == entry.id } }) == true &&
+            data.importedSessionCredits[workout.id] == nil &&
+            !log.programStatus(for: entry.id).isComplete &&
+            workout.startDate >= (data.programStartedAt ?? .distantPast) &&
+            workout.endDate <= now && workout.durationSeconds > 0 &&
+            ImportedSessionCredit.matches(workout, kind: entry.kind)
+    }
+
+    func creditImportedWorkout(_ workout: ExternalWorkout, to entry: TrainingSchedule.Entry, now: Date = Date()) -> Bool {
+        guard canCredit(workout, to: entry, now: now) else { return false }
+        return update { $0.importedSessionCredits[workout.id] = ImportedSessionCredit(sessionID: entry.id,
+                                                                                      completedAt: workout.endDate) }
     }
 
     // MARK: Challenges

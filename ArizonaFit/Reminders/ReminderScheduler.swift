@@ -6,6 +6,7 @@ import UserNotifications
 enum ReminderScheduler {
     static let identifier = "daily-training-reminder"
     static let testIdentifier = "test-reminder"
+    private static let scheduledPrefix = "scheduled-training-"
     static let deskBreakPrefix = "desk-break-"
 
     /// Asks for permission; false when denied.
@@ -34,7 +35,7 @@ enum ReminderScheduler {
     static func apply(_ settings: ReminderSettings, body: String) async {
         await ReminderQueue.shared.run {
             let center = UNUserNotificationCenter.current()
-            center.removePendingNotificationRequests(withIdentifiers: [identifier])
+            await clearTrainingReminders(in: center)
             guard settings.isEnabled else { return }
             let content = UNMutableNotificationContent()
             content.title = ReminderText.title
@@ -46,6 +47,32 @@ enum ReminderScheduler {
             let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
             await add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger), to: center)
         }
+    }
+
+    static func apply(_ settings: ReminderSettings, slots: [ReminderText.Slot]) async {
+        await ReminderQueue.shared.run {
+            let center = UNUserNotificationCenter.current()
+            await clearTrainingReminders(in: center)
+            guard settings.isEnabled else { return }
+            for slot in slots.prefix(28) {
+                let content = UNMutableNotificationContent()
+                content.title = ReminderText.title
+                content.body = slot.body
+                content.sound = .default
+                let components = DateComponents(calendar: Calendar(identifier: .gregorian),
+                                               year: slot.day.year, month: slot.day.month, day: slot.day.day,
+                                               hour: slot.hour, minute: slot.minute)
+                let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+                let id = scheduledPrefix + slot.sessionID.uuidString
+                await add(UNNotificationRequest(identifier: id, content: content, trigger: trigger), to: center)
+            }
+        }
+    }
+
+    private static func clearTrainingReminders(in center: UNUserNotificationCenter) async {
+        let pending = await center.pendingNotificationRequests()
+        center.removePendingNotificationRequests(withIdentifiers:
+            [identifier] + pending.map(\.identifier).filter { $0.hasPrefix(scheduledPrefix) })
     }
 
     /// Replaces the weekly desk-break nudges to match `settings`.

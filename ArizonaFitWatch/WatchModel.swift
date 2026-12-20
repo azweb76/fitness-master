@@ -40,8 +40,8 @@ final class WatchModel: NSObject, ObservableObject {
         return (nextProgramWorkout.map { [$0] } ?? []) + context.quick
     }
 
-    private var nextProgramWorkout: WatchWorkoutOption? {
-        context?.next?.applyingLocalWorkouts(localWorkouts)
+    var nextProgramWorkout: WatchWorkoutOption? {
+        context?.programWorkout(on: Date())?.applyingLocalWorkouts(localWorkouts)
     }
 
     var units: UnitSystem { context?.units ?? .imperial }
