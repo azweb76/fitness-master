@@ -23,12 +23,22 @@ enum QuickWorkouts {
                 .straightSets(ExerciseLibrary.ID.easyRun, count: 5, target: .duration(seconds: 60), recovery: .walk(90)),
                 PlannedBlock(ExerciseLibrary.ID.briskWalk, section: .coolDown, sets: [PlannedSet(.duration(seconds: 180))]),
             ]),
-            WorkoutPlan(title: "Mobility · 10 min", blocks: [
-                .straightSets("cat-cow", count: 2, target: .duration(seconds: 60), recovery: .none),
-                .straightSets("worlds-greatest-stretch", count: 3, target: .duration(seconds: 60), recovery: .none),
-                .straightSets("hip-flexor-stretch", count: 3, target: .duration(seconds: 60), recovery: .none),
-            ]),
+            mobility,
         ]
+    }
+
+    static var shortWalk: WorkoutPlan {
+        WorkoutPlan(title: String(localized: "Short walk"), blocks: [
+            .straightSets(ExerciseLibrary.ID.briskWalk, count: 1, target: .duration(seconds: 900), recovery: .none)
+        ])
+    }
+
+    static var mobility: WorkoutPlan {
+        WorkoutPlan(title: "Mobility · 10 min", blocks: [
+            .straightSets("cat-cow", count: 2, target: .duration(seconds: 60), recovery: .none),
+            .straightSets("worlds-greatest-stretch", count: 3, target: .duration(seconds: 60), recovery: .none),
+            .straightSets("hip-flexor-stretch", count: 3, target: .duration(seconds: 60), recovery: .none),
+        ])
     }
 
     /// Desk-reset, posture and flexibility routines. Everything is bodyweight; the desk ones need no floor.

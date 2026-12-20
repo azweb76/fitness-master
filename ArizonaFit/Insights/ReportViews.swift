@@ -89,42 +89,6 @@ struct WeeklyReportView: View {
     }
 }
 
-/// Today card on Monday to Wednesday: last week at a glance.
-struct WeeklyReportCard: View {
-    @EnvironmentObject private var training: TrainingStore
-    @EnvironmentObject private var health: HealthService
-
-    var body: some View {
-        let calendar = Calendar.current
-        let weekday = calendar.component(.weekday, from: Date())   // 2 = Monday
-        if (2...4).contains(weekday), let lastWeek = calendar.date(byAdding: .weekOfYear, value: -1, to: Date()),
-           let report = WeeklyReport.make(weekOf: lastWeek, data: training.data, external: training.allowsOwnerServices ? health.externalWorkouts : []) {
-            NavigationLink {
-                WeeklyReportView(report: report, units: training.profile.units)
-            } label: {
-                VStack(alignment: .leading, spacing: DesignTokens.spaceXS) {
-                    HStack {
-                        Text("LAST WEEK").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                        Spacer()
-                        Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
-                    }
-                    Text("\(Plural.count(report.workouts, "workout")) · \(Int(report.minutes.rounded())) min · \(report.workoutDays) of \(report.targetDays) days")
-                        .font(.headline)
-                    if let record = report.records.first {
-                        Label(record, systemImage: "trophy.fill").font(.subheadline)
-                    }
-                    if let focus = report.focus.first {
-                        Text("Focus this week: \(focus.title.lowercased())").font(.subheadline).foregroundStyle(.secondary)
-                    }
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .fmCard()
-        }
-    }
-}
-
 /// The last 8 weekly reports.
 struct WeeklyReportsList: View {
     @EnvironmentObject private var training: TrainingStore

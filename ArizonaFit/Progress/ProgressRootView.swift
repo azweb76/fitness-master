@@ -11,6 +11,7 @@ struct ProgressRootView: View {
             List {
                 benchmarkSection
                 levelSection
+                dailyContextSection
                 InsightsSection()
                 minutesSection
                 balanceSection
@@ -26,6 +27,29 @@ struct ProgressRootView: View {
                 await health.refresh()
                 if training.allowsOwnerServices { await app.insights.load(force: true) }
             }
+        }
+    }
+
+    private var dailyContextSection: some View {
+        let log = training.log(including: health.externalWorkouts)
+        let now = Date()
+        let streak = log.streakStatus(now: now)
+        return Section {
+            LabeledContent("Goal days this month", value: log.goalDaysThisMonth(goalMinutes: app.dailyGoalMinutes, now: now).formatted())
+            if let saved = streak.shieldDays.last, streak.days > 0,
+               let daysAgo = log.calendar.dateComponents([.day], from: saved, to: log.calendar.startOfDay(for: now)).day,
+               daysAgo <= 2 {
+                Label(daysAgo <= 1 ? "A shield saved your streak yesterday." : "A shield saved your streak.",
+                      systemImage: "shield.lefthalf.filled")
+            }
+            if training.allowsOwnerServices {
+                if let steps = health.stepsToday { LabeledContent("Steps today", value: steps.formatted()) }
+                if let bpm = health.restingHeartRate { LabeledContent("Resting heart rate", value: "\(bpm) bpm") }
+            }
+        } header: {
+            Text("Daily activity")
+        } footer: {
+            Text("Any workout counts, including the Workout app. One rest day between keeps it going, and shields cover extra missed days.")
         }
     }
 

@@ -17,51 +17,6 @@ extension TrainingStore {
     }
 }
 
-/// Today card: how much energy is left, and what used it.
-struct BodyBatteryCard: View {
-    @EnvironmentObject private var insights: InsightsLoader
-    @EnvironmentObject private var training: TrainingStore
-    @EnvironmentObject private var health: HealthService
-    @ScaledMetric(relativeTo: .title3) private var gaugeSize: CGFloat = 64
-
-    var body: some View {
-        // Redraws every 5 minutes so the battery keeps draining while Today is open.
-        TimelineView(.periodic(from: .now, by: 300)) { context in
-            if let battery = insights.bodyBattery(activities: training.batteryActivities(external: health.externalWorkouts),
-                                                  now: context.date) {
-                NavigationLink {
-                    BodyBatteryView()
-                } label: {
-                    HStack(spacing: DesignTokens.spaceMD) {
-                        BodyBatteryGauge(value: battery.current)
-                            .frame(width: gaugeSize, height: gaugeSize)
-                        VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
-                            Text("BODY BATTERY").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                            Text(battery.level.title).font(.headline)
-                            Text(detail(battery)).font(.subheadline).foregroundStyle(.secondary)
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
-                    }
-                    .contentShape(Rectangle())
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel("Body battery \(battery.current) of 100, \(battery.level.title)")
-                    .accessibilityHint(detail(battery))
-                }
-                .buttonStyle(.plain)
-                .fmCard()
-            }
-        }
-    }
-
-    private func detail(_ battery: BodyBattery) -> String {
-        if let workout = battery.drains.first(where: { $0.kind == .workout }) {
-            return "Charged to \(battery.morningCharge). \(workout.title) used \(workout.amount)."
-        }
-        return "Charged to \(battery.morningCharge) overnight."
-    }
-}
-
 struct BodyBatteryGauge: View {
     let value: Int
 

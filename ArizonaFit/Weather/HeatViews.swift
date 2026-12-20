@@ -8,32 +8,23 @@ struct HeatCard: View {
     @ObservedObject var heat: HeatService
     let units: UnitSystem
     /// Starts the same session with indoor stand-ins (treadmill, or walking / jogging in place).
-    let onIndoors: () -> Void
+    var onIndoors: (() -> Void)? = nil
 
     @State private var reminderSet: Date?
     @State private var notificationsOff = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
-            Text("HEAT CHECK")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
             if heat.isEnabled {
                 content
             } else {
-                Label("Check the heat before you head out", systemImage: "thermometer.sun")
-                    .font(.headline)
-                Text("Arizona Fit looks up how hot it feels where you are, finds the cooler hours and reminds you to drink during the workout.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Button("Check the heat") {
+                Button("Check the heat", systemImage: "thermometer.sun") {
                     heat.isEnabled = true
                     Task { await heat.refresh(force: true) }
                 }
                 .buttonStyle(.bordered)
             }
         }
-        .fmCard()
         .task { await heat.refresh() }
     }
 
@@ -76,26 +67,29 @@ struct HeatCard: View {
 
     @ViewBuilder
     private func adviceView(_ advice: HeatAdvice) -> some View {
-        Label(LocalizedStringKey(advice.level.title), systemImage: advice.level.symbol)
-            .font(.headline)
+        Label("Feels like \(HeatAdvice.temperature(advice.apparentCelsius, units: units)) · \(String(localized: String.LocalizationValue(advice.level.title)))",
+              systemImage: advice.level.symbol)
+            .font(.subheadline.weight(.semibold))
             .foregroundStyle(color(for: advice.level))
-            .symbolRenderingMode(.hierarchical)
-        Text("Feels like \(HeatAdvice.temperature(advice.apparentCelsius, units: units)) now.")
-            .font(.subheadline)
         Text(suggestionText(advice))
             .font(.subheadline)
             .foregroundStyle(.secondary)
-        if advice.uvIndex >= HeatAdvice.highUV {
-            Label("UV index \(advice.uvIndex): wear sunscreen, a hat and sunglasses.", systemImage: "sun.max.trianglebadge.exclamationmark")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        }
-        if let window = advice.coolerWindow {
-            coolerWindowView(window)
-        }
-        if advice.suggestion != .goNow {
-            Button("Do it indoors", systemImage: "house") { onIndoors() }
+        if advice.suggestion != .goNow, let onIndoors {
+            Button("Do it indoors", systemImage: "house", action: onIndoors)
                 .buttonStyle(.bordered)
+        }
+        if advice.uvIndex >= HeatAdvice.highUV || advice.coolerWindow != nil {
+            DisclosureGroup("Heat details") {
+                VStack(alignment: .leading, spacing: DesignTokens.spaceXS) {
+                    if advice.uvIndex >= HeatAdvice.highUV {
+                        Label("UV index \(advice.uvIndex): wear sunscreen, a hat and sunglasses.", systemImage: "sun.max.trianglebadge.exclamationmark")
+                            .foregroundStyle(.secondary)
+                    }
+                    if let window = advice.coolerWindow { coolerWindowView(window) }
+                }
+                .padding(.top, DesignTokens.spaceXS)
+            }
+            .font(.subheadline)
         }
         if let credit = heat.credit {
             WeatherCreditView(credit: credit)
