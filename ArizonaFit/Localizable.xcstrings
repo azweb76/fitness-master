@@ -1,1105 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%@ Earned %@." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ Obtenida el %2$@."
-          }
-        }
-      }
-    },
-    "%@ XP · %lld to level %lld" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ XP · %2$lld para el nivel %3$lld"
-          }
-        }
-      }
-    },
-    "%lld badges" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld insignias"
-          }
-        }
-      }
-    },
-    "%lld days" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld días"
-          }
-        }
-      }
-    },
-    "%lld mi to %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld mi hasta %2$@"
-          }
-        }
-      }
-    },
-    "%lld mi to %@ on your Arizona trek" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld mi hasta %2$@ en tu travesía por Arizona"
-          }
-        }
-      }
-    },
-    "%lld of %lld badges · %lld streak shields" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld de %2$lld insignias · %3$lld escudos de racha"
-          }
-        }
-      }
-    },
-    "%lld of %lld mi" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld de %2$lld mi"
-          }
-        }
-      }
-    },
-    "%lld of %lld shields" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld de %2$lld escudos"
-          }
-        }
-      }
-    },
-    "%lld percent" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld por ciento"
-          }
-        }
-      }
-    },
-    "%lld streak shields" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld escudos de racha"
-          }
-        }
-      }
-    },
-    "%lld XP to go" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Faltan %lld XP"
-          }
-        }
-      }
-    },
-    "%lld XP to level %lld" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld XP para el nivel %2$lld"
-          }
-        }
-      }
-    },
-    "+%lld XP" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+%lld XP"
-          }
-        }
-      }
-    },
-    "1,000 minutes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1.000 minutos"
-          }
-        }
-      }
-    },
-    "100 push-ups" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "100 flexiones"
-          }
-        }
-      }
-    },
-    "A shield saved your streak yesterday." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un escudo salvó tu racha ayer."
-          }
-        }
-      }
-    },
-    "A shield saved your streak." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un escudo salvó tu racha."
-          }
-        }
-      }
-    },
-    "Any workout counts, including the Workout app. One rest day between keeps it going, and shields cover extra missed days." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuenta cualquier entrenamiento, incluida la app Entrenamiento. Un día de descanso entre ellos la mantiene, y los escudos cubren los días perdidos de más."
-          }
-        }
-      }
-    },
-    "Arizona trek" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Travesía por Arizona"
-          }
-        }
-      }
-    },
-    "Badges · %lld of %lld" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Insignias · %1$lld de %2$lld"
-          }
-        }
-      }
-    },
-    "Beat one of your personal records." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supera uno de tus récords personales."
-          }
-        }
-      }
-    },
-    "Beat the heat" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ganarle al calor"
-          }
-        }
-      }
-    },
-    "Beat your personal records 10 times." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supera tus récords personales 10 veces."
-          }
-        }
-      }
-    },
-    "Best streak" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mejor racha"
-          }
-        }
-      }
-    },
-    "Canyon Climber" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escalador de cañones"
-          }
-        }
-      }
-    },
-    "Century club" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Club de los cien"
-          }
-        }
-      }
-    },
-    "Challenge champion" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Campeón del reto"
-          }
-        }
-      }
-    },
-    "Desert Walker" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Caminante del desierto"
-          }
-        }
-      }
-    },
-    "Do 100 push-ups in one day." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Haz 100 flexiones en un día."
-          }
-        }
-      }
-    },
-    "Early bird" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Madrugador"
-          }
-        }
-      }
-    },
-    "Earned" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Obtenida"
-          }
-        }
-      }
-    },
-    "Every workout earns XP: 10 plus 2 a minute. Hitting your daily goal adds 25, a personal record 30, a challenge day 20 and each badge 100." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cada entrenamiento da XP: 10 más 2 por minuto. Cumplir tu meta diaria suma 25, un récord personal 30, un día de reto 20 y cada insignia 100."
-          }
-        }
-      }
-    },
-    "Every workout minute, from any app, moves you a tenth of a mile from Tucson toward the Grand Canyon." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cada minuto de entrenamiento, de cualquier app, te avanza una décima de milla de Tucson hacia el Gran Cañón."
-          }
-        }
-      }
-    },
-    "Fifty strong" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cincuenta fuertes"
-          }
-        }
-      }
-    },
-    "Finish 10 workouts." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Termina 10 entrenamientos."
-          }
-        }
-      }
-    },
-    "Finish 100 workouts." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Termina 100 entrenamientos."
-          }
-        }
-      }
-    },
-    "Finish 50 workouts." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Termina 50 entrenamientos."
-          }
-        }
-      }
-    },
-    "Finish a Just 5 minutes workout." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Termina un entrenamiento de Solo 5 minutos."
-          }
-        }
-      }
-    },
-    "Finish every day of a 30-day challenge." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Termina todos los días de un reto de 30 días."
-          }
-        }
-      }
-    },
-    "Finish your first workout." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Termina tu primer entrenamiento."
-          }
-        }
-      }
-    },
-    "First step" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Primer paso"
-          }
-        }
-      }
-    },
-    "Five minutes still counts and keeps your %lld-day streak going. Once you start, you might keep going." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cinco minutos también cuentan y mantienen tu racha de %lld días. Una vez que empiezas, quizá sigas."
-          }
-        }
-      }
-    },
-    "Five minutes still counts and starts a new streak. Once you start, you might keep going." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cinco minutos también cuentan y empiezan una nueva racha. Una vez que empiezas, quizá sigas."
-          }
-        }
-      }
-    },
-    "Flagstaff sits at about 7,000 feet and was the world's first International Dark Sky City." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flagstaff está a unos 7.000 pies de altura y fue la primera Ciudad Internacional de Cielo Oscuro del mundo."
-          }
-        }
-      }
-    },
-    "Grand Canyon Legend" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Leyenda del Gran Cañón"
-          }
-        }
-      }
-    },
-    "Have a streak shield save your streak." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deja que un escudo salve tu racha."
-          }
-        }
-      }
-    },
-    "Just 5 minutes" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Solo 5 minutos"
-          }
-        }
-      }
-    },
-    "Level %lld" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nivel %lld"
-          }
-        }
-      }
-    },
-    "Level & badges" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nivel e insignias"
-          }
-        }
-      }
-    },
-    "Level progress" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Progreso de nivel"
-          }
-        }
-      }
-    },
-    "Level up! %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¡Subiste de nivel! %@"
-          }
-        }
-      }
-    },
-    "Locked" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bloqueada"
-          }
-        }
-      }
-    },
-    "Mesa Mover" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Andarín de mesetas"
-          }
-        }
-      }
-    },
-    "Mile %lld" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Milla %lld"
-          }
-        }
-      }
-    },
-    "Monsoon Chaser" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cazador de monzones"
-          }
-        }
-      }
-    },
-    "New badge: %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nueva insignia: %@"
-          }
-        }
-      }
-    },
-    "New best" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nueva marca"
-          }
-        }
-      }
-    },
-    "New personal record: %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nuevo récord personal: %@"
-          }
-        }
-      }
-    },
-    "Next stop · %lld mi to go" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Próxima parada · faltan %lld mi"
-          }
-        }
-      }
-    },
-    "Night owl" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ave nocturna"
-          }
-        }
-      }
-    },
-    "Not earned yet" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún no obtenida"
-          }
-        }
-      }
-    },
-    "NOT FEELING IT?" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿SIN GANAS?"
-          }
-        }
-      }
-    },
-    "OK" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
-          }
-        }
-      }
-    },
-    "On fire" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En llamas"
-          }
-        }
-      }
-    },
-    "One week strong" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Una semana fuerte"
-          }
-        }
-      }
-    },
-    "Picacho Peak rises about 1,500 feet above the desert floor, and its spring wildflowers are famous." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Picacho Peak se eleva unos 1.500 pies sobre el desierto, y sus flores silvestres de primavera son famosas."
-          }
-        }
-      }
-    },
-    "Reach a 20-day streak." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Logra una racha de 20 días."
-          }
-        }
-      }
-    },
-    "Reach a 50-day streak." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Logra una racha de 50 días."
-          }
-        }
-      }
-    },
-    "Reach a 7-day streak." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Logra una racha de 7 días."
-          }
-        }
-      }
-    },
-    "Reach Phoenix on the Arizona trek." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Llega a Phoenix en la travesía por Arizona."
-          }
-        }
-      }
-    },
-    "Reach the Grand Canyon on the Arizona trek." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Llega al Gran Cañón en la travesía por Arizona."
-          }
-        }
-      }
-    },
-    "Record breaker" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rompe récords"
-          }
-        }
-      }
-    },
-    "Red Rock Ranger" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guardián de las rocas rojas"
-          }
-        }
-      }
-    },
-    "Rim to rim" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De borde a borde"
-          }
-        }
-      }
-    },
-    "Rookie" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Novato"
-          }
-        }
-      }
-    },
-    "Saguaro National Park sits on both sides of Tucson. A saguaro can live more than 150 years." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El Parque Nacional Saguaro está a ambos lados de Tucson. Un saguaro puede vivir más de 150 años."
-          }
-        }
-      }
-    },
-    "Saguaro Strong" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fuerte como un saguaro"
-          }
-        }
-      }
-    },
-    "Saved by the shield" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salvado por el escudo"
-          }
-        }
-      }
-    },
-    "Sedona's red rocks get their color from iron oxide, the same thing that makes rust." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las rocas rojas de Sedona deben su color al óxido de hierro, lo mismo que forma el óxido."
-          }
-        }
-      }
-    },
-    "Showed up" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Presente"
-          }
-        }
-      }
-    },
-    "Sky Island Summiter" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cumbre de las islas del cielo"
-          }
-        }
-      }
-    },
-    "South Mountain Park in Phoenix is one of the largest city parks in the country, with over 50 miles of trails." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "South Mountain Park, en Phoenix, es uno de los parques urbanos más grandes del país, con más de 50 millas de senderos."
-          }
-        }
-      }
-    },
-    "Start 5 minutes" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empezar 5 minutos"
-          }
-        }
-      }
-    },
-    "Start a workout at 8 pm or later." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empieza un entrenamiento a las 8 pm o más tarde."
-          }
-        }
-      }
-    },
-    "Start a workout before 6 am." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empieza un entrenamiento antes de las 6 am."
-          }
-        }
-      }
-    },
-    "Streak" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Racha"
-          }
-        }
-      }
-    },
-    "Streak shields" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escudos de racha"
-          }
-        }
-      }
-    },
-    "Ten down" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diez y contando"
-          }
-        }
-      }
-    },
-    "Ten in a month" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diez en un mes"
-          }
-        }
-      }
-    },
-    "The Grand Canyon is about a mile deep and 277 river miles long. You made it!" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El Gran Cañón tiene casi una milla de profundidad y 277 millas de río. ¡Lo lograste!"
-          }
-        }
-      }
-    },
-    "The Sinagua people built this cliff dwelling more than 800 years ago, high in a limestone cliff." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El pueblo sinagua construyó esta vivienda hace más de 800 años, en lo alto de un acantilado de piedra caliza."
-          }
-        }
-      }
-    },
-    "The trail" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El sendero"
-          }
-        }
-      }
-    },
-    "Trail Starter" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inicio de sendero"
-          }
-        }
-      }
-    },
-    "Treks finished: %lld" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Travesías completadas: %lld"
-          }
-        }
-      }
-    },
-    "Unstoppable" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Imparable"
-          }
-        }
-      }
-    },
-    "Valley of the Sun" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valle del Sol"
-          }
-        }
-      }
-    },
-    "Weekend warrior" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guerrero de fin de semana"
-          }
-        }
-      }
-    },
-    "Work out before 7 am in the summer (June to September)." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrena antes de las 7 am en verano (de junio a septiembre)."
-          }
-        }
-      }
-    },
-    "Work out for 1,000 minutes in all." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrena 1.000 minutos en total."
-          }
-        }
-      }
-    },
-    "Work out on 10 days in one month." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrena 10 días en un mes."
-          }
-        }
-      }
-    },
-    "Work out on 3 days in a week to earn a shield (you can keep 2). One rest day between workouts is always free; after that, each missed day uses a shield instead of ending your streak." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrena 3 días en una semana para ganar un escudo (puedes guardar 2). Un día de descanso entre entrenamientos siempre es gratis; después, cada día perdido usa un escudo en lugar de terminar tu racha."
-          }
-        }
-      }
-    },
-    "Work out on both Saturday and Sunday of one weekend." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrena el sábado y el domingo del mismo fin de semana."
-          }
-        }
-      }
-    },
-    "You reached %@!" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¡Llegaste a %@!"
-          }
-        }
-      }
-    },
     "· lighter week" : {
       "localizations" : {
         "es" : {
@@ -1216,6 +117,19 @@
         }
       }
     },
+    "%@ days" : {
+
+    },
+    "%@ Earned %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ Obtenida el %2$@."
+          }
+        }
+      }
+    },
     "%@ goal days this month" : {
       "localizations" : {
         "es" : {
@@ -1232,6 +146,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ restantes de este minuto"
+          }
+        }
+      }
+    },
+    "%@ mi to %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ mi to %2$@"
           }
         }
       }
@@ -1253,6 +177,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ min · %2$@"
+          }
+        }
+      }
+    },
+    "%@ of %@ badges · %@ streak shields" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@ badges · %3$@ streak shields"
+          }
+        }
+      }
+    },
+    "%@ of %@ mi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@ mi"
           }
         }
       }
@@ -1312,6 +256,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ s por rep"
+          }
+        }
+      }
+    },
+    "%@ XP · %@ to level %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ XP · %2$@ to level %3$@"
+          }
+        }
+      }
+    },
+    "%@ XP · %lld to level %lld" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ XP · %2$lld para el nivel %3$lld"
+          }
+        }
+      }
+    },
+    "%@ XP to go" : {
+
+    },
+    "%@ XP to level %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ XP to level %2$@"
           }
         }
       }
@@ -1396,6 +374,17 @@
         }
       }
     },
+    "%lld badges" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld insignias"
+          }
+        }
+      }
+    },
     "%lld bpm" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1414,6 +403,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld lpm de media"
+          }
+        }
+      }
+    },
+    "%lld days" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld días"
           }
         }
       }
@@ -1451,6 +451,28 @@
         }
       }
     },
+    "%lld mi to %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld mi hasta %2$@"
+          }
+        }
+      }
+    },
+    "%lld mi to %@ on your Arizona trek" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld mi hasta %2$@ en tu travesía por Arizona"
+          }
+        }
+      }
+    },
     "%lld min" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1458,6 +480,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld min"
+          }
+        }
+      }
+    },
+    "%lld of %lld badges · %lld streak shields" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld de %2$lld insignias · %3$lld escudos de racha"
+          }
+        }
+      }
+    },
+    "%lld of %lld mi" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld de %2$lld mi"
           }
         }
       }
@@ -1502,6 +546,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld de %lld series"
+          }
+        }
+      }
+    },
+    "%lld of %lld shields" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld de %2$lld escudos"
+          }
+        }
+      }
+    },
+    "%lld percent" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld por ciento"
           }
         }
       }
@@ -1572,6 +638,39 @@
         }
       }
     },
+    "%lld streak shields" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld escudos de racha"
+          }
+        }
+      }
+    },
+    "%lld XP to go" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faltan %lld XP"
+          }
+        }
+      }
+    },
+    "%lld XP to level %lld" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld XP para el nivel %2$lld"
+          }
+        }
+      }
+    },
     "%lld-day streak" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1616,6 +715,20 @@
         }
       }
     },
+    "+%@ XP" : {
+
+    },
+    "+%lld XP" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld XP"
+          }
+        }
+      }
+    },
     "+15 s" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1637,6 +750,9 @@
           }
         }
       }
+    },
+    "−%@" : {
+
     },
     "−15 s" : {
       "extractionState" : "stale",
@@ -1710,6 +826,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 semana"
+          }
+        }
+      }
+    },
+    "1,000 minutes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1.000 minutos"
           }
         }
       }
@@ -1868,6 +995,17 @@
         }
       }
     },
+    "100 push-ups" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "100 flexiones"
+          }
+        }
+      }
+    },
     "A coached class at home: warm-up, cardio and strength stations in turn, a Tabata finisher and a cool-down, built from your equipment. A new mix each day. Turn on the spoken coach to be talked through it." : {
       "localizations" : {
         "es" : {
@@ -1884,6 +1022,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unas pocas series de prueba calculan el peso de entrenamiento adecuado para ti."
+          }
+        }
+      }
+    },
+    "A shield saved your streak yesterday." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un escudo salvó tu racha ayer."
+          }
+        }
+      }
+    },
+    "A shield saved your streak." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un escudo salvó tu racha."
           }
         }
       }
@@ -2220,7 +1380,18 @@
         }
       }
     },
+    "Any workout counts, including the Workout app. One rest day between keeps it going, and shields cover extra missed days." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta cualquier entrenamiento, incluida la app Entrenamiento. Un día de descanso entre ellos la mantiene, y los escudos cubren los días perdidos de más."
+          }
+        }
+      }
+    },
     "Any workout counts, including the Workout app. One rest day between keeps it going." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2308,6 +1479,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arizona Fit consulta la sensación térmica donde estás, busca las horas más frescas y te recuerda beber agua durante el entrenamiento."
+          }
+        }
+      }
+    },
+    "Arizona trek" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Travesía por Arizona"
           }
         }
       }
@@ -2421,6 +1602,20 @@
         }
       }
     },
+    "Backup from %@" : {
+
+    },
+    "Badges · %lld of %lld" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insignias · %1$lld de %2$lld"
+          }
+        }
+      }
+    },
     "Balance · last 4 weeks" : {
       "localizations" : {
         "es" : {
@@ -2448,6 +1643,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Basado en %@"
+          }
+        }
+      }
+    },
+    "Beat one of your personal records." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supera uno de tus récords personales."
+          }
+        }
+      }
+    },
+    "Beat the heat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganarle al calor"
+          }
+        }
+      }
+    },
+    "Beat your personal records 10 times." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supera tus récords personales 10 veces."
           }
         }
       }
@@ -2549,6 +1777,17 @@
         }
       }
     },
+    "Best streak" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mejor racha"
+          }
+        }
+      }
+    },
     "Better on %lld of %lld" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2604,6 +1843,9 @@
         }
       }
     },
+    "BODY BATTERY" : {
+
+    },
     "Body composition" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2654,6 +1896,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancelar"
+          }
+        }
+      }
+    },
+    "Canyon Climber" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escalador de cañones"
           }
         }
       }
@@ -2723,6 +1976,17 @@
         }
       }
     },
+    "Century club" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Club de los cien"
+          }
+        }
+      }
+    },
     "CHALLENGE · DAY %@ OF %@" : {
       "localizations" : {
         "en" : {
@@ -2735,6 +1999,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "RETO · DÍA %1$@ DE %2$@"
+          }
+        }
+      }
+    },
+    "Challenge champion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Campeón del reto"
           }
         }
       }
@@ -2791,6 +2066,9 @@
           }
         }
       }
+    },
+    "Changes made after this backup may be missing. The original file is kept for recovery." : {
+
     },
     "Check the heat" : {
       "extractionState" : "stale",
@@ -3074,6 +2352,9 @@
         }
       }
     },
+    "Couldn’t open training data" : {
+
+    },
     "Couldn't save to Apple Health. Allow Arizona Fit to write body measurements in the Health app (Sharing > Apps)." : {
       "localizations" : {
         "es" : {
@@ -3264,6 +2545,17 @@
         }
       }
     },
+    "Desert Walker" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caminante del desierto"
+          }
+        }
+      }
+    },
     "Desk breaks" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3335,6 +2627,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Distancia"
+          }
+        }
+      }
+    },
+    "Do 100 push-ups in one day." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz 100 flexiones en un día."
           }
         }
       }
@@ -3431,6 +2734,27 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Duplicar"
+          }
+        }
+      }
+    },
+    "Early bird" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Madrugador"
+          }
+        }
+      }
+    },
+    "Earned" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenida"
           }
         }
       }
@@ -3716,6 +3040,26 @@
         }
       }
     },
+    "Every workout earns XP: 10 plus 2 a minute. Hitting your daily goal adds 25, a personal record 30, a challenge day 20 and each badge 100." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada entrenamiento da XP: 10 más 2 por minuto. Cumplir tu meta diaria suma 25, un récord personal 30, un día de reto 20 y cada insignia 100."
+          }
+        }
+      }
+    },
+    "Every workout minute, from any app, moves you a tenth of a mile from Tucson toward the Grand Canyon." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada minuto de entrenamiento, de cualquier app, te avanza una décima de milla de Tucson hacia el Gran Cañón."
+          }
+        }
+      }
+    },
     "Everything is stored on your iPhone and in your own iCloud. Export it any time in Settings, and shake your phone to send feedback." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3820,6 +3164,17 @@
         }
       }
     },
+    "Fifty strong" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cincuenta fuertes"
+          }
+        }
+      }
+    },
     "Find my weight" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3853,12 +3208,67 @@
         }
       }
     },
+    "Finish 10 workouts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termina 10 entrenamientos."
+          }
+        }
+      }
+    },
+    "Finish 50 workouts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termina 50 entrenamientos."
+          }
+        }
+      }
+    },
+    "Finish 100 workouts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termina 100 entrenamientos."
+          }
+        }
+      }
+    },
+    "Finish a Just 5 minutes workout." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termina un entrenamiento de Solo 5 minutos."
+          }
+        }
+      }
+    },
     "Finish a strength workout and your trends show up here." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Termina un entrenamiento de fuerza y aquí verás tus tendencias."
+          }
+        }
+      }
+    },
+    "Finish every day of a 30-day challenge." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termina todos los días de un reto de 30 días."
           }
         }
       }
@@ -3870,6 +3280,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Terminar serie"
+          }
+        }
+      }
+    },
+    "Finish your first workout." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termina tu primer entrenamiento."
           }
         }
       }
@@ -3895,6 +3316,17 @@
         }
       }
     },
+    "First step" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primer paso"
+          }
+        }
+      }
+    },
     "Fitness benchmark" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3902,6 +3334,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Evaluación de forma física"
+          }
+        }
+      }
+    },
+    "Five minutes still counts and keeps your %@-day streak going. Once you start, you might keep going." : {
+
+    },
+    "Five minutes still counts and keeps your %lld-day streak going. Once you start, you might keep going." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cinco minutos también cuentan y mantienen tu racha de %lld días. Una vez que empiezas, quizá sigas."
+          }
+        }
+      }
+    },
+    "Five minutes still counts and starts a new streak. Once you start, you might keep going." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cinco minutos también cuentan y empiezan una nueva racha. Una vez que empiezas, quizá sigas."
+          }
+        }
+      }
+    },
+    "Flagstaff sits at about 7,000 feet and was the world's first International Dark Sky City." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flagstaff está a unos 7.000 pies de altura y fue la primera Ciudad Internacional de Cielo Oscuro del mundo."
           }
         }
       }
@@ -4199,6 +3666,17 @@
         }
       }
     },
+    "Grand Canyon Legend" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leyenda del Gran Cañón"
+          }
+        }
+      }
+    },
     "Group by" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4253,6 +3731,20 @@
           }
         }
       }
+    },
+    "Have a streak shield save your streak." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deja que un escudo salve tu racha."
+          }
+        }
+      }
+    },
+    "Health age starts at your real age and adds or takes away years for each measure from the last 30 days, compared with what's typical at your age: cardio fitness (VO2 max) counts most, then resting heart rate, heart rate variability, sleep, steps, weekly exercise and waist or body fat. It's a motivator, not a medical test." : {
+
     },
     "Health isn't available on this device." : {
       "localizations" : {
@@ -4648,6 +4140,17 @@
         }
       }
     },
+    "Just 5 minutes" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo 5 minutos"
+          }
+        }
+      }
+    },
     "Just you" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4908,6 +4411,48 @@
         }
       }
     },
+    "Level & badges" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nivel e insignias"
+          }
+        }
+      }
+    },
+    "Level %lld" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nivel %lld"
+          }
+        }
+      }
+    },
+    "Level progress" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Progreso de nivel"
+          }
+        }
+      }
+    },
+    "Level up! %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Subiste de nivel! %@"
+          }
+        }
+      }
+    },
     "Levels (1–5)" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4959,6 +4504,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La ubicación está desactivada, así que esta ruta no se registra."
+          }
+        }
+      }
+    },
+    "Locked" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bloqueada"
           }
         }
       }
@@ -5028,6 +4583,7 @@
       }
     },
     "Low impact only" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -5113,6 +4669,17 @@
         }
       }
     },
+    "Mesa Mover" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andarín de mesetas"
+          }
+        }
+      }
+    },
     "Meters covered per heartbeat. When the same pace takes fewer beats, your aerobic fitness is improving." : {
       "localizations" : {
         "es" : {
@@ -5130,6 +4697,20 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Milla"
+          }
+        }
+      }
+    },
+    "Mile %@" : {
+
+    },
+    "Mile %lld" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Milla %lld"
           }
         }
       }
@@ -5205,6 +4786,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Movilidad"
+          }
+        }
+      }
+    },
+    "Monsoon Chaser" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cazador de monzones"
           }
         }
       }
@@ -5327,6 +4919,38 @@
         }
       }
     },
+    "New badge: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nueva insignia: %@"
+          }
+        }
+      }
+    },
+    "New best" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nueva marca"
+          }
+        }
+      }
+    },
+    "New personal record: %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevo récord personal: %@"
+          }
+        }
+      }
+    },
     "New records" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5360,6 +4984,20 @@
         }
       }
     },
+    "Next stop · %@ mi to go" : {
+
+    },
+    "Next stop · %lld mi to go" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próxima parada · faltan %lld mi"
+          }
+        }
+      }
+    },
     "Next: %@" : {
       "localizations" : {
         "es" : {
@@ -5380,6 +5018,17 @@
         }
       }
     },
+    "Night owl" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ave nocturna"
+          }
+        }
+      }
+    },
     "No body measurements in Apple Health yet. Add one here, or use a smart scale that writes to Health." : {
       "localizations" : {
         "es" : {
@@ -5389,6 +5038,9 @@
           }
         }
       }
+    },
+    "No compatible backup is available to restore." : {
+
     },
     "No jumping or running in HIIT classes, your plan, quick workouts and your own workouts: jumping jacks become step jacks, burpees step back, runs become brisk walks." : {
       "localizations" : {
@@ -5447,6 +5099,9 @@
         }
       }
     },
+    "No sleep, HRV or resting heart rate for last night, so the day started at a normal 70. Wearing Apple Watch overnight records all three." : {
+
+    },
     "None" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5458,12 +5113,32 @@
         }
       }
     },
+    "Not earned yet" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no obtenida"
+          }
+        }
+      }
+    },
     "Not enough data for patterns yet. After about 10 strength workouts (and nights of sleep tracked in Apple Health), patterns show up here." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aún no hay datos suficientes. Tras unos 10 entrenamientos de fuerza (y noches de sueño registradas en Salud), aquí aparecerán patrones."
+          }
+        }
+      }
+    },
+    "NOT FEELING IT?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿SIN GANAS?"
           }
         }
       }
@@ -5509,6 +5184,9 @@
           }
         }
       }
+    },
+    "Now" : {
+
     },
     "Obliques" : {
       "extractionState" : "stale",
@@ -5564,6 +5242,28 @@
         }
       }
     },
+    "OK" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        }
+      }
+    },
+    "On fire" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En llamas"
+          }
+        }
+      }
+    },
     "On walk and run days, Today shows how hot it feels where you are (from Apple Weather), the cooler hours and an indoor option. Hot days add water reminders to the workout. Routes map your outdoor walks and runs, with distance, pace and splits, and save to Apple Health. Location is used only while you use the app or record a workout." : {
       "localizations" : {
         "es" : {
@@ -5602,6 +5302,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Una ronda es cada ejercicio una vez, en este orden."
+          }
+        }
+      }
+    },
+    "One week strong" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una semana fuerte"
           }
         }
       }
@@ -5734,6 +5445,9 @@
         }
       }
     },
+    "Overnight" : {
+
+    },
     "Pace and heart rate" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5827,6 +5541,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Récords personales"
+          }
+        }
+      }
+    },
+    "Picacho Peak rises about 1,500 feet above the desert floor, and its spring wildflowers are famous." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Picacho Peak se eleva unos 1.500 pies sobre el desierto, y sus flores silvestres de primavera son famosas."
           }
         }
       }
@@ -6048,6 +5773,61 @@
         }
       }
     },
+    "Reach a 7-day streak." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logra una racha de 7 días."
+          }
+        }
+      }
+    },
+    "Reach a 20-day streak." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logra una racha de 20 días."
+          }
+        }
+      }
+    },
+    "Reach a 50-day streak." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logra una racha de 50 días."
+          }
+        }
+      }
+    },
+    "Reach Phoenix on the Arizona trek." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llega a Phoenix en la travesía por Arizona."
+          }
+        }
+      }
+    },
+    "Reach the Grand Canyon on the Arizona trek." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llega al Gran Cañón en la travesía por Arizona."
+          }
+        }
+      }
+    },
     "Readiness" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6218,6 +5998,17 @@
         }
       }
     },
+    "Record breaker" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rompe récords"
+          }
+        }
+      }
+    },
     "Record walk and run routes" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6256,6 +6047,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recuperación tras las series"
+          }
+        }
+      }
+    },
+    "Red Rock Ranger" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardián de las rocas rojas"
           }
         }
       }
@@ -6561,6 +6363,28 @@
         }
       }
     },
+    "Rim to rim" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De borde a borde"
+          }
+        }
+      }
+    },
+    "Rookie" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novato"
+          }
+        }
+      }
+    },
     "Round %lld" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6680,6 +6504,28 @@
         }
       }
     },
+    "Saguaro National Park sits on both sides of Tucson. A saguaro can live more than 150 years." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Parque Nacional Saguaro está a ambos lados de Tucson. Un saguaro puede vivir más de 150 años."
+          }
+        }
+      }
+    },
+    "Saguaro Strong" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fuerte como un saguaro"
+          }
+        }
+      }
+    },
     "Same weight again after 90 seconds' rest" : {
       "localizations" : {
         "es" : {
@@ -6723,12 +6569,34 @@
         }
       }
     },
+    "Saved by the shield" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvado por el escudo"
+          }
+        }
+      }
+    },
     "Says each exercise and target, counts down timed sets and rests, and calls out the last reps when Apple Watch counts them. Music gets quieter while it speaks. The speaker button in a workout turns it on or off too." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dice cada ejercicio y su objetivo, cuenta hacia atrás las series con tiempo y los descansos, y anuncia las últimas repeticiones cuando el Apple Watch las cuenta. La música baja de volumen mientras habla. El botón del altavoz en un entrenamiento también lo activa o desactiva."
+          }
+        }
+      }
+    },
+    "Sedona's red rocks get their color from iron oxide, the same thing that makes rust." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las rocas rojas de Sedona deben su color al óxido de hierro, lo mismo que forma el óxido."
           }
         }
       }
@@ -7030,6 +6898,17 @@
         }
       }
     },
+    "Showed up" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Presente"
+          }
+        }
+      }
+    },
     "Showing eight weeks of sample training so you can explore. It turns off by itself once you've logged %@ workouts, and is never saved." : {
       "localizations" : {
         "es" : {
@@ -7104,6 +6983,17 @@
         }
       }
     },
+    "Sky Island Summiter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cumbre de las islas del cielo"
+          }
+        }
+      }
+    },
     "slowed %lld%%" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7133,6 +7023,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Molestias"
+          }
+        }
+      }
+    },
+    "South Mountain Park in Phoenix is one of the largest city parks in the country, with over 50 miles of trails." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "South Mountain Park, en Phoenix, es uno de los parques urbanos más grandes del país, con más de 50 millas de senderos."
           }
         }
       }
@@ -7197,6 +7098,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Empezar %@"
+          }
+        }
+      }
+    },
+    "Start 5 minutes" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empezar 5 minutos"
+          }
+        }
+      }
+    },
+    "Start a workout at 8 pm or later." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empieza un entrenamiento a las 8 pm o más tarde."
+          }
+        }
+      }
+    },
+    "Start a workout before 6 am." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empieza un entrenamiento antes de las 6 am."
           }
         }
       }
@@ -7334,6 +7268,27 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Detener"
+          }
+        }
+      }
+    },
+    "Streak" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Racha"
+          }
+        }
+      }
+    },
+    "Streak shields" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escudos de racha"
           }
         }
       }
@@ -7539,6 +7494,31 @@
         }
       }
     },
+    "Tap Done again to retry saving your workout." : {
+
+    },
+    "Ten down" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diez y contando"
+          }
+        }
+      }
+    },
+    "Ten in a month" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diez en un mes"
+          }
+        }
+      }
+    },
     "Test connection" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7582,6 +7562,9 @@
         }
       }
     },
+    "The battery starts the day from your readiness (last night's sleep, heart rate variability and resting heart rate against your normal). It goes down a little every hour you're awake, more during workouts (the higher your heart rate, the faster), and when your heart rate stays well above resting outside workouts. Apple Health has no all-day stress reading, so this is an estimate, not a diagnosis." : {
+
+    },
     "The benchmark takes about 25 minutes: push-ups, plank, squats and a 12-minute run/walk." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7593,12 +7576,45 @@
         }
       }
     },
+    "The Grand Canyon is about a mile deep and 277 river miles long. You made it!" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Gran Cañón tiene casi una milla de profundidad y 277 millas de río. ¡Lo lograste!"
+          }
+        }
+      }
+    },
     "The muscles that got the fewest sets over the last 4 weeks." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los músculos con menos series en las últimas 4 semanas."
+          }
+        }
+      }
+    },
+    "The Sinagua people built this cliff dwelling more than 800 years ago, high in a limestone cliff." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El pueblo sinagua construyó esta vivienda hace más de 800 años, en lo alto de un acantilado de piedra caliza."
+          }
+        }
+      }
+    },
+    "The trail" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El sendero"
           }
         }
       }
@@ -7751,6 +7767,17 @@
         }
       }
     },
+    "Trail Starter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicio de sendero"
+          }
+        }
+      }
+    },
     "Train" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7812,6 +7839,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Entrenando ahora"
+          }
+        }
+      }
+    },
+    "Treks finished: %lld" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Travesías completadas: %lld"
           }
         }
       }
@@ -7931,6 +7969,17 @@
         }
       }
     },
+    "Unstoppable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imparable"
+          }
+        }
+      }
+    },
     "Until" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8013,6 +8062,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Índice UV %lld: usa protector solar, gorra y gafas de sol."
+          }
+        }
+      }
+    },
+    "Valley of the Sun" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valle del Sol"
           }
         }
       }
@@ -8234,6 +8294,17 @@
         }
       }
     },
+    "Weekend warrior" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guerrero de fin de semana"
+          }
+        }
+      }
+    },
     "Weekly goal" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8374,6 +8445,60 @@
         }
       }
     },
+    "Work out before 7 am in the summer (June to September)." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrena antes de las 7 am en verano (de junio a septiembre)."
+          }
+        }
+      }
+    },
+    "Work out for 1,000 minutes in all." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrena 1.000 minutos en total."
+          }
+        }
+      }
+    },
+    "Work out on 3 days in a week to earn a shield (you can keep 2). One rest day between workouts is always free; after that, each missed day uses a shield instead of ending your streak." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrena 3 días en una semana para ganar un escudo (puedes guardar 2). Un día de descanso entre entrenamientos siempre es gratis; después, cada día perdido usa un escudo en lugar de terminar tu racha."
+          }
+        }
+      }
+    },
+    "Work out on 10 days in one month." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrena 10 días en un mes."
+          }
+        }
+      }
+    },
+    "Work out on both Saturday and Sunday of one weekend." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrena el sábado y el domingo del mismo fin de semana."
+          }
+        }
+      }
+    },
     "Workout" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8406,6 +8531,9 @@
         }
       }
     },
+    "Workout ended early" : {
+
+    },
     "Workout name" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8418,6 +8546,7 @@
       }
     },
     "Workout saved" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -8540,6 +8669,20 @@
         }
       }
     },
+    "You reached %@!" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Llegaste a %@!"
+          }
+        }
+      }
+    },
+    "Your age: %@" : {
+
+    },
     "Your count" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8593,6 +8736,9 @@
           }
         }
       }
+    },
+    "Your existing files are protected. Try opening your training data again, or restore an available backup." : {
+
     },
     "Your first report appears the Monday after your first week of training." : {
       "localizations" : {
