@@ -31,6 +31,11 @@ enum TrainingMerge {
             .filter { !merged.deletedWorkoutIDs.contains($0.id) }
             .sorted { $0.date == $1.date ? $0.id.uuidString < $1.id.uuidString : $0.date < $1.date }
 
+        let savedWorkouts = Set(merged.workouts.map(\.id))
+        merged.workoutFeedback = local.workoutFeedback
+            .merging(remote.workoutFeedback, uniquingKeysWith: WorkoutFeedbackEdit.newest)
+            .filter { savedWorkouts.contains($0.key) }
+
         if newer(remote.programStartedAt, than: local.programStartedAt) {
             merged.program = remote.program
             merged.programStartedAt = remote.programStartedAt

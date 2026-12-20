@@ -55,6 +55,11 @@ struct RootView: View {
                 heartRate: training.allowsOwnerServices ? app.heartRate : nil,
                 readiness: app.workoutReadiness,
                 history: { training.log.lastSets(of: $0) },
+                historyFeedback: { exerciseID in
+                    guard let workout = training.log.lastWorkout(containing: exerciseID) else { return nil }
+                    return training.data.workoutFeedback[workout.id]?.feedback
+                },
+                feedbackWorkoutID: request.id,
                 workingWeights: training.profile.workingWeights,
                 prefersSavedInputs: request.prefersSavedInputs ?? false,
                 waterEveryMinutes: request.waterEveryMinutes,

@@ -59,10 +59,15 @@ struct ProgressionSuggestion: Hashable, Sendable {
     /// - `readiness`: today's level, when Apple Health has the data.
     static func make(exercise: Exercise, lastSession: [LoggedSet], plannedReps: Int?,
                      readiness: Readiness.Level?, units: UnitSystem,
-                     calibrated: Double? = nil) -> ProgressionSuggestion {
+                     calibrated: Double? = nil, feedback: WorkoutFeedback? = nil) -> ProgressionSuggestion {
         let increment = units.weightIncrement
         let unit = units.weightUnit
         let done = lastSession.filter { !$0.skipped && $0.exerciseID == exercise.id }
+        let discomfort = !done.isEmpty && feedback?.reportedDiscomfort(for: exercise) == true
+        let highEffort = !done.isEmpty && feedback?.reportedHighEffort == true
+        let reasonToHold: String? = discomfort
+            ? String(localized: "You reported discomfort. Hold progression and review your sore spots.")
+            : highEffort ? String(localized: "You reported high effort. Hold progression this time.") : nil
 
         if exercise.isWeighted {
             guard let current = done.compactMap({ $0.result?.weight }).max(),
@@ -97,6 +102,12 @@ struct ProgressionSuggestion: Hashable, Sendable {
             default:
                 break
             }
+            if let reasonToHold, weight >= current {
+                return ProgressionSuggestion(weight: current, reason: reasonToHold)
+            }
+            if reasonToHold == nil, feedback?.reportedLowEffort == true, next > current, weight > current {
+                reason = String(localized: "Your logged sets support an increase, and the workout felt easy.")
+            }
             return ProgressionSuggestion(weight: weight, reason: reason)
         }
 
@@ -110,9 +121,18 @@ struct ProgressionSuggestion: Hashable, Sendable {
         if readiness == .low {
             return ProgressionSuggestion(reason: "Readiness is low today: stick to \(Plural.count(plannedReps, "rep")) with good form")
         }
+        if let reasonToHold { return ProgressionSuggestion(reason: reasonToHold) }
         if let least = beatBy.min(), least >= 2 {
             let reps = plannedReps + (readiness == .high ? 2 : 1)
             return ProgressionSuggestion(reps: reps, reason: "Try \(Plural.count(reps, "rep")): you beat the target on every set last time")
+        }
+        if feedback?.reportedLowEffort == true,
+           done.count == lastSession.filter({ $0.exerciseID == exercise.id }).count,
+           beatBy.allSatisfy({ $0 >= 0 }),
+           done.allSatisfy({ ($0.result?.rpe ?? 0) <= 8 &&
+               (BarSpeed.velocityLoss($0.result?.repSpeeds ?? []) ?? 0) < 0.40 }) {
+            return ProgressionSuggestion(reps: plannedReps + 1,
+                                         reason: String(localized: "Try one more rep: you met the targets and reported that it felt easy."))
         }
         return ProgressionSuggestion()
     }

@@ -10447,6 +10447,314 @@
           }
         }
       }
+    },
+    "%@ of 10" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ de 10"
+          }
+        }
+      }
+    },
+    "Add effort, discomfort, or notes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir esfuerzo, molestias o notas"
+          }
+        }
+      }
+    },
+    "Add workout feedback" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir valoración"
+          }
+        }
+      }
+    },
+    "Couldn’t save workout feedback." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar la valoración."
+          }
+        }
+      }
+    },
+    "Discomfort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Molestias"
+          }
+        }
+      }
+    },
+    "Edit workout feedback" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar valoración"
+          }
+        }
+      }
+    },
+    "How did it feel?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cómo te sentiste?"
+          }
+        }
+      }
+    },
+    "How it felt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensación"
+          }
+        }
+      }
+    },
+    "Just right" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En su punto"
+          }
+        }
+      }
+    },
+    "None selected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguna seleccionada"
+          }
+        }
+      }
+    },
+    "Not rated" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin valorar"
+          }
+        }
+      }
+    },
+    "Notes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notas"
+          }
+        }
+      }
+    },
+    "Optional notes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notas opcionales"
+          }
+        }
+      }
+    },
+    "Rate the whole workout from 1 (very easy) to 10 (maximum effort). Everything here is optional." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valora el entrenamiento completo del 1 (muy fácil) al 10 (esfuerzo máximo). Todo es opcional."
+          }
+        }
+      }
+    },
+    "Remove feedback" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar valoración"
+          }
+        }
+      }
+    },
+    "Remove this workout feedback?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar la valoración de este entrenamiento?"
+          }
+        }
+      }
+    },
+    "Reporting discomfort records how this workout felt. Review sore spots to change which exercises are suggested." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indica dónde sentiste molestias durante el entrenamiento. Revisa las zonas con molestias para cambiar los ejercicios sugeridos."
+          }
+        }
+      }
+    },
+    "Session effort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esfuerzo de la sesión"
+          }
+        }
+      }
+    },
+    "Too easy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demasiado fácil"
+          }
+        }
+      }
+    },
+    "Too hard" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demasiado difícil"
+          }
+        }
+      }
+    },
+    "Try one more rep: you met the targets and reported that it felt easy." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prueba una repetición más: alcanzaste los objetivos y te pareció fácil."
+          }
+        }
+      }
+    },
+    "Workout feedback" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valoración del entrenamiento"
+          }
+        }
+      }
+    },
+    "Your recorded workout will stay in your history." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El entrenamiento registrado seguirá en tu historial."
+          }
+        }
+      }
+    },
+    "You reported discomfort. Hold progression and review your sore spots." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indicaste que sentiste molestias. Mantén el nivel y revisa las zonas con molestias."
+          }
+        }
+      }
+    },
+    "You reported high effort in a recent workout with these exercises." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indicaste un esfuerzo alto en un entrenamiento reciente con estos ejercicios."
+          }
+        }
+      }
+    },
+    "You reported high effort. Hold progression this time." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indicaste un esfuerzo alto. Mantén el nivel esta vez."
+          }
+        }
+      }
+    },
+    "Your feedback mentioned discomfort in an area this workout uses." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mencionaste molestias en una zona que trabaja este entrenamiento."
+          }
+        }
+      }
+    },
+    "Your logged sets support an increase, and the workout felt easy." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las series registradas respaldan un aumento y el entrenamiento te pareció fácil."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -55,6 +55,8 @@ enum CoachCopy {
         case .outdoorHeat: String(localized: "The heat check favors exercising indoors or waiting for cooler hours.")
         case .limitedTime(let minutes): String(localized: "The planned workout takes longer than the \(minutes.formatted()) minutes you have.")
         case .sessionDeferred: String(localized: "Your planned workout stays next in your plan and will be recommended again on another day.")
+        case .previousHighEffort: String(localized: "You reported high effort in a recent workout with these exercises.")
+        case .previousDiscomfort: String(localized: "Your feedback mentioned discomfort in an area this workout uses.")
         }
     }
 }

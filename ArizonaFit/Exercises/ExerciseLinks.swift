@@ -86,6 +86,7 @@ struct WorkoutLogDetailView: View {
                     Label("Partial program workout", systemImage: "circle.lefthalf.filled")
                 }
             }
+            if workout.kind != .benchmark { SavedWorkoutFeedbackSection(workoutID: workout.id) }
             if let route = workout.route, !route.isEmpty { WorkoutRouteSection(route: route, units: units) }
             WorkoutHeartRateSection(start: workout.summary.startedAt, end: workout.summary.endedAt, saved: workout.heartRate)
             if let zones = workout.heartRateSummary { WorkoutZonesSection(summary: zones) }

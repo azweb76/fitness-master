@@ -125,6 +125,10 @@ struct TodayScheduledWorkout: View {
                 .padding(.top, DesignTokens.spaceXS)
             }
             .font(.subheadline)
+            if recommendation.reasons.contains(.previousDiscomfort) {
+                NavigationLink("Review sore spots") { SoreSpotsView() }
+                    .font(.subheadline)
+            }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: DesignTokens.spaceMD) { coachMenus }
                 VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) { coachMenus }

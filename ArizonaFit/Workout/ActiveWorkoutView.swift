@@ -10,6 +10,8 @@ struct ActiveWorkoutView: View {
     let units: UnitSystem
     /// Last logged sets for an exercise, for prefilling reps and weight.
     let history: (String) -> [LoggedSet]
+    private let historyFeedback: (String) -> WorkoutFeedback?
+    private let feedbackWorkoutID: UUID?
     /// Called with the finished engine after the summary, or nil when discarded.
     let onClose: (WorkoutEngine?) -> Void
 
@@ -80,6 +82,8 @@ struct ActiveWorkoutView: View {
          heartRate: LiveHeartRate? = nil,
          readiness: Readiness.Level? = nil,
          history: @escaping (String) -> [LoggedSet] = { _ in [] },
+         historyFeedback: @escaping (String) -> WorkoutFeedback? = { _ in nil },
+         feedbackWorkoutID: UUID? = nil,
          workingWeights: [String: Double] = [:],
          prefersSavedInputs: Bool = false,
          waterEveryMinutes: Int? = nil,
@@ -117,6 +121,8 @@ struct ActiveWorkoutView: View {
         self.library = library
         self.units = units
         self.history = history
+        self.historyFeedback = historyFeedback
+        self.feedbackWorkoutID = feedbackWorkoutID
         self.onClose = onClose
         _engine = State(initialValue: initialEngine ?? WorkoutEngine(plan: plan))
     }
@@ -274,7 +280,7 @@ struct ActiveWorkoutView: View {
             case .saved(let celebration):
                 WorkoutSummaryView(summary: summary, title: engine.plan.title, units: units,
                                    amrap: engine.amrapResult, celebration: celebration,
-                                   partialSession: remainingSession?()) {
+                                   partialSession: remainingSession?(), feedbackWorkoutID: feedbackWorkoutID) {
                     onClose(engine)
                 }
             case .noSets:
@@ -742,7 +748,7 @@ struct ActiveWorkoutView: View {
             ? library.exercise(id: block.exerciseID).map {
                 ProgressionSuggestion.make(exercise: $0, lastSession: history(block.exerciseID), plannedReps: plannedReps,
                                            readiness: readiness, units: units,
-                                           calibrated: workingWeights[block.exerciseID])
+                                           calibrated: workingWeights[block.exerciseID], feedback: historyFeedback(block.exerciseID))
             }
             : nil
         if let suggestedReps = suggestion?.reps {
@@ -1002,6 +1008,7 @@ struct WorkoutSummaryView: View {
     /// XP, level, badges and trek progress this workout earned.
     var celebration: Celebration? = nil
     var partialSession: ProgramSession?
+    var feedbackWorkoutID: UUID?
     let onDone: () -> Void
 
     var body: some View {
@@ -1021,6 +1028,10 @@ struct WorkoutSummaryView: View {
                 }
                 .font(.title.weight(.bold))
                 Text(title).foregroundStyle(.secondary)
+                if let feedbackWorkoutID {
+                    WorkoutFeedbackCheckIn(workoutID: feedbackWorkoutID)
+                        .padding(.horizontal, DesignTokens.spaceMD)
+                }
                 if let celebration {
                     CelebrationCard(celebration: celebration)
                         .padding(.horizontal, DesignTokens.spaceMD)

@@ -134,11 +134,11 @@ struct TrainingLog: Sendable {
 
     /// The most recent logged sets of an exercise, from its latest workout. For progression and prefill.
     func lastSets(of exerciseID: String) -> [LoggedSet] {
-        for workout in workouts.reversed() {
-            let sets = workout.log.filter { $0.exerciseID == exerciseID }
-            if !sets.isEmpty { return sets }
-        }
-        return []
+        lastWorkout(containing: exerciseID)?.log.filter { $0.exerciseID == exerciseID } ?? []
+    }
+
+    func lastWorkout(containing exerciseID: String) -> CompletedWorkout? {
+        workouts.last { workout in workout.log.contains { $0.exerciseID == exerciseID } }
     }
 
     // MARK: Personal records

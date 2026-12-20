@@ -61,6 +61,7 @@ enum DailyCoach {
         case equipmentUnavailable, soreSpotConflict, lowImpactUnavailable, soreSpotSwaps, lowImpactSwaps
         case lowReadiness, recentTraining, similarActivityToday, returningAfterGap, buildBackUp
         case outdoorHeat, limitedTime(Int), sessionDeferred
+        case previousHighEffort, previousDiscomfort
     }
 
     struct Recommendation: Equatable {
@@ -88,11 +89,15 @@ enum DailyCoach {
         func eligible(_ needs: WorkoutRequirements) -> Bool {
             needs.fitsEquipment && needs.avoidsSoreSpots && (!data.profile.lowImpact || needs.isLowImpact)
         }
-        func routine(easier: Bool) -> Action? {
+        func routine(easier: Bool, avoiding discomfort: Set<SoreSpot> = []) -> Action? {
             let ordered: [Routine] = easier ? [.mobility, .deskReset] : [.fiveMinutes, .deskReset, .mobility]
             return ordered.first {
                 let needs = requirements(WorkoutPreparation($0.plan, profile: data.profile, library: library).plan)
-                return eligible(needs) && minutes.map { needs.seconds <= Double($0) * 60 } != false
+                let avoidsReportedSpots = needs.exerciseIDs.allSatisfy { id in
+                    guard let exercise = library.exercise(id: id) else { return false }
+                    return JointLoad.spots(for: exercise).isDisjoint(with: discomfort)
+                }
+                return eligible(needs) && avoidsReportedSpots && minutes.map { needs.seconds <= Double($0) * 60 } != false
             }.map(Action.routine)
         }
         func choice(_ primary: Action, _ reasons: [Reason], _ alternatives: [Action?] = [],
@@ -130,8 +135,14 @@ enum DailyCoach {
         let needs = requirements(prepared.plan)
         let activity = activitySignals(for: session, plan: prepared.plan, requirements: needs,
                                        log: log, now: context.now, library: library)
-        let easier = readiness == .low || activity.similarToday || activity.returning
-        let lighter = routine(easier: easier)
+        let feedback = recentRelevantFeedback(data: data, exerciseIDs: needs.exerciseIDs, now: context.now)
+        let matchingDiscomfort = Set(needs.exerciseIDs.compactMap { library.exercise(id: $0) }
+            .flatMap { JointLoad.spots(for: $0) }).intersection(feedback?.discomfort ?? [])
+        var feedbackReasons: [Reason] = []
+        if !matchingDiscomfort.isEmpty { feedbackReasons.append(.previousDiscomfort) }
+        if feedback?.reportedHighEffort == true { feedbackReasons.append(.previousHighEffort) }
+        let easier = readiness == .low || activity.similarToday || activity.returning || !feedbackReasons.isEmpty
+        let lighter = routine(easier: easier, avoiding: matchingDiscomfort)
         let mayDefer = activity.similarToday || activity.returning
         let deferChoice: Action? = mayDefer ? .deferSession(session) : nil
         var adjustments: [Reason] = []
@@ -142,7 +153,7 @@ enum DailyCoach {
             if !needs.fitsEquipment { reason = .equipmentUnavailable }
             else if !needs.avoidsSoreSpots { reason = .soreSpotConflict }
             else { reason = .lowImpactUnavailable }
-            return choice(lighter ?? .browse, [reason], [.browse])
+            return choice(lighter ?? .browse, [reason] + feedbackReasons, [.browse])
         }
 
         if needs.isOutdoor, let heat = context.heat, heat.suggestion != .goNow {
@@ -151,36 +162,45 @@ enum DailyCoach {
             let indoorNeeds = requirements(WorkoutPreparation(indoor, profile: data.profile, library: library).plan)
             let safeIndoor = eligible(indoorNeeds) && !indoorNeeds.isOutdoor
             if safeIndoor {
+                if !feedbackReasons.isEmpty, let lighter {
+                    return choice(lighter, [.outdoorHeat] + feedbackReasons, [.indoors(session)], cooler: cooler)
+                }
                 if let minutes, indoorNeeds.seconds > Double(minutes) * 60 {
                     let preparedIndoor = WorkoutPreparation(indoor, profile: data.profile, library: library).plan
                     if !(readiness == .low && activity.recentLoad),
                        WorkoutDurationAdapter.option(for: preparedIndoor, minutes: minutes, library: library) != nil {
-                        return choice(.shortened(session, indoors: true, minutes: minutes), [.outdoorHeat, .limitedTime(minutes)],
+                        return choice(.shortened(session, indoors: true, minutes: minutes), [.outdoorHeat, .limitedTime(minutes)] + feedbackReasons,
                                       [.indoors(session), lighter], cooler: cooler)
                     }
-                    return choice(lighter ?? .browse, [.outdoorHeat, .limitedTime(minutes)], [.indoors(session)], cooler: cooler)
+                    return choice(lighter ?? .browse, [.outdoorHeat, .limitedTime(minutes)] + feedbackReasons,
+                                  [.indoors(session)], cooler: cooler)
                 }
                 if readiness == .low, activity.recentLoad, let lighter {
                     return choice(lighter, [.outdoorHeat, .lowReadiness, .recentTraining], [.indoors(session)], cooler: cooler)
                 }
                 if context.deferredSessionID == session.scheduled.id {
-                    return choice(lighter ?? .browse, [.sessionDeferred, .outdoorHeat], [.indoors(session)], cooler: cooler)
+                    return choice(lighter ?? .browse, [.sessionDeferred, .outdoorHeat] + feedbackReasons,
+                                  [.indoors(session)], cooler: cooler)
                 }
-                return choice(.indoors(session), [.outdoorHeat] + adjustments, [lighter, deferChoice], cooler: cooler)
+                return choice(.indoors(session), [.outdoorHeat] + adjustments + feedbackReasons,
+                              [lighter, deferChoice], cooler: cooler)
             }
-            return choice(lighter ?? .browse, [.outdoorHeat], [.browse], cooler: cooler)
+            return choice(lighter ?? .browse, [.outdoorHeat] + feedbackReasons, [.browse], cooler: cooler)
         }
 
         if context.deferredSessionID == session.scheduled.id {
-            return choice(lighter ?? .browse, [.sessionDeferred], [planned])
+            return choice(lighter ?? .browse, [.sessionDeferred] + feedbackReasons, [planned])
+        }
+        if !feedbackReasons.isEmpty, let lighter {
+            return choice(lighter, feedbackReasons, [planned, deferChoice])
         }
         if let minutes, needs.seconds > Double(minutes) * 60 {
             if !(readiness == .low && activity.recentLoad),
                WorkoutDurationAdapter.option(for: prepared.plan, minutes: minutes, library: library) != nil {
-                return choice(.shortened(session, indoors: false, minutes: minutes), [.limitedTime(minutes)] + adjustments,
+                return choice(.shortened(session, indoors: false, minutes: minutes), [.limitedTime(minutes)] + adjustments + feedbackReasons,
                               [planned, lighter])
             }
-            return choice(lighter ?? .browse, [.limitedTime(minutes)], [planned])
+            return choice(lighter ?? .browse, [.limitedTime(minutes)] + feedbackReasons, [planned])
         }
         if readiness == .low, activity.recentLoad, let lighter {
             return choice(lighter, [.lowReadiness, .recentTraining], [planned, deferChoice])
@@ -193,7 +213,18 @@ enum DailyCoach {
         if needs.exerciseIDs.contains(where: { Progression.nextStep(for: $0, lastSession: log.lastSets(of: $0)) == -1 }) {
             reasons.append(.buildBackUp)
         }
-        return choice(planned, reasons + adjustments, [lighter, deferChoice])
+        return choice(planned, reasons + adjustments + feedbackReasons, [lighter, deferChoice])
+    }
+
+    private static func recentRelevantFeedback(data: TrainingData, exerciseIDs: Set<String>, now: Date) -> WorkoutFeedback? {
+        guard let last = data.workouts.filter({ workout in
+            workout.summary.endedAt <= now && workout.summary.endedAt >= now.addingTimeInterval(-7 * 86_400) &&
+                workout.kind != .benchmark && workout.log.contains { !$0.skipped && exerciseIDs.contains($0.exerciseID) }
+        }).max(by: {
+            let a = $0.summary.endedAt, b = $1.summary.endedAt
+            return a == b ? $0.id.uuidString < $1.id.uuidString : a < b
+        }) else { return nil }
+        return data.workoutFeedback[last.id]?.feedback
     }
 
     private static func activitySignals(for session: Session, plan: WorkoutPlan, requirements: WorkoutRequirements,

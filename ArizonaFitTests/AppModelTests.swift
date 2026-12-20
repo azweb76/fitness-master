@@ -544,4 +544,46 @@ final class AppModelTests: XCTestCase {
         XCTAssertNil(restored.durationSelection)
     }
 
+
+    func testSavedWorkoutFeedbackCanBeEditedAndRemovedAcrossRelaunches() throws {
+        let model = makeModel()
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let plan = WorkoutPlan(title: "Test", blocks: [
+            .straightSets("push-up", count: 1, target: .reps(5), recovery: .none)
+        ])
+        model.start(quick: plan)
+        let request = try XCTUnwrap(model.activeWorkout)
+        var engine = WorkoutEngine(plan: plan)
+        engine.start(at: date)
+        engine.completeSet(SetResult(reps: 5), at: date + 15)
+        guard case .saved = model.saveFinishedWorkout(engine, request: request, at: date + 15) else {
+            return XCTFail("Expected a saved workout")
+        }
+        XCTAssertTrue(model.training.setWorkoutFeedback(.init(difficulty: .tooEasy, exertion: 5,
+                                                              discomfort: [.wrist], notes: "  Tight wrist  "),
+                                                        for: request.id, now: date + 30))
+        let relaunched = makeModel()
+        let original = try XCTUnwrap(relaunched.training.data.workouts.first)
+        let first = try XCTUnwrap(relaunched.training.data.workoutFeedback[request.id])
+        XCTAssertEqual(first.feedback?.notes, "Tight wrist")
+        XCTAssertEqual(first.feedback?.discomfort, [.wrist])
+        XCTAssertTrue(relaunched.training.setWorkoutFeedback(.init(difficulty: .justRight), for: request.id, now: date + 30))
+        XCTAssertEqual(makeModel().training.data.workouts, [original])
+        XCTAssertEqual(makeModel().training.data.workoutFeedback[request.id]?.feedback?.difficulty, .justRight)
+
+        let owner = relaunched.household.active
+        let guest = try XCTUnwrap(relaunched.household.add(name: "Guest"))
+        relaunched.switchPerson(to: guest)
+        XCTAssertTrue(relaunched.training.data.workoutFeedback.isEmpty)
+        XCTAssertFalse(relaunched.training.setWorkoutFeedback(.init(difficulty: .tooHard), for: request.id))
+        relaunched.switchPerson(to: owner)
+        XCTAssertTrue(relaunched.training.setWorkoutFeedback(nil, for: request.id, now: date + 30))
+        let afterRemoval = makeModel()
+        XCTAssertEqual(afterRemoval.training.data.workouts.map(\.id), [request.id])
+        XCTAssertNotNil(afterRemoval.training.data.workoutFeedback[request.id])
+        XCTAssertNil(afterRemoval.training.data.workoutFeedback[request.id]?.feedback)
+        afterRemoval.training.deleteWorkout(id: request.id)
+        XCTAssertNil(afterRemoval.training.data.workoutFeedback[request.id])
+    }
+
 }

@@ -114,6 +114,7 @@ struct TrainingData: Codable, Hashable, Sendable {
     var program: Program?
     var programStartedAt: Date?
     var workouts: [CompletedWorkout] = []
+    var workoutFeedback: [UUID: WorkoutFeedbackEdit] = [:]
     var challenges: [ChallengeEnrollment] = []
     /// Sync bookkeeping: deleted workouts (so another device doesn't bring them back) and edit times.
     var deletedWorkoutIDs: Set<UUID> = []
@@ -143,6 +144,7 @@ struct TrainingData: Codable, Hashable, Sendable {
         program = try c.decodeIfPresent(Program.self, forKey: .program)
         programStartedAt = try c.decodeIfPresent(Date.self, forKey: .programStartedAt)
         workouts = try c.decodeIfPresent([CompletedWorkout].self, forKey: .workouts) ?? []
+        workoutFeedback = try c.decodeIfPresent([UUID: WorkoutFeedbackEdit].self, forKey: .workoutFeedback) ?? [:]
         challenges = try c.decodeIfPresent([ChallengeEnrollment].self, forKey: .challenges) ?? []
         deletedWorkoutIDs = try c.decodeIfPresent(Set<UUID>.self, forKey: .deletedWorkoutIDs) ?? []
         profileUpdatedAt = try c.decodeIfPresent(Date.self, forKey: .profileUpdatedAt)

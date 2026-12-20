@@ -280,6 +280,18 @@ final class TrainingStore: ObservableObject {
         update {
             $0.workouts.removeAll { $0.id == id }
             $0.deletedWorkoutIDs.insert(id)   // so iCloud sync doesn't bring it back
+            $0.workoutFeedback.removeValue(forKey: id)
+        }
+    }
+
+    @discardableResult
+    func setWorkoutFeedback(_ feedback: WorkoutFeedback?, for id: UUID, now: Date = Date()) -> Bool {
+        guard !loadFailed, data.workouts.contains(where: { $0.id == id && $0.kind != .benchmark }) else { return false }
+        let value = feedback?.normalized
+        guard value?.isEmpty != true else { return false }
+        if data.workoutFeedback[id]?.feedback == value { return true }
+        return update {
+            $0.workoutFeedback[id] = WorkoutFeedbackEdit(feedback: value, now: now, after: $0.workoutFeedback[id])
         }
     }
 
