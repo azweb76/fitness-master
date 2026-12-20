@@ -306,6 +306,18 @@ final class TrainingStore: ObservableObject {
         update {
             $0.customWorkouts.removeAll { $0.id == id }
             $0.deletedCustomWorkoutIDs.insert(id)
+            $0.workoutFavorites.removeAll { $0.id == .custom(id) }
+        }
+    }
+
+    @discardableResult
+    func setWorkoutFavorite(_ id: WorkoutCatalogID, isFavorite: Bool, now: Date = Date()) -> Bool {
+        guard id.canFavorite else { return false }
+        if let custom = id.customID, !data.customWorkouts.contains(where: { $0.id == custom }) { return false }
+        return update {
+            $0.workoutFavorites.removeAll { $0.id == id }
+            $0.workoutFavorites.append(WorkoutFavorite(id: id, isFavorite: isFavorite, updatedAt: now))
+            $0.workoutFavorites.sort { $0.id.sortKey < $1.id.sortKey }
         }
     }
 

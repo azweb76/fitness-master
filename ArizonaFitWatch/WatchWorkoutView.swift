@@ -311,7 +311,9 @@ struct WatchWorkoutView: View {
                                             title: engine.plan.title, summary: summary, log: engine.log,
                                             programCredit: option.programSessionID.map { _ in
                                                 (option.programTargets ?? ProgramWorkoutTargets(plan: option.plan)).credit(for: engine)
-                                            }) : nil)
+                                            },
+                                            replay: WorkoutReplay(plan: engine.plan, log: engine.log, source: option.workoutSource,
+                                                                  units: units)) : nil)
         }
     }
 

@@ -143,6 +143,7 @@ extension AppModel {
             profile: .init(household.active), request: request, engine: engine, savedAt: date,
             heartRate: training.allowsOwnerServices ? samples : [],
             route: request.recordsRoute ? routes.track : nil,
-            maxHeartRate: prior?.maxHeartRate ?? workoutMaxHeartRate)
+            maxHeartRate: prior?.maxHeartRate ?? workoutMaxHeartRate,
+            units: prior?.units ?? training.profile.units)
     }
 }

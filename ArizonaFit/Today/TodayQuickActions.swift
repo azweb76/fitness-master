@@ -19,7 +19,7 @@ struct TodayQuickActions: View {
                 } label: {
                     tile("Short walk", symbol: "figure.walk")
                 }
-                Button { app.start(quick: QuickWorkouts.mobility) } label: {
+                Button { app.start(quick: QuickWorkouts.mobility, source: .builtIn(.mobility)) } label: {
                     tile("Mobility", symbol: "figure.cooldown")
                 }
                 Button { logging = true } label: {
@@ -68,7 +68,7 @@ private struct TodayWalkView: View {
                     Button("Walk indoors", systemImage: "house", action: startIndoors)
                         .buttonStyle(.bordered)
                 }
-                Button("Start walk") { app.start(quick: plan) }
+                Button("Start walk") { app.start(quick: plan, source: .builtIn(.shortWalk)) }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
             }
@@ -83,7 +83,7 @@ private struct TodayWalkView: View {
     }
 
     private func startIndoors() {
-        app.start(quick: OutdoorCardio.indoorPlan(plan, equipment: training.profile.equipment))
+        app.start(quick: OutdoorCardio.indoorPlan(plan, equipment: training.profile.equipment), source: .builtIn(.shortWalk))
     }
 }
 

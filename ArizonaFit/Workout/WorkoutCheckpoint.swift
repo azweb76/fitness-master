@@ -21,6 +21,7 @@ struct WorkoutCheckpoint: Codable, Equatable {
     var heartRate: [HeartRateSample] = []
     var route: RouteTrack?
     var maxHeartRate: Double?
+    var units: UnitSystem?
 
     var completedSets: Int { engine.log.count(where: { !$0.skipped }) }
 
@@ -43,7 +44,8 @@ struct WorkoutCheckpoint: Codable, Equatable {
             route: route.flatMap { $0.isEmpty ? nil : $0 },
             programCredit: request.programSessionID.map { _ in
                 (request.programTargets ?? ProgramWorkoutTargets(plan: request.plan)).credit(for: engine)
-            })
+            },
+            replay: WorkoutReplay(plan: engine.plan, log: engine.log, source: request.workoutSource, units: units))
     }
 
     func validate(for profile: Profile) throws {

@@ -443,9 +443,20 @@ struct CustomWorkoutDetailView: View {
         training.data.customWorkouts.first { $0.id == workout.id } ?? workout
     }
 
+    private var canStart: Bool {
+        let plan = app.easedForSoreSpots(current.plan).plan
+        return training.data.customWorkouts.contains(where: { $0.id == current.id }) &&
+            WorkoutRequirements(plan: plan, profile: training.profile).fitsEquipment
+    }
+
     var body: some View {
-        SessionDetailView(plan: current.plan, isDone: false) { app.start(quick: current.plan, skipPreview: true) }
+        SessionDetailView(plan: current.plan, isDone: false, canStart: canStart) {
+            app.start(quick: current.plan, skipPreview: true, source: .custom(current.id))
+        }
             .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    WorkoutFavoriteButton(id: .custom(current.id))
+                }
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
                         Button("Edit", systemImage: "pencil") { editing = true }

@@ -90,10 +90,13 @@ struct ClassDetailView: View {
         }
         .listStyle(.insetGrouped)
         .navigationTitle(LocalizedStringKey(focus.title))
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) { WorkoutFavoriteButton(id: .hiit(focus)) }
+        }
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
             Button {
-                app.startClass(plan)
+                app.startClass(plan, focus: focus)
             } label: {
                 Text("Start class").font(.headline).frame(maxWidth: .infinity)
             }

@@ -56,6 +56,7 @@ struct RootView: View {
                 readiness: app.workoutReadiness,
                 history: { training.log.lastSets(of: $0) },
                 workingWeights: training.profile.workingWeights,
+                prefersSavedInputs: request.prefersSavedInputs ?? false,
                 waterEveryMinutes: request.waterEveryMinutes,
                 routes: request.recordsRoute ? app.routes : nil,
                 soreSpotChanges: request.soreSpotChanges,

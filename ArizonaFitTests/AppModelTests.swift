@@ -407,4 +407,70 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(model.training.currentLevel, .build)
     }
 
+
+    func testWorkoutFavoritesPersistAcrossLoadsAndStayWithTheirProfile() throws {
+        let model = makeModel()
+        let owner = model.household.active
+        let guest = try XCTUnwrap(model.household.add(name: "Guest"))
+        let custom = CustomWorkout(name: "Favorite strength", items: [
+            CustomItem(exerciseID: "push-up", sets: 2, goal: .reps(5), restSeconds: 20)
+        ])
+        XCTAssertTrue(model.training.saveCustom(custom))
+        XCTAssertTrue(model.training.setWorkoutFavorite(.custom(custom.id), isFavorite: true))
+        XCTAssertTrue(model.training.setWorkoutFavorite(.builtIn(.core), isFavorite: true))
+        model.switchPerson(to: guest)
+        XCTAssertTrue(model.training.data.favoriteWorkoutIDs.isEmpty)
+        XCTAssertTrue(model.training.setWorkoutFavorite(.interval(.tabata), isFavorite: true))
+        XCTAssertEqual(try model.household.trainingFile(for: guest).load()?.favoriteWorkoutIDs, [.interval(.tabata)])
+
+        model.switchPerson(to: owner)
+        XCTAssertEqual(model.training.data.favoriteWorkoutIDs, [.custom(custom.id), .builtIn(.core)])
+        model.training.deleteCustom(id: custom.id)
+        XCTAssertFalse(model.training.data.favoriteWorkoutIDs.contains(.custom(custom.id)))
+        XCTAssertFalse(model.training.setWorkoutFavorite(.custom(custom.id), isFavorite: true))
+        XCTAssertEqual(makeModel().training.data.favoriteWorkoutIDs, [.builtIn(.core)])
+    }
+
+    func testRepeatUsesSavedInputsAndCreatesANewWorkoutWithoutProgramCredit() throws {
+        let model = makeModel()
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let plan = WorkoutPlan(title: "Recorded strength", blocks: [
+            .straightSets("goblet-squat", count: 1, target: .reps(8), recovery: .none)
+        ])
+        let session = ProgramSession(kind: .strengthA, plan: plan)
+        model.start(session)
+        let request = try XCTUnwrap(model.activeWorkout)
+        var engine = WorkoutEngine(plan: request.plan)
+        engine.start(at: date)
+        engine.completeSet(SetResult(reps: 7, weight: 20), at: date + 20)
+        guard case .saved = model.saveFinishedWorkout(engine, request: request, at: date + 20) else {
+            return XCTFail("Expected the original workout to save")
+        }
+        model.activeWorkout = nil
+        XCTAssertTrue(model.training.updateProfile { $0.units = .metric })
+
+        let relaunched = makeModel()
+        let history = RecentWorkout.list(relaunched.training.data.workouts)
+        let recent = try XCTUnwrap(history.first)
+        XCTAssertFalse(recent.reconstructed)
+        XCTAssertEqual(recent.workout.id, request.id)
+        relaunched.repeatWorkout(recent)
+        let repeated = try XCTUnwrap(relaunched.activeWorkout)
+        XCTAssertNotEqual(repeated.id, request.id)
+        XCTAssertNil(repeated.programSessionID)
+        XCTAssertNil(repeated.challengeDay)
+        XCTAssertEqual(repeated.prefersSavedInputs, true)
+        XCTAssertEqual(repeated.plan.blocks.first?.sets.first?.target, .reps(7))
+        XCTAssertEqual(repeated.plan.blocks.first?.sets.first?.weight, 9.1)
+
+        var repetition = WorkoutEngine(plan: repeated.plan)
+        repetition.start(at: date + 120)
+        repetition.completeSet(SetResult(reps: 7, weight: 9.1), at: date + 140)
+        guard case .saved = relaunched.saveFinishedWorkout(repetition, request: repeated, at: date + 140) else {
+            return XCTFail("Expected the repeat to save")
+        }
+        XCTAssertEqual(Set(relaunched.training.data.workouts.map(\.id)), [request.id, repeated.id])
+        XCTAssertEqual(relaunched.training.log.completedSessionIDs, [session.id])
+    }
+
 }

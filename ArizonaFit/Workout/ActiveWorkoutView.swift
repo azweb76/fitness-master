@@ -31,6 +31,7 @@ struct ActiveWorkoutView: View {
     /// Today's readiness, for smart progression (nil without Health data).
     private let readiness: Readiness.Level?
     private let workingWeights: [String: Double]
+    private let prefersSavedInputs: Bool
     /// Live heart rate from the watch or a Bluetooth strap (nil in the benchmark).
     private let heartRate: LiveHeartRate?
 
@@ -74,6 +75,7 @@ struct ActiveWorkoutView: View {
          readiness: Readiness.Level? = nil,
          history: @escaping (String) -> [LoggedSet] = { _ in [] },
          workingWeights: [String: Double] = [:],
+         prefersSavedInputs: Bool = false,
          waterEveryMinutes: Int? = nil,
          routes: RouteRecorder? = nil,
          soreSpotChanges: [SoreSpotSwap.Change] = [],
@@ -91,6 +93,7 @@ struct ActiveWorkoutView: View {
         self.soreSpotChanges = soreSpotChanges
         self.lowImpactChanges = lowImpactChanges
         self.workingWeights = workingWeights
+        self.prefersSavedInputs = prefersSavedInputs
         self.waterEveryMinutes = waterEveryMinutes
         self.startImmediately = startImmediately
         self.heartRate = heartRate
@@ -699,7 +702,7 @@ struct ActiveWorkoutView: View {
         suggestionReason = nil
         // Smart progression only on the first set of an exercise in this workout; later sets follow what you used.
         let earlierToday = engine.log.last(where: { $0.exerciseID == block.exerciseID && !$0.skipped })
-        let suggestion = earlierToday == nil
+        let suggestion = earlierToday == nil && !prefersSavedInputs
             ? library.exercise(id: block.exerciseID).map {
                 ProgressionSuggestion.make(exercise: $0, lastSession: history(block.exerciseID), plannedReps: plannedReps,
                                            readiness: readiness, units: units,
@@ -709,7 +712,9 @@ struct ActiveWorkoutView: View {
         if let suggestedReps = suggestion?.reps {
             reps = suggestedReps
         }
-        if let earlier = earlierToday, let used = earlier.result?.weight {
+        if prefersSavedInputs, let saved = planned.weight {
+            weight = saved
+        } else if let earlier = earlierToday, let used = earlier.result?.weight {
             weight = used
         } else if let suggested = planned.weight {
             weight = suggested

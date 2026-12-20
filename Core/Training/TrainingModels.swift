@@ -95,6 +95,8 @@ struct CompletedWorkout: Codable, Hashable, Identifiable, Sendable {
     var route: RouteTrack?
     /// Nil preserves credit for older records and for finalized benchmark sessions.
     var programCredit: ProgramWorkoutCredit?
+    /// Exact prescription for repeat, including format, exercise order, and set inputs.
+    var replay: WorkoutReplay?
 
     var date: Date { summary.startedAt }
     var minutes: Double { Double(summary.activeSeconds) / 60 }
@@ -119,6 +121,11 @@ struct TrainingData: Codable, Hashable, Sendable {
     /// Workouts the person built themselves, and ones they deleted (for sync).
     var customWorkouts: [CustomWorkout] = []
     var deletedCustomWorkoutIDs: Set<UUID> = []
+    var workoutFavorites: [WorkoutFavorite] = []
+
+    var favoriteWorkoutIDs: Set<WorkoutCatalogID> {
+        Set(workoutFavorites.filter(\.isFavorite).map(\.id))
+    }
 
     init() {}
 
@@ -141,6 +148,7 @@ struct TrainingData: Codable, Hashable, Sendable {
         challengesUpdatedAt = try c.decodeIfPresent(Date.self, forKey: .challengesUpdatedAt)
         customWorkouts = try c.decodeIfPresent([CustomWorkout].self, forKey: .customWorkouts) ?? []
         deletedCustomWorkoutIDs = try c.decodeIfPresent(Set<UUID>.self, forKey: .deletedCustomWorkoutIDs) ?? []
+        workoutFavorites = try c.decodeIfPresent([WorkoutFavorite].self, forKey: .workoutFavorites) ?? []
     }
 
     var baselineBenchmark: BenchmarkResult? { benchmarks.min { $0.date < $1.date } }

@@ -46,6 +46,8 @@ struct ActiveWorkoutRequest: Identifiable, Codable, Hashable {
     /// Heart rates to stay between during the main part (Zone 2), with nudges when you drift out.
     var zoneRange: HeartRateRange?
     var programTargets: ProgramWorkoutTargets?
+    var workoutSource: WorkoutCatalogID?
+    var prefersSavedInputs: Bool?
 }
 
 /// Starts the benchmark flow, optionally as the program's re-test session.
@@ -223,16 +225,17 @@ final class AppModel: ObservableObject {
     }
 
     /// A class-style HIIT session. It saves to Health as HIIT.
-    func startClass(_ plan: WorkoutPlan, skipPreview: Bool = false) {
+    func startClass(_ plan: WorkoutPlan, skipPreview: Bool = false, focus: HIITClass.Focus? = nil) {
         guard canStartWorkout else { return }
         let eased = easedForSoreSpots(plan)
         activeWorkout = ActiveWorkoutRequest(plan: eased.plan, kind: .hiit,
                                              skipPreview: skipPreview && eased.isUnchanged,
-                                             soreSpotChanges: eased.changes, lowImpactChanges: eased.lowImpactChanges)
+                                             soreSpotChanges: eased.changes, lowImpactChanges: eased.lowImpactChanges,
+                                             workoutSource: focus.map(WorkoutCatalogID.hiit))
     }
 
     /// A Zone 2 workout. Outdoor walks and rides record their route and get water reminders on hot days.
-    func startZoneTwo(_ plan: WorkoutPlan) {
+    func startZoneTwo(_ plan: WorkoutPlan, source: WorkoutCatalogID? = nil) {
         guard canStartWorkout else { return }
         let eased = easedForSoreSpots(plan)
         activeWorkout = ActiveWorkoutRequest(plan: eased.plan, kind: .zoneTwo,
@@ -240,25 +243,14 @@ final class AppModel: ObservableObject {
                                              recordsRoute: recordsRoute(for: eased.plan),
                                              soreSpotChanges: eased.changes,
                                              lowImpactChanges: eased.lowImpactChanges,
-                                             zoneRange: HeartRateRange(zone: ZoneTwo.zone, maxHeartRate: workoutMaxHeartRate))
+                                             zoneRange: HeartRateRange(zone: ZoneTwo.zone, maxHeartRate: workoutMaxHeartRate),
+                                             workoutSource: source)
     }
 
     /// The plan made low impact (when that's on), then with exercises swapped (or left out) to go easy on
     /// the person's sore spots, and what changed.
-    func easedForSoreSpots(_ plan: WorkoutPlan) -> EasedPlan {
-        let profile = training.profile
-        let low: (plan: WorkoutPlan, changes: [LowImpact.Change]) = profile.lowImpact ? LowImpact.adjust(plan) : (plan, [])
-        let sore = SoreSpotSwap.adjust(low.plan, avoiding: profile.soreSpots, equipment: profile.equipment)
-        return EasedPlan(plan: sore.plan, changes: sore.changes, lowImpactChanges: low.changes,
-                         removedBlocks: sore.removedBlocks)
-    }
-
-    struct EasedPlan {
-        var plan: WorkoutPlan
-        var changes: [SoreSpotSwap.Change]
-        var lowImpactChanges: [LowImpact.Change]
-        var removedBlocks: [Int]
-        var isUnchanged: Bool { changes.isEmpty && lowImpactChanges.isEmpty }
+    func easedForSoreSpots(_ plan: WorkoutPlan) -> WorkoutPreparation {
+        WorkoutPreparation(plan, profile: training.profile)
     }
 
     /// Outdoor walks and runs record their route unless route recording is off in Settings.
@@ -282,13 +274,39 @@ final class AppModel: ObservableObject {
         start(next.session)
     }
 
-    func start(quick plan: WorkoutPlan, skipPreview: Bool = false) {
+    func start(quick plan: WorkoutPlan, skipPreview: Bool = false, source: WorkoutCatalogID? = nil) {
         guard canStartWorkout else { return }
         let eased = easedForSoreSpots(plan)
         activeWorkout = ActiveWorkoutRequest(plan: eased.plan, skipPreview: skipPreview && eased.isUnchanged,
                                              waterEveryMinutes: waterReminderMinutes(for: eased.plan),
                                              recordsRoute: recordsRoute(for: eased.plan),
-                                             soreSpotChanges: eased.changes, lowImpactChanges: eased.lowImpactChanges)
+                                             soreSpotChanges: eased.changes, lowImpactChanges: eased.lowImpactChanges,
+                                             workoutSource: source)
+    }
+
+    func startDiscoveredWorkout(_ entry: WorkoutCatalogEntry) {
+        guard canStartWorkout else { return }
+        let prepared = entry.session?.kind == .benchmark ? entry.plan : easedForSoreSpots(entry.plan).plan
+        guard WorkoutRequirements(plan: prepared, profile: training.profile).fitsEquipment else { return }
+        if let session = entry.session { start(session) }
+        else if case .hiit(let focus) = entry.id { startClass(entry.plan, focus: focus) }
+        else if case .zoneTwo = entry.id { startZoneTwo(entry.plan, source: entry.id) }
+        else { start(quick: entry.plan, source: entry.id) }
+    }
+
+    func repeatWorkout(_ recent: RecentWorkout) {
+        guard canStartWorkout else { return }
+        let eased = easedForSoreSpots(recent.replay.plan(in: training.profile.units))
+        let requirements = WorkoutRequirements(plan: eased.plan, profile: training.profile)
+        guard requirements.fitsEquipment else { return }
+        let kind = recent.workout.kind
+        activeWorkout = ActiveWorkoutRequest(plan: eased.plan, kind: kind,
+                                             waterEveryMinutes: waterReminderMinutes(for: eased.plan),
+                                             recordsRoute: recordsRoute(for: eased.plan),
+                                             soreSpotChanges: eased.changes, lowImpactChanges: eased.lowImpactChanges,
+                                             zoneRange: kind == .zoneTwo
+                                                ? HeartRateRange(zone: ZoneTwo.zone, maxHeartRate: workoutMaxHeartRate) : nil,
+                                             workoutSource: recent.replay.source, prefersSavedInputs: true)
     }
 
     func start(_ challenge: Challenge, day: ChallengeDay) {
@@ -322,7 +340,7 @@ final class AppModel: ObservableObject {
 
     /// The five-minute workout for low-energy days.
     func startJustFive() {
-        start(quick: QuickWorkouts.justFive)
+        start(quick: QuickWorkouts.justFive, source: .builtIn(.justFive))
     }
 
     /// Reschedules the daily reminder with an up-to-date message.

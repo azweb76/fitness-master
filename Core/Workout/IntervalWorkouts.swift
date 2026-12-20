@@ -133,16 +133,24 @@ enum IntervalWorkouts {
     }
 
     /// Ready-made interval workouts for Train and the watch, using what the person owns.
+    enum Preset: String, Codable, Hashable, Sendable {
+        case strengthEMOM, circuitAMRAP, tabata, powerEMOM
+    }
+
     static func presets(equipment: Set<Equipment>) -> [WorkoutPlan] {
+        namedPresets(equipment: equipment).map(\.1)
+    }
+
+    static func namedPresets(equipment: Set<Equipment>) -> [(Preset, WorkoutPlan)] {
         let owned = Equipment.expanding(equipment)
         let squat = owned.contains(.dumbbells) ? IntervalMove("goblet-squat", reps: 10) : IntervalMove(ExerciseLibrary.ID.airSquat, reps: 15)
         let swing = owned.contains(.kettlebell) ? IntervalMove("kb-swing", reps: 15) : IntervalMove("glute-bridge", reps: 15)
         return [
-            emom([IntervalMove(ExerciseLibrary.ID.pushUp, reps: 8), squat], minutes: 10),
-            amrap([squat, IntervalMove(ExerciseLibrary.ID.pushUp, reps: 10), IntervalMove("reverse-lunge", reps: 10),
-                   IntervalMove(ExerciseLibrary.ID.plank, seconds: 30)], minutes: 12),
-            tabata(["high-knees", "mountain-climbers"]),
-            emom([swing, IntervalMove("burpee", reps: 6)], minutes: 12),
+            (.strengthEMOM, emom([IntervalMove(ExerciseLibrary.ID.pushUp, reps: 8), squat], minutes: 10)),
+            (.circuitAMRAP, amrap([squat, IntervalMove(ExerciseLibrary.ID.pushUp, reps: 10), IntervalMove("reverse-lunge", reps: 10),
+                   IntervalMove(ExerciseLibrary.ID.plank, seconds: 30)], minutes: 12)),
+            (.tabata, tabata(["high-knees", "mountain-climbers"])),
+            (.powerEMOM, emom([swing, IntervalMove("burpee", reps: 6)], minutes: 12)),
         ]
     }
 }

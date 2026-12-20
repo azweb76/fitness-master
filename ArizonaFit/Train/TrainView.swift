@@ -3,107 +3,100 @@ import SwiftUI
 struct TrainView: View {
     @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var training: TrainingStore
+    @AppStorage("hiitClassMinutes") private var classMinutes = 45
+    @AppStorage("zoneTwoMinutes") private var zoneTwoMinutes = 45
     @State private var creatingWorkout = false
+    @State private var search = ""
+    @State private var filter = WorkoutCatalogFilter()
+    @State private var showingFilters = false
 
     var body: some View {
+        let catalog = WorkoutCatalog(data: training.data, classMinutes: classMinutes, zoneTwoMinutes: zoneTwoMinutes)
         NavigationStack {
             List {
-                programSections
-
-                Section {
-                    ForEach(training.data.customWorkouts) { workout in
-                        NavigationLink {
-                            CustomWorkoutDetailView(workout: workout)
-                        } label: {
-                            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
-                                Text(workout.name)
-                                Text(SessionText.outline(workout.plan)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                            }
-                        }
-                    }
-                    Button("New workout", systemImage: "plus") { creatingWorkout = true }
-                } header: {
-                    Text("Your workouts")
-                } footer: {
-                    if training.data.customWorkouts.isEmpty {
-                        Text("Build your own from the exercise library. It counts toward your goal and streak.")
-                    }
-                }
-
-                HIITClassSection()
-
-                ZoneTwoSection()
-
-                Section {
-                    ForEach(Array(IntervalWorkouts.presets(equipment: training.profile.equipment).enumerated()), id: \.offset) { _, plan in
-                        NavigationLink {
-                            SessionDetailView(plan: plan, isDone: false) { app.start(quick: plan, skipPreview: true) }
-                        } label: {
-                            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
-                                Text(plan.title)
-                                Text(SessionText.outline(plan)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                            }
-                        }
-                    }
-                    ForEach(IntervalSpec.Format.allCases) { format in
-                        NavigationLink {
-                            IntervalBuilderView(format: format)
-                        } label: {
-                            Label("Build your own \(format.title)", systemImage: format.symbol)
-                        }
-                    }
-                } header: {
-                    Text("Interval timers")
-                } footer: {
-                    Text("EMOM, AMRAP and Tabata with a big timer. With Arizona Fit open on your Apple Watch, your wrist taps at each change.")
-                }
-
-                Section("Quick workouts") {
-                    ForEach(Array(QuickWorkouts.all(equipment: training.profile.equipment).enumerated()), id: \.offset) { _, plan in
-                        NavigationLink {
-                            SessionDetailView(plan: plan, isDone: false) { app.start(quick: plan, skipPreview: true) }
-                        } label: {
-                            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
-                                Text(plan.title)
-                                Text(SessionText.outline(plan)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                            }
-                        }
-                    }
-                }
-
-                Section {
-                    ForEach(Array(QuickWorkouts.recovery().enumerated()), id: \.offset) { _, plan in
-                        NavigationLink {
-                            SessionDetailView(plan: plan, isDone: false) { app.start(quick: plan, skipPreview: true) }
-                        } label: {
-                            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
-                                Text(plan.title)
-                                Text(SessionText.outline(plan)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                            }
-                        }
-                    }
-                } header: {
-                    Text("Desk reset & flexibility")
-                } footer: {
-                    Text("Short routines to undo sitting and loosen up. No equipment; the desk ones need no floor.")
-                }
-
-                Section("Library") {
-                    NavigationLink {
-                        ChallengesListView()
-                    } label: {
-                        Label("Challenges", systemImage: "trophy")
-                    }
-                    NavigationLink {
-                        ExerciseLibraryView(library: .bundled)
-                    } label: {
-                        Label("Exercises", systemImage: "list.bullet.rectangle")
-                    }
+                if search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && filter == WorkoutCatalogFilter() {
+                    home(catalog)
+                } else {
+                    WorkoutSearchResults(entries: catalog.results(query: search, filter: filter))
                 }
             }
             .listStyle(.insetGrouped)
             .navigationTitle("Train")
+            .searchable(text: $search, prompt: "Workout or exercise")
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    WorkoutFilterButton(active: filter != WorkoutCatalogFilter()) { showingFilters = true }
+                }
+            }
+            .sheet(isPresented: $showingFilters) { WorkoutFilterEditor(filter: $filter) }
             .sheet(isPresented: $creatingWorkout) { CustomWorkoutEditor() }
+        }
+    }
+
+    @ViewBuilder
+    private func home(_ catalog: WorkoutCatalog) -> some View {
+        let favorites = catalog.entries.filter { training.data.favoriteWorkoutIDs.contains($0.id) }
+        let recent = RecentWorkout.list(training.data.workouts)
+        Section("Favorites") {
+            if favorites.isEmpty {
+                Text("Star a workout to keep it here.").foregroundStyle(.secondary)
+            } else {
+                ForEach(favorites.prefix(3)) { WorkoutCatalogLink(entry: $0) }
+                if favorites.count > 3 {
+                    NavigationLink("All favorites") {
+                        List(favorites) { WorkoutCatalogLink(entry: $0) }.navigationTitle("Favorites")
+                    }
+                }
+            }
+        }
+
+        if !recent.isEmpty {
+            Section("Recently performed") {
+                ForEach(recent.prefix(3)) { RecentWorkoutRow(recent: $0) }
+                if recent.count > 3 {
+                    NavigationLink("All recent workouts") {
+                        List(recent) { RecentWorkoutRow(recent: $0) }.navigationTitle("Recently performed")
+                    }
+                }
+            }
+        }
+
+        Section {
+            NavigationLink {
+                List { programSections }
+                    .navigationTitle("Training plan")
+                    .listStyle(.insetGrouped)
+            } label: {
+                Label("Training plan", systemImage: "calendar")
+            }
+            NavigationLink {
+                WorkoutBrowserView()
+            } label: {
+                Label("Browse workouts", systemImage: "square.grid.2x2")
+            }
+            NavigationLink {
+                WorkoutModesView()
+            } label: {
+                Label("Classes and timers", systemImage: "bolt.heart")
+            }
+        }
+
+        Section("Your workouts") {
+            ForEach(catalog.entries.filter { $0.category == .custom }) { WorkoutCatalogLink(entry: $0) }
+            Button("New workout", systemImage: "plus") { creatingWorkout = true }
+        }
+
+        Section("Library") {
+            NavigationLink {
+                ChallengesListView()
+            } label: {
+                Label("Challenges", systemImage: "trophy")
+            }
+            NavigationLink {
+                ExerciseLibraryView(library: .bundled)
+            } label: {
+                Label("Exercises", systemImage: "list.bullet.rectangle")
+            }
         }
     }
 
@@ -166,6 +159,7 @@ struct SessionDetailView: View {
     let plan: WorkoutPlan
     let isDone: Bool
     var isPartial = false
+    var canStart = true
     let onStart: () -> Void
 
     var library: ExerciseLibrary = .bundled
@@ -185,6 +179,11 @@ struct SessionDetailView: View {
                 }
                 if isDone {
                     Label("Done", systemImage: "checkmark.circle.fill").foregroundStyle(DesignTokens.complete)
+                }
+                if !canStart {
+                    Label("Check your equipment in Settings before starting.", systemImage: "dumbbell")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
             }
             ForEach([WorkoutSection.warmUp, .main, .coolDown], id: \.self) { section in
@@ -225,6 +224,7 @@ struct SessionDetailView: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
+            .disabled(!canStart)
             .padding(DesignTokens.spaceMD)
             .background(.regularMaterial)
         }

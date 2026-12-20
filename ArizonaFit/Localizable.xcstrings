@@ -21,6 +21,16 @@
         }
       }
     },
+    "%@ · %@ min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ min"
+          }
+        }
+      }
+    },
     "%@ · %@ min · %@ of %@ days" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -173,7 +183,6 @@
       }
     },
     "%@ min · %@" : {
-      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1322,6 +1331,17 @@
         }
       }
     },
+    "Add favorite" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir a favoritos"
+          }
+        }
+      }
+    },
     "Add measurement" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1408,6 +1428,28 @@
         }
       }
     },
+    "All favorites" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos los favoritos"
+          }
+        }
+      }
+    },
+    "All recent workouts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos los entrenamientos recientes"
+          }
+        }
+      }
+    },
     "All your workouts, sets, benchmarks and settings as JSON, plus CSV files of sets and workouts for a spreadsheet." : {
       "localizations" : {
         "es" : {
@@ -1440,8 +1482,40 @@
         }
       }
     },
+    "Any duration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cualquier duración"
+          }
+        }
+      }
+    },
+    "Any equipment" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cualquier equipo"
+          }
+        }
+      }
+    },
+    "Any location" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cualquier ubicación"
+          }
+        }
+      }
+    },
     "Any muscle" : {
-      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1452,7 +1526,6 @@
       }
     },
     "Any type" : {
-      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1937,6 +2010,28 @@
         }
       }
     },
+    "Browse interval presets" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver intervalos predefinidos"
+          }
+        }
+      }
+    },
+    "Browse workouts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explorar entrenamientos"
+          }
+        }
+      }
+    },
     "Build" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1971,6 +2066,7 @@
       }
     },
     "Build your own from the exercise library. It counts toward your goal and streak." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2216,6 +2312,17 @@
         }
       }
     },
+    "Check your equipment in Settings before starting." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa tu equipo en Ajustes antes de empezar."
+          }
+        }
+      }
+    },
     "Checking the heat…" : {
       "localizations" : {
         "es" : {
@@ -2276,6 +2383,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elegir ejercicio"
+          }
+        }
+      }
+    },
+    "Classes and timers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clases y temporizadores"
           }
         }
       }
@@ -2720,6 +2838,7 @@
       }
     },
     "Desk reset & flexibility" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3041,6 +3160,7 @@
       }
     },
     "EMOM, AMRAP and Tabata with a big timer. With Arizona Fit open on your Apple Watch, your wrist taps at each change." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3349,6 +3469,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cincuenta fuertes"
+          }
+        }
+      }
+    },
+    "Filter workouts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtrar entrenamientos"
+          }
+        }
+      }
+    },
+    "Filters applied" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtros aplicados"
           }
         }
       }
@@ -4298,6 +4440,17 @@
         }
       }
     },
+    "Indoors" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En interiores"
+          }
+        }
+      }
+    },
     "Insights" : {
       "localizations" : {
         "es" : {
@@ -4309,6 +4462,7 @@
       }
     },
     "Interval timers" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -4816,6 +4970,17 @@
         }
       }
     },
+    "Low-impact workouts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenamientos de bajo impacto"
+          }
+        }
+      }
+    },
     "Lower back" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4877,6 +5042,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Frecuencia cardiaca máxima"
+          }
+        }
+      }
+    },
+    "Maximum duration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duración máxima"
           }
         }
       }
@@ -5144,6 +5320,17 @@
         }
       }
     },
+    "Needs equipment" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requiere equipo"
+          }
+        }
+      }
+    },
     "Needs other equipment" : {
       "localizations" : {
         "es" : {
@@ -5278,6 +5465,17 @@
     "No compatible backup is available to restore." : {
 
     },
+    "No equipment" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin equipo"
+          }
+        }
+      }
+    },
     "No jumping or running in HIIT classes, your plan, quick workouts and your own workouts: jumping jacks become step jacks, burpees step back, runs become brisk walks." : {
       "localizations" : {
         "es" : {
@@ -5340,6 +5538,28 @@
     },
     "No sleep, HRV or resting heart rate for last night, so the day started at a normal 70. Wearing Apple Watch overnight records all three." : {
 
+    },
+    "No workout fits that time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ningún entrenamiento cabe en ese tiempo"
+          }
+        }
+      }
+    },
+    "No workouts found" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontraron entrenamientos"
+          }
+        }
+      }
     },
     "None" : {
       "extractionState" : "stale",
@@ -5693,6 +5913,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cardio al aire libre"
+          }
+        }
+      }
+    },
+    "Outdoors" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al aire libre"
           }
         }
       }
@@ -6297,6 +6528,17 @@
         }
       }
     },
+    "Recently performed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenamientos recientes"
+          }
+        }
+      }
+    },
     "Record breaker" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6349,6 +6591,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recuperación tras las series"
+          }
+        }
+      }
+    },
+    "Recovery routines" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rutinas de recuperación"
           }
         }
       }
@@ -6429,6 +6682,17 @@
         }
       }
     },
+    "Remove favorite" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar de favoritos"
+          }
+        }
+      }
+    },
     "Remove from workout" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6447,6 +6711,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Renombrar"
+          }
+        }
+      }
+    },
+    "Repeat from logged sets" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repetir las series registradas"
+          }
+        }
+      }
+    },
+    "Repeat workout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repetir entrenamiento"
           }
         }
       }
@@ -6553,6 +6839,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Restablecer todos los datos"
+          }
+        }
+      }
+    },
+    "Reset filters" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restablecer filtros"
           }
         }
       }
@@ -7206,6 +7503,7 @@
       }
     },
     "Short routines to undo sitting and loosen up. No equipment; the desk ones need no floor." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -7438,6 +7736,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sentadillas, zancadas y bisagras entre bloques de cardio"
+          }
+        }
+      }
+    },
+    "Star a workout to keep it here." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marca un entrenamiento con una estrella para guardarlo aquí."
           }
         }
       }
@@ -7812,6 +8121,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Superserie con el siguiente"
+          }
+        }
+      }
+    },
+    "Surprise me" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sorpréndeme"
           }
         }
       }
@@ -8273,6 +8593,17 @@
         }
       }
     },
+    "Training plan" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan de entrenamiento"
+          }
+        }
+      }
+    },
     "Treks finished: %lld" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8305,6 +8636,17 @@
         }
       }
     },
+    "Try a different search or change the filters." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prueba otra búsqueda o cambia los filtros."
+          }
+        }
+      }
+    },
     "Try again" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8312,6 +8654,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reintentar"
+          }
+        }
+      }
+    },
+    "Try more time or change the filters. Suggestions respect your equipment, sore spots, and low-impact preference." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prueba con más tiempo o cambia los filtros. Las sugerencias tienen en cuenta tu equipo, tus molestias y tu preferencia de bajo impacto."
           }
         }
       }
@@ -8430,6 +8783,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A continuación"
+          }
+        }
+      }
+    },
+    "Up to %@ min" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta %@ min"
+          }
+        }
+      }
+    },
+    "Up to %lld min" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta %lld min"
           }
         }
       }
@@ -9023,6 +9398,17 @@
         }
       }
     },
+    "Workout or exercise" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenamiento o ejercicio"
+          }
+        }
+      }
+    },
     "Workout partially complete" : {
 
     },
@@ -9033,6 +9419,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Entrenamiento guardado"
+          }
+        }
+      }
+    },
+    "Workout type" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipo de entrenamiento"
           }
         }
       }
@@ -9339,6 +9736,7 @@
       }
     },
     "Your workouts" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -9386,6 +9784,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zona 2"
+          }
+        }
+      }
+    },
+    "Zone 2 · %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zona 2 · %@"
           }
         }
       }

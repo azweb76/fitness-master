@@ -49,7 +49,7 @@ struct TodayMoreTraining: View {
                 }
                 NavigationLink {
                     SessionDetailView(plan: QuickWorkouts.deskReset, isDone: false) {
-                        app.start(quick: QuickWorkouts.deskReset, skipPreview: true)
+                        app.start(quick: QuickWorkouts.deskReset, skipPreview: true, source: .builtIn(.deskReset))
                     }
                 } label: {
                     Label("5-minute desk reset", systemImage: "figure.stand")

@@ -9,6 +9,7 @@ struct WatchWorkoutOption: Codable, Hashable, Identifiable, Sendable {
     var programSessionID: UUID?
     var kind: SessionKind?
     var programTargets: ProgramWorkoutTargets?
+    var workoutSource: WorkoutCatalogID?
 
     /// The phone may be offline. Apply Watch attempts that are newer than its last context.
     func applyingLocalWorkouts(_ workouts: [CompletedWorkout]) -> WatchWorkoutOption? {
@@ -77,11 +78,14 @@ struct WatchContext: Codable, Hashable, Sendable {
                                       programTargets: prescription.targets)
         }
         let custom = data.customWorkouts.map {
-            WatchWorkoutOption(title: $0.plan.title, detail: "Your workout · \(Plural.count($0.plan.totalSets, "set"))", plan: $0.plan)
+            WatchWorkoutOption(title: $0.plan.title, detail: "Your workout · \(Plural.count($0.plan.totalSets, "set"))",
+                               plan: $0.plan, workoutSource: .custom($0.id))
         }
-        let quick = custom + (QuickWorkouts.all(equipment: data.profile.equipment) + QuickWorkouts.recovery()
-                              + IntervalWorkouts.presets(equipment: data.profile.equipment)).map {
-            WatchWorkoutOption(title: $0.title, detail: $0.interval?.format.subtitle ?? Plural.count($0.totalSets, "set"), plan: $0)
+        let routines = QuickWorkouts.quickPresets(equipment: data.profile.equipment) + QuickWorkouts.recoveryPresets()
+        let quick = custom + routines.map { id, plan in
+            WatchWorkoutOption(title: plan.title, detail: Plural.count(plan.totalSets, "set"), plan: plan, workoutSource: .builtIn(id))
+        } + IntervalWorkouts.namedPresets(equipment: data.profile.equipment).map { id, plan in
+            WatchWorkoutOption(title: plan.title, detail: plan.interval?.format.subtitle ?? "", plan: plan, workoutSource: .interval(id))
         }
         // Today's HIIT class (45 minutes) for the watch too.
         let focus = HIITClass.focus(for: now)
@@ -89,7 +93,7 @@ struct WatchContext: Codable, Hashable, Sendable {
             title: SessionKind.hiit.title, detail: focus.title,
             plan: HIITClass.make(focus: focus, minutes: 45, equipment: data.profile.equipment, seed: HIITClass.seed(for: now),
                                  lowImpact: data.profile.lowImpact),
-            kind: .hiit)
+            kind: .hiit, workoutSource: .hiit(focus))
         var offered = quick
         // Low impact only: the watch gets the same swaps as the phone.
         // Ids stay the same so the watch's list doesn't change each time the phone sends.

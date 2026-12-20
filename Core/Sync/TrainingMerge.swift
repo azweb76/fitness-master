@@ -43,6 +43,8 @@ enum TrainingMerge {
 
         // Custom workouts: the newer edit of each wins; deletions win over edits.
         merged.deletedCustomWorkoutIDs = local.deletedCustomWorkoutIDs.union(remote.deletedCustomWorkoutIDs)
+        merged.workoutFavorites = WorkoutFavorite.merge(local.workoutFavorites, remote.workoutFavorites,
+                                                        deletedCustoms: merged.deletedCustomWorkoutIDs)
         var customs = Dictionary(local.customWorkouts.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         for workout in remote.customWorkouts {
             if let mine = customs[workout.id], mine.updatedAt >= workout.updatedAt { continue }

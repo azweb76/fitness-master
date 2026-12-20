@@ -53,7 +53,7 @@ struct ZoneTwoSection: View {
                 }
             }
             Button {
-                app.startZoneTwo(ZoneTwo.make(exerciseID: chosen, minutes: minutes))
+                app.startZoneTwo(ZoneTwo.make(exerciseID: chosen, minutes: minutes), source: .zoneTwo(chosen))
             } label: {
                 Label("Start Zone 2", systemImage: "heart.circle")
             }
