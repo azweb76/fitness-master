@@ -416,8 +416,9 @@ extension HealthService {
         nutritionSnapshot = NutritionSnapshot(now: now, calendar: calendar, readings: readings)
     }
 
-    func logWater(milliliters: Int, authorized: () -> Bool) async {
-        guard isAvailable, !nutritionActionInProgress, authorized() else { return }
+    func logWater(milliliters: Double, authorized: () -> Bool) async {
+        guard isAvailable, !nutritionActionInProgress, authorized(),
+              milliliters.isFinite, milliliters > 0 else { return }
         nutritionActionInProgress = true
         defer { nutritionActionInProgress = false }
         let type = NutritionMetric.water.quantityType
@@ -432,7 +433,7 @@ extension HealthService {
                 return
             }
             let sample = HKQuantitySample(type: type,
-                quantity: HKQuantity(unit: NutritionMetric.water.unit, doubleValue: Double(milliliters)),
+                quantity: HKQuantity(unit: NutritionMetric.water.unit, doubleValue: milliliters),
                 start: date, end: date, metadata: [HKMetadataKeyWasUserEntered: true])
             try await store.save(sample)
             lastWaterEntry = sample

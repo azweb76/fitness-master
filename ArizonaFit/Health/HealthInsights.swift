@@ -35,11 +35,11 @@ extension HealthService {
     }
 
     func quantitySamples(_ identifier: HKQuantityTypeIdentifier, from start: Date, to end: Date,
-                         limit: Int) async -> [HKQuantitySample] {
+                         limit: Int, order: SortOrder = .forward) async -> [HKQuantitySample] {
         let descriptor = HKSampleQueryDescriptor(
             predicates: [.quantitySample(type: HKQuantityType(identifier),
                                          predicate: HKQuery.predicateForSamples(withStart: start, end: end))],
-            sortDescriptors: [SortDescriptor(\.startDate)],
+            sortDescriptors: [SortDescriptor(\.startDate, order: order)],
             limit: limit)
         return (try? await descriptor.result(for: store)) ?? []
     }
@@ -98,6 +98,21 @@ extension HealthService {
         }
         guard !totals.isEmpty else { return nil }
         return totals.reduce(0, +) / Double(totals.count)
+    }
+
+    /// Latest usable weight in the same one-year window as Body Composition.
+    func latestBodyWeight(now: Date = Date()) async -> BodyMeasurement? {
+        guard isAvailable, hasRequestedAccess else { return nil }
+        let start = now.addingTimeInterval(-365 * 86_400)
+        let samples = await quantitySamples(.bodyMass, from: start, to: now, limit: 1000, order: .reverse)
+        let unit = HKUnit.gramUnit(with: .kilo)
+        for sample in samples where (start...now).contains(sample.startDate) {
+            let weight = sample.quantity.doubleValue(for: unit)
+            if weight.isFinite, weight > 0 {
+                return BodyMeasurement(kind: .weight, date: sample.startDate, value: weight)
+            }
+        }
+        return nil
     }
 
     /// Weight, body fat, lean mass and waist in the last `days` days, oldest first.

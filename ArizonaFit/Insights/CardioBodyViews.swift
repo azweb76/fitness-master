@@ -10,6 +10,8 @@ struct CardioFitnessView: View {
     var body: some View {
         let points = CardioFitness.efficiency(health.externalWorkouts)
         let units = training.profile.units
+        let distanceUnit: UnitLength = units == .imperial ? .feet : .meters
+        let distanceLabel = units == .imperial ? String(localized: "Feet per beat") : String(localized: "Meters per beat")
         List {
             if let latest = insights.vo2Max.last {
                 Section {
@@ -37,7 +39,8 @@ struct CardioFitnessView: View {
             } else {
                 Section {
                     Chart(points) { point in
-                        PointMark(x: .value("Date", point.date), y: .value("Meters per beat", point.metersPerBeat))
+                        PointMark(x: .value("Date", point.date), y: .value(distanceLabel, Measurement(value: point.metersPerBeat, unit: UnitLength.meters)
+                                           .converted(to: distanceUnit).value))
                             .foregroundStyle(by: .value("Type", point.isRun ? "Run" : "Walk"))
                     }
                     .chartYScale(domain: .automatic(includesZero: false))
@@ -49,7 +52,7 @@ struct CardioFitnessView: View {
                 } header: {
                     Text("Efficiency")
                 } footer: {
-                    Text("Meters covered per heartbeat. When the same pace takes fewer beats, your aerobic fitness is improving.")
+                    Text("Distance covered per heartbeat. When the same pace takes fewer beats, your aerobic fitness is improving.")
                 }
                 Section("Pace and heart rate") {
                     ForEach(points.suffix(10).reversed()) { point in

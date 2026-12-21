@@ -7,6 +7,7 @@ struct TodayHydrationCard: View {
     @State private var editingGoal = false
 
     var body: some View {
+        let units = training.profile.units
         VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
             NavigationLink {
                 NutritionProgressView()
@@ -16,18 +17,17 @@ struct TodayHydrationCard: View {
             .buttonStyle(.plain)
             if health.isAvailable {
                 if health.nutritionReads.contains(.water) {
-                    LabeledContent("Water today", value: NutritionText.today(.water, unit: UnitVolume.milliliters,
-                                                                             snapshot: health.nutritionSnapshot))
+                    LabeledContent("Water today", value: NutritionText.waterToday(units: units, snapshot: health.nutritionSnapshot))
                     if goal > 0 {
                         let total = health.nutritionSnapshot?.total(.water, day: Calendar.current.startOfDay(for: Date()))
                         if let total {
                             ProgressView(value: min(total, Double(goal)), total: Double(goal)) {
                                 Text("Daily goal")
                             } currentValueLabel: {
-                                Text(NutritionText.amount(Double(goal), unit: UnitVolume.milliliters))
+                                Text(NutritionText.water(Double(goal), units: units))
                             }
                         } else {
-                            LabeledContent("Daily goal", value: NutritionText.amount(Double(goal), unit: UnitVolume.milliliters))
+                            LabeledContent("Daily goal", value: NutritionText.water(Double(goal), units: units))
                         }
                     }
                 } else {
@@ -38,12 +38,13 @@ struct TodayHydrationCard: View {
                     .disabled(health.nutritionActionInProgress)
                 }
                 HStack {
-                    ForEach([250, 500], id: \.self) { amount in
+                    ForEach(units.waterPresets, id: \.self) { amount in
                         Button {
                             let authorized = ownerCheck()
-                            Task { await health.logWater(milliliters: amount, authorized: authorized) }
+                            let milliliters = units.waterMilliliters(fromDisplay: amount)
+                            Task { await health.logWater(milliliters: milliliters, authorized: authorized) }
                         } label: {
-                            Text("Add \(NutritionText.amount(Double(amount), unit: UnitVolume.milliliters))")
+                            Text("Add \(NutritionText.amount(amount, unit: units.waterVolumeUnit))")
                         }
                         .buttonStyle(.bordered)
                     }
@@ -51,7 +52,7 @@ struct TodayHydrationCard: View {
                 .disabled(health.nutritionActionInProgress)
                 if let amount = health.lastWaterAmount {
                     HStack {
-                        Text("Saved \(NutritionText.amount(amount, unit: UnitVolume.milliliters)) to Health")
+                        Text("Saved \(NutritionText.water(amount, units: units)) to Health")
                         Spacer()
                         Button("Undo") { Task { await health.undoWater() } }
                             .disabled(health.nutritionActionInProgress)
@@ -71,7 +72,7 @@ struct TodayHydrationCard: View {
         }
         .fmCard()
         .task { if training.allowsOwnerServices { await health.refreshNutrition() } }
-        .sheet(isPresented: $editingGoal) { WaterGoalEditor(goal: $goal) }
+        .sheet(isPresented: $editingGoal) { WaterGoalEditor(goal: $goal, units: units) }
         .nutritionErrorAlert(health)
     }
 
@@ -103,7 +104,8 @@ struct NutritionProgressView: View {
     }
 
     private var waterHistory: some View {
-        Section {
+        let units = training.profile.units
+        return Section {
             if health.nutritionReads.contains(.water) {
                 if let snapshot = health.nutritionSnapshot, case .loaded = snapshot.read(.water) {
                     ForEach(NutritionSnapshot.waterDays(ending: Date(), calendar: snapshot.calendar), id: \.self) { day in
@@ -114,11 +116,11 @@ struct NutritionProgressView: View {
                         } else {
                             DisclosureGroup {
                                 ForEach(sources) { source in
-                                    LabeledContent(source.name, value: NutritionText.amount(source.amount, unit: UnitVolume.milliliters))
+                                    LabeledContent(source.name, value: NutritionText.water(source.amount, units: units))
                                 }
                             } label: {
                                 LabeledContent(day.formatted(date: .abbreviated, time: .omitted),
-                                    value: NutritionText.amount(snapshot.total(.water, day: day), unit: UnitVolume.milliliters))
+                                    value: NutritionText.water(snapshot.total(.water, day: day), units: units))
                             }
                         }
                     }
@@ -201,40 +203,18 @@ struct NutritionProgressView: View {
     }
 }
 
-private struct WaterGoalEditor: View {
-    @Environment(\.dismiss) private var dismiss
-    @Binding var goal: Int
-    @State private var draft: Int?
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                TextField("Daily goal (mL)", value: $draft, format: .number)
-                    .keyboardType(.numberPad)
-                if goal > 0 {
-                    Button("Remove goal", role: .destructive) { goal = 0; dismiss() }
-                }
-            }
-            .navigationTitle("Daily water goal")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        guard let draft, draft > 0 else { return }
-                        goal = draft
-                        dismiss()
-                    }
-                    .disabled((draft ?? 0) <= 0)
-                }
-            }
-        }
-        .onAppear { draft = goal > 0 ? goal : nil }
-    }
-}
-
-private enum NutritionText {
+enum NutritionText {
     static var missing: String { String(localized: "No entries visible") }
+
+    static func water(_ milliliters: Double?, units: UnitSystem) -> String {
+        amount(milliliters.map { units.displayWater(milliliters: $0) }, unit: units.waterVolumeUnit)
+    }
+
+    static func waterToday(units: UnitSystem, snapshot: NutritionSnapshot?) -> String {
+        guard let snapshot, snapshot.today == Calendar.current.startOfDay(for: Date()),
+              case .loaded = snapshot.read(.water) else { return String(localized: "Unavailable") }
+        return water(snapshot.total(.water, day: snapshot.today), units: units)
+    }
 
     static func today<Unit: Dimension>(_ metric: NutritionMetric, unit: Unit, snapshot: NutritionSnapshot?) -> String {
         guard let snapshot, snapshot.today == Calendar.current.startOfDay(for: Date()),

@@ -177,6 +177,7 @@ struct BadgeTile: View {
 // MARK: - Trek
 
 struct TrekSummaryRow: View {
+    @EnvironmentObject private var training: TrainingStore
     let position: TrekPosition
 
     var body: some View {
@@ -185,13 +186,13 @@ struct TrekSummaryRow: View {
                 Label(position.current.name, systemImage: position.current.symbol)
                     .font(.headline)
                 Spacer()
-                Text("\(Int(position.miles)) of \(Int(ArizonaTrek.length)) mi")
+                Text("\(training.profile.units.trekDistance(position.miles)) of \(training.profile.units.trekDistance(ArizonaTrek.length))")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
             XPBar(progress: position.progress)
-            Text("\(Int(position.milesToNext.rounded(.up))) mi to \(position.next.name)")
+            Text("\(training.profile.units.trekDistance(position.milesToNext, rounding: .up)) to \(position.next.name)")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -224,6 +225,7 @@ struct TrekView: View {
 }
 
 struct TrekStopRow: View {
+    @EnvironmentObject private var training: TrainingStore
     let stop: TrekStop
     let reached: Bool
     let isNext: Bool
@@ -240,12 +242,12 @@ struct TrekStopRow: View {
                 HStack {
                     Text(stop.name).font(.headline)
                     Spacer()
-                    Text("Mile \(Int(stop.mile))").font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                    Text(training.profile.units.trekDistance(stop.mile)).font(.caption).foregroundStyle(.secondary).monospacedDigit()
                 }
                 if reached {
                     Text(LocalizedStringKey(stop.fact)).font(.subheadline).foregroundStyle(.secondary)
                 } else if isNext {
-                    Text("Next stop · \(Int(milesAway.rounded(.up))) mi to go").font(.subheadline).foregroundStyle(DesignTokens.accent)
+                    Text("Next stop · \(training.profile.units.trekDistance(milesAway, rounding: .up)) to go").font(.subheadline).foregroundStyle(DesignTokens.accent)
                 } else {
                     Text("Locked").font(.subheadline).foregroundStyle(.tertiary)
                 }
@@ -260,6 +262,7 @@ struct TrekStopRow: View {
 
 /// What the workout earned: XP and level, new badges, trek stops, records and the streak.
 struct CelebrationCard: View {
+    @EnvironmentObject private var training: TrainingStore
     let celebration: Celebration
     @State private var shownProgress: Double = 0
 
@@ -313,7 +316,7 @@ struct CelebrationCard: View {
                     Text(LocalizedStringKey(stop.fact)).font(.caption).foregroundStyle(.secondary)
                 }
             } else {
-                Label("\(Int(celebration.trek.milesToNext.rounded(.up))) mi to \(celebration.trek.next.name) on your Arizona trek",
+                Label("\(training.profile.units.trekDistance(celebration.trek.milesToNext, rounding: .up)) to \(celebration.trek.next.name) on your Arizona trek",
                       systemImage: "map.fill")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -392,5 +395,12 @@ struct ConfettiView: View {
                 done = true
             }
         }
+    }
+}
+
+private extension UnitSystem {
+    func trekDistance(_ miles: Double, rounding: FloatingPointRoundingRule = .down) -> String {
+        let distance = displayDistance(meters: miles * Self.metersPerMile)
+        return "\(Int(distance.rounded(rounding)).formatted()) \(distanceUnit)"
     }
 }

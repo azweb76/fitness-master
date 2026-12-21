@@ -4492,6 +4492,146 @@
         }
       }
     },
+    "Daily goal (US fl oz)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objetivo diario (fl oz de EE. UU.)"
+          }
+        }
+      }
+    },
+    "Estimate from body weight" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimar a partir del peso corporal"
+          }
+        }
+      }
+    },
+    "Starting estimate" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimación inicial"
+          }
+        }
+      }
+    },
+    "Based on %@ recorded on %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se basa en el peso de %1$@ registrado el %2$@."
+          }
+        }
+      }
+    },
+    "Use estimate" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar estimación"
+          }
+        }
+      }
+    },
+    "No recent body weight is available. You can enter a goal manually or add a weight in Apple Health and allow Arizona Fit to read it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay un peso corporal reciente disponible. Puedes introducir el objetivo manualmente o añadir tu peso en Apple Salud y permitir que Arizona Fit lo lea."
+          }
+        }
+      }
+    },
+    "The estimate uses 30 mL per kg of body weight as an editable starting point. Water needs vary, and food and other drinks contribute to total intake." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La estimación usa 30 mL por kg de peso corporal como punto de partida editable. Las necesidades de agua varían, y los alimentos y otras bebidas contribuyen a la ingesta total."
+          }
+        }
+      }
+    },
+    "Feet per beat" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pies por latido"
+          }
+        }
+      }
+    },
+    "Meters per beat" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metros por latido"
+          }
+        }
+      }
+    },
+    "Distance covered per heartbeat. When the same pace takes fewer beats, your aerobic fitness is improving." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distancia recorrida por latido. Si necesitas menos latidos al mismo ritmo, tu capacidad aeróbica está mejorando."
+          }
+        }
+      }
+    },
+    "%@ of %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ de %2$@"
+          }
+        }
+      }
+    },
+    "%@ to %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ hasta %2$@"
+          }
+        }
+      }
+    },
+    "Next stop · %@ to go" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próxima parada · faltan %@"
+          }
+        }
+      }
+    },
+    "%@ to %@ on your Arizona trek" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ hasta %2$@ en tu ruta por Arizona"
+          }
+        }
+      }
+    },
     "Hydration" : {
       "localizations" : {
         "es" : {
