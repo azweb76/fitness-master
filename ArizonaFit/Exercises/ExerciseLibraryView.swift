@@ -88,29 +88,22 @@ struct ExerciseDetailView: View {
     var showsWeightFinder = false
 
     var body: some View {
+        let demonstration = ExerciseDemonstration.demo(for: exercise.id)
+        let guide = FormGuides.guide(for: exercise.id)
+        let breathing = guide?.breathing ?? demonstration?.breathing
         List {
-            Section {
-                VStack(spacing: DesignTokens.spaceSM) {
-                    Image(systemName: exercise.symbol)
-                        .font(.system(size: 56))
-                        .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(DesignTokens.accent)
-                        .accessibilityHidden(true)
-                    Text(exercise.subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+            if let demonstration {
+                Section("Demonstration") {
+                    ExerciseDemonstrationView(demonstration: demonstration)
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, DesignTokens.spaceSM)
             }
-            if let url = FormGuides.demoSearchURL(for: exercise) {
-                Section {
-                    Link(destination: url) {
-                        Label("Watch a form video", systemImage: "play.rectangle.fill")
-                            .font(.headline)
-                    }
-                } footer: {
-                    Text("Opens a video search for “\(exercise.name) proper form”.")
+            Section("Exercise details") {
+                LabeledContent("Equipment", value: exercise.equipmentDescription)
+                LabeledContent("Tracked by") {
+                    Text(exercise.metric == .reps ? "Reps" : "Time")
+                }
+                if let works = guide?.works {
+                    LabeledContent("Target muscles", value: works)
                 }
             }
             if showsWeightFinder, exercise.isWeighted {
@@ -124,21 +117,20 @@ struct ExerciseDetailView: View {
                     Text("A few test sets work out the right training weight for you.")
                 }
             }
-            Section("How to") {
+            Section("Setup and movement") {
                 ForEach(Array(exercise.cues.enumerated()), id: \.offset) { index, cue in
                     Label(cue, systemImage: "\(index + 1).circle")
                 }
             }
-            if let guide = FormGuides.guide(for: exercise.id) {
+            if let breathing {
+                Section("Breathing") {
+                    Label(breathing, systemImage: "wind")
+                }
+            }
+            if let guide {
                 if !guide.helps.isEmpty {
                     Section("How it helps") {
                         Text(guide.helps)
-                    }
-                }
-                Section("Form notes") {
-                    LabeledContent("Works", value: guide.works)
-                    if let breathing = guide.breathing {
-                        Label(breathing, systemImage: "wind")
                     }
                 }
                 Section("Common mistakes") {
@@ -154,9 +146,16 @@ struct ExerciseDetailView: View {
                     }
                 }
             }
-            Section {
-                if exercise.defaultRestSeconds > 0 {
+            if exercise.defaultRestSeconds > 0 {
+                Section {
                     LabeledContent("Default rest", value: "\(exercise.defaultRestSeconds) s")
+                }
+            }
+            if let url = FormGuides.demoSearchURL(for: exercise) {
+                Section {
+                    Link(destination: url) {
+                        Label("Search for form videos", systemImage: "arrow.up.right.square")
+                    }
                 }
             }
         }
@@ -177,9 +176,12 @@ extension ExerciseKind {
 }
 
 extension Exercise {
+    var equipmentDescription: String {
+        isBodyweight ? "Bodyweight" : equipment.map(\.displayName).sorted().joined(separator: ", ")
+    }
+
     var subtitle: String {
-        let gear = isBodyweight ? "Bodyweight" : equipment.map(\.displayName).sorted().joined(separator: ", ")
         let measure = metric == .reps ? "Reps" : "Timed"
-        return "\(gear) · \(measure)"
+        return "\(equipmentDescription) · \(measure)"
     }
 }

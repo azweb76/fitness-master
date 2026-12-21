@@ -19,7 +19,7 @@ enum FormGuides {
         return guide
     }
 
-    /// Web search for a demo video ("<name> proper form"). The app doesn't bundle videos.
+    /// Optional web search for additional form videos ("<name> proper form").
     static func demoSearchURL(for exercise: Exercise) -> URL? {
         var components = URLComponents(string: "https://www.youtube.com/results")
         components?.queryItems = [URLQueryItem(name: "search_query", value: "\(exercise.name) proper form")]
