@@ -4632,6 +4632,76 @@
         }
       }
     },
+    "Review weight units" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisar las unidades de peso"
+          }
+        }
+      }
+    },
+    "Original units" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unidades originales"
+          }
+        }
+      }
+    },
+    "Choose units" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir unidades"
+          }
+        }
+      }
+    },
+    "Pounds (lb)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Libras (lb)"
+          }
+        }
+      }
+    },
+    "Kilograms (kg)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kilogramos (kg)"
+          }
+        }
+      }
+    },
+    "Choose the units you used when you entered these weights. If you’re unsure, cancel and review another workout." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige las unidades con las que anotaste estos pesos. Si no tienes certeza, cancela y revisa otro entrenamiento."
+          }
+        }
+      }
+    },
+    "Originally entered" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valores originales"
+          }
+        }
+      }
+    },
     "Hydration" : {
       "localizations" : {
         "es" : {

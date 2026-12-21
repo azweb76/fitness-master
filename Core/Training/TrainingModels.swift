@@ -175,6 +175,20 @@ struct CompletedWorkout: Codable, Hashable, Identifiable, Sendable {
     var replay: WorkoutReplay?
     var durationRecord: WorkoutDurationRecord?
 
+    /// Units used for the original logged weights, when known.
+    var loggedWeightUnits: UnitSystem?
+    /// Date of an explicit review of a workout without recorded replay units.
+    var weightUnitsReviewedAt: Date?
+
+    var canReviewWeightUnits: Bool {
+        replay?.units == nil && log.contains { !$0.skipped && $0.result?.weight != nil }
+    }
+
+    func weightForDisplay(_ value: Double, in units: UnitSystem) -> Double {
+        guard let original = replay?.units ?? loggedWeightUnits, original != units else { return value }
+        return original == .imperial ? value * 0.45359237 : value / 0.45359237
+    }
+
     var date: Date { summary.startedAt }
     var minutes: Double { Double(summary.activeSeconds) / 60 }
 }

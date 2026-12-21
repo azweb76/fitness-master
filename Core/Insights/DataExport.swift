@@ -23,7 +23,7 @@ enum DataExport {
                     targetText(set.target),
                     set.result?.reps.map(String.init) ?? "",
                     set.result?.weight.map { number($0) } ?? "",
-                    set.result?.weight == nil ? "" : data.profile.units.weightUnit,
+                    set.result?.weight == nil ? "" : (workout.replay?.units ?? workout.loggedWeightUnits ?? data.profile.units).weightUnit,
                     set.result?.durationSeconds.map(String.init) ?? "",
                     set.result?.rpe.map(String.init) ?? "",
                     set.skipped ? "yes" : "no",

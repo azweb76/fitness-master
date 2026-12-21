@@ -59,8 +59,14 @@ struct ExerciseDetailSheet: View {
 
 /// A finished workout: what was done, set by set, grouped by exercise. Each exercise opens its details.
 struct WorkoutLogDetailView: View {
+    @EnvironmentObject private var training: TrainingStore
+    @State private var reviewingWeight = false
     let workout: CompletedWorkout
     let units: UnitSystem
+
+    private var currentWorkout: CompletedWorkout {
+        training.data.workouts.first { $0.id == workout.id } ?? workout
+    }
 
     private var exerciseOrder: [String] {
         var seen = Set<String>()
@@ -86,6 +92,14 @@ struct WorkoutLogDetailView: View {
                     Label("Partial program workout", systemImage: "circle.lefthalf.filled")
                 }
             }
+            if currentWorkout.canReviewWeightUnits {
+                Section {
+                    if let reviewed = currentWorkout.loggedWeightUnits, currentWorkout.weightUnitsReviewedAt != nil {
+                        LabeledContent("Original units", value: reviewed.weightUnit)
+                    }
+                    Button("Review weight units") { reviewingWeight = true }
+                }
+            }
             if workout.kind != .benchmark { SavedWorkoutFeedbackSection(workoutID: workout.id) }
             if let route = workout.route, !route.isEmpty { WorkoutRouteSection(route: route, units: units) }
             WorkoutHeartRateSection(start: workout.summary.startedAt, end: workout.summary.endedAt, saved: workout.heartRate)
@@ -99,7 +113,7 @@ struct WorkoutLogDetailView: View {
                             .font(.headline)
                     }
                     ForEach(Array(workout.log.filter { $0.exerciseID == id }.enumerated()), id: \.offset) { index, set in
-                        LabeledContent("Set \(index + 1)", value: Self.describe(set, units: units))
+                        LabeledContent("Set \(index + 1)", value: Self.describe(set, units: units, workout: currentWorkout))
                             .foregroundStyle(set.skipped ? .secondary : .primary)
                         if let quality = set.result?.repTimes.flatMap(RepQuality.init(repTimes:)) {
                             RepQualityRow(quality: quality, speeds: set.result?.repSpeeds)
@@ -111,14 +125,18 @@ struct WorkoutLogDetailView: View {
         .listStyle(.insetGrouped)
         .navigationTitle(workout.title)
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $reviewingWeight) { WorkoutWeightReview(workout: currentWorkout) }
     }
 
-    static func describe(_ set: LoggedSet, units: UnitSystem) -> String {
+    static func describe(_ set: LoggedSet, units: UnitSystem, workout: CompletedWorkout? = nil) -> String {
         if set.skipped { return "Skipped" }
         var parts: [String] = []
         if let reps = set.result?.reps { parts.append(Plural.count(reps, "rep")) }
         if let seconds = set.result?.durationSeconds { parts.append(ActiveWorkoutView.clock(TimeInterval(seconds))) }
-        if let weight = set.result?.weight { parts.append("\(ActiveWorkoutView.number(weight)) \(units.weightUnit)") }
+        if let weight = set.result?.weight {
+            let displayed = workout?.weightForDisplay(weight, in: units) ?? weight
+            parts.append("\(ActiveWorkoutView.number(displayed)) \(units.weightUnit)")
+        }
         return parts.isEmpty ? "Done" : parts.joined(separator: " · ")
     }
 }

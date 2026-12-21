@@ -28,12 +28,13 @@ private struct TrainingHistoryList: View {
 
     private struct HistoryInput: Equatable {
         var generation: UUID
+        var units: UnitSystem
         var workouts: [CompletedWorkout]
         var external: [ExternalWorkout]
     }
 
     private var input: HistoryInput {
-        HistoryInput(generation: training.generation, workouts: training.data.workouts,
+        HistoryInput(generation: training.generation, units: training.profile.units, workouts: training.data.workouts,
                      external: training.allowsOwnerServices ? (external ?? health.externalWorkouts) : [])
     }
 
@@ -109,7 +110,7 @@ private struct TrainingHistoryList: View {
         )) { Button("OK", role: .cancel) {} } message: { Text(exportError ?? "") }
         .task(id: input) {
             let snapshot = await Task.detached(priority: .userInitiated) {
-                TrainingHistory(log: TrainingLog(workouts: input.workouts, external: input.external))
+                TrainingHistory(log: TrainingLog(workouts: input.workouts, external: input.external, units: input.units))
             }.value
             guard !Task.isCancelled, input.generation == training.generation else { return }
             index = snapshot

@@ -8,13 +8,15 @@ struct TrainingLog: Sendable {
     let external: [ExternalWorkout]
     let importedCredits: [UUID: ImportedSessionCredit]
     var calendar: Calendar = .current
+    let units: UnitSystem?
 
     init(workouts: [CompletedWorkout], external: [ExternalWorkout] = [],
-         importedCredits: [UUID: ImportedSessionCredit] = [:], calendar: Calendar = .current) {
+         importedCredits: [UUID: ImportedSessionCredit] = [:], calendar: Calendar = .current, units: UnitSystem? = nil) {
         self.workouts = workouts.sorted { $0.date < $1.date }
         self.external = external.sorted { $0.startDate < $1.startDate }
         self.importedCredits = importedCredits
         self.calendar = calendar
+        self.units = units
     }
 
     /// Every workout from both sources, newest first.
@@ -142,7 +144,13 @@ struct TrainingLog: Sendable {
 
     /// The most recent logged sets of an exercise, from its latest workout. For progression and prefill.
     func lastSets(of exerciseID: String) -> [LoggedSet] {
-        lastWorkout(containing: exerciseID)?.log.filter { $0.exerciseID == exerciseID } ?? []
+        guard let workout = lastWorkout(containing: exerciseID) else { return [] }
+        return workout.log.filter { $0.exerciseID == exerciseID }.map { set in
+            guard let units, let weight = set.result?.weight else { return set }
+            var displayed = set
+            displayed.result?.weight = workout.weightForDisplay(weight, in: units)
+            return displayed
+        }
     }
 
     func lastWorkout(containing exerciseID: String) -> CompletedWorkout? {
@@ -171,13 +179,16 @@ struct TrainingLog: Sendable {
             var previous: [String: PersonalRecord] = [:]
             for set in workout.log where !set.skipped {
                 guard let result = set.result else { continue }
+                let displayedWeight = result.weight.map { weight in
+                    units.map { workout.weightForDisplay(weight, in: $0) } ?? weight
+                }
                 var record = records[set.exerciseID] ?? PersonalRecord(exerciseID: set.exerciseID, date: workout.date)
                 let prior = previous[set.exerciseID] ?? record
                 previous[set.exerciseID] = prior
                 if let best = prior.bestReps, let reps = result.reps, reps > best {
                     workoutIDs.insert(workout.id)
                 }
-                if let best = prior.bestWeight, let weight = result.weight, weight > best {
+                if let best = prior.bestWeight, let weight = displayedWeight, weight > best {
                     workoutIDs.insert(workout.id)
                 }
                 if let best = prior.longestSeconds, let seconds = result.durationSeconds, seconds > best {
@@ -185,7 +196,7 @@ struct TrainingLog: Sendable {
                 }
                 var improved = false
                 if let reps = result.reps, reps > (record.bestReps ?? 0) { record.bestReps = reps; improved = true }
-                if let weight = result.weight, weight > (record.bestWeight ?? 0) { record.bestWeight = weight; improved = true }
+                if let weight = displayedWeight, weight > (record.bestWeight ?? 0) { record.bestWeight = weight; improved = true }
                 if let seconds = result.durationSeconds, seconds > (record.longestSeconds ?? 0) { record.longestSeconds = seconds; improved = true }
                 if improved { record.date = workout.date }
                 records[set.exerciseID] = record

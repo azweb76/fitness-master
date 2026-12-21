@@ -23,11 +23,13 @@ enum TrainingMerge {
         let remoteWorkouts = Dictionary(remote.workouts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         merged.workouts = union(local.workouts, remote.workouts, id: \.id)
             .map { workout in
-                guard let remoteWorkout = remoteWorkouts[workout.id],
+                var updated = workout
+                let peer = remoteWorkouts[workout.id]
+                updated.mergeWeightReview(from: peer)
+                guard let remoteWorkout = peer,
                       workout.programSessionID == remoteWorkout.programSessionID,
                       let marked = remoteWorkout.programCredit?.markedCompleteAt,
-                      var credit = workout.programCredit else { return workout }
-                var updated = workout
+                      var credit = workout.programCredit else { return updated }
                 credit.markedCompleteAt = min(credit.markedCompleteAt ?? marked, marked)
                 updated.programCredit = credit
                 return updated
@@ -97,5 +99,15 @@ enum TrainingMerge {
             result.append(item)
         }
         return result
+    }
+}
+
+private extension CompletedWorkout {
+    mutating func mergeWeightReview(from peer: CompletedWorkout?) {
+        guard let peer, let time = peer.weightUnitsReviewedAt, let units = peer.loggedWeightUnits else { return }
+        let localTime = weightUnitsReviewedAt ?? .distantPast
+        guard time > localTime || (time == localTime && units.rawValue > (loggedWeightUnits?.rawValue ?? "")) else { return }
+        loggedWeightUnits = units
+        weightUnitsReviewedAt = time
     }
 }

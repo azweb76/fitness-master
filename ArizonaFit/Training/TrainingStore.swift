@@ -91,7 +91,7 @@ final class TrainingStore: ObservableObject {
         } catch { saveError = error.localizedDescription }
     }
 
-    var log: TrainingLog { TrainingLog(workouts: data.workouts, importedCredits: data.importedSessionCredits) }
+    var log: TrainingLog { TrainingLog(workouts: data.workouts, importedCredits: data.importedSessionCredits, units: profile.units) }
 
     // MARK: Sample data for Insights
 
@@ -121,7 +121,7 @@ final class TrainingStore: ObservableObject {
     /// Only for the device owner: Health holds their workouts, not other household members'.
     func log(including external: [ExternalWorkout]) -> TrainingLog {
         TrainingLog(workouts: data.workouts, external: isPrimaryUser ? external : [],
-                    importedCredits: data.importedSessionCredits)
+                    importedCredits: data.importedSessionCredits, units: profile.units)
     }
 
     /// The device owner's data, whoever is active (for the watch).
@@ -378,6 +378,17 @@ final class TrainingStore: ObservableObject {
               let latest = log.workouts.last(where: { $0.programSessionID == id && $0.programCredit != nil }),
               let index = data.workouts.firstIndex(where: { $0.id == latest.id }) else { return false }
         return update { $0.workouts[index].programCredit?.markedCompleteAt = now }
+    }
+
+    @discardableResult
+    func reviewWeightUnits(_ units: UnitSystem, for id: UUID, now: Date = Date()) -> Bool {
+        guard let index = data.workouts.firstIndex(where: { $0.id == id && $0.canReviewWeightUnits }) else { return false }
+        let workout = data.workouts[index]
+        if workout.loggedWeightUnits == units, workout.weightUnitsReviewedAt != nil { return true }
+        return update {
+            $0.workouts[index].loggedWeightUnits = units
+            $0.workouts[index].weightUnitsReviewedAt = max(now, workout.weightUnitsReviewedAt?.addingTimeInterval(0.001) ?? now)
+        }
     }
 
     func deleteWorkout(id: UUID) {
