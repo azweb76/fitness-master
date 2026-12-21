@@ -30,7 +30,6 @@ extension AppModel {
             // End at the saved pause boundary, even if this session was paused earlier.
             checkpoint.engine.end(at: checkpoint.engine.pausedAt ?? checkpoint.savedAt)
         }
-        if let route = checkpoint.route { routes.restore(route) }
         resumedWorkout = checkpoint
         activeWorkout = checkpoint.request
         workoutRecovery = .none
@@ -71,7 +70,6 @@ extension AppModel {
             } catch { return .failed(error.localizedDescription) }
         }
 
-        routes.finish()
         let checkpoint = makeCheckpoint(engine, request: request, at: date)
         guard let workout = checkpoint.completedWorkout() else {
             return .failed(String(localized: "Workout details were unavailable."))
@@ -94,7 +92,7 @@ extension AppModel {
         // Export only on the first successful local insert. An uncertain Health write is never replayed.
         if training.allowsOwnerServices {
             Task {
-                await health.save(workout, heartRate: checkpoint.heartRate, route: workout.route,
+                await health.save(workout, heartRate: checkpoint.heartRate,
                                   pauses: engine.completedPauses)
             }
         }
@@ -142,7 +140,9 @@ extension AppModel {
         return WorkoutCheckpoint(
             profile: .init(household.active), request: request, engine: engine, savedAt: date,
             heartRate: training.allowsOwnerServices ? samples : [],
-            route: request.recordsRoute ? routes.track : nil,
+            // Keep points saved by an older version without resuming GPS collection.
+            route: prior?.route,
+            routeWeather: prior?.routeWeather,
             maxHeartRate: prior?.maxHeartRate ?? workoutMaxHeartRate,
             units: prior?.units ?? training.profile.units)
     }

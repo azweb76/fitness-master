@@ -3,7 +3,6 @@ import Foundation
 struct WorkoutDurationSource: Codable, Hashable {
     let plan: WorkoutPlan
     let targets: ProgramWorkoutTargets?
-    let recordsRoute: Bool
     let waterEveryMinutes: Int?
 }
 
@@ -11,11 +10,10 @@ extension ActiveWorkoutRequest {
     /// Alters the preview only. The original prescription remains available for Full workout.
     mutating func applyDuration(_ minutes: Int?) -> Bool {
         let source = durationSource ?? WorkoutDurationSource(plan: plan, targets: programTargets,
-                                                             recordsRoute: recordsRoute, waterEveryMinutes: waterEveryMinutes)
+                                                             waterEveryMinutes: waterEveryMinutes)
         guard let minutes else {
             plan = source.plan
             programTargets = source.targets
-            recordsRoute = source.recordsRoute
             waterEveryMinutes = source.waterEveryMinutes
             durationSelection = nil
             durationSource = nil
@@ -27,7 +25,6 @@ extension ActiveWorkoutRequest {
         plan = option.plan
         programTargets = source.targets.map(option.applying)
         let outdoors = OutdoorCardio.isOutdoor(plan)
-        recordsRoute = outdoors && source.recordsRoute
         waterEveryMinutes = outdoors ? source.waterEveryMinutes : nil
         return true
     }
@@ -43,17 +40,13 @@ extension AppModel {
 
     func durationFallback(within minutes: Int) -> DailyCoach.Routine? {
         [.fiveMinutes, .deskReset, .mobility].first { (routine: DailyCoach.Routine) in
-            let plan = easedForSoreSpots(routine.plan).plan
-            let needs = WorkoutRequirements(plan: plan, profile: training.profile)
-            return needs.seconds <= Double(minutes) * 60 && needs.fitsEquipment && needs.avoidsSoreSpots &&
-                (!training.profile.lowImpact || needs.isLowImpact)
+            let prescription = previewPrescription(for: routine.plan)
+            return prescription.canStart && WorkoutEstimate.seconds(for: prescription.plan) <= Double(minutes) * 60
         }
     }
 
     func startDurationFallback(_ routine: DailyCoach.Routine, requestID: UUID) {
         guard activeWorkout?.id == requestID else { return }
-        let eased = easedForSoreSpots(routine.plan)
-        activeWorkout = ActiveWorkoutRequest(plan: eased.plan, soreSpotChanges: eased.changes,
-                                             lowImpactChanges: eased.lowImpactChanges, workoutSource: routine.source)
+        presentEquipmentWorkout(ActiveWorkoutRequest(plan: routine.plan, workoutSource: routine.source))
     }
 }

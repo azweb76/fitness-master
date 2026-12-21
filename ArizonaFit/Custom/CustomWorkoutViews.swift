@@ -448,34 +448,42 @@ struct CustomWorkoutDetailView: View {
     }
 
     var body: some View {
-        SessionDetailView(plan: current.plan, isDone: false, canStart: canStart) {
-            app.start(quick: current.plan, source: .custom(current.id))
+        List {
+            Section {
+                LabeledContent("Exercises", value: current.plan.blocks.count.formatted())
+                Button("Preview workout", systemImage: "list.bullet") {
+                    app.start(quick: current.plan, source: .custom(current.id))
+                }
+                .disabled(!canStart)
+            }
         }
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    WorkoutFavoriteButton(id: .custom(current.id))
-                }
-                ToolbarItem(placement: .primaryAction) {
-                    Menu {
-                        Button("Edit", systemImage: "pencil") { editing = true }
-                        Button("Duplicate", systemImage: "plus.square.on.square") {
-                            training.saveCustom(current.duplicated(name: String(localized: "\(current.name) copy")))
-                            dismiss()
-                        }
-                        Button("Delete", systemImage: "trash", role: .destructive) { confirmDelete = true }
-                    } label: {
-                        Image(systemName: "ellipsis.circle").accessibilityLabel("More")
+        .navigationTitle(current.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                WorkoutFavoriteButton(id: .custom(current.id))
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Button("Edit", systemImage: "pencil") { editing = true }
+                    Button("Duplicate", systemImage: "plus.square.on.square") {
+                        training.saveCustom(current.duplicated(name: String(localized: "\(current.name) copy")))
+                        dismiss()
                     }
+                    Button("Delete", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                } label: {
+                    Image(systemName: "ellipsis.circle").accessibilityLabel("More")
                 }
             }
-            .sheet(isPresented: $editing) { CustomWorkoutEditor(workout: current) }
-            .confirmationDialog("Delete \(current.name)?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Delete workout", role: .destructive) {
-                    training.deleteCustom(id: current.id)
-                    dismiss()
-                }
-            } message: {
-                Text("Workouts you already did with it stay in your history.")
+        }
+        .sheet(isPresented: $editing) { CustomWorkoutEditor(workout: current) }
+        .confirmationDialog("Delete \(current.name)?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Delete workout", role: .destructive) {
+                training.deleteCustom(id: current.id)
+                dismiss()
             }
+        } message: {
+            Text("Workouts you already did with it stay in your history.")
+        }
     }
 }

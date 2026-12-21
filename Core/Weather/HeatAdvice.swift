@@ -161,7 +161,9 @@ enum OutdoorCardio {
         ExerciseLibrary.ID.briskWalk, ExerciseLibrary.ID.easyRun, ExerciseLibrary.ID.runWalkTest, "hike", "bike-ride",
     ]
 
-    static let treadmill = "treadmill"
+    static let treadmill = "treadmill" // Legacy mixed treadmill exercise.
+    static let treadmillWalk = "treadmill-walk"
+    static let treadmillRun = "treadmill-run"
     static let indoorWalk = "indoor-walk"
     static let jogInPlace = "jog-in-place"
 
@@ -169,14 +171,14 @@ enum OutdoorCardio {
         plan.blocks.contains { outdoorIDs.contains($0.exerciseID) }
     }
 
-    /// The indoor stand-in for an outdoor exercise: the treadmill or stationary bike at a gym,
+    /// The indoor stand-in for an outdoor exercise: a treadmill or stationary bike when available,
     /// otherwise walking or jogging in place.
     static func indoorAlternative(for exerciseID: String, equipment: Set<Equipment>) -> String? {
-        let gym = equipment.contains(.gym)
+        let hasTreadmill = equipment.contains(.treadmill)
         switch exerciseID {
-        case ExerciseLibrary.ID.briskWalk, "hike": return gym ? treadmill : indoorWalk
-        case ExerciseLibrary.ID.easyRun, ExerciseLibrary.ID.runWalkTest: return gym ? treadmill : jogInPlace
-        case "bike-ride": return gym ? "stationary-bike" : jogInPlace
+        case ExerciseLibrary.ID.briskWalk, "hike": return hasTreadmill ? treadmillWalk : indoorWalk
+        case ExerciseLibrary.ID.easyRun, ExerciseLibrary.ID.runWalkTest: return hasTreadmill ? treadmillRun : jogInPlace
+        case "bike-ride": return equipment.contains(.spinBike) ? "stationary-bike" : jogInPlace
         default: return nil
         }
     }

@@ -12,7 +12,7 @@ struct WeightFinderListView: View {
     }
 
     private var inPlan: [Exercise] {
-        planIDs.compactMap { library.exercise(id: $0) }.filter(\.isWeighted)
+        planIDs.compactMap { library.exercise(id: $0) }.filter { $0.isWeighted }
     }
 
     private var others: [Exercise] {
@@ -45,6 +45,7 @@ struct WeightFinderListView: View {
         } label: {
             HStack {
                 ExerciseRow(exercise: exercise)
+                    .labeledForMovement(training.profile.movementFlags(forExercise: exercise.id))
                 Spacer()
                 if let weight = training.profile.workingWeights[exercise.id] {
                     Text("\(WeightFinder.number(weight)) \(training.profile.units.weightUnit)")

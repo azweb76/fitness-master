@@ -9,6 +9,14 @@ enum ReminderScheduler {
     private static let scheduledPrefix = "scheduled-training-"
     static let deskBreakPrefix = "desk-break-"
 
+    static func trainingRequest(for identifier: String, action: String) -> IntentRouter.Request? {
+        guard action == UNNotificationDefaultActionIdentifier else { return nil }
+        if identifier == Self.identifier { return .openTrainingReminder(sessionID: nil) }
+        guard identifier.hasPrefix(scheduledPrefix),
+              let id = UUID(uuidString: String(identifier.dropFirst(scheduledPrefix.count))) else { return nil }
+        return .openTrainingReminder(sessionID: id)
+    }
+
     /// Asks for permission; false when denied.
     static func requestPermission() async -> Bool {
         let center = UNUserNotificationCenter.current()
@@ -151,12 +159,18 @@ actor ReminderQueue {
     }
 }
 
-/// Shows reminders as banners even while Arizona Fit is open (iOS hides them by default).
+/// Presents foreground banners and routes training reminder taps to the app.
 final class NotificationPresenter: NSObject, UNUserNotificationCenterDelegate, @unchecked Sendable {
     static let shared = NotificationPresenter()
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async
         -> UNNotificationPresentationOptions {
         [.banner, .list, .sound]
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        guard let request = ReminderScheduler.trainingRequest(for: response.notification.request.identifier,
+                                                              action: response.actionIdentifier) else { return }
+        await MainActor.run { IntentRouter.shared.pending = request }
     }
 }

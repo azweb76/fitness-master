@@ -5,26 +5,64 @@ enum Equipment: String, Codable, CaseIterable, Hashable, Sendable {
     case dumbbells
     case bench
     case pullUpBar
-    case gym
+    case gym // Retired, retained to decode older equipment inventories.
     case barbell
+    case barbellRack
     case kettlebell
     case bands
+    case cableMachine
+    case legPress
+    case legExtensionMachine
+    case legCurlMachine
+    case chestPressMachine
+    case shoulderPressMachine
+    case hipAbductionMachine
+    case assistedPullUpMachine
+    case calfRaiseMachine
+    case preacherCurlStation
+    case treadmill
+    case spinBike
+    case airBike
+    case rower
+    case skiTrainer
+    case elliptical
+    case stairClimber
+
+    static let inventoryOptions = allCases.filter { $0 != .gym }
+    static let strengthMachines: Set<Equipment> = [
+        .legPress, .legExtensionMachine, .legCurlMachine, .chestPressMachine, .shoulderPressMachine,
+        .hipAbductionMachine, .assistedPullUpMachine, .calfRaiseMachine, .preacherCurlStation,
+    ]
+    static let cardioMachines: Set<Equipment> = [.treadmill, .spinBike, .airBike, .rower, .skiTrainer, .elliptical, .stairClimber]
 
     var displayName: String {
         switch self {
         case .dumbbells: return "Dumbbells"
         case .bench: return "Bench"
         case .pullUpBar: return "Pull-up bar"
-        case .gym: return "Gym machines"
+        case .gym: return "Previous gym access"
         case .barbell: return "Barbell"
+        case .barbellRack: return "Barbell rack"
         case .kettlebell: return "Kettlebell"
         case .bands: return "Resistance bands"
+        case .cableMachine: return "Cable machine"
+        case .legPress: return "Leg press"
+        case .legExtensionMachine: return "Leg extension machine"
+        case .legCurlMachine: return "Leg curl machine"
+        case .chestPressMachine: return "Chest press machine"
+        case .shoulderPressMachine: return "Shoulder press machine"
+        case .hipAbductionMachine: return "Hip abduction machine"
+        case .assistedPullUpMachine: return "Assisted pull-up machine"
+        case .calfRaiseMachine: return "Calf raise machine"
+        case .preacherCurlStation: return "Preacher curl station"
+        case .treadmill: return "Treadmill"
+        case .spinBike: return "Spin bike"
+        case .airBike: return "Air bike"
+        case .rower: return "Rower"
+        case .skiTrainer: return "Ski trainer"
+        case .elliptical: return "Elliptical"
+        case .stairClimber: return "Stair climber"
         }
-    }
-
-    /// Gym access covers every kind of equipment.
-    static func expanding(_ owned: Set<Equipment>) -> Set<Equipment> {
-        owned.contains(.gym) ? Set(allCases) : owned
     }
 }
 
@@ -75,6 +113,6 @@ struct Exercise: Identifiable, Codable, Hashable, Sendable {
 
     /// True when everything this exercise needs is in `owned`.
     func isAvailable(with owned: Set<Equipment>) -> Bool {
-        equipment.isSubset(of: Equipment.expanding(owned))
+        equipment.isSubset(of: owned)
     }
 }

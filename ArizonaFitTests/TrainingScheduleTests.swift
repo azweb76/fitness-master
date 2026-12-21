@@ -70,6 +70,7 @@ final class TrainingScheduleTests: XCTestCase {
         data.trainingSchedule = paused
         XCTAssertEqual(paused.entries.map(\.id), entries.map(\.id))
         XCTAssertEqual(paused.entries.map(\.day.day), [8, 15, 17])
+        XCTAssertEqual(paused.status(onEmptyDay: start), .paused)
         XCTAssertEqual(paused.status(of: paused.entries[0], today: start, log: TrainingLog(workouts: []), calendar: calendar), .missed)
         XCTAssertEqual(TodayPlan(data: data, now: date(14, in: calendar), calendar: calendar).action, .calendar(.paused))
         XCTAssertEqual(data.scheduledSession(on: date(15, in: calendar), calendar: calendar)?.session.id, entries[1].id)
@@ -132,6 +133,8 @@ final class TrainingScheduleTests: XCTestCase {
         XCTAssertEqual(data.scheduledSession(on: date(14, in: tokyo), calendar: tokyo)?.session.id, entry.id)
         let mondayStart = WeeklyReport.make(weekOf: date(13, in: pacific), data: data, calendar: pacific)
         let sundayStart = calendar(firstWeekday: 1)
+        XCTAssertEqual(TrainingDay.week(containing: date(13, in: pacific), calendar: pacific).map(\.day), Array(8...14))
+        XCTAssertEqual(TrainingDay.week(containing: date(13, in: sundayStart), calendar: sundayStart).map(\.day), Array(7...13))
         XCTAssertEqual(mondayStart?.scheduledSessions, 1)
         XCTAssertNil(WeeklyReport.make(weekOf: date(13, in: sundayStart), data: data, calendar: sundayStart))
         let slots = ReminderText.slots(data: data, now: date(13, in: pacific), hour: 2, minute: 30,

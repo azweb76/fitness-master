@@ -22,9 +22,8 @@ struct InsightsSection: View {
                 link("Heart rate zones", "heart.text.square", "Time in zones and recovery after sets") { HeartRateTrendsView() }
                 link("Cardio fitness", "figure.run", "Pace vs heart rate, VO2 max") { CardioFitnessView() }
                 link("Body composition", "scalemass", "Weight and measurements next to strength") { BodyCompositionView() }
-                link("Patterns", "sparkles", "What helps you perform best") { CorrelationsView() }
+                link("Patterns", "sparkles", "Performance by sleep, timing, and rest days") { CorrelationsView() }
             }
-            link("Weekly reports", "calendar", "Volume, records and next week's focus") { WeeklyReportsList() }
             if training.data.workouts.count < TrainingStore.sampleThreshold {
                 Toggle("Preview with sample data", isOn: $training.previewsSampleData)
             }

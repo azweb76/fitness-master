@@ -25,6 +25,130 @@ final class AppModelTests: XCTestCase {
         return AppModel(defaults: defaults, training: store, household: household)
     }
 
+    func testFlaggedWorkoutCanUseOriginalMovementsWithoutChangingProfile() throws {
+        let model = makeModel()
+        XCTAssertTrue(model.training.updateProfile {
+            $0.lowImpact = true
+            $0.lowSpinalLoad = true
+            $0.equipment = [.barbell]
+        })
+        let plan = WorkoutPlan(title: "Strength", blocks: [
+            .straightSets("jump-squat", count: 1, target: .reps(8), recovery: .none),
+            .straightSets("barbell-deadlift", count: 1, target: .reps(6), recovery: .none)
+        ])
+        model.start(quick: plan)
+        let adapted = try XCTUnwrap(model.activeWorkout)
+        XCTAssertNotEqual(adapted.plan.blocks.map(\.exerciseID), plan.blocks.map(\.exerciseID))
+        let original = try XCTUnwrap(model.selectOriginalMovements(true, requestID: adapted.id))
+        XCTAssertEqual(original.plan.blocks, plan.blocks)
+        XCTAssertTrue(original.equipmentCanStart == true)
+        XCTAssertTrue(model.training.profile.lowImpact && model.training.profile.lowSpinalLoad)
+        let restored = try XCTUnwrap(model.selectOriginalMovements(false, requestID: adapted.id))
+        XCTAssertEqual(restored.plan.blocks, adapted.plan.blocks)
+    }
+
+    func testMovementSettingsUpdateTheSameSavedSessionOnPhoneAndWatch() throws {
+        let model = makeModel()
+        let plan = WorkoutPlan(title: "Strength", blocks: [
+            .straightSets("jump-squat", count: 1, target: .reps(8), recovery: .none),
+            .straightSets("barbell-deadlift", count: 1, target: .reps(6), recovery: .none)
+        ])
+        let session = ProgramSession(kind: .strengthA, plan: plan)
+        var data = TrainingData()
+        data.profile.equipment = [.barbell]
+        data.program = Program(title: "Plan", weeks: [ProgramWeek(number: 1, isDeload: false, sessions: [session])])
+        XCTAssertTrue(model.training.replaceAll(with: data))
+
+        XCTAssertTrue(model.training.updateProfile {
+            $0.lowImpact = true
+            $0.lowSpinalLoad = true
+        })
+        model.start(session)
+        let adapted = try XCTUnwrap(model.activeWorkout)
+        XCTAssertEqual(adapted.lowImpactChanges.map(\.from), ["jump-squat"])
+        XCTAssertEqual(adapted.spinalLoadChanges?.map(\.from), ["barbell-deadlift"])
+        let watchAdapted = try XCTUnwrap(WatchContext.make(from: model.training.data).next)
+        XCTAssertEqual(watchAdapted.plan.blocks, adapted.plan.blocks)
+        XCTAssertEqual(watchAdapted.appliedMovementReplacements, [.highImpact, .spinalLoad])
+
+        model.activeWorkout = nil
+        XCTAssertTrue(model.training.updateProfile {
+            $0.lowImpact = false
+            $0.lowSpinalLoad = false
+        })
+        model.start(session)
+        let restored = try XCTUnwrap(model.activeWorkout)
+        let watchRestored = try XCTUnwrap(WatchContext.make(from: model.training.data).next)
+        XCTAssertEqual(restored.plan.blocks, plan.blocks)
+        XCTAssertEqual(watchRestored.plan.blocks, plan.blocks)
+        XCTAssertNil(watchRestored.appliedMovementReplacements)
+        XCTAssertEqual(adapted.programSessionID, restored.programSessionID)
+        XCTAssertEqual(adapted.programTargets?.positionsByBlock, restored.programTargets?.positionsByBlock)
+        XCTAssertEqual(model.training.data.program, data.program)
+    }
+
+    func testScheduledStrengthPreviewAndLaunchUseSavedJacksReplacementAtCurrentLocation() throws {
+        let model = makeModel()
+        let now = Date()
+        let source = "jumping-jacks"
+        let replacement = "air-bike"
+        let warmUp = PlannedBlock(source, section: .warmUp,
+                                  sets: [PlannedSet(.duration(seconds: 60), recovery: .rest(15))])
+        let original = WorkoutPlan(title: "Strength A · Week 1", blocks: [
+            warmUp, PlannedBlock("push-up", sets: [PlannedSet(.reps(8))])
+        ])
+        let adapted = LowImpact.adjust(original).plan
+        var older = adapted
+        older.blocks[0].movementSourceID = nil
+        for savedPlan in [original, adapted, older] {
+            var data = TrainingData()
+            data.profile.planDuration = .ongoing
+            data.profile.lowImpact = true
+            data.profile.setEquipment([.airBike], at: "gym")
+            ExerciseReplacementMode.lowImpact.save(replacement, for: source, in: &data.profile)
+            let session = ProgramSession(kind: .strengthA, plan: savedPlan)
+            let program = Program(title: "Plan", weeks: [ProgramWeek(number: 1, isDeload: false, sessions: [session])])
+            data.program = program
+            let day = TrainingDay(now, calendar: .current).adding(1, calendar: .current)
+            data.trainingSchedule = TrainingSchedule(programID: program.id, weekdays: [2, 4, 6],
+                entries: [.init(id: session.id, kind: session.kind, day: day)], updatedAt: now)
+            XCTAssertTrue(model.training.replaceAll(with: data))
+            model.training.retryLoad()
+
+            let loaded = try XCTUnwrap(model.training.data.program?.weeks.first?.sessions.first)
+            let loadedSchedule = try XCTUnwrap(model.training.data.activeSchedule)
+            let sourcePlan = model.training.log.prescription(for: loaded).plan
+            let preview = model.previewPrescription(for: sourcePlan)
+            model.start(loaded)
+            let launch = try XCTUnwrap(model.activeWorkout)
+            XCTAssertEqual(preview.plan.blocks.first?.exerciseID, LowImpact.stepJacks)
+            XCTAssertEqual(preview.plan.blocks, launch.plan.blocks)
+            XCTAssertEqual(preview.lowImpactChanges, launch.lowImpactChanges)
+            XCTAssertEqual(preview.lowImpactChanges, [
+                .init(from: source, to: LowImpact.stepJacks, unavailablePreferredReplacement: replacement)
+            ])
+
+            let gym = try XCTUnwrap(model.selectWorkoutEquipment("gym", requestID: launch.id))
+            XCTAssertEqual(gym.plan.blocks.first?.exerciseID, replacement)
+            XCTAssertNil(gym.lowImpactChanges.first?.unavailablePreferredReplacement)
+            XCTAssertEqual(gym.programTargets, launch.programTargets)
+
+            model.activeWorkout = nil
+            XCTAssertTrue(model.training.updateProfile { $0.equipment.insert(.airBike) })
+            let updatedPreview = model.previewPrescription(for: sourcePlan)
+            model.start(loaded)
+            let updatedLaunch = try XCTUnwrap(model.activeWorkout)
+            XCTAssertEqual(updatedPreview.plan.blocks.first?.exerciseID, replacement)
+            XCTAssertEqual(updatedPreview.plan.blocks.first?.sets, warmUp.sets)
+            XCTAssertEqual(updatedPreview.plan.blocks, updatedLaunch.plan.blocks)
+            XCTAssertEqual(updatedPreview.lowImpactChanges, updatedLaunch.lowImpactChanges)
+            XCTAssertEqual(updatedLaunch.programTargets, launch.programTargets)
+            XCTAssertEqual(model.training.data.program, program)
+            XCTAssertEqual(model.training.data.activeSchedule, loadedSchedule)
+            model.activeWorkout = nil
+        }
+    }
+
     func testEquipmentLocationsIsolatedAcrossProfiles() throws {
         let model = makeModel()
         let owner = model.household.active
@@ -49,6 +173,7 @@ final class AppModelTests: XCTestCase {
         let session = ProgramSession(kind: .strengthA, plan: plan)
         var data = TrainingData()
         data.profile.setDefaultEquipmentLocation("gym")
+        data.profile.setEquipment([.barbell, .barbellRack, .bench], at: "gym")
         data.program = Program(title: "Plan", weeks: [ProgramWeek(number: 1, isDeload: false, sessions: [session])])
         XCTAssertTrue(model.training.replaceAll(with: data))
 
@@ -348,13 +473,32 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(restored.summary?.activeSeconds, 240)
     }
 
+    func testNewOutdoorWorkoutSavesWithoutRouteTracking() throws {
+        let model = makeModel()
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let plan = WorkoutPlan(title: "Walk", blocks: [
+            .straightSets(ExerciseLibrary.ID.briskWalk, count: 1, target: .duration(seconds: 30), recovery: .none)
+        ])
+        model.start(quick: plan)
+        let request = try XCTUnwrap(model.activeWorkout)
+        var engine = WorkoutEngine(plan: request.plan)
+        engine.start(at: start)
+        XCTAssertNil(model.checkpointWorkout(engine, request: request, at: start + 10))
+        XCTAssertNil(try model.training.workoutCheckpointFile.load()?.route)
+        engine.tick(now: start + 30)
+        guard case .saved = model.saveFinishedWorkout(engine, request: request, at: start + 30) else {
+            return XCTFail("Expected the walk to save")
+        }
+        XCTAssertNil(try XCTUnwrap(model.training.data.workouts.first).route)
+    }
+
     func testRecoveredRouteAndHeartRateAreKeptWithFinishedWorkout() throws {
         let start = Date(timeIntervalSince1970: 1_800_000_000)
         let original = makeModel()
         let plan = WorkoutPlan(title: "Walk", blocks: [
             .straightSets(ExerciseLibrary.ID.briskWalk, count: 1, target: .duration(seconds: 30), recovery: .none)
         ])
-        let request = ActiveWorkoutRequest(plan: plan, kind: .cardio, recordsRoute: true)
+        let request = ActiveWorkoutRequest(plan: plan, kind: .cardio)
         var engine = WorkoutEngine(plan: plan)
         engine.start(at: start)
         let points = [
@@ -370,7 +514,7 @@ final class AppModelTests: XCTestCase {
             heartRate: samples, route: track, maxHeartRate: 180))
         let restarted = makeModel()
         restarted.resumeWorkout()
-        XCTAssertEqual(restarted.routes.track, track)
+        XCTAssertEqual(restarted.resumedWorkout?.route, track)
         XCTAssertEqual(track.movingSeconds, 19)
         var restored = try XCTUnwrap(restarted.resumedWorkout).pausedEngine()
         restored.resume(at: start + 620)
@@ -553,6 +697,31 @@ final class AppModelTests: XCTestCase {
         XCTAssertNil(model.coachTimeBudget?.value(on: date + 86_400))
     }
 
+
+    func testTrainingReminderPreviewsOnlyItsMatchingSession() throws {
+        let model = makeModel()
+        let plan = ZoneTwo.make(exerciseID: ExerciseLibrary.ID.briskWalk, minutes: 30)
+        let session = ProgramSession(kind: .zoneTwo, plan: plan)
+        var data = TrainingData()
+        data.hasCompletedOnboarding = true
+        data.benchmarks = [BenchmarkResult(date: Date(), pushUps: 5, plankSeconds: 30, squatsIn60: 15, runWalkMeters: 1500)]
+        data.program = Program(title: "Plan", weeks: [ProgramWeek(number: 1, isDeload: false, sessions: [session])])
+        XCTAssertTrue(model.training.replaceAll(with: data))
+        model.selectedTab = .settings
+
+        model.startTodaysWorkout(matching: UUID())
+        XCTAssertEqual(model.selectedTab, .today)
+        XCTAssertNil(model.activeWorkout)
+
+        model.startTodaysWorkout(matching: session.id)
+        let request = try XCTUnwrap(model.activeWorkout)
+        XCTAssertEqual(request.programSessionID, session.id)
+        XCTAssertFalse(request.skipPreview)
+        XCTAssertTrue(model.training.data.workouts.isEmpty)
+
+        model.startTodaysWorkout(matching: session.id)
+        XCTAssertEqual(model.activeWorkout?.id, request.id)
+    }
 
     func testSiriAndTodayPreviewTheSameShortenedSession() throws {
         let model = makeModel()

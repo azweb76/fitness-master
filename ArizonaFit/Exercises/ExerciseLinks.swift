@@ -44,11 +44,22 @@ struct ExerciseInfoButton: View {
 /// Exercise details in a sheet with a Done button. The workout behind it keeps running.
 struct ExerciseDetailSheet: View {
     let exercise: Exercise
+    var workoutStatus: String?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             ExerciseDetailView(exercise: exercise)
+                .safeAreaInset(edge: .top) {
+                    if let workoutStatus {
+                        Label(workoutStatus, systemImage: "timer")
+                            .font(.subheadline)
+                            .monospacedDigit()
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, DesignTokens.spaceXS)
+                            .background(.regularMaterial)
+                    }
+                }
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
                 }
@@ -101,7 +112,9 @@ struct WorkoutLogDetailView: View {
                 }
             }
             if workout.kind != .benchmark { SavedWorkoutFeedbackSection(workoutID: workout.id) }
-            if let route = workout.route, !route.isEmpty { WorkoutRouteSection(route: route, units: units) }
+            if let route = workout.route, !route.isEmpty {
+                WorkoutRouteSection(workout: workout, route: route, units: units)
+            }
             WorkoutHeartRateSection(start: workout.summary.startedAt, end: workout.summary.endedAt, saved: workout.heartRate)
             if let zones = workout.heartRateSummary { WorkoutZonesSection(summary: zones) }
             ForEach(exerciseOrder, id: \.self) { id in

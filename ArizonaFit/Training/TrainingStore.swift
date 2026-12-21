@@ -29,6 +29,7 @@ final class TrainingStore: ObservableObject {
     // A load invalidates operations started under the previous profile.
     private(set) var generation = UUID()
     var onProfileLoad: (() -> Void)?
+    var milestoneExternalWorkouts: (() -> [ExternalWorkout])?
     @Published private(set) var loadError: String?
     @Published var saveError: String?
     @Published private(set) var isRestoring = false
@@ -68,6 +69,7 @@ final class TrainingStore: ObservableObject {
         }
         retryWatchWorkouts()
         onProfileLoad?()
+        refreshMilestoneAwards()
     }
 
     func retryLoad() { load(file: file, isPrimaryUser: isPrimaryUser) }
@@ -155,6 +157,7 @@ final class TrainingStore: ObservableObject {
             var owner = try ownerFile.loadTraining()
             guard !owner.hasHandled(workout) else { return true }
             owner.workouts.append(workout)
+            owner.awardMilestones(external: milestoneExternalWorkouts?() ?? [])
             try ownerFile.saveTraining(owner)
             return true
         } catch {
@@ -220,7 +223,9 @@ final class TrainingStore: ObservableObject {
                 $0.workouts[index].programCredit?.markedCompleteAt = Date()
             }
             $0.benchmarks.append(result)
-            startProgram(level, from: result, goalMinutes: goalMinutes, now: result.date, data: &$0)
+            if $0.activeSchedule == nil || $0.profile.planDuration == nil {
+                startProgram(level, from: result, goalMinutes: goalMinutes, now: result.date, data: &$0)
+            }
         }
     }
 
@@ -235,42 +240,77 @@ final class TrainingStore: ObservableObject {
     struct GoalChangePreview: Identifiable {
         let id = UUID()
         let goal: TrainingGoal
+        let duration: TrainingPlanDuration?
+        let daysPerWeek: Int
+        let goalMinutes: Int
         let program: Program?
+        let scheduledDays: [UUID: TrainingDay]?
         let replacesProgram: Bool
         fileprivate let generation: UUID
         fileprivate let currentGoal: TrainingGoal
+        fileprivate let currentDuration: TrainingPlanDuration?
+        fileprivate let currentDaysPerWeek: Int
+        fileprivate let currentPlanMinutes: Int?
         fileprivate let currentProgram: Program?
         fileprivate let inputs: ProgramInputs?
     }
 
     func previewGoalChange(to goal: TrainingGoal, goalMinutes: Int) -> GoalChangePreview? {
-        guard !loadFailed, goal != profile.goal else { return nil }
-        let inputs = programInputs(for: goal, goalMinutes: goalMinutes)
+        guard goal != profile.goal else { return nil }
+        return previewPlan(goal: goal, duration: profile.planDuration, daysPerWeek: profile.daysPerWeek,
+                           goalMinutes: profile.planMinutes ?? goalMinutes)
+    }
+
+    func previewPlan(goal: TrainingGoal, duration: TrainingPlanDuration?, daysPerWeek: Int,
+                     goalMinutes: Int, now: Date = Date()) -> GoalChangePreview? {
+        guard !loadFailed, (3...6).contains(daysPerWeek),
+              duration?.endDay.map({ $0 >= TrainingDay(now, calendar: .current) }) != false else { return nil }
+        let inputs = programInputs(for: goal, daysPerWeek: daysPerWeek, goalMinutes: goalMinutes)
         guard data.program == nil || inputs != nil else { return nil }
+        let program = inputs.map { generator.program(currentLevel, $0) }
+        var scheduledDays: [UUID: TrainingDay]?
+        if let program, let duration {
+            var draft = data
+            draft.profile.planDuration = duration
+            draft.profile.daysPerWeek = daysPerWeek
+            if installConfiguredProgram(program, now: now, data: &draft) {
+                let ids = Set(program.weeks.flatMap(\.sessions).map(\.id))
+                scheduledDays = Dictionary(draft.activeSchedule?.entries.filter { ids.contains($0.id) }
+                    .map { ($0.id, $0.day) } ?? [], uniquingKeysWith: { _, day in day })
+            } else {
+                return nil
+            }
+        }
         return GoalChangePreview(
-            goal: goal, program: inputs.map { generator.program(currentLevel, $0) },
+            goal: goal, duration: duration, daysPerWeek: daysPerWeek, goalMinutes: goalMinutes,
+            program: program, scheduledDays: scheduledDays,
             replacesProgram: data.program != nil, generation: generation,
-            currentGoal: profile.goal, currentProgram: data.program, inputs: inputs)
+            currentGoal: profile.goal, currentDuration: profile.planDuration, currentDaysPerWeek: profile.daysPerWeek,
+            currentPlanMinutes: profile.planMinutes, currentProgram: data.program, inputs: inputs)
     }
 
     @discardableResult
     func applyGoalChange(_ preview: GoalChangePreview, goalMinutes: Int, now: Date = Date()) -> Bool {
         guard !loadFailed, preview.generation == generation, preview.currentGoal == profile.goal,
-              preview.currentProgram == data.program,
-              preview.inputs == programInputs(for: preview.goal, goalMinutes: goalMinutes) else { return false }
-        return update {
-            $0.profile.goal = preview.goal
-            $0.profileUpdatedAt = now
-            if let program = preview.program {
-                installProgram(program, now: now, data: &$0)
-            }
-        }
+              preview.currentDuration == profile.planDuration, preview.currentDaysPerWeek == profile.daysPerWeek,
+              preview.currentPlanMinutes == profile.planMinutes, preview.currentProgram == data.program,
+              preview.goalMinutes == goalMinutes,
+              preview.inputs == programInputs(for: preview.goal, daysPerWeek: preview.daysPerWeek, goalMinutes: goalMinutes),
+              preview.duration?.endDay.map({ $0 >= TrainingDay(now, calendar: .current) }) != false else { return false }
+        var proposed = data
+        proposed.profile.goal = preview.goal
+        proposed.profile.planDuration = preview.duration
+        if preview.duration != nil { proposed.profile.planMinutes = goalMinutes }
+        proposed.profile.daysPerWeek = preview.daysPerWeek
+        proposed.profileUpdatedAt = now
+        if let program = preview.program, !installConfiguredProgram(program, now: now, data: &proposed) { return false }
+        return update { $0 = proposed }
     }
 
-    private func programInputs(for goal: TrainingGoal, goalMinutes: Int) -> ProgramInputs? {
+    private func programInputs(for goal: TrainingGoal, daysPerWeek: Int, goalMinutes: Int) -> ProgramInputs? {
         data.programBenchmark.map {
             ProgramInputs(benchmark: $0, equipment: profile.equipment,
-                          dailyGoalMinutes: goalMinutes, daysPerWeek: profile.daysPerWeek, goal: goal)
+                          dailyGoalMinutes: goalMinutes, daysPerWeek: daysPerWeek, goal: goal)
         }
     }
 
@@ -278,25 +318,60 @@ final class TrainingStore: ObservableObject {
     /// `advance` moves to the next level (used when a block is complete).
     /// Workouts already done stay in history; the new block starts at week 1.
     func rebuildProgram(goalMinutes: Int, advance: Bool = false, now: Date = Date()) {
-        guard let latest = data.programBenchmark else { return }
+        guard let latest = data.programBenchmark, !data.planHasEnded(on: now) else { return }
         let level = advance ? currentLevel.next : currentLevel
         update {
             startProgram(level, from: latest, goalMinutes: goalMinutes, now: now, data: &$0)
         }
     }
 
-    private func startProgram(_ level: ProgramLevel, from benchmark: BenchmarkResult, goalMinutes: Int,
-                              now: Date, data: inout TrainingData) {
-        let program = generator.program(level, ProgramInputs(
-            benchmark: benchmark, equipment: data.profile.equipment,
-            dailyGoalMinutes: goalMinutes, daysPerWeek: data.profile.daysPerWeek, goal: data.profile.goal))
-        installProgram(program, now: now, data: &data)
+    func advanceCalendarPlanIfNeeded(goalMinutes: Int, now: Date = Date(), calendar: Calendar = .current) {
+        guard let next = calendarBlockPreview(goalMinutes: goalMinutes, startingOn: now, calendar: calendar) else { return }
+        update {
+            $0.program = next.program
+            $0.programStartedAt = next.programStartedAt
+            $0.trainingSchedule = next.trainingSchedule
+        }
     }
 
-    private func installProgram(_ program: Program, now: Date, data: inout TrainingData) {
+    /// Preview the same rollover that will run on that day, without saving a new block.
+    func calendarBlockPreview(goalMinutes: Int, startingOn now: Date, calendar: Calendar = .current) -> TrainingData? {
+        guard !loadFailed, profile.planDuration != nil, !data.planHasEnded(on: now, calendar: calendar),
+              let program = data.program, let schedule = data.activeSchedule, let benchmark = data.programBenchmark else { return nil }
+        let today = TrainingDay(now, calendar: calendar)
+        let sessionIDs = Set(program.weeks.flatMap(\.sessions).map(\.id))
+        let lastDay = schedule.entries.filter { sessionIDs.contains($0.id) }.map(\.day).max()
+        guard let lastDay, lastDay < today, !schedule.isPaused(today) else { return nil }
+
+        var next = data
+        startProgram(blockIsFinished ? currentLevel.next : currentLevel, from: benchmark, goalMinutes: goalMinutes,
+                     now: now, calendar: calendar, data: &next)
+        guard next.activeSchedule?.entries.contains(where: { $0.day >= today && !sessionIDs.contains($0.id) }) == true else { return nil }
+        return next
+    }
+
+    private func startProgram(_ level: ProgramLevel, from benchmark: BenchmarkResult, goalMinutes: Int,
+                              now: Date, calendar: Calendar = .current, data: inout TrainingData) {
+        let program = generator.program(level, ProgramInputs(
+            benchmark: benchmark, equipment: data.profile.equipment,
+            dailyGoalMinutes: data.profile.planMinutes ?? goalMinutes, daysPerWeek: data.profile.daysPerWeek, goal: data.profile.goal))
+        installProgram(program, now: now, calendar: calendar, data: &data)
+    }
+
+    private func installProgram(_ program: Program, now: Date, calendar: Calendar = .current, data: inout TrainingData) {
         data.program = program
         data.programStartedAt = now
-        data.arrangeScheduleForNewProgram(now: now)
+        data.arrangeScheduleForNewProgram(now: now, calendar: calendar)
+    }
+
+    private func installConfiguredProgram(_ program: Program, now: Date, data: inout TrainingData) -> Bool {
+        if data.trainingSchedule?.weekdays.count != data.profile.daysPerWeek {
+            data.trainingSchedule?.weekdays = TrainingSchedule.defaultWeekdays(frequency: data.profile.daysPerWeek)
+        }
+        installProgram(program, now: now, data: &data)
+        guard data.profile.planDuration != nil else { return true }
+        let ids = Set(program.weeks.flatMap(\.sessions).map(\.id))
+        return data.activeSchedule?.entries.contains { ids.contains($0.id) } == true
     }
 
     // MARK: Training calendar
@@ -304,6 +379,7 @@ final class TrainingStore: ObservableObject {
     func saveSchedule(_ proposed: TrainingSchedule, replacing original: TrainingSchedule?,
                       completed: Set<UUID>, now: Date = Date()) -> Bool {
         guard data.trainingSchedule == original, data.program?.id == proposed.programID,
+              proposed.endDay == profile.planDuration?.endDay,
               log.completedSessionIDs == completed, (3...6).contains(proposed.weekdays.count),
               proposed.weekdays.isSubset(of: Set(1...7)) else { return false }
         var schedule = proposed
@@ -396,7 +472,20 @@ final class TrainingStore: ObservableObject {
             $0.workouts.removeAll { $0.id == id }
             $0.deletedWorkoutIDs.insert(id)   // so iCloud sync doesn't bring it back
             $0.workoutFeedback.removeValue(forKey: id)
+            $0.savedRoutes.removeValue(forKey: id)
         }
+    }
+
+    @discardableResult
+    func editRoute(for id: UUID, name: String? = nil, isFavorite: Bool? = nil, now: Date = Date()) -> Bool {
+        guard data.workouts.contains(where: { $0.id == id && $0.route?.isEmpty == false }) else { return false }
+        let prior = data.savedRoutes[id]
+        let cleanedName = name.map { String($0.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80)) }
+        let updatedName = cleanedName ?? prior?.name ?? ""
+        let updatedFavorite = isFavorite ?? prior?.isFavorite ?? false
+        if updatedName == (prior?.name ?? ""), updatedFavorite == (prior?.isFavorite ?? false) { return true }
+        let date = max(now, prior?.updatedAt.addingTimeInterval(0.001) ?? now)
+        return update { $0.savedRoutes[id] = SavedRoute(name: updatedName, isFavorite: updatedFavorite, updatedAt: date) }
     }
 
     @discardableResult
@@ -408,6 +497,51 @@ final class TrainingStore: ObservableObject {
         return update {
             $0.workoutFeedback[id] = WorkoutFeedbackEdit(feedback: value, now: now, after: $0.workoutFeedback[id])
         }
+    }
+
+    // MARK: Personal milestones
+
+    @discardableResult
+    func saveMilestone(id: UUID, title: String, target: MilestoneTarget, external: [ExternalWorkout]? = nil,
+                       now: Date = Date()) -> Bool {
+        let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, target.isValid, !data.deletedMilestoneIDs.contains(id) else { return false }
+        let previous = data.milestones[id]
+        let targetSetAt = previous.flatMap { $0.target == target ? $0.targetSetAt : nil } ?? now
+        let milestone = PersonalMilestone(id: id, title: name, target: target,
+                                          targetSetAt: targetSetAt,
+                                          updatedAt: now)
+        return update(external: external, now: now) { $0.milestones[id] = milestone }
+    }
+
+    @discardableResult
+    func completeMilestoneEvent(id: UUID, now: Date = Date()) -> Bool {
+        guard let event = data.milestones[id], event.target.metric == .event,
+              data.milestoneAwards[id] == nil else { return false }
+        return update(now: now) {
+            $0.milestoneAwards[id] = MilestoneAward(title: event.title, target: event.target,
+                                                     earnedAt: now, revision: event.revision)
+        }
+    }
+
+    func deleteMilestone(id: UUID) {
+        update {
+            $0.milestones.removeValue(forKey: id)
+            $0.deletedMilestoneIDs.insert(id)
+        }
+    }
+
+    func refreshMilestoneAwards(external: [ExternalWorkout]? = nil, now: Date = Date()) {
+        guard !loadFailed else { return }
+        var next = data
+        next.awardMilestones(external: scopedMilestoneWorkouts(external), now: now)
+        if next.milestoneAwards != data.milestoneAwards {
+            update(external: external, now: now) { $0.milestoneAwards = next.milestoneAwards }
+        }
+    }
+
+    private func scopedMilestoneWorkouts(_ external: [ExternalWorkout]?) -> [ExternalWorkout] {
+        allowsOwnerServices ? external ?? milestoneExternalWorkouts?() ?? [] : []
     }
 
     // MARK: Custom workouts
@@ -476,10 +610,19 @@ final class TrainingStore: ObservableObject {
     }
 
     @discardableResult
-    private func update(notify: Bool = true, _ change: (inout TrainingData) -> Void) -> Bool {
+    private func update(notify: Bool = true, external: [ExternalWorkout]? = nil, now: Date = Date(),
+                        _ change: (inout TrainingData) -> Void) -> Bool {
         guard !loadFailed else { return false }
         var next = data
         change(&next)
+        if next.profile.units != data.profile.units, notify {
+            next.preserveLoggedWeightUnits(data.profile.units)
+        }
+        if !next.milestones.isEmpty,
+           next.workouts != data.workouts || next.benchmarks != data.benchmarks ||
+           next.milestones != data.milestones || next.profile.units != data.profile.units {
+            next.awardMilestones(external: scopedMilestoneWorkouts(external), now: now)
+        }
         do {
             try file.saveTraining(next)
             saveError = nil

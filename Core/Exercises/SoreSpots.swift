@@ -107,10 +107,12 @@ enum JointLoad {
         ExerciseLibrary.ID.briskWalk: [.ankle], ExerciseLibrary.ID.easyRun: [.knee, .ankle, .hip],
         ExerciseLibrary.ID.runWalkTest: [.knee, .ankle, .hip], OutdoorCardio.indoorWalk: [.ankle],
         OutdoorCardio.jogInPlace: [.knee, .ankle], OutdoorCardio.treadmill: [.knee, .ankle, .hip],
+        OutdoorCardio.treadmillWalk: [.ankle], OutdoorCardio.treadmillRun: [.knee, .ankle, .hip],
         "jumping-jacks": [.knee, .ankle], "jump-rope": [.ankle, .knee], "high-knees": [.knee, .ankle, .hip],
         "mountain-climbers": [.wrist, .shoulder, .hip], "burpee": [.wrist, .shoulder, .knee, .ankle, .lowerBack],
         LowImpact.stepJacks: [], LowImpact.march: [.hip], LowImpact.stepBackBurpee: [.wrist, .shoulder, .knee, .lowerBack],
-        "bike-ride": [], "stationary-bike": [], "elliptical": [], "rowing-machine": [.lowerBack],
+        "bike-ride": [], "stationary-bike": [], "air-bike": [], "elliptical": [],
+        "rowing-machine": [.lowerBack], "ski-trainer": [.lowerBack, .shoulder],
         "stair-climber": [.knee, .ankle], "hike": [.knee, .ankle], "swim": [.shoulder, .neck],
         // Mobility that puts weight on a joint
         "worlds-greatest-stretch": [.hip], "hip-flexor-stretch": [.knee], "cat-cow": [.wrist],
@@ -139,7 +141,7 @@ enum SoreSpotSwap {
     private static let notSubstitutes: Set<String> = [ExerciseLibrary.ID.runWalkTest, "swim", "hike", "kb-turkish-get-up"]
 
     static func adjust(_ plan: WorkoutPlan, avoiding spots: Set<SoreSpot>, equipment: Set<Equipment>,
-                       library: ExerciseLibrary = .bundled, lowImpact: Bool = false, allowEmpty: Bool = false) -> (plan: WorkoutPlan, changes: [Change], removedBlocks: [Int]) {
+                       library: ExerciseLibrary = .bundled, lowImpact: Bool = false, lowSpinalLoad: Bool = false, allowEmpty: Bool = false) -> (plan: WorkoutPlan, changes: [Change], removedBlocks: [Int]) {
         guard !spots.isEmpty else { return (plan, [], []) }
         var adjusted = plan
         var changes: [String: Change] = [:]
@@ -150,7 +152,7 @@ enum SoreSpotSwap {
             guard let exercise = library.exercise(id: id) else { continue }
             let hits = JointLoad.spots(for: exercise).intersection(spots)
             guard !hits.isEmpty else { continue }
-            if let stand = substitute(for: exercise, avoiding: spots, equipment: equipment, used: used, library: library, lowImpact: lowImpact, sameMetric: allowEmpty && plan.interval != nil) {
+            if let stand = substitute(for: exercise, avoiding: spots, equipment: equipment, used: used, library: library, lowImpact: lowImpact, lowSpinalLoad: lowSpinalLoad, sameMetric: allowEmpty && plan.interval != nil) {
                 adjusted.blocks[index].exerciseID = stand.id
                 adjusted.blocks[index].sets = adjusted.blocks[index].sets.map { convert($0, from: exercise, to: stand) }
                 used.insert(stand.id)
@@ -160,7 +162,7 @@ enum SoreSpotSwap {
                 changes[id] = Change(from: id, to: nil, spots: hits)
             }
         }
-        for index in removed.reversed() { adjusted.blocks.remove(at: index) }
+        adjusted.removeAdaptedBlocks(removed)
         // Nothing left to do: keep the workout as it was rather than an empty one.
         guard allowEmpty || !adjusted.blocks.isEmpty else { return (plan, [], []) }
         if !changes.isEmpty { adjusted.id = UUID() }
@@ -172,13 +174,14 @@ enum SoreSpotSwap {
     /// The best stand-in that loads none of the sore spots, or nil.
     static func substitute(for exercise: Exercise, avoiding spots: Set<SoreSpot>, equipment: Set<Equipment>,
                            used: Set<String> = [], library: ExerciseLibrary = .bundled, lowImpact: Bool = false,
-                           familiar: Set<String> = [], sameMetric: Bool = false) -> Exercise? {
+                           lowSpinalLoad: Bool = false, familiar: Set<String> = [], sameMetric: Bool = false) -> Exercise? {
         let related = relatedPatterns(exercise.pattern)
         let muscles = MuscleMap.muscles(for: exercise)
         let candidates = library.exercises.filter { candidate in
             candidate.id != exercise.id
                 && !notSubstitutes.contains(candidate.id)
                 && (!lowImpact || !LowImpact.isHighImpact(candidate.id))
+                && (!lowSpinalLoad || !LowSpinalLoad.isHigherLoad(candidate.id))
                 && (!sameMetric || candidate.metric == exercise.metric)
                 && candidate.kind == exercise.kind
                 && related.contains(candidate.pattern)
@@ -191,7 +194,7 @@ enum SoreSpotSwap {
             if candidate.metric == exercise.metric { total += 2 }
             if candidate.isWeighted == exercise.isWeighted { total += 1 }
             // Variety for strength work; walking twice in a walk/run session is fine.
-            if candidate.kind == .strength, used.contains(candidate.id) { total -= 2.5 }
+            if !sameMetric, candidate.kind == .strength, used.contains(candidate.id) { total -= 2.5 }
             if let rank = cardioPreference.firstIndex(of: candidate.id) {
                 total += Double(cardioPreference.count - rank) * 0.1
             }

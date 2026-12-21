@@ -24,7 +24,16 @@ struct EquipmentSettingsView: View {
                     NavigationLink {
                         EquipmentLocationEditor(id: location.id)
                     } label: {
-                        Text(location.displayName)
+                        LabeledContent {
+                            Text("\(location.equipment.count.formatted()) items")
+                        } label: {
+                            VStack(alignment: .leading) {
+                                Text(location.displayName)
+                                if location.id == training.profile.defaultEquipmentLocationID {
+                                    Text("Default").font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                        }
                     }
                 }
                 Button("Add location", systemImage: "plus") {
@@ -47,30 +56,38 @@ private struct EquipmentLocationEditor: View {
     @EnvironmentObject private var training: TrainingStore
     @Environment(\.dismiss) private var dismiss
     let id: String
+    @State private var addingEquipment = false
     @State private var confirmingDelete = false
     @State private var renaming = false
     @State private var name = ""
 
     var body: some View {
         if let location = training.profile.equipmentLocation(id) {
+            let inventory = location.equipment.filter { $0 != .gym }
+                .sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
             List {
                 Section {
-                    ForEach(Equipment.allCases, id: \.self) { item in
-                        Toggle(LocalizedStringKey(item.displayName), isOn: Binding(
-                            get: { training.profile.equipmentLocation(id)?.equipment.contains(item) == true },
-                            set: { has in
-                                training.updateProfile { profile in
-                                    guard var equipment = profile.equipmentLocation(id)?.equipment else { return }
-                                    if has { equipment.insert(item) } else { equipment.remove(item) }
-                                    profile.setEquipment(equipment, at: id)
-                                }
-                            }
-                        ))
+                    if inventory.isEmpty {
+                        Text("No equipment added").foregroundStyle(.secondary)
+                    }
+                    ForEach(inventory, id: \.self) { item in
+                        Text(LocalizedStringKey(item.displayName))
+                    }
+                    .onDelete { offsets in
+                        let removed = offsets.map { inventory[$0] }
+                        training.updateProfile { profile in
+                            guard let current = profile.equipmentLocation(id) else { return }
+                            profile.setEquipment(current.equipment.subtracting(removed), at: id)
+                        }
                     }
                 } footer: {
                     if location.equipment.contains(.gym) {
-                        Text("Gym machines includes access to all listed equipment.")
+                        Text("This location previously used Full gym access. Add the equipment available here individually.")
                     }
+                }
+                Section {
+                    Button("Add equipment", systemImage: "plus") { addingEquipment = true }
+                        .disabled(inventory.count == Equipment.inventoryOptions.count)
                 }
                 if location.isCustom {
                     Section {
@@ -83,6 +100,20 @@ private struct EquipmentLocationEditor: View {
                 }
             }
             .navigationTitle(location.displayName)
+            .toolbar {
+                if !inventory.isEmpty {
+                    ToolbarItem(placement: .primaryAction) { EditButton() }
+                }
+            }
+            .sheet(isPresented: $addingEquipment) {
+                AddEquipmentView(existing: location.equipment) { selected in
+                    training.updateProfile { profile in
+                        guard let current = profile.equipmentLocation(id) else { return }
+                        profile.setEquipment(current.equipment.subtracting([.gym]).union(selected), at: id)
+                    }
+                }
+                .trainingSaveAlert(training)
+            }
             .alert("Rename equipment location", isPresented: $renaming) {
                 TextField("Name", text: $name)
                 Button("Cancel", role: .cancel) {}
@@ -96,6 +127,55 @@ private struct EquipmentLocationEditor: View {
             } message: {
                 if training.profile.defaultEquipmentLocationID == id {
                     Text("Home will become your default location.")
+                }
+            }
+        }
+    }
+}
+
+private struct AddEquipmentView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var search = ""
+    @State private var selected: Set<Equipment> = []
+    let existing: Set<Equipment>
+    let add: (Set<Equipment>) -> Bool
+
+    var body: some View {
+        let matches = Equipment.inventoryOptions.filter {
+            !existing.contains($0) && (search.isEmpty || $0.displayName.localizedCaseInsensitiveContains(search))
+        }.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+        NavigationStack {
+            List {
+                ForEach(matches, id: \.self) { item in
+                    let isSelected = selected.contains(item)
+                    Button {
+                        if isSelected { selected.remove(item) }
+                        else { selected.insert(item) }
+                    } label: {
+                        HStack {
+                            Text(LocalizedStringKey(item.displayName))
+                            Spacer()
+                            if isSelected { Image(systemName: "checkmark").accessibilityHidden(true) }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                }
+                if matches.isEmpty, !search.isEmpty {
+                    ContentUnavailableView.search(text: search)
+                }
+            }
+            .navigationTitle("Add equipment")
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $search, prompt: "Search equipment")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Add") { if add(selected) { dismiss() } }
+                        .disabled(selected.isEmpty)
                 }
             }
         }

@@ -3,11 +3,8 @@ import UserNotifications
 
 @main
 struct ArizonaFitApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var appModel = AppModel()
-
-    init() {
-        UNUserNotificationCenter.current().delegate = NotificationPresenter.shared
-    }
 
     var body: some Scene {
         WindowGroup {
@@ -19,5 +16,13 @@ struct ArizonaFitApp: App {
                 .environmentObject(appModel.household)
                 .environmentObject(appModel.insights)
         }
+    }
+}
+
+private final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication,
+                     willFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = NotificationPresenter.shared
+        return true
     }
 }

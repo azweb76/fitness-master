@@ -54,6 +54,8 @@ enum WorkoutSection: String, Codable, Hashable, Sendable {
 /// One exercise with its sets, in order.
 struct PlannedBlock: Codable, Hashable, Sendable {
     var exerciseID: String
+    /// The movement before a stored plan applied its default exercise substitutions.
+    var movementSourceID: String?
     var section: WorkoutSection
     var sets: [PlannedSet]
     /// Neighbouring blocks with the same group form a superset: one set of each, back to back,

@@ -17,11 +17,14 @@ struct ProgramGenerator: Sendable {
         let days = min(max(inputs.daysPerWeek, 3), 6)
         let goal = max(inputs.dailyGoalMinutes, 15)
         let levels = inputs.benchmark.levels
-        let schedule = Self.schedule(days: days, goal: inputs.goal)
+        var profile = TrainingProfile(equipment: inputs.equipment)
+        profile.lowImpact = inputs.lowImpact
+        profile.lowSpinalLoad = inputs.lowSpinalLoad
 
         let weeks: [ProgramWeek] = (1...Self.weeks).map { number in
             let load = Self.weekLoad[number - 1]
             let deload = number == Self.weeks
+            let schedule = Self.schedule(days: days, goal: inputs.goal, week: number)
             let sessions = schedule.enumerated().map { index, scheduledKind in
                 let kind = deload && index == days - 1 ? .benchmark : scheduledKind
                 var plan: WorkoutPlan
@@ -48,11 +51,18 @@ struct ProgramGenerator: Sendable {
                 case .benchmark:
                     plan = FitnessBenchmark.plan()
                 case .hiit:
-                    plan = HIITClass.make(focus: .totalBody, minutes: goal, equipment: inputs.equipment, seed: number)
+                    plan = HIITClass.trainingSession(minutes: goal, equipment: inputs.equipment, seed: number,
+                                                     lowImpact: false, library: library)
                 case .zoneTwo:
                     let exerciseID = (levels[.cardioBase] ?? 1) >= 4 ? ExerciseLibrary.ID.easyRun : ExerciseLibrary.ID.briskWalk
                     let minutes = max(15, Int(Double(goal) * min(load * 0.85, 1)))
                     plan = ZoneTwo.make(exerciseID: exerciseID, minutes: minutes, library: library, exactDuration: true)
+                }
+                if kind != .benchmark, inputs.lowImpact || inputs.lowSpinalLoad {
+                    plan = WorkoutPreparation(plan, profile: profile, library: library).plan
+                    if kind == .cardio && inputs.lowImpact {
+                        plan.title = kind.suggestedTitle(lowImpact: true)
+                    }
                 }
                 let slot = (number - 1) * 6 + index
                 plan.id = Self.childID(of: id, offset: 2 * slot + 2)
@@ -99,13 +109,23 @@ struct ProgramGenerator: Sendable {
         }
     }
 
-    private static func schedule(days: Int, goal: TrainingGoal) -> [SessionKind] {
+    private static func schedule(days: Int, goal: TrainingGoal, week: Int) -> [SessionKind] {
+        let intervals = (2...3).contains(week)
         let sessions: [SessionKind]
         switch goal {
-        case .generalFitness: return schedule(days: days)
-        case .strength: sessions = [.strengthA, .easy, .strengthB, .cardio, .strengthA, .easy]
-        case .muscleGrowth: sessions = [.strengthA, .easy, .strengthB, .strengthA, .easy, .strengthB]
-        case .endurance: sessions = [.zoneTwo, .strengthA, .zoneTwo, .cardio, .easy, .zoneTwo]
+        case .generalFitness:
+            guard intervals else { return schedule(days: days) }
+            switch days {
+            case 3: return [.strengthA, week == 2 ? .zoneTwo : .hiit, .strengthB]
+            case 4: return [.strengthA, .hiit, .zoneTwo, .strengthB]
+            case 5: return [.strengthA, .zoneTwo, .strengthB, .hiit, .easy]
+            default: return [.strengthA, .zoneTwo, .hiit, .easy, .strengthB, .zoneTwo]
+            }
+        case .strength: sessions = [.strengthA, .zoneTwo, .strengthB, .easy, .strengthA, .easy]
+        case .muscleGrowth: sessions = [.strengthA, .zoneTwo, .strengthB, .strengthA, .easy, .strengthB]
+        case .endurance:
+            sessions = [.zoneTwo, .strengthA, days == 3 && week == 3 ? .hiit : .zoneTwo,
+                        intervals ? .hiit : .cardio, .easy, .zoneTwo]
         case .mobility: sessions = [.easy, .strengthA, .easy, .easy, .strengthB, .easy]
         case .returnToExercise: sessions = [.easy, .strengthA, .easy, .strengthB, .easy, .easy]
         case .fiveK: sessions = [.cardio, .strengthA, .cardio, .easy, .cardio, .easy]
@@ -119,9 +139,7 @@ struct ProgramGenerator: Sendable {
         _ kind: SessionKind, programLevel: ProgramLevel, week: Int, load: Double, deload: Bool,
         inputs: ProgramInputs, levels: [FitnessArea: Int], goalMinutes: Int
     ) -> WorkoutPlan {
-        // A gym has dumbbells, benches and bars too.
-        let gym = inputs.equipment.contains(.gym)
-        let owned = gym ? inputs.equipment.union([.dumbbells, .bench, .pullUpBar]) : inputs.equipment
+        let owned = inputs.equipment
         let dumbbells = owned.contains(.dumbbells)
         let push = levels[.pushStrength] ?? 1
         let core = levels[.coreEndurance] ?? 1
@@ -137,6 +155,9 @@ struct ProgramGenerator: Sendable {
         let returning = inputs.goal == .returnToExercise
 
         var main: [PlannedBlock] = []
+        func available(_ id: String) -> Bool {
+            library.exercise(id: id)?.isAvailable(with: owned) == true
+        }
         func add(_ id: String, reps: Int) {
             guard let exercise = library.exercise(id: id), exercise.isAvailable(with: owned) else { return }
             // Peak goes heavier on loaded lifts (fewer reps, more weight); bodyweight work keeps volume.
@@ -173,19 +194,22 @@ struct ProgramGenerator: Sendable {
 
         switch kind {
         case .strengthA:
-            add(gym ? "barbell-back-squat" : dumbbells ? "goblet-squat" : ExerciseLibrary.ID.airSquat, reps: repsForLevel(legs))
-            if gym { add("barbell-bench-press", reps: repsForLevel(push)) } else { add(pushID, reps: pushReps) }
-            add(gym ? "seated-cable-row" : "db-row", reps: repsForLevel(push))
+            let squat = dumbbells ? "goblet-squat" : ExerciseLibrary.ID.airSquat
+            add(available("barbell-back-squat") ? "barbell-back-squat" : squat, reps: repsForLevel(legs))
+            if available("barbell-bench-press") { add("barbell-bench-press", reps: repsForLevel(push)) }
+            else { add(pushID, reps: pushReps) }
+            add(available("seated-cable-row") ? "seated-cable-row" : "db-row", reps: repsForLevel(push))
             addHold(ExerciseLibrary.ID.plank, seconds: plankHold)
         default:
-            add(gym ? "barbell-deadlift" : dumbbells ? "db-rdl" : "glute-bridge", reps: repsForLevel(legs))
-            if gym {
+            let hinge = dumbbells ? "db-rdl" : "glute-bridge"
+            add(available("barbell-deadlift") ? "barbell-deadlift" : hinge, reps: repsForLevel(legs))
+            if available("lat-pulldown") {
                 add("lat-pulldown", reps: repsForLevel(push))
-                add("leg-press", reps: repsForLevel(legs))
             } else {
                 add(dumbbells ? "db-floor-press" : pushID, reps: dumbbells ? repsForLevel(push) : pushReps)
-                add(dumbbells ? "db-split-squat" : "reverse-lunge", reps: repsForLevel(legs))
             }
+            let lunge = dumbbells ? "db-split-squat" : "reverse-lunge"
+            add(available("leg-press") ? "leg-press" : lunge, reps: repsForLevel(legs))
             if dumbbells { add("db-shoulder-press", reps: repsForLevel(push)) }
             add("dead-bug", reps: repsForLevel(core))
         }

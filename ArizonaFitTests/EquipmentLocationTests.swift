@@ -7,11 +7,24 @@ final class EquipmentLocationTests: XCTestCase {
         let profile = try JSONDecoder().decode(TrainingProfile.self, from: legacy)
         XCTAssertEqual(profile.defaultEquipmentLocationID, EquipmentLocation.homeID)
         XCTAssertEqual(profile.defaultEquipmentLocation.equipment, [.barbell, .bench])
-        XCTAssertEqual(profile.equipmentLocation("gym")?.equipment, [.gym])
+        XCTAssertEqual(profile.equipmentLocation("gym")?.equipment, [])
         XCTAssertEqual(profile.equipmentLocation("travel")?.equipment, [])
         XCTAssertEqual(profile.equipmentLocation("outdoors")?.equipment, [])
         XCTAssertTrue(profile.lowImpact)
+        XCTAssertFalse(profile.lowSpinalLoad)
         XCTAssertEqual(try JSONDecoder().decode(TrainingProfile.self, from: JSONEncoder().encode(profile)), profile)
+    }
+
+    func testLegacyGymAccessDoesNotEnableUnlistedMachines() throws {
+        let data = Data(#"{"equipmentLocations":[{"id":"gym","name":"","equipment":["gym","treadmill"]}],"defaultEquipmentLocationID":"gym"}"#.utf8)
+        let profile = try JSONDecoder().decode(TrainingProfile.self, from: data)
+        XCTAssertEqual(profile.defaultEquipmentLocationID, "gym")
+        XCTAssertEqual(profile.equipment, [.gym, .treadmill])
+        XCTAssertFalse(Equipment.inventoryOptions.contains(.gym))
+        let available = ExerciseLibrary.bundled.available(with: profile.equipment).map(\.id)
+        XCTAssertTrue(available.contains(OutdoorCardio.treadmillRun))
+        XCTAssertFalse(available.contains("leg-press"))
+        XCTAssertFalse(available.contains("air-bike"))
     }
 
     func testDeletingDefaultCustomLocationFallsBackToHome() throws {
@@ -53,4 +66,26 @@ final class EquipmentLocationTests: XCTestCase {
         XCTAssertFalse(LowImpact.isHighImpact(replacement.exerciseID))
         XCTAssertNil(replacement.sets.first?.weight)
     }
+
+    func testMovementPreferencesComposeAndPreserveIntervalPrescription() throws {
+        var profile = TrainingProfile(equipment: [.barbell])
+        profile.lowImpact = true
+        profile.lowSpinalLoad = true
+        let interval = IntervalWorkouts.emom([
+            .init("barbell-deadlift", reps: 6), .init("jump-squat", reps: 8)
+        ], minutes: 4)
+        let targets = ProgramWorkoutTargets(plan: interval)
+        let adapted = EquipmentPrescription(plan: interval, targets: targets, profile: profile,
+                                           equipment: profile.equipment)
+        XCTAssertTrue(adapted.canStart)
+        XCTAssertEqual(adapted.plan.blocks.map(\.exerciseID),
+                       ["glute-bridge", "squat-calf-raise", "glute-bridge", "squat-calf-raise"])
+        XCTAssertEqual(adapted.plan.interval, interval.interval)
+        XCTAssertEqual(adapted.plan.blocks.flatMap(\.sets), interval.blocks.flatMap(\.sets))
+        XCTAssertEqual(adapted.spinalLoadChanges, [.init(from: "barbell-deadlift", to: "glute-bridge")])
+        XCTAssertEqual(adapted.targets?.positionsByBlock, targets.positionsByBlock)
+        XCTAssertEqual(adapted.targets?.adapted, true)
+        XCTAssertEqual(try JSONDecoder().decode(TrainingProfile.self, from: JSONEncoder().encode(profile)), profile)
+    }
+
 }

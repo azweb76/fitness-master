@@ -38,8 +38,19 @@ final class ExerciseLibraryTests: XCTestCase {
     }
 
     func testBenchmarkExercisesExist() {
-        for id in [ExerciseLibrary.ID.pushUp, ExerciseLibrary.ID.plank, ExerciseLibrary.ID.airSquat, ExerciseLibrary.ID.runWalkTest] {
+        for id in BenchmarkTest.allCases.map(\.exerciseID) {
             XCTAssertNotNil(library.exercise(id: id), id)
+        }
+    }
+
+    func testGenericCardioIsSelectableAndLegacyEntriesStillResolve() {
+        let cardio = library.exercises(kind: .cardio)
+        for id in [ExerciseLibrary.ID.briskWalk, ExerciseLibrary.ID.easyRun, OutdoorCardio.treadmillWalk, OutdoorCardio.treadmillRun] {
+            XCTAssertEqual(cardio.filter { $0.id == id }.map(\.metric), [.duration])
+        }
+        for id in [ExerciseLibrary.ID.runWalkTest, OutdoorCardio.treadmill] {
+            XCTAssertFalse(cardio.contains { $0.id == id })
+            XCTAssertNotNil(library.exercise(id: id))
         }
     }
 
@@ -66,8 +77,9 @@ final class ExpandedCatalogTests: XCTestCase {
         XCTAssertGreaterThan(library.exercises.count, 140)
     }
 
-    func testGymCoversEverything() {
-        XCTAssertTrue(library.exercises.allSatisfy { $0.isAvailable(with: [.gym]) })
+    func testIndividualEquipmentCoversEveryExercise() {
+        XCTAssertTrue(library.exercises.allSatisfy { $0.isAvailable(with: Set(Equipment.inventoryOptions)) })
+        XCTAssertTrue(library.available(with: [.gym]).allSatisfy(\.isBodyweight))
         let curl = library.exercise(id: "db-incline-curl")!
         XCTAssertFalse(curl.isAvailable(with: [.dumbbells]))
         XCTAssertTrue(curl.isAvailable(with: [.dumbbells, .bench]))
@@ -88,8 +100,8 @@ final class FormGuideTests: XCTestCase {
             XCTAssertFalse(guide?.mistakes.isEmpty ?? true, exercise.id)
             XCTAssertFalse(guide?.helps.isEmpty ?? true, "No 'how it helps' for \(exercise.id)")
         }
-        let ids = Set(ExerciseLibrary.bundled.exercises.map(\.id))
-        XCTAssertTrue(Set(FormGuides.all.keys).isSubset(of: ids), "Form notes for unknown exercises")
+        let unknown = FormGuides.all.keys.filter { ExerciseLibrary.bundled.exercise(id: $0) == nil }
+        XCTAssertTrue(unknown.isEmpty, "Form notes for unknown exercises: \(unknown.sorted())")
     }
 
     func testDemoSearchURLIsEncoded() throws {
@@ -130,13 +142,30 @@ final class ExerciseGroupingTests: XCTestCase {
     func testGroupsCoverEveryExerciseOnce() {
         let library = ExerciseLibrary.bundled
         let groups = library.groupedByEquipment()
-        XCTAssertEqual(groups.map(\.group), [.bodyweight, .dumbbells, .barbell, .kettlebell, .bands, .gym])
+        XCTAssertEqual(groups.map(\.group), [.bodyweight, .dumbbells, .barbell, .kettlebell, .bands,
+                                             .cableMachine, .cardioMachines, .strengthMachines, .pullUpBar])
         XCTAssertEqual(groups.flatMap(\.exercises).count, library.exercises.count)
         XCTAssertTrue(groups[0].exercises.contains { $0.id == "push-up" })
         XCTAssertTrue(groups[1].exercises.contains { $0.id == "goblet-squat" })
         XCTAssertTrue(groups[2].exercises.contains { $0.id == "barbell-curl" })
-        XCTAssertTrue(groups[5].exercises.contains { $0.id == "barbell-deadlift" })
+        XCTAssertEqual(Set(groups.first { $0.group == .cardioMachines }?.exercises.map(\.id) ?? []),
+                       ["stationary-bike", "air-bike", "rowing-machine", "ski-trainer",
+                        OutdoorCardio.treadmillWalk, OutdoorCardio.treadmillRun, "elliptical", "stair-climber"])
+        XCTAssertTrue(groups.first { $0.group == .barbell }?.exercises.contains { $0.id == "barbell-deadlift" } == true)
+        XCTAssertTrue(groups.first { $0.group == .strengthMachines }?.exercises.contains { $0.id == "leg-press" } == true)
         XCTAssertTrue(groups[0].exercises.allSatisfy(\.isBodyweight))
+    }
+
+    func testCableMachineUnlocksCableExercisesWithoutOtherGymMachines() {
+        let library = ExerciseLibrary.bundled
+        let cableIDs = Set(library.groupedByEquipment().first { $0.group == .cableMachine }?.exercises.map(\.id) ?? [])
+        XCTAssertEqual(cableIDs, ["lat-pulldown", "seated-cable-row", "cable-triceps-pushdown", "cable-curl",
+                                  "cable-fly", "cable-face-pull", "cable-woodchop"])
+        let home = Set(library.available(with: [.cableMachine]).map(\.id))
+        XCTAssertTrue(cableIDs.isSubset(of: home))
+        XCTAssertFalse(home.contains("leg-press"))
+        XCTAssertFalse(home.contains("leg-curl"))
+        XCTAssertTrue(library.available(with: [.legPress]).contains { $0.id == "leg-press" })
     }
 }
 

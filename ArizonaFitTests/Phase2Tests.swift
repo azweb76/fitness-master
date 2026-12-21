@@ -50,12 +50,12 @@ final class ProgramLevelTests: XCTestCase {
         XCTAssertLessThan(firstRun(.foundations), firstRun(.build))
     }
 
-    func testGymVariantUsesGymLifts() {
-        let program = generator.program(.build, inputs([.gym]))
+    func testPlanUsesIndividuallyListedEquipment() {
+        let owned: Set<Equipment> = [.barbell, .barbellRack, .bench, .cableMachine, .legPress]
+        let program = generator.program(.build, inputs(owned))
         let ids = Set(program.weeks.flatMap { $0.sessions.flatMap { $0.plan.blocks.map(\.exerciseID) } })
         XCTAssertTrue(ids.isSuperset(of: ["barbell-back-squat", "barbell-bench-press", "barbell-deadlift",
                                           "lat-pulldown", "leg-press", "seated-cable-row"]))
-        let owned: Set<Equipment> = [.gym, .dumbbells, .bench, .pullUpBar]
         for id in ids {
             XCTAssertTrue(ExerciseLibrary.bundled.exercise(id: id)?.isAvailable(with: owned) ?? false, id)
         }

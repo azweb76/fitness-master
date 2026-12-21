@@ -20,13 +20,18 @@ enum ZoneTwo {
     /// Steady cardio that suits a long easy effort, in order of preference. Outdoor ones first.
     static let candidates = [
         ExerciseLibrary.ID.briskWalk, "hike", "bike-ride", ExerciseLibrary.ID.easyRun,
-        OutdoorCardio.treadmill, "stationary-bike", "elliptical", "rowing-machine", OutdoorCardio.indoorWalk,
+        OutdoorCardio.treadmillWalk, OutdoorCardio.treadmillRun, "stationary-bike", "air-bike",
+        "elliptical", "rowing-machine", "ski-trainer", OutdoorCardio.indoorWalk,
     ]
 
-    /// The activities the person can do with what they own (a gym adds the machines).
+    /// The activities available with the equipment at the workout location.
     static func activities(equipment: Set<Equipment>, library: ExerciseLibrary = .bundled) -> [String] {
-        let owned = Equipment.expanding(equipment)
-        return candidates.filter { library.exercise(id: $0)?.isAvailable(with: owned) == true }
+        candidates.filter { library.exercise(id: $0)?.isAvailable(with: equipment) == true }
+    }
+
+    static func catalogID(for exerciseID: String) -> WorkoutCatalogID {
+        // Keep the saved favorite for the former mixed treadmill option.
+        .zoneTwo(exerciseID == OutdoorCardio.treadmillWalk ? OutdoorCardio.treadmill : exerciseID)
     }
 
     static func make(exerciseID: String, minutes: Int, library: ExerciseLibrary = .bundled,

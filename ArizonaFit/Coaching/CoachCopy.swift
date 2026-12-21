@@ -1,13 +1,13 @@
 import Foundation
 
 enum CoachCopy {
-    static func title(_ action: DailyCoach.Action) -> String {
+    static func title(_ action: DailyCoach.Action, lowImpact: Bool = false) -> String {
         switch action {
         case .recover: String(localized: "Recover your workout")
         case .benchmark: String(localized: "Fitness benchmark")
         case .buildPlan: String(localized: "Build your plan")
         case .nextBlock: String(localized: "Start the next block")
-        case .session(let session): String(localized: String.LocalizationValue(session.scheduled.kind.title))
+        case .session(let session): session.scheduled.kind.suggestedTitle(lowImpact: lowImpact)
         case .indoors: String(localized: "Indoor workout")
         case .shortened(_, let indoors, _):
             indoors ? String(localized: "Shortened indoor workout") : String(localized: "Shortened workout")
@@ -17,6 +17,7 @@ enum CoachCopy {
         case .deferSession: String(localized: "Leave the planned workout for later")
         case .calendar(.paused): String(localized: "Training paused")
         case .calendar(.complete): String(localized: "Today's session is complete")
+        case .calendar(.planEnded): String(localized: "Your training plan has ended")
         case .calendar: String(localized: "Rest day")
         case .browse: String(localized: "Browse workouts")
         }
@@ -49,6 +50,8 @@ enum CoachCopy {
         case .soreSpotConflict: String(localized: "The planned workout still uses an area you marked sore.")
         case .lowImpactUnavailable: String(localized: "The planned workout couldn’t be adapted to your low-impact preference.")
         case .soreSpotSwaps: String(localized: "Some exercises change to work around your sore spots.")
+        case .lowSpinalLoadUnavailable: String(localized: "The planned workout couldn’t be adapted to your low spinal load preference.")
+        case .lowSpinalLoadSwaps: String(localized: "Your low spinal load preference changes some exercises.")
         case .lowImpactSwaps: String(localized: "Your low-impact preference changes some exercises.")
         case .lowReadiness: String(localized: "Your readiness is low today.")
         case .recentTraining: String(localized: "You also logged similar training recently. An easier session is available while your planned workout stays on the list.")

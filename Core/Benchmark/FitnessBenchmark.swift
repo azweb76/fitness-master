@@ -42,8 +42,18 @@ enum BenchmarkTest: String, Codable, CaseIterable, Hashable, Sendable {
         case .pushUps: return ExerciseLibrary.ID.pushUp
         case .plank: return ExerciseLibrary.ID.plank
         case .squats60: return ExerciseLibrary.ID.airSquat
-        case .runWalk12: return ExerciseLibrary.ID.runWalkTest
+        case .runWalk12: return ExerciseLibrary.ID.easyRun
         }
+    }
+
+    func matches(exerciseID: String, target: SetTarget) -> Bool {
+        guard self.target == target else { return false }
+        if self.exerciseID == exerciseID { return true }
+        return self == .runWalk12 && [ExerciseLibrary.ID.briskWalk, ExerciseLibrary.ID.runWalkTest].contains(exerciseID)
+    }
+
+    func matches(_ set: LoggedSet) -> Bool {
+        !set.skipped && matches(exerciseID: set.exerciseID, target: set.target)
     }
 
     var target: SetTarget {
@@ -165,13 +175,25 @@ enum FitnessBenchmark {
         ])
     }
 
+    /// Keep the test target while choosing the reusable movement for this benchmark.
+    static func configureCardio(in plan: WorkoutPlan, walkOnly: Bool) -> WorkoutPlan {
+        var configured = plan
+        for index in configured.blocks.indices where configured.blocks[index].section == .main {
+            let block = configured.blocks[index]
+            if block.sets.contains(where: { BenchmarkTest.runWalk12.matches(exerciseID: block.exerciseID, target: $0.target) }) {
+                configured.blocks[index].exerciseID = walkOnly ? ExerciseLibrary.ID.briskWalk : ExerciseLibrary.ID.easyRun
+            }
+        }
+        return configured
+    }
+
     /// Reads test scores out of a finished benchmark workout. The 12-minute distance comes
     /// from the person (or HealthKit) because the engine doesn't measure distance.
     static func result(
         from log: [LoggedSet], date: Date, runWalkMeters: Double?, restingHeartRate: Int? = nil
     ) -> BenchmarkResult {
         func entry(_ test: BenchmarkTest) -> SetResult? {
-            log.last { $0.exerciseID == test.exerciseID && !$0.skipped && $0.target == test.target }?.result
+            log.last(where: test.matches)?.result
         }
         return BenchmarkResult(
             date: date,

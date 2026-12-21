@@ -30,7 +30,10 @@ struct BenchmarkFlowView: View {
                     }
             }
         case .workout:
-            ActiveWorkoutView(plan: FitnessBenchmark.plan(), units: training.profile.units,
+            let prepared = app.benchmarkPreparation(for: FitnessBenchmark.plan())
+            ActiveWorkoutView(plan: prepared.plan, units: training.profile.units,
+                              soreSpotChanges: prepared.soreSpotChanges, lowImpactChanges: prepared.lowImpactChanges,
+                              spinalLoadChanges: prepared.spinalLoadChanges, isBenchmark: true,
                               saveFinished: { app.saveBenchmarkWorkout($0, request: request) }, onClose: { finished in
                 guard let finished else {
                     onClose()
@@ -42,10 +45,7 @@ struct BenchmarkFlowView: View {
                     return
                 }
                 engine = finished
-                let ranRun = finished.log.contains {
-                    $0.exerciseID == BenchmarkTest.runWalk12.exerciseID && !$0.skipped
-                }
-                if ranRun {
+                if finished.log.contains(where: BenchmarkTest.runWalk12.matches) {
                     step = .distance
                 } else {
                     buildResult(meters: nil)
@@ -78,10 +78,14 @@ struct BenchmarkFlowView: View {
                 testRow("figure.strengthtraining.functional", "Push-ups", "As many good reps as you can")
                 testRow("figure.core.training", "Plank", "Hold as long as you can")
                 testRow("figure.cross.training", "Squats", "As many as you can in 60 seconds")
-                testRow("figure.run", "12-minute run/walk", "Cover as much distance as you can")
+                if training.profile.lowImpact {
+                    testRow("figure.walk", "12-minute walk", "Walk to cover as much distance as you can")
+                } else {
+                    testRow("figure.run", "12-minute run/walk", "Cover as much distance as you can")
+                }
             }
             Section {
-                Label("Do the run/walk outside or on a treadmill so you can read the distance.", systemImage: "info.circle")
+                Label("Use an outdoor route or treadmill where you can measure the distance.", systemImage: "info.circle")
                     .font(.callout)
             }
             if request.programSessionID == nil, training.canSetBenchmarkEstimate {

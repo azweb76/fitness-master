@@ -20,6 +20,7 @@ struct WorkoutCheckpoint: Codable, Equatable {
     let savedAt: Date
     var heartRate: [HeartRateSample] = []
     var route: RouteTrack?
+    var routeWeather: RouteWeather?
     var maxHeartRate: Double?
     var units: UnitSystem?
 
@@ -44,6 +45,7 @@ struct WorkoutCheckpoint: Codable, Equatable {
             heartRateSummary: HeartRateSummary(samples: heartRate, maxHeartRate: maxHeartRate,
                                                setEnds: engine.log.filter { !$0.skipped }.map(\.endedAt)),
             route: route.flatMap { $0.isEmpty ? nil : $0 },
+            routeWeather: route?.isEmpty == false ? routeWeather : nil,
             programCredit: request.programSessionID.map { _ in
                 (request.programTargets ?? ProgramWorkoutTargets(plan: request.plan))
                     .credit(for: engine, timedPrescription: shortened ? request.plan : nil,

@@ -22,7 +22,7 @@ struct EquipmentLocation: Identifiable, Codable, Hashable, Sendable {
     static func presets(homeEquipment: Set<Equipment>) -> [Self] {
         [
             Self(id: homeID, name: "", equipment: homeEquipment),
-            Self(id: "gym", name: "", equipment: [.gym]),
+            Self(id: "gym", name: "", equipment: []),
             Self(id: "travel", name: "", equipment: []),
             Self(id: "outdoors", name: "", equipment: [])
         ]

@@ -37,12 +37,12 @@ struct ActiveWorkoutRequest: Identifiable, Codable, Hashable {
     var skipPreview = false
     /// Minutes between water reminders (outdoor walks and runs on hot days).
     var waterEveryMinutes: Int?
-    /// Records the GPS route (outdoor walks and runs, when route recording is on).
-    var recordsRoute = false
     /// Exercises swapped or left out to go easy on sore spots (shown before starting).
     var soreSpotChanges: [SoreSpotSwap.Change] = []
     /// High-impact exercises swapped for low-impact ones (Low impact only is on; shown before starting).
     var lowImpactChanges: [LowImpact.Change] = []
+    var spinalLoadChanges: [EquipmentPrescription.Change]?
+    var useOriginalMovements: Bool?
     /// Heart rates to stay between during the main part (Zone 2), with nudges when you drift out.
     var zoneRange: HeartRateRange?
     var programTargets: ProgramWorkoutTargets?
@@ -75,7 +75,6 @@ final class AppModel: ObservableObject {
     let insights: InsightsLoader
     let location: LocationService
     let heat: HeatService
-    let routes: RouteRecorder
 
     @Published var selectedTab: AppTab = .today
     @Published var activeWorkout: ActiveWorkoutRequest? {
@@ -84,7 +83,6 @@ final class AppModel: ObservableObject {
             if oldValue != nil {
                 heartRate.stop()
                 resumedWorkout = nil
-                routes.reset()
             }
             if let request = activeWorkout {
                 if training.allowsOwnerServices, resumedWorkout?.engine.isFinished != true {
@@ -102,6 +100,7 @@ final class AppModel: ObservableObject {
     }
 
     private let defaults: UserDefaults
+    private var milestoneUpdates: AnyCancellable?
     private var coachingUpdates: AnyCancellable?
     @Published private(set) var coachTimeBudget: CoachTimeBudget?
     @Published private(set) var coachDeferral: CoachSessionDeferral?
@@ -140,10 +139,10 @@ final class AppModel: ObservableObject {
         self.insights = InsightsLoader(health: self.health)
         self.location = LocationService()
         self.heat = HeatService(location: self.location, defaults: defaults)
-        self.routes = RouteRecorder(location: self.location)
         let stored = defaults.integer(forKey: Keys.dailyGoalMinutes(for: self.household.active))
         self.dailyGoalMinutes = stored > 0 ? stored : AppModel.defaultDailyGoalMinutes
         let health = self.health
+        self.training.milestoneExternalWorkouts = { [weak health] in health?.externalWorkouts ?? [] }
         self.watch.ownerGoalMinutes = { [defaults] in
             let stored = defaults.integer(forKey: "dailyGoalMinutes")
             return stored > 0 ? stored : AppModel.defaultDailyGoalMinutes
@@ -172,6 +171,10 @@ final class AppModel: ObservableObject {
         }
         reloadCoachTimeBudget()
         refreshWorkoutRecovery()
+        milestoneUpdates = self.health.$externalWorkouts
+            .sink { [weak training = self.training] workouts in
+                training?.refreshMilestoneAwards(external: workouts)
+            }
         coachingUpdates = heat.$advice.combineLatest(insights.$recovery, self.health.$externalWorkouts)
             .dropFirst()
             .sink { [weak self] _ in
@@ -194,7 +197,7 @@ final class AppModel: ObservableObject {
     static let goalOptions = [15, 20, 30, 45, 60]
 
     func start(_ session: ProgramSession) {
-        guard canStartWorkout else { return }
+        guard canStartWorkout, canStartPlanSession(session) else { return }
         if session.kind == .benchmark {
             benchmark = BenchmarkRequest(programSessionID: session.id)
         } else {
@@ -204,13 +207,13 @@ final class AppModel: ObservableObject {
 
     /// The session with indoor stand-ins for its walks and runs (hot days). It still counts as the plan's session.
     func startIndoors(_ session: ProgramSession) {
-        guard canStartWorkout else { return }
+        guard canStartWorkout, canStartPlanSession(session), session.kind != .benchmark else { return }
         startProgramWorkout(session, indoors: true)
     }
 
     private func startProgramWorkout(_ session: ProgramSession, indoors: Bool, minutes: Int? = nil) {
         let prescription = training.log.prescription(for: session)
-        let request = ActiveWorkoutRequest(plan: prescription.plan, programSessionID: session.id, kind: session.kind,
+        let request = ActiveWorkoutRequest(plan: displayProgramPlan(prescription.plan, kind: session.kind), programSessionID: session.id, kind: session.kind,
                                            zoneRange: prescription.plan.targetZone.flatMap {
                                                HeartRateRange(zone: $0, maxHeartRate: workoutMaxHeartRate)
                                            }, programTargets: prescription.targets)
@@ -218,8 +221,15 @@ final class AppModel: ObservableObject {
     }
 
     func startShortenedSession(_ session: ProgramSession, indoors: Bool, minutes: Int) {
-        guard canStartWorkout, session.kind != .benchmark else { return }
+        guard canStartWorkout, canStartPlanSession(session), session.kind != .benchmark else { return }
         startProgramWorkout(session, indoors: indoors, minutes: minutes)
+    }
+
+    func canStartPlanSession(_ session: ProgramSession) -> Bool {
+        guard training.profile.planDuration != nil else { return true }
+        return !training.data.planHasEnded(on: Date()) &&
+            training.data.activeSchedule?.entries.contains { $0.id == session.id } == true &&
+            training.data.program?.weeks.contains { $0.sessions.contains(session) } == true
     }
 
     func finishRemainingExercises(in session: ProgramSession) {
@@ -254,27 +264,23 @@ final class AppModel: ObservableObject {
         WorkoutPreparation(plan, profile: training.profile)
     }
 
-    /// Outdoor walks and runs record their route unless route recording is off in Settings.
-    func recordsRoute(for plan: WorkoutPlan) -> Bool {
-        OutdoorCardio.isOutdoor(plan) && RouteRecorder.isEnabled(defaults)
-    }
-
     /// Water reminders for an outdoor walk or run when the heat check says it's warm.
     func waterReminderMinutes(for plan: WorkoutPlan) -> Int? {
         guard OutdoorCardio.isOutdoor(plan) else { return nil }
         return heat.currentAdvice?.waterReminderMinutes
     }
 
-    /// Siri opens Today for setup and recovery. Training recommendations open a preview.
-    func startTodaysWorkout() {
+    /// Opens the coached preview, or Today if the requested session is no longer recommended.
+    func startTodaysWorkout(matching sessionID: UUID? = nil) {
         selectedTab = .today
         guard canStartWorkout, training.data.hasCompletedOnboarding else { return }
-        switch dailyRecommendation().primary {
-        case .session(let session): start(session.scheduled)
-        case .indoors(let session): startIndoors(session.scheduled)
-        case .routine(let routine): start(quick: routine.plan, source: routine.source)
-        case .shortened(let session, let indoors, let minutes):
-            startShortenedSession(session.scheduled, indoors: indoors, minutes: minutes)
+        let action = dailyRecommendation().primary
+        switch action {
+        case .session(let session), .indoors(let session), .shortened(let session, _, _):
+            guard sessionID == nil || sessionID == session.scheduled.id else { return }
+            takeCoachAction(action)
+        case .routine where sessionID == nil:
+            takeCoachAction(action)
         default: break
         }
     }
@@ -329,16 +335,26 @@ final class AppModel: ObservableObject {
                                                ? HeartRateRange(zone: ZoneTwo.zone, maxHeartRate: workoutMaxHeartRate) : nil,
                                            workoutSource: recent.replay.source, prefersSavedInputs: true)
         if kind == .benchmark {
-            guard WorkoutRequirements(plan: plan, profile: training.profile).fitsEquipment else { return }
-            activeWorkout = request
+            let prepared = benchmarkPreparation(for: plan)
+            guard WorkoutRequirements(plan: prepared.plan, profile: training.profile).fitsEquipment else { return }
+            var benchmarkRequest = request
+            benchmarkRequest.plan = prepared.plan
+            benchmarkRequest.lowImpactChanges = prepared.lowImpactChanges
+            benchmarkRequest.spinalLoadChanges = prepared.spinalLoadChanges
+            benchmarkRequest.soreSpotChanges = prepared.soreSpotChanges
+            activeWorkout = benchmarkRequest
         }
         else { presentEquipmentWorkout(request) }
     }
 
     func start(_ challenge: Challenge, day: ChallengeDay) {
         guard canStartWorkout else { return }
-        activeWorkout = ActiveWorkoutRequest(plan: challenge.plan(for: day),
-                                             challengeDay: ChallengeDayRef(challengeID: challenge.id, day: day.number))
+        presentEquipmentWorkout(ActiveWorkoutRequest(plan: challenge.plan(for: day),
+            challengeDay: ChallengeDayRef(challengeID: challenge.id, day: day.number)))
+    }
+
+    func movementFlags(for challenge: Challenge, day: ChallengeDay) -> MovementFlags {
+        training.profile.movementFlags(for: challenge.plan(for: day))
     }
 
     /// Focus session for the weakest area right now.
@@ -386,7 +402,7 @@ final class AppModel: ObservableObject {
             let next = data.scheduledSession(on: now)
             let body = ReminderText.body(nextSession: next?.session, week: next?.week,
                                          streak: training.log(including: health.externalWorkouts).streak(now: now),
-                                         goalMinutes: dailyGoalMinutes)
+                                         goalMinutes: dailyGoalMinutes, lowImpact: data.profile.lowImpact)
             await ReminderScheduler.apply(settings, body: body)
         }
     }

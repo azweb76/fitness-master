@@ -10,6 +10,8 @@ struct OnboardingFlowView: View {
 
     @State private var page: Page = .welcome
     @State private var profile = TrainingProfile()
+    @State private var minutes = AppModel.defaultDailyGoalMinutes
+    @State private var duration: TrainingPlanDuration = .ongoing
 
     var body: some View {
         NavigationStack {
@@ -38,15 +40,19 @@ struct OnboardingFlowView: View {
     }
 
     private var goal: some View {
-        OnboardingPage(symbol: "target", title: "Daily goal",
-                       detail: "How long do you want to train on a workout day? You can change this any time.") {
-            Picker("Training goal", selection: $profile.goal) {
+        OnboardingPage(symbol: "target", title: "Plan setup",
+                       detail: "Choose your workout focus and what you can commit to each week.") {
+            Picker("Workout focus", selection: $profile.goal) {
                 ForEach(TrainingGoal.allCases) { Text($0.title).tag($0) }
             }
-            Picker("Minutes", selection: $app.dailyGoalMinutes) {
+            Stepper(value: $profile.daysPerWeek, in: 3...6) {
+                LabeledContent("Training days per week", value: profile.daysPerWeek.formatted())
+            }
+            Picker("Minutes per workout", selection: $minutes) {
                 ForEach(AppModel.goalOptions, id: \.self) { Text("\($0) min").tag($0) }
             }
             .pickerStyle(.segmented)
+            TrainingPlanDurationPicker(duration: $duration)
         } action: {
             next(.setup)
         }
@@ -61,9 +67,8 @@ struct OnboardingFlowView: View {
                     set: { has in
                         if has { profile.equipment.insert(.dumbbells) } else { profile.equipment.remove(.dumbbells) }
                     }))
-                Stepper(value: $profile.daysPerWeek, in: 3...6) {
-                    LabeledContent("Days per week", value: "\(profile.daysPerWeek)")
-                }
+                Toggle("Low impact", isOn: $profile.lowImpact)
+                Toggle("Low spinal load", isOn: $profile.lowSpinalLoad)
                 Picker("Units", selection: $profile.units) {
                     Text("lb · mi").tag(UnitSystem.imperial)
                     Text("kg · km").tag(UnitSystem.metric)
@@ -94,9 +99,10 @@ struct OnboardingFlowView: View {
         OnboardingPage(symbol: "flag.checkered", title: "Find your starting point",
                        detail: "The benchmark takes about 25 minutes: push-ups, plank, squats and a 12-minute run/walk.",
                        actionTitle: "Take the benchmark") {
-            NavigationLink("Skip benchmark and enter estimates") {
-                BenchmarkEstimateForm(profile: profile)
+            NavigationLink("Enter starting estimates") {
+                BenchmarkEstimateForm(profile: configuredProfile)
             }
+            .buttonStyle(.bordered)
             Button("Later") { finish(startBenchmark: false) }
                 .padding(.top, DesignTokens.spaceXS)
         } action: {
@@ -108,8 +114,15 @@ struct OnboardingFlowView: View {
         withAnimation { self.page = page }
     }
 
+    private var configuredProfile: TrainingProfile {
+        var setup = profile
+        setup.planDuration = duration
+        setup.planMinutes = minutes
+        return setup
+    }
+
     private func finish(startBenchmark: Bool) {
-        guard training.completeOnboarding(profile: profile) else { return }
+        guard training.completeOnboarding(profile: configuredProfile) else { return }
         if startBenchmark { app.startBenchmark() }
     }
 }

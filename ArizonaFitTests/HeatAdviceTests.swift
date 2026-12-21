@@ -90,9 +90,10 @@ final class HeatAdviceTests: XCTestCase {
         XCTAssertEqual(home.blocks.map(\.exerciseID), [OutdoorCardio.indoorWalk, OutdoorCardio.jogInPlace, OutdoorCardio.indoorWalk])
         XCTAssertEqual(home.blocks.map(\.sets), plan.blocks.map(\.sets))
 
-        let gym = OutdoorCardio.indoorPlan(plan, equipment: [.gym])
-        XCTAssertTrue(gym.blocks.allSatisfy { $0.exerciseID == OutdoorCardio.treadmill })
-        for block in home.blocks + gym.blocks {
+        let homeTreadmill = OutdoorCardio.indoorPlan(plan, equipment: [.treadmill])
+        XCTAssertEqual(homeTreadmill.blocks.map(\.exerciseID), [OutdoorCardio.treadmillWalk, OutdoorCardio.treadmillRun, OutdoorCardio.treadmillWalk])
+        XCTAssertEqual(OutdoorCardio.indoorPlan(plan, equipment: [.gym]).blocks, home.blocks)
+        for block in home.blocks + homeTreadmill.blocks {
             XCTAssertNotNil(ExerciseLibrary.bundled.exercise(id: block.exerciseID), block.exerciseID)
         }
     }

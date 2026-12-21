@@ -167,6 +167,7 @@ final class CloudSyncService: ObservableObject {
             let remote = try Self.data(in: existing)
             merged = TrainingMerge.merge(local: store.data, remote: remote)
             guard store.replaceAll(with: merged) else { throw CocoaError(.fileWriteUnknown) }
+            merged = store.data
             if merged == remote { return }
         }
         let record = existing ?? CKRecord(recordType: "Training", recordID: Self.recordID)

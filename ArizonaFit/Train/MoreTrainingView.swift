@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct TodayMoreTraining: View {
+struct MoreTrainingView: View {
     @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var training: TrainingStore
 
@@ -20,11 +20,6 @@ struct TodayMoreTraining: View {
             }
 
             Section {
-                NavigationLink {
-                    ChallengesListView()
-                } label: {
-                    Label("Challenges", systemImage: "trophy")
-                }
                 ForEach(training.activeChallenges, id: \.challenge.id) { progress in
                     ChallengeTodayCard(progress: progress) {
                         if let day = progress.nextDay { app.start(progress.challenge, day: day) }
@@ -34,9 +29,7 @@ struct TodayMoreTraining: View {
 
             Section {
                 if let focus = app.focusSuggestion() {
-                    NavigationLink {
-                        SessionDetailView(plan: focus.plan, isDone: false) { app.start(quick: focus.plan, skipPreview: true) }
-                    } label: {
+                    Button { app.start(quick: focus.plan) } label: {
                         Label {
                             VStack(alignment: .leading) {
                                 Text("Focus session")
@@ -47,11 +40,7 @@ struct TodayMoreTraining: View {
                         }
                     }
                 }
-                NavigationLink {
-                    SessionDetailView(plan: QuickWorkouts.deskReset, isDone: false) {
-                        app.start(quick: QuickWorkouts.deskReset, skipPreview: true, source: .builtIn(.deskReset))
-                    }
-                } label: {
+                Button { app.start(quick: QuickWorkouts.deskReset, source: .builtIn(.deskReset)) } label: {
                     Label("5-minute desk reset", systemImage: "figure.stand")
                 }
             }

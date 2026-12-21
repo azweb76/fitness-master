@@ -57,17 +57,17 @@ struct Correlations: Sendable {
         }
 
         compare("Sleep", { d in
-            "You perform \(Self.percent(d)) \(d > 0 ? "better" : "worse") after 7 or more hours of sleep."
+            "Average performance was \(Self.percent(d)) \(d > 0 ? "higher" : "lower") in workouts logged after at least 7 hours of sleep."
         }) { workout in
             recovery[calendar.startOfDay(for: workout.date)]?.sleepHours.map { $0 >= 7 }
         }
         compare("Time of day", { d in
-            "Morning workouts (before noon) are \(Self.percent(d)) \(d > 0 ? "stronger" : "weaker") than later ones."
+            "Average performance in morning workouts was \(Self.percent(d)) \(d > 0 ? "higher" : "lower") than in workouts at noon or later."
         }) { workout in
             calendar.component(.hour, from: workout.date) < 12
         }
         compare("HRV", { d in
-            "On days your HRV is above your normal, you perform \(Self.percent(d)) \(d > 0 ? "better" : "worse")."
+            "Average performance was \(Self.percent(d)) \(d > 0 ? "higher" : "lower") in workouts logged on days with above-usual HRV."
         }) { workout in
             let day = calendar.startOfDay(for: workout.date)
             guard let hrv = recovery[day]?.hrv,
@@ -75,7 +75,7 @@ struct Correlations: Sendable {
             return hrv > normal
         }
         compare("Rest days", { d in
-            "After a rest day you perform \(Self.percent(d)) \(d > 0 ? "better" : "worse") than on back-to-back days."
+            "Average performance was \(Self.percent(d)) \(d > 0 ? "higher" : "lower") in workouts logged after a rest day compared with back-to-back training days."
         }) { workout in
             guard let previous = workouts.filter({ $0.date < calendar.startOfDay(for: workout.date) })
                 .max(by: { $0.date < $1.date }) else { return nil }

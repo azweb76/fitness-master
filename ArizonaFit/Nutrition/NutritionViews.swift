@@ -17,21 +17,20 @@ struct TodayHydrationCard: View {
             .buttonStyle(.plain)
             if health.isAvailable {
                 if health.nutritionReads.contains(.water) {
-                    LabeledContent("Water today", value: NutritionText.waterToday(units: units, snapshot: health.nutritionSnapshot))
-                    if goal > 0 {
-                        let total = health.nutritionSnapshot?.total(.water, day: Calendar.current.startOfDay(for: Date()))
-                        if let total {
-                            ProgressView(value: min(total, Double(goal)), total: Double(goal)) {
-                                Text("Daily goal")
-                            } currentValueLabel: {
-                                Text(NutritionText.water(Double(goal), units: units))
-                            }
-                        } else {
-                            LabeledContent("Daily goal", value: NutritionText.water(Double(goal), units: units))
+                    let snapshot = health.nutritionSnapshot
+                    let today = Calendar.current.startOfDay(for: Date())
+                    let total = snapshot?.today == today ? snapshot?.total(.water, day: today) : nil
+                    TodayGoalTile(title: "Water today", progress: goal > 0 ? total.map { $0 / Double(goal) } : nil) {
+                        Text(NutritionText.water(total, units: units))
+                            .font(.subheadline.weight(.semibold))
+                            .monospacedDigit()
+                        if goal > 0 {
+                            Text("Daily goal \(NutritionText.water(Double(goal), units: units))")
+                                .font(.caption).foregroundStyle(.secondary)
                         }
                     }
                 } else {
-                    Button("Read water from Apple Health") {
+                    Button("Set up Water in Apple Health") {
                         let authorized = ownerCheck()
                         Task { await health.connectNutrition([.water], authorized: authorized) }
                     }
@@ -127,9 +126,8 @@ struct NutritionProgressView: View {
                 } else {
                     Text("Water history is unavailable.").foregroundStyle(.secondary)
                 }
-            } else {
-                connect("Read water from Apple Health", metrics: [.water])
             }
+            connect("Set up Water in Apple Health", metrics: [.water])
             Link("Set up HidrateSpark", destination: URL(string: "https://hidratespark.zendesk.com/hc/en-us/articles/219256347--Apple-Health-Watch")!)
         } header: {
             Text("Water · last 7 days")
@@ -208,12 +206,6 @@ enum NutritionText {
 
     static func water(_ milliliters: Double?, units: UnitSystem) -> String {
         amount(milliliters.map { units.displayWater(milliliters: $0) }, unit: units.waterVolumeUnit)
-    }
-
-    static func waterToday(units: UnitSystem, snapshot: NutritionSnapshot?) -> String {
-        guard let snapshot, snapshot.today == Calendar.current.startOfDay(for: Date()),
-              case .loaded = snapshot.read(.water) else { return String(localized: "Unavailable") }
-        return water(snapshot.total(.water, day: snapshot.today), units: units)
     }
 
     static func today<Unit: Dimension>(_ metric: NutritionMetric, unit: Unit, snapshot: NutritionSnapshot?) -> String {

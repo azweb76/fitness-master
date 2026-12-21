@@ -54,16 +54,27 @@ struct WorkoutPreparation {
     var plan: WorkoutPlan
     var changes: [SoreSpotSwap.Change]
     var lowImpactChanges: [LowImpact.Change]
+    var spinalLoadChanges: [EquipmentPrescription.Change]
     var removedBlocks: [Int]
-    var isUnchanged: Bool { changes.isEmpty && lowImpactChanges.isEmpty }
+    var isUnchanged: Bool { changes.isEmpty && lowImpactChanges.isEmpty && spinalLoadChanges.isEmpty }
 
     init(_ plan: WorkoutPlan, profile: TrainingProfile, library: ExerciseLibrary = .bundled) {
-        let low = profile.lowImpact ? LowImpact.adjust(plan, library: library) : (plan, [])
-        let sore = SoreSpotSwap.adjust(low.0, avoiding: profile.soreSpots, equipment: profile.equipment, library: library)
+        let restored = plan.restoringOriginalMovements(library: library)
+        let preferred = ExerciseReplacementMode.applySaved(to: restored, profile: profile, equipment: profile.equipment,
+                                                           library: library)
+        let low = profile.lowImpact ? LowImpact.adjust(preferred.plan, library: library,
+            unavailablePreferences: preferred.unavailableLowImpactPreferences) : (preferred.plan, [])
+        let spinal = LowSpinalLoad.adjust(low.0, profile: profile, equipment: profile.equipment, library: library)
+        let sore = SoreSpotSwap.adjust(spinal.plan, avoiding: profile.soreSpots, equipment: profile.equipment,
+                                       library: library, lowImpact: profile.lowImpact, lowSpinalLoad: profile.lowSpinalLoad,
+                                       allowEmpty: profile.lowImpact || profile.lowSpinalLoad)
         self.plan = sore.plan
         self.changes = sore.changes
-        self.lowImpactChanges = low.1
-        self.removedBlocks = sore.removedBlocks
+        self.lowImpactChanges = preferred.lowImpact + low.1
+        self.spinalLoadChanges = preferred.spinalLoad + spinal.changes
+        let removedBySpinalLoad = Set(spinal.removedBlocks)
+        let kept = plan.blocks.indices.filter { !removedBySpinalLoad.contains($0) }
+        self.removedBlocks = (spinal.removedBlocks + sore.removedBlocks.map { kept[$0] }).sorted()
     }
 }
 
@@ -73,6 +84,7 @@ struct WorkoutRequirements {
     let muscles: Set<Muscle>
     let isOutdoor: Bool
     let isLowImpact: Bool
+    let isLowSpinalLoad: Bool
     let fitsEquipment: Bool
     let avoidsSoreSpots: Bool
     let seconds: TimeInterval
@@ -85,6 +97,7 @@ struct WorkoutRequirements {
         muscles = Set(exercises.flatMap { MuscleMap.muscles(for: $0).keys })
         isOutdoor = OutdoorCardio.isOutdoor(plan)
         isLowImpact = ids.allSatisfy { LowImpact.alternative(for: $0) == $0 }
+        isLowSpinalLoad = ids.allSatisfy { !LowSpinalLoad.isHigherLoad($0) }
         fitsEquipment = !ids.isEmpty && exercises.count == ids.count && exercises.allSatisfy { $0.isAvailable(with: profile.equipment) }
         avoidsSoreSpots = exercises.allSatisfy { JointLoad.spots(for: $0).isDisjoint(with: profile.soreSpots) }
         seconds = WorkoutEstimate.seconds(for: plan)
@@ -128,11 +141,26 @@ struct WorkoutCatalogEntry: Identifiable {
     let preparedPlan: WorkoutPlan
     let requirements: WorkoutRequirements
     var session: ProgramSession?
+    var movementFlags: MovementFlags = []
 
     var minutes: Int { max(1, Int(ceil(requirements.seconds / 60))) }
 }
 
 struct WorkoutCatalogFilter: Equatable {
+    enum SortOrder: String, CaseIterable, Identifiable {
+        case preferenceMatch, name, shortest
+
+        var id: Self { self }
+
+        var title: String {
+            switch self {
+            case .preferenceMatch: String(localized: "Preference match")
+            case .name: String(localized: "Name")
+            case .shortest: String(localized: "Shortest first")
+            }
+        }
+    }
+
     enum Environment: String, CaseIterable, Identifiable {
         case indoors, outdoors
         var id: String { rawValue }
@@ -147,6 +175,8 @@ struct WorkoutCatalogFilter: Equatable {
     var category: WorkoutCatalogEntry.Category?
     var environment: Environment?
     var lowImpact = false
+    var hidesMovementFlags = false
+    var sortOrder: SortOrder = .preferenceMatch
 
     func matches(_ entry: WorkoutCatalogEntry) -> Bool {
         let needs = entry.requirements
@@ -155,12 +185,46 @@ struct WorkoutCatalogFilter: Equatable {
               muscle.map({ needs.muscles.contains($0) }) ?? true,
               category.map({ entry.category == $0 }) ?? true,
               environment.map({ needs.isOutdoor == ($0 == .outdoors) }) ?? true,
-              !lowImpact || needs.isLowImpact else { return false }
+              !lowImpact || (needs.isLowImpact && !entry.movementFlags.contains(.highImpact)),
+              !hidesMovementFlags || entry.movementFlags.isEmpty else { return false }
         switch gear {
         case .bodyweight: return needs.equipment.isEmpty
         case .requires(let equipment): return needs.equipment.contains(equipment)
         case nil: return true
         }
+    }
+}
+
+struct MovementFlags: OptionSet, Codable, Hashable, Sendable {
+    let rawValue: Int
+    static let highImpact = Self(rawValue: 1)
+    static let spinalLoad = Self(rawValue: 2)
+
+    var labels: [String] {
+        var labels: [String] = []
+        if contains(.highImpact) { labels.append(String(localized: "High impact")) }
+        if contains(.spinalLoad) { labels.append(String(localized: "Spinal load")) }
+        return labels
+    }
+}
+
+extension TrainingProfile {
+    var enabledMovementFlags: MovementFlags {
+        var flags: MovementFlags = []
+        if lowImpact { flags.insert(.highImpact) }
+        if lowSpinalLoad { flags.insert(.spinalLoad) }
+        return flags
+    }
+
+    func movementFlags(forExercise id: String) -> MovementFlags {
+        var flags: MovementFlags = []
+        if LowImpact.isHighImpact(id) || id == ExerciseLibrary.ID.runWalkTest { flags.insert(.highImpact) }
+        if LowSpinalLoad.isHigherLoad(id) { flags.insert(.spinalLoad) }
+        return flags.intersection(enabledMovementFlags)
+    }
+
+    func movementFlags(for plan: WorkoutPlan) -> MovementFlags {
+        plan.blocks.reduce(into: MovementFlags()) { $0.formUnion(movementFlags(forExercise: $1.exerciseID)) }
     }
 }
 
@@ -173,11 +237,21 @@ struct WorkoutCatalog {
         let log = TrainingLog(workouts: data.workouts)
         func item(_ id: WorkoutCatalogID, _ category: WorkoutCatalogEntry.Category, _ plan: WorkoutPlan,
                   title: String? = nil, session: ProgramSession? = nil) -> WorkoutCatalogEntry {
-            let prepared = session?.kind == .benchmark ? plan : WorkoutPreparation(plan, profile: profile, library: library).plan
+            var prepared: WorkoutPlan
+            if session?.kind == .benchmark {
+                prepared = plan
+            } else if profile.lowImpact || profile.lowSpinalLoad {
+                prepared = EquipmentPrescription(plan: plan, targets: nil, profile: profile,
+                                                 equipment: profile.equipment, library: library).plan
+            } else {
+                prepared = WorkoutPreparation(plan, profile: profile, library: library).plan
+            }
+            if session?.kind == .cardio && profile.lowImpact { prepared.title = SessionKind.cardio.suggestedTitle(lowImpact: true) }
             return WorkoutCatalogEntry(id: id, title: title ?? String(localized: String.LocalizationValue(plan.title)),
                                        category: category, plan: plan, preparedPlan: prepared,
                                        requirements: WorkoutRequirements(plan: prepared, profile: profile, library: library),
-                                       session: session)
+                                       session: session, movementFlags: id == .hiit(.power) ? profile.enabledMovementFlags
+                                           : profile.movementFlags(for: category == .custom ? prepared : plan))
         }
 
         let quick = QuickWorkouts.quickPresets(equipment: profile.equipment) +
@@ -187,35 +261,53 @@ struct WorkoutCatalog {
         let focuses = [focus] + HIITClass.Focus.allCases.filter { $0 != focus }
         let classes = focuses.map { focus in
             item(.hiit(focus), .hiit, HIITClass.make(focus: focus, minutes: classMinutes, equipment: profile.equipment,
-                                                    seed: HIITClass.seed(for: now), lowImpact: profile.lowImpact, library: library),
+                                                    seed: HIITClass.seed(for: now), library: library),
                  title: String(localized: String.LocalizationValue(focus.title)))
         }
         let cardio = ZoneTwo.activities(equipment: profile.equipment, library: library).map { id in
             let activity = library.exercise(id: id)?.name ?? id
-            return item(.zoneTwo(id), .cardio, ZoneTwo.make(exerciseID: id, minutes: zoneTwoMinutes, library: library),
+            return item(ZoneTwo.catalogID(for: id), .cardio, ZoneTwo.make(exerciseID: id, minutes: zoneTwoMinutes, library: library),
                         title: String(localized: "Zone 2 · \(String(localized: String.LocalizationValue(activity)))"))
         }
         let program = data.program?.weeks.flatMap { week in
             week.sessions.map { session in
                 item(.program(session.id), .program, log.prescription(for: session).plan,
-                     title: String(localized: String.LocalizationValue(session.kind.title)), session: session)
+                     title: session.kind.suggestedTitle(lowImpact: profile.lowImpact), session: session)
             }
         } ?? []
-        entries = quick.map { item(.builtIn($0.0), $0.0.isRecovery ? .recovery : .quick, $0.1) } +
+        let candidates = quick.map { item(.builtIn($0.0), $0.0.isRecovery ? .recovery : .quick, $0.1) } +
             intervals.map { item(.interval($0.0), .interval, $0.1) } + classes + cardio +
             data.customWorkouts.map { item(.custom($0.id), .custom, $0.plan, title: $0.name) } + program
+        entries = Self.sorted(candidates, by: .preferenceMatch)
     }
 
     func results(query: String, filter: WorkoutCatalogFilter = .init(),
                  library: ExerciseLibrary = .bundled) -> [WorkoutCatalogEntry] {
         let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        if query.isEmpty { return entries.filter(filter.matches) }
+        if query.isEmpty { return Self.sorted(entries.filter(filter.matches), by: filter.sortOrder) }
         let exercises = Set(ExerciseMatcher.matches(query, in: library).map(\.id)).union(
             library.exercises.filter { String(localized: String.LocalizationValue($0.name)).localizedStandardContains(query) }.map(\.id))
-        return entries.filter { entry in
+        let matches = entries.filter { entry in
             filter.matches(entry) && (entry.title.localizedStandardContains(query) ||
-                entry.plan.title.localizedStandardContains(query) || entry.category.title.localizedStandardContains(query) ||
-                !entry.requirements.exerciseIDs.isDisjoint(with: exercises))
+                entry.preparedPlan.title.localizedStandardContains(query) || entry.category.title.localizedStandardContains(query) ||
+                !entry.requirements.exerciseIDs.isDisjoint(with: exercises) ||
+                entry.plan.blocks.contains { exercises.contains($0.exerciseID) })
+        }
+        return Self.sorted(matches, by: filter.sortOrder)
+    }
+
+    private static func sorted(_ entries: [WorkoutCatalogEntry], by order: WorkoutCatalogFilter.SortOrder)
+        -> [WorkoutCatalogEntry] {
+        entries.sorted { a, b in
+            if order == .preferenceMatch && a.movementFlags.isEmpty != b.movementFlags.isEmpty {
+                return a.movementFlags.isEmpty
+            }
+            if order == .shortest && a.requirements.seconds != b.requirements.seconds {
+                return a.requirements.seconds < b.requirements.seconds
+            }
+            let alphabetical = a.title.localizedStandardCompare(b.title)
+            if alphabetical != .orderedSame { return alphabetical == .orderedAscending }
+            return a.id.sortKey < b.id.sortKey
         }
     }
 
@@ -224,6 +316,7 @@ struct WorkoutCatalog {
         var filter = filter
         filter.duration = min(minutes, filter.duration ?? minutes)
         filter.lowImpact = lowImpactOnly || filter.lowImpact
+        filter.hidesMovementFlags = true
         return results(query: query, filter: filter).filter {
             $0.category != .program && $0.requirements.avoidsSoreSpots
         }

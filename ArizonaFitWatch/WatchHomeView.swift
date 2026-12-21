@@ -45,8 +45,24 @@ struct WatchHomeView: View {
     private func row(_ option: WatchWorkoutOption) -> some View {
         Button { model.active = option } label: {
             VStack(alignment: .leading, spacing: 2) {
-                Text(option.title).font(.headline)
-                Text(option.detail).font(.footnote).foregroundStyle(.secondary)
+                let flags = option.movementFlags ?? []
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(option.title).font(.headline)
+                    Text(option.detail).font(.footnote).foregroundStyle(.secondary)
+                }
+                .opacity(flags.isEmpty ? 1 : 0.55)
+                let applied = option.appliedMovementReplacements ?? []
+                if applied.contains(.highImpact) {
+                    Text("Low-impact substitutions").font(.caption2).foregroundStyle(.secondary)
+                }
+                if applied.contains(.spinalLoad) {
+                    Text("Low spinal load substitutions").font(.caption2).foregroundStyle(.secondary)
+                }
+                ForEach(flags.subtracting(applied).labels, id: \.self) { label in
+                    Text(label).font(.caption2.weight(.semibold))
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(.quaternary, in: Capsule())
+                }
             }
         }
     }

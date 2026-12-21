@@ -13,6 +13,10 @@ struct TodayPlan {
     let action: Action
 
     init(data: TrainingData, now: Date = Date(), calendar: Calendar = .current) {
+        if data.planHasEnded(on: now, calendar: calendar) {
+            action = .calendar(.planEnded)
+            return
+        }
         guard data.programBenchmark != nil else {
             action = .benchmark
             return
@@ -26,7 +30,8 @@ struct TodayPlan {
             action = .session(next.session, week: next.week, weeks: program.weeks.count,
                               remaining: log.prescription(for: next.session).plan,
                               partial: next.session.kind != .benchmark && log.programStatus(for: next.session.id) == .partial)
-        } else if let schedule = data.activeSchedule, log.nextSession(in: program) != nil {
+        } else if let schedule = data.activeSchedule,
+                  data.profile.planDuration != nil || log.nextSession(in: program) != nil {
             let today = TrainingDay(now, calendar: calendar)
             if schedule.isPaused(today) {
                 action = .calendar(.paused)

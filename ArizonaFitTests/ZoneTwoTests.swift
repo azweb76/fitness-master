@@ -22,16 +22,38 @@ final class ZoneTwoTests: XCTestCase {
 
     func testActivitiesFollowEquipment() {
         let library = ExerciseLibrary.bundled
-        for equipment: Set<Equipment> in [[], [.dumbbells], [.gym]] {
+        for equipment: Set<Equipment> in [[], [.dumbbells], [.treadmill, .elliptical]] {
             let options = ZoneTwo.activities(equipment: equipment)
             XCTAssertTrue(options.contains(ExerciseLibrary.ID.briskWalk), "\(equipment)")
             for id in options {
-                XCTAssertTrue(library.exercise(id: id)?.isAvailable(with: Equipment.expanding(equipment)) == true, id)
+                XCTAssertTrue(library.exercise(id: id)?.isAvailable(with: equipment) == true, id)
             }
         }
         XCTAssertFalse(ZoneTwo.activities(equipment: []).contains("elliptical"))
-        XCTAssertTrue(ZoneTwo.activities(equipment: [.gym]).contains("elliptical"))
-        XCTAssertTrue(ZoneTwo.activities(equipment: [.gym]).contains(OutdoorCardio.treadmill))
+        XCTAssertTrue(ZoneTwo.activities(equipment: [.elliptical]).contains("elliptical"))
+        XCTAssertTrue(ZoneTwo.activities(equipment: [.treadmill]).contains(OutdoorCardio.treadmillWalk))
+        XCTAssertTrue(ZoneTwo.activities(equipment: [.treadmill]).contains(OutdoorCardio.treadmillRun))
+    }
+
+    func testHomeCardioMachinesAreAvailableIndividually() {
+        let machines: [Equipment: String] = [
+            .spinBike: "stationary-bike", .airBike: "air-bike",
+            .rower: "rowing-machine", .skiTrainer: "ski-trainer",
+        ]
+        let ids = Set(machines.values)
+        XCTAssertTrue(ids.isDisjoint(with: ZoneTwo.activities(equipment: [])))
+        XCTAssertTrue(ids.isDisjoint(with: ZoneTwo.activities(equipment: [.gym])))
+        for (equipment, exerciseID) in machines {
+            XCTAssertEqual(ids.intersection(ZoneTwo.activities(equipment: [equipment])), [exerciseID])
+        }
+    }
+
+    func testTreadmillAtHomeEnablesWalkingAndRunningWithoutGymAccess() {
+        let treadmill = [OutdoorCardio.treadmillWalk, OutdoorCardio.treadmillRun]
+        let home = ZoneTwo.activities(equipment: [.treadmill])
+        XCTAssertTrue(Set(treadmill).isSubset(of: home))
+        XCTAssertTrue(Set(treadmill).isDisjoint(with: ZoneTwo.activities(equipment: [])))
+        XCTAssertFalse(home.contains("rowing-machine"))
     }
 
     func testRangeFromMaxHeartRate() {

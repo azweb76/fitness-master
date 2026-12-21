@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Train: today's HIIT class at the length you like, and the other focuses.
 struct HIITClassSection: View {
+    @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var training: TrainingStore
     @AppStorage("hiitClassMinutes") private var minutes = 45
 
@@ -16,21 +17,23 @@ struct HIITClassSection: View {
             .pickerStyle(.segmented)
             LowImpactToggle()
             ForEach([todaysFocus] + HIITClass.Focus.allCases.filter { $0 != todaysFocus }) { focus in
-                let plan = HIITClass.make(focus: focus, minutes: minutes, equipment: training.profile.equipment, seed: seed,
-                                          lowImpact: training.profile.lowImpact)
-                NavigationLink {
-                    ClassDetailView(plan: plan, focus: focus)
-                } label: {
-                    VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
-                        HStack {
-                            Text(LocalizedStringKey(focus.title))
-                            if focus == todaysFocus {
-                                Text("Today").font(.caption.weight(.semibold)).foregroundStyle(DesignTokens.accent)
+                let plan = HIITClass.make(focus: focus, minutes: minutes, equipment: training.profile.equipment, seed: seed)
+                let flags = focus == .power ? training.profile.enabledMovementFlags
+                    : training.profile.movementFlags(for: plan)
+                    NavigationLink {
+                        ClassDetailView(plan: plan, focus: focus)
+                    } label: {
+                        VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                            HStack {
+                                Text(LocalizedStringKey(focus.title))
+                                if focus == todaysFocus {
+                                    Text("Today").font(.caption.weight(.semibold)).foregroundStyle(DesignTokens.accent)
+                                }
                             }
+                            Text(LocalizedStringKey(focus.subtitle)).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                         }
-                        Text(LocalizedStringKey(focus.subtitle)).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                     }
-                }
+                    .labeledForMovement(flags)
             }
         } header: {
             Text("HIIT class")
@@ -49,7 +52,7 @@ struct ClassDetailView: View {
     private let library = ExerciseLibrary.bundled
 
     /// Stations in order: label, its blocks.
-    private var stations: [(title: String, blocks: [PlannedBlock])] {
+    private func stations(in plan: WorkoutPlan) -> [(title: String, blocks: [PlannedBlock])] {
         var result: [(title: String, blocks: [PlannedBlock])] = []
         for block in plan.blocks {
             let title = block.label ?? block.section.title
@@ -63,12 +66,14 @@ struct ClassDetailView: View {
     }
 
     var body: some View {
+        let prepared = app.previewPrescription(for: plan)
         List {
             Section {
                 Text(LocalizedStringKey(focus.subtitle)).foregroundStyle(.secondary)
-                LabeledContent("Estimated time", value: "\(Int((WorkoutEstimate.seconds(for: plan) / 60).rounded())) min")
+                LabeledContent("Estimated time", value: "\(Int((WorkoutEstimate.seconds(for: prepared.plan) / 60).rounded())) min")
             }
-            ForEach(Array(stations.enumerated()), id: \.offset) { _, station in
+            MovementSubstitutionSections(prescription: prepared, library: library)
+            ForEach(Array(stations(in: prepared.plan).enumerated()), id: \.offset) { _, station in
                 Section {
                     ForEach(moves(in: station.blocks), id: \.id) { move in
                         let exercise = library.exercise(id: move.id)

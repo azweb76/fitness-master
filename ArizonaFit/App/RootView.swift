@@ -63,15 +63,19 @@ struct RootView: View {
                 workingWeights: training.profile.workingWeights,
                 prefersSavedInputs: request.prefersSavedInputs ?? false,
                 waterEveryMinutes: request.waterEveryMinutes,
-                routes: app.routes,
-                recordsRoute: request.recordsRoute,
                 equipmentLocations: training.profile.equipmentLocations,
                 equipmentLocationID: request.equipmentLocationID,
                 equipmentCanStart: request.equipmentCanStart ?? true,
                 equipmentChanges: request.equipmentChanges ?? [],
                 selectEquipmentLocation: { id in app.selectWorkoutEquipment(id, requestID: request.id) },
+                movementFlags: request.equipmentSource.map { training.profile.movementFlags(for: $0.plan) } ?? [],
+                previewProfile: training.profile,
+                usesOriginalMovements: request.useOriginalMovements ?? false,
+                selectOriginalMovements: { enabled in app.selectOriginalMovements(enabled, requestID: request.id) },
                 soreSpotChanges: request.soreSpotChanges,
                 lowImpactChanges: request.lowImpactChanges,
+                spinalLoadChanges: request.spinalLoadChanges ?? [],
+                isBenchmark: request.kind == .benchmark,
                 zoneRange: request.zoneRange,
                 initialUnavailableDuration: request.unavailableDurationMinutes,
                 initialDuration: request.durationSelection,
@@ -112,12 +116,19 @@ struct RootView: View {
                 .environmentObject(health)
                 .trainingSaveAlert(training)
         }
-        .onChange(of: training.generation) { _, _ in app.refreshWorkoutRecovery() }
+        .onChange(of: training.generation) { _, _ in
+            app.refreshWorkoutRecovery()
+            advancePlanIfReady()
+        }
         .onChange(of: app.workoutRecovery) { _, _ in app.refreshWidgets() }
+        .onChange(of: app.activeWorkout == nil && app.benchmark == nil && app.workoutRecovery == .none) { _, ready in
+            if ready { advancePlanIfReady() }
+        }
         .task(id: scenePhase) {
             if scenePhase == .active {
                 app.claimWorkoutPresentation(for: sceneID)
                 training.retryWatchWorkouts()
+                advancePlanIfReady()
                 let generation = training.generation
                 if training.allowsOwnerServices {
                     await health.refreshNutrition()
@@ -130,10 +141,12 @@ struct RootView: View {
                 app.refreshWidgets()
                 await app.refreshReminder()
                 await app.cloud.sync()
+                advancePlanIfReady()
                 app.watch.pushContext()
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            advancePlanIfReady()
             app.objectWillChange.send()
             app.refreshWidgets()
             app.watch.pushContext()
@@ -148,8 +161,15 @@ struct RootView: View {
             intents.pending = nil
             switch request {
             case .startTodaysWorkout: app.startTodaysWorkout()
+            case .openTrainingReminder(let sessionID): app.startTodaysWorkout(matching: sessionID)
             }
         }
+    }
+
+    private func advancePlanIfReady() {
+        guard scenePhase == .active, app.activeWorkout == nil, app.benchmark == nil,
+              app.workoutRecovery == .none else { return }
+        training.advanceCalendarPlanIfNeeded(goalMinutes: app.dailyGoalMinutes)
     }
 }
 

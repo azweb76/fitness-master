@@ -144,7 +144,7 @@ enum IntervalWorkouts {
     }
 
     static func namedPresets(equipment: Set<Equipment>) -> [(Preset, WorkoutPlan)] {
-        let owned = Equipment.expanding(equipment)
+        let owned = equipment
         let squat = owned.contains(.dumbbells) ? IntervalMove("goblet-squat", reps: 10) : IntervalMove(ExerciseLibrary.ID.airSquat, reps: 15)
         let swing = owned.contains(.kettlebell) ? IntervalMove("kb-swing", reps: 15) : IntervalMove("glute-bridge", reps: 15)
         return [

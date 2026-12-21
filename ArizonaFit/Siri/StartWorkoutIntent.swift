@@ -1,13 +1,15 @@
 import AppIntents
 import Combine
 
-/// Hands a Siri request over to the running app. The intent runs in the app's process
-/// (openAppWhenRun), sets a request here, and RootView acts on it.
+/// Delivers workout requests from Siri and notification taps to RootView.
 @MainActor
 final class IntentRouter: ObservableObject {
     static let shared = IntentRouter()
 
-    enum Request: Equatable { case startTodaysWorkout }
+    enum Request: Equatable, Sendable {
+        case startTodaysWorkout
+        case openTrainingReminder(sessionID: UUID?)
+    }
 
     @Published var pending: Request?
 }

@@ -60,6 +60,7 @@ enum DailyCoach {
     enum Reason: Equatable {
         case interruptedWorkout, benchmarkNeeded, planNeeded, blockComplete, scheduled, remainingSets, scheduledRetest
         case equipmentUnavailable, soreSpotConflict, lowImpactUnavailable, soreSpotSwaps, lowImpactSwaps
+        case lowSpinalLoadUnavailable, lowSpinalLoadSwaps
         case lowReadiness, recentTraining, similarActivityToday, returningAfterGap, buildBackUp
         case outdoorHeat, limitedTime(Int), sessionDeferred, datedSessionDeferred
         case previousHighEffort, previousDiscomfort
@@ -88,7 +89,9 @@ enum DailyCoach {
             WorkoutRequirements(plan: plan, profile: data.profile, library: library)
         }
         func eligible(_ needs: WorkoutRequirements) -> Bool {
-            needs.fitsEquipment && needs.avoidsSoreSpots && (!data.profile.lowImpact || needs.isLowImpact)
+            needs.fitsEquipment && needs.avoidsSoreSpots
+                && (!data.profile.lowImpact || needs.isLowImpact)
+                && (!data.profile.lowSpinalLoad || needs.isLowSpinalLoad)
         }
         func routine(easier: Bool, avoiding discomfort: Set<SoreSpot> = []) -> Action? {
             let ordered: [Routine] = easier ? [.mobility, .deskReset] : [.fiveMinutes, .deskReset, .mobility]
@@ -153,10 +156,14 @@ enum DailyCoach {
         var adjustments: [Reason] = []
         if !prepared.soreSpotChanges.isEmpty { adjustments.append(.soreSpotSwaps) }
         if !prepared.lowImpactChanges.isEmpty { adjustments.append(.lowImpactSwaps) }
+        if !prepared.spinalLoadChanges.isEmpty { adjustments.append(.lowSpinalLoadSwaps) }
         if !prepared.canStart || !eligible(needs) {
             let reason: Reason
             if !prepared.changes.isEmpty { reason = .equipmentUnavailable }
             else if !needs.avoidsSoreSpots || !prepared.soreSpotChanges.isEmpty { reason = .soreSpotConflict }
+            else if data.profile.lowSpinalLoad, !needs.isLowSpinalLoad || !prepared.spinalLoadChanges.isEmpty {
+                reason = .lowSpinalLoadUnavailable
+            }
             else { reason = .lowImpactUnavailable }
             return choice(lighter ?? .browse, [reason] + feedbackReasons, [reason == .equipmentUnavailable ? planned : .browse])
         }

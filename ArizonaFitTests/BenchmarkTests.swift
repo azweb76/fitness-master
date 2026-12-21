@@ -45,6 +45,27 @@ final class BenchmarkTests: XCTestCase {
         XCTAssertEqual(plan.blocks.filter { $0.section == .main }.count, BenchmarkTest.allCases.count)
     }
 
+    func testBenchmarkCardioUsesReusableMovementsAndKeepsItsTarget() throws {
+        let plan = FitnessBenchmark.plan()
+        let run = try XCTUnwrap(plan.blocks.last)
+        XCTAssertEqual(run.exerciseID, ExerciseLibrary.ID.easyRun)
+        XCTAssertEqual(run.sets.map(\.target), [.duration(seconds: 720)])
+
+        var legacy = plan
+        legacy.blocks[legacy.blocks.count - 1].exerciseID = ExerciseLibrary.ID.runWalkTest
+        let lowImpact = FitnessBenchmark.configureCardio(in: legacy, walkOnly: true)
+        let walk = try XCTUnwrap(lowImpact.blocks.last)
+        XCTAssertEqual(walk.exerciseID, ExerciseLibrary.ID.briskWalk)
+        XCTAssertEqual(walk.sets, run.sets)
+
+        for id in [run.exerciseID, walk.exerciseID, ExerciseLibrary.ID.runWalkTest] {
+            let set = LoggedSet(position: .init(block: plan.blocks.count - 1, set: 0), exerciseID: id,
+                                target: .duration(seconds: 720), result: SetResult(durationSeconds: 720),
+                                skipped: false, startedAt: t0, endedAt: t0 + 720)
+            XCTAssertEqual(FitnessBenchmark.result(from: [set], date: t0, runWalkMeters: 2100).runWalkMeters, 2100)
+        }
+    }
+
     /// Runs the benchmark through the engine end to end and reads the result back.
     func testRunBenchmarkThroughEngine() {
         var engine = WorkoutEngine(plan: FitnessBenchmark.plan())

@@ -17,7 +17,7 @@ enum QuickWorkouts {
     static func all(equipment: Set<Equipment>) -> [WorkoutPlan] { quickPresets(equipment: equipment).map(\.1) }
 
     static func quickPresets(equipment: Set<Equipment>) -> [(Preset, WorkoutPlan)] {
-        let dumbbells = Equipment.expanding(equipment).contains(.dumbbells)
+        let dumbbells = equipment.contains(.dumbbells)
         return [
             (.core, WorkoutPlan(title: "Quick core · 10 min", blocks: [
                 .straightSets(ExerciseLibrary.ID.plank, count: 3, target: .duration(seconds: 40), recovery: .rest(30)),

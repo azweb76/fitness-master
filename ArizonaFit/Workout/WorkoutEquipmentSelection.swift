@@ -7,6 +7,30 @@ struct WorkoutEquipmentSource: Codable, Hashable {
 }
 
 extension AppModel {
+    func displayProgramPlan(_ plan: WorkoutPlan, kind: SessionKind) -> WorkoutPlan {
+        guard kind == .cardio, training.profile.lowImpact else { return plan }
+        var adjusted = plan
+        adjusted.title = kind.suggestedTitle(lowImpact: true)
+        return adjusted
+    }
+
+    func previewPrescription(for plan: WorkoutPlan, indoors: Bool = false) -> EquipmentPrescription {
+        EquipmentPrescription(plan: plan, targets: nil, profile: training.profile,
+                              equipment: training.profile.defaultEquipmentLocation.equipment, indoors: indoors,
+                              familiar: familiarExercises)
+    }
+
+    func benchmarkPreparation(for original: WorkoutPlan) -> EquipmentPrescription {
+        var warmUp = original
+        warmUp.blocks = original.blocks.filter { $0.section == .warmUp }
+        var prepared = previewPrescription(for: warmUp)
+        let compatibleWarmUp = prepared.plan.blocks
+        prepared.plan = original
+        prepared.plan.blocks = compatibleWarmUp + original.blocks.filter { $0.section != .warmUp }
+        prepared.plan = FitnessBenchmark.configureCardio(in: prepared.plan, walkOnly: training.profile.lowImpact)
+        return prepared
+    }
+
     func presentEquipmentWorkout(_ original: ActiveWorkoutRequest, indoors: Bool = false, minutes: Int? = nil) {
         var request = original
         request.equipmentSource = WorkoutEquipmentSource(plan: request.plan, targets: request.programTargets, indoors: indoors)
@@ -28,11 +52,30 @@ extension AppModel {
         return request
     }
 
+    func selectOriginalMovements(_ useOriginal: Bool, requestID: UUID) -> ActiveWorkoutRequest? {
+        guard var request = activeWorkout, request.id == requestID,
+              let id = request.equipmentLocationID, let location = training.profile.equipmentLocation(id) else { return nil }
+        let minutes = request.unavailableDurationMinutes ?? request.durationSelection?.selectedMinutes
+        request.useOriginalMovements = useOriginal
+        applyEquipment(location, to: &request)
+        if let minutes, !request.applyDuration(minutes) { request.unavailableDurationMinutes = minutes }
+        activeWorkout = request
+        return request
+    }
+
+    private var familiarExercises: Set<String> {
+        Set(training.data.workouts.flatMap { $0.log.filter { !$0.skipped }.map(\.exerciseID) })
+    }
+
     private func applyEquipment(_ location: EquipmentLocation, to request: inout ActiveWorkoutRequest) {
         guard let source = request.equipmentSource else { return }
-        let familiar = Set(training.data.workouts.flatMap { $0.log.filter { !$0.skipped }.map(\.exerciseID) })
-        let adapted = EquipmentPrescription(plan: source.plan, targets: source.targets, profile: training.profile,
-                                            equipment: location.equipment, indoors: source.indoors, familiar: familiar)
+        var profile = training.profile
+        if request.useOriginalMovements == true {
+            profile.lowImpact = false
+            profile.lowSpinalLoad = false
+        }
+        let adapted = EquipmentPrescription(plan: source.plan, targets: source.targets, profile: profile,
+                                            equipment: location.equipment, indoors: source.indoors, familiar: familiarExercises)
         request.plan = adapted.plan
         request.programTargets = adapted.targets
         request.equipmentLocationID = location.id
@@ -40,12 +83,12 @@ extension AppModel {
         request.equipmentCanStart = adapted.canStart
         request.soreSpotChanges = adapted.soreSpotChanges
         request.lowImpactChanges = adapted.lowImpactChanges
+        request.spinalLoadChanges = adapted.spinalLoadChanges
         request.durationSource = nil
         request.durationSelection = nil
         request.unavailableDurationMinutes = nil
-        request.recordsRoute = !source.indoors && recordsRoute(for: adapted.plan)
         request.waterEveryMinutes = source.indoors ? nil : waterReminderMinutes(for: adapted.plan)
         request.skipPreview = request.skipPreview && adapted.canStart && adapted.changes.isEmpty
-            && adapted.soreSpotChanges.isEmpty && adapted.lowImpactChanges.isEmpty
+            && adapted.soreSpotChanges.isEmpty && adapted.lowImpactChanges.isEmpty && adapted.spinalLoadChanges.isEmpty
     }
 }

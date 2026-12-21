@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct WorkoutBrowserView: View {
+    @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var training: TrainingStore
     @AppStorage("hiitClassMinutes") private var classMinutes = 45
     @AppStorage("zoneTwoMinutes") private var zoneTwoMinutes = 45
@@ -24,8 +25,16 @@ struct WorkoutBrowserView: View {
                             let candidates = catalog.surpriseCandidates(within: minutes,
                                                                         lowImpactOnly: training.profile.lowImpact,
                                                                         query: query, filter: filter)
-                            surprise = candidates.randomElement()?.id
-                            noMatch = surprise == nil
+                                .filter { $0.session.map(app.canStartPlanSession) ?? true }
+                            if let entry = candidates.randomElement() {
+                                if entry.id.customID != nil {
+                                    surprise = entry.id
+                                } else {
+                                    app.startDiscoveredWorkout(entry)
+                                }
+                            } else {
+                                noMatch = true
+                            }
                         }
                     }
                 } label: {
@@ -44,8 +53,9 @@ struct WorkoutBrowserView: View {
         }
         .sheet(isPresented: $showingFilters) { WorkoutFilterEditor(filter: $filter) }
         .navigationDestination(item: $surprise) { id in
-            if let entry = catalog.entries.first(where: { $0.id == id }) {
-                WorkoutCatalogDetail(entry: entry)
+            if let customID = id.customID,
+               let workout = training.data.customWorkouts.first(where: { $0.id == customID }) {
+                CustomWorkoutDetailView(workout: workout)
             }
         }
         .alert("No workout fits that time", isPresented: $noMatch) {
@@ -77,37 +87,33 @@ struct WorkoutSearchResults: View {
 }
 
 struct WorkoutCatalogLink: View {
+    @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var training: TrainingStore
     let entry: WorkoutCatalogEntry
 
     var body: some View {
-        NavigationLink {
-            WorkoutCatalogDetail(entry: entry)
-        } label: {
-            HStack {
-                Label {
-                    VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
-                        Text(entry.title)
-                        if entry.requirements.fitsEquipment {
-                            Text("\(entry.minutes) min · \(entry.category.title)")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        } else {
-                            Text("Needs equipment").font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                } icon: {
-                    Image(systemName: entry.category.symbol).foregroundStyle(DesignTokens.accent)
+        Group {
+            if let id = entry.id.customID,
+               let workout = training.data.customWorkouts.first(where: { $0.id == id }) {
+                NavigationLink {
+                    CustomWorkoutDetailView(workout: workout)
+                } label: {
+                    rowLabel
                 }
-                Spacer()
-                if training.data.favoriteWorkoutIDs.contains(entry.id) {
-                    Image(systemName: "star.fill")
-                        .font(.caption)
-                        .foregroundStyle(DesignTokens.accent)
-                        .accessibilityLabel("Favorite")
+            } else if let session = entry.session, !app.canStartPlanSession(session) {
+                NavigationLink {
+                    ReadOnlyProgramSession(session: session)
+                } label: {
+                    rowLabel
                 }
+            } else {
+                Button { app.startDiscoveredWorkout(entry) } label: {
+                    rowLabel
+                }
+                .foregroundStyle(.primary)
             }
         }
+        .labeledForMovement(entry.movementFlags)
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if entry.id.canFavorite {
                 let favorite = training.data.favoriteWorkoutIDs.contains(entry.id)
@@ -118,26 +124,29 @@ struct WorkoutCatalogLink: View {
             }
         }
     }
-}
 
-struct WorkoutCatalogDetail: View {
-    @EnvironmentObject private var app: AppModel
-    @EnvironmentObject private var training: TrainingStore
-    let entry: WorkoutCatalogEntry
-
-    var body: some View {
-        if let id = entry.id.customID, let workout = training.data.customWorkouts.first(where: { $0.id == id }) {
-            CustomWorkoutDetailView(workout: workout)
-        } else {
-            SessionDetailView(plan: entry.preparedPlan, isDone: false,
-                              isPartial: entry.session.map { training.log.programStatus(for: $0.id) == .partial && $0.kind != .benchmark } ?? false,
-                              canStart: entry.session?.kind != .benchmark || entry.requirements.fitsEquipment) {
-                app.startDiscoveredWorkout(entry)
-            }
-            .toolbar {
-                if entry.id.canFavorite {
-                    ToolbarItem(placement: .primaryAction) { WorkoutFavoriteButton(id: entry.id) }
+    private var rowLabel: some View {
+        HStack {
+            Label {
+                VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                    Text(entry.title)
+                    if entry.requirements.fitsEquipment {
+                        Text("\(entry.minutes) min · \(entry.category.title)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text("Needs equipment").font(.caption).foregroundStyle(.secondary)
+                    }
                 }
+            } icon: {
+                Image(systemName: entry.category.symbol).foregroundStyle(DesignTokens.accent)
+            }
+            Spacer()
+            if training.data.favoriteWorkoutIDs.contains(entry.id) {
+                Image(systemName: "star.fill")
+                    .font(.caption)
+                    .foregroundStyle(DesignTokens.accent)
+                    .accessibilityLabel("Favorite")
             }
         }
     }
@@ -191,7 +200,7 @@ struct WorkoutFilterEditor: View {
                 Picker("Equipment", selection: $filter.gear) {
                     Text("Any equipment").tag(nil as WorkoutCatalogFilter.Gear?)
                     Text("No equipment").tag(WorkoutCatalogFilter.Gear.bodyweight as WorkoutCatalogFilter.Gear?)
-                    ForEach(Equipment.allCases.filter { Equipment.expanding(training.profile.equipment).contains($0) }, id: \.self) { item in
+                    ForEach(Equipment.inventoryOptions.filter { training.profile.equipment.contains($0) }, id: \.self) { item in
                         Text(LocalizedStringKey(item.displayName)).tag(WorkoutCatalogFilter.Gear.requires(item) as WorkoutCatalogFilter.Gear?)
                     }
                 }
@@ -207,6 +216,10 @@ struct WorkoutFilterEditor: View {
                     Text("Outdoors").tag(WorkoutCatalogFilter.Environment.outdoors as WorkoutCatalogFilter.Environment?)
                 }
                 Toggle("Low-impact workouts", isOn: $filter.lowImpact)
+                Toggle("Hide flagged workouts", isOn: $filter.hidesMovementFlags)
+                Picker("Sort by", selection: $filter.sortOrder) {
+                    ForEach(WorkoutCatalogFilter.SortOrder.allCases) { Text($0.title).tag($0) }
+                }
             }
             .navigationTitle("Filter workouts")
             .navigationBarTitleDisplayMode(.inline)

@@ -15,11 +15,34 @@ enum CoachCue: Hashable, Sendable {
     /// Reps left in the set, from the watch's count: 3, 2, 1.
     case repsLeft(Int)
     case water
-    /// A mile or km of a walk or run is done, with how long it took.
-    case split(number: Int, seconds: Int, isMiles: Bool)
     /// Heart rate drifted out of the target zone, or came back.
     case zone(ZoneNudge)
     case finished(minutes: Int, sets: Int)
+}
+
+enum CoachDetail: String, CaseIterable {
+    case minimal, standard, detailed
+
+    func includes(_ cue: CoachCue) -> Bool {
+        switch (self, cue) {
+        case (.minimal, .halfway), (.minimal, .repsLeft), (.minimal, .station):
+            return false
+        default:
+            return true
+        }
+    }
+}
+
+enum CoachCountdown: String, CaseIterable {
+    case off, finalSeconds, tenAndFinal
+
+    func includes(_ seconds: Int) -> Bool {
+        switch self {
+        case .off: return false
+        case .finalSeconds: return (1...3).contains(seconds)
+        case .tenAndFinal: return seconds == 10 || (1...3).contains(seconds)
+        }
+    }
 }
 
 /// Works out what the coach should say as a workout moves on. Call `cues` on every tick;

@@ -1,89 +1,16 @@
 import SwiftUI
 
-struct TodayQuickActions: View {
-    @EnvironmentObject private var app: AppModel
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+struct TodayLogExerciseButton: View {
     @State private var logging = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
-            Text("Quick actions")
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-            LazyVGrid(columns: columns, alignment: .leading, spacing: DesignTokens.spaceXS) {
-                Button { app.startJustFive() } label: {
-                    tile("5 minutes", symbol: "timer")
-                }
-                NavigationLink {
-                    TodayWalkView()
-                } label: {
-                    tile("Short walk", symbol: "figure.walk")
-                }
-                Button { app.start(quick: QuickWorkouts.mobility, source: .builtIn(.mobility)) } label: {
-                    tile("Mobility", symbol: "figure.cooldown")
-                }
-                Button { logging = true } label: {
-                    tile("Log exercise", symbol: "plus.circle")
-                }
-            }
-            .buttonStyle(.plain)
+        Button {
+            logging = true
+        } label: {
+            TodayLinkRow(title: "Log exercise", symbol: "plus.circle")
         }
-        .fmCard()
+        .accessibilityIdentifier("today.logExercise")
         .sheet(isPresented: $logging) { TodayQuickLogView() }
-    }
-
-    private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: DesignTokens.spaceXS), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2)
-    }
-
-    private func tile(_ title: LocalizedStringKey, symbol: String) -> some View {
-        Label {
-            Text(title)
-                .font(.subheadline.weight(.medium))
-                .fixedSize(horizontal: false, vertical: true)
-        } icon: {
-            Image(systemName: symbol).foregroundStyle(DesignTokens.accent)
-        }
-        .padding(DesignTokens.spaceSM)
-        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-        .background(DesignTokens.groupedBackground, in: RoundedRectangle(cornerRadius: DesignTokens.cornerRadius))
-        .contentShape(Rectangle())
-    }
-}
-
-private struct TodayWalkView: View {
-    @EnvironmentObject private var app: AppModel
-    @EnvironmentObject private var training: TrainingStore
-
-    private let plan = QuickWorkouts.shortWalk
-
-    var body: some View {
-        let eased = app.easedForSoreSpots(plan)
-        ScrollView {
-            VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
-                Label("15-minute walk", systemImage: "figure.walk").font(.title2.bold())
-                let isOutdoor = OutdoorCardio.isOutdoor(eased.plan)
-                TodayWorkoutConditions(isOutdoor: isOutdoor, sorenessChanges: eased.changes.count)
-                if isOutdoor {
-                    Button("Walk indoors", systemImage: "house", action: startIndoors)
-                        .buttonStyle(.bordered)
-                }
-                Button("Start walk") { app.start(quick: plan, source: .builtIn(.shortWalk)) }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-            }
-            .fmCard()
-            .padding()
-            .frame(maxWidth: 700)
-            .frame(maxWidth: .infinity)
-        }
-        .background(DesignTokens.groupedBackground)
-        .navigationTitle("Short walk")
-        .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private func startIndoors() {
-        app.start(quick: OutdoorCardio.indoorPlan(plan, equipment: training.profile.equipment), source: .builtIn(.shortWalk))
     }
 }
 

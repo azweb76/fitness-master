@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// Browse the bundled exercises, grouped by what you need (bodyweight, dumbbells, gym) or by type.
+/// Browse exercises available at the default workout location, grouped by equipment or type.
 struct ExerciseLibraryView: View {
     let library: ExerciseLibrary
+    @EnvironmentObject private var training: TrainingStore
 
     enum Grouping: String, CaseIterable, Identifiable {
         case equipment = "Equipment", type = "Type"
@@ -13,12 +14,20 @@ struct ExerciseLibraryView: View {
     @State private var search = ""
 
     private func matches(_ exercises: [Exercise]) -> [Exercise] {
-        search.isEmpty ? exercises : exercises.filter { $0.name.localizedCaseInsensitiveContains(search) }
+        let equipment = training.profile.equipment
+        return exercises.filter {
+            $0.isAvailable(with: equipment) && (search.isEmpty || $0.name.localizedCaseInsensitiveContains(search))
+        }
     }
 
     var body: some View {
         List {
             Section {
+                NavigationLink {
+                    EquipmentSettingsView()
+                } label: {
+                    LabeledContent("Equipment location", value: training.profile.defaultEquipmentLocation.displayName)
+                }
                 Picker("Group by", selection: $grouping) {
                     ForEach(Grouping.allCases) { Text($0.rawValue).tag($0) }
                 }
@@ -46,6 +55,13 @@ struct ExerciseLibraryView: View {
                     }
                 }
             }
+            if !search.isEmpty, matches(library.exercises).isEmpty {
+                ContentUnavailableView {
+                    Label("No matching exercises", systemImage: "magnifyingglass")
+                } description: {
+                    Text("Try a different search or check the equipment at your default location.")
+                }
+            }
         }
         .listStyle(.insetGrouped)
         .searchable(text: $search)
@@ -56,9 +72,10 @@ struct ExerciseLibraryView: View {
     // view-destination link) reset the stack and showed this list again.
     private func row(_ exercise: Exercise) -> some View {
         NavigationLink {
-            ExerciseDetailView(exercise: exercise, showsWeightFinder: true)
+            ExerciseDetailView(exercise: exercise, showsWeightFinder: true, showsReplacementSettings: true)
         } label: {
             ExerciseRow(exercise: exercise)
+                .labeledForMovement(training.profile.movementFlags(forExercise: exercise.id))
         }
     }
 }
@@ -86,6 +103,7 @@ struct ExerciseDetailView: View {
     let exercise: Exercise
     /// Off in sheets shown during a workout, which don't carry the training store.
     var showsWeightFinder = false
+    var showsReplacementSettings = false
 
     var body: some View {
         let demonstration = ExerciseDemonstration.demo(for: exercise.id)
@@ -105,6 +123,9 @@ struct ExerciseDetailView: View {
                 if let works = guide?.works {
                     LabeledContent("Target muscles", value: works)
                 }
+            }
+            if showsReplacementSettings {
+                ExerciseReplacementSettings(exercise: exercise)
             }
             if showsWeightFinder, exercise.isWeighted {
                 Section {
@@ -162,6 +183,63 @@ struct ExerciseDetailView: View {
         .listStyle(.insetGrouped)
         .navigationTitle(exercise.name)
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct ExerciseReplacementSettings: View {
+    @EnvironmentObject private var training: TrainingStore
+    let exercise: Exercise
+
+    var body: some View {
+        let location = training.profile.defaultEquipmentLocation
+        let choicesByMode = Dictionary(uniqueKeysWithValues: ExerciseReplacementMode.allCases.map { mode in
+            (mode, mode.candidates(for: exercise, equipment: location.equipment))
+        })
+        let modes = ExerciseReplacementMode.allCases.filter { mode in
+            choicesByMode[mode]?.isEmpty == false || mode.selection(for: exercise.id, in: training.profile) != nil
+        }
+        let selectedEquipment = modes.compactMap { mode in
+            mode.selection(for: exercise.id, in: training.profile).flatMap { ExerciseLibrary.bundled.exercise(id: $0) }
+        }.flatMap(\.equipment)
+        let missingEquipment = Set(selectedEquipment).subtracting(location.equipment)
+        if !modes.isEmpty {
+            Section {
+                ForEach(modes, id: \.self) { mode in
+                    let choices = choicesByMode[mode] ?? []
+                    let saved = mode.selection(for: exercise.id, in: training.profile)
+                    Picker(selection: Binding(
+                        get: { saved },
+                        set: { choice in
+                            training.updateProfile { mode.save(choice, for: exercise.id, in: &$0) }
+                        }
+                    )) {
+                        Text("Automatic").tag(nil as String?)
+                        if let saved, !choices.contains(where: { $0.id == saved }) {
+                            Text("Unavailable replacement").tag(Optional(saved)).disabled(true)
+                        }
+                        ForEach(choices) { choice in
+                            Text(choice.name).tag(Optional(choice.id))
+                        }
+                    } label: {
+                        Text(mode.title)
+                    }
+                }
+                if !missingEquipment.isEmpty {
+                    let names = missingEquipment.map(\.displayName).sorted().formatted(.list(type: .and))
+                    LabeledContent("Missing at \(location.displayName)", value: names)
+                    Button("Add missing equipment to \(location.displayName)") {
+                        training.updateProfile { profile in
+                            guard let current = profile.equipmentLocation(location.id) else { return }
+                            profile.setEquipment(current.equipment.union(missingEquipment), at: current.id)
+                        }
+                    }
+                }
+            } header: {
+                Text("Exercise replacements")
+            } footer: {
+                Text("Choices use the equipment available at \(location.displayName). Your saved replacement applies when its setting is on and the equipment is available at your workout location.")
+            }
+        }
     }
 }
 

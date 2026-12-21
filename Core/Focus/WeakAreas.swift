@@ -71,7 +71,7 @@ extension FitnessArea {
 enum FocusSessions {
     static func plan(for area: FitnessArea, level: Int, equipment: Set<Equipment>) -> WorkoutPlan {
         let level = min(max(level, 1), 5)
-        let dumbbells = equipment.contains(.dumbbells) || equipment.contains(.gym)
+        let dumbbells = equipment.contains(.dumbbells)
         let reps = [6, 8, 10, 12, 15][level - 1]
         let blocks: [PlannedBlock]
         switch area {

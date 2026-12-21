@@ -81,4 +81,16 @@ final class CoachCuesTests: XCTestCase {
         XCTAssertEqual(coach.cues(engine: engine, now: at(21)), [])                    // no "10 seconds" in a 10 s rest
         XCTAssertEqual(coach.cues(engine: engine, now: at(27.5)), [.countdown(3)])
     }
+
+    func testSpeechPreferencesKeepEssentialCuesAndControlCountdowns() {
+        XCTAssertTrue(CoachDetail.minimal.includes(.water))
+        XCTAssertTrue(CoachDetail.minimal.includes(.zone(.easeOff)))
+        XCTAssertFalse(CoachDetail.minimal.includes(.halfway))
+        XCTAssertFalse(CoachDetail.minimal.includes(.repsLeft(2)))
+        XCTAssertTrue(CoachDetail.standard.includes(.halfway))
+        XCTAssertTrue(CoachDetail.detailed.includes(.repsLeft(2)))
+        XCTAssertEqual([10, 3, 2, 1].filter(CoachCountdown.off.includes), [])
+        XCTAssertEqual([10, 3, 2, 1].filter(CoachCountdown.finalSeconds.includes), [3, 2, 1])
+        XCTAssertEqual([10, 3, 2, 1].filter(CoachCountdown.tenAndFinal.includes), [10, 3, 2, 1])
+    }
 }

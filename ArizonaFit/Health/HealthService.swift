@@ -1,6 +1,5 @@
 import Foundation
 import Combine
-import CoreLocation
 import HealthKit
 
 /// Thin HealthKit wrapper: reads steps, resting heart rate and workouts from other apps
@@ -22,6 +21,7 @@ final class HealthService: ObservableObject {
         didSet { defaults.set(customMaxHeartRate ?? 0, forKey: Self.customMaxKey) }
     }
 
+    /// Metrics the person chose to show in the app. HealthKit keeps read permission private.
     @Published private(set) var nutritionReads: Set<NutritionMetric>
     @Published private(set) var nutritionSnapshot: NutritionSnapshot?
     @Published private(set) var nutritionActionInProgress = false
@@ -40,7 +40,6 @@ final class HealthService: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        self.hasRequestedAccess = defaults.bool(forKey: Self.requestedKey)
         nutritionReads = Set(NutritionMetric.allCases.filter {
             defaults.bool(forKey: Self.nutritionKey($0))
         })
@@ -74,13 +73,11 @@ final class HealthService: ObservableObject {
     private var shareTypes: Set<HKSampleType> {
         // Heart rate: live readings from a Bluetooth strap or the watch are saved with the workout.
         // Body measurements entered in the app are saved to Health too.
-        // Walks and runs with a recorded route save their distance and map.
         [HKObjectType.workoutType(), HKQuantityType(.heartRate), HKQuantityType(.bodyMass),
-         HKQuantityType(.bodyFatPercentage), HKQuantityType(.waistCircumference),
-         HKQuantityType(.distanceWalkingRunning), HKSeriesType.workoutRoute()]
+         HKQuantityType(.bodyFatPercentage), HKQuantityType(.waistCircumference)]
     }
 
-    /// Asks again when an update added data types (for example routes) that Health hasn't asked about yet.
+    /// Asks again when an update added data types that Health hasn't asked about yet.
     /// Health shows its sheet only for the new types.
     func requestNewTypesIfNeeded() async {
         guard isAvailable, hasRequestedAccess else { return }
@@ -155,15 +152,16 @@ final class HealthService: ObservableObject {
 
     /// Saves a finished workout to Health. Write access can be off; failures are ignored.
     /// `heartRate`: live readings from the workout, saved with it when write access allows.
-    /// `route`: the GPS track of an outdoor walk or run, saved as its distance and workout route.
-    func save(_ workout: CompletedWorkout, heartRate: [HeartRateSample] = [], route: RouteTrack? = nil,
+    func save(_ workout: CompletedWorkout, heartRate: [HeartRateSample] = [],
               pauses: [DateInterval] = []) async {
         guard isAvailable, hasRequestedAccess,
               store.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized else { return }
         let configuration = HKWorkoutConfiguration()
-        configuration.activityType = Self.activityType(for: workout.kind)
+        let machine = Self.cardioMachineActivity(for: workout)
+        configuration.activityType = machine ?? Self.activityType(for: workout.kind)
         // Outdoor when it had a walk, run, hike or ride outside (an indoor swap on a hot day is indoor).
-        configuration.locationType = workout.log.contains { OutdoorCardio.outdoorIDs.contains($0.exerciseID) } ? .outdoor : .indoor
+        let outdoors = machine == nil && workout.log.contains { OutdoorCardio.outdoorIDs.contains($0.exerciseID) }
+        configuration.locationType = outdoors ? .outdoor : .indoor
         let builder = HKWorkoutBuilder(healthStore: store, configuration: configuration, device: .local())
         do {
             try await builder.beginCollection(at: workout.summary.startedAt)
@@ -184,39 +182,10 @@ final class HealthService: ObservableObject {
                 }
                 try? await builder.addSamples(samples)
             }
-            let distanceType = HKQuantityType(.distanceWalkingRunning)
-            if let route, !route.isEmpty, store.authorizationStatus(for: distanceType) == .sharingAuthorized {
-                let distance = HKQuantitySample(type: distanceType,
-                                                quantity: HKQuantity(unit: .meter(), doubleValue: route.distanceMeters),
-                                                start: workout.summary.startedAt, end: workout.summary.endedAt)
-                try? await builder.addSamples([distance])
-            }
             try await builder.endCollection(at: workout.summary.endedAt)
-            let saved = try await builder.finishWorkout()
-            if let route, !route.isEmpty, let saved {
-                await saveRoute(route, to: saved)
-            }
+            _ = try await builder.finishWorkout()
         } catch {
             builder.discardWorkout()
-        }
-    }
-
-    /// Attaches the GPS track to a saved workout, so Health and Fitness show the map.
-    private func saveRoute(_ route: RouteTrack, to workout: HKWorkout) async {
-        guard store.authorizationStatus(for: HKSeriesType.workoutRoute()) == .sharingAuthorized else { return }
-        let routeBuilder = HKWorkoutRouteBuilder(healthStore: store, device: .local())
-        let locations = route.points.map { point in
-            CLLocation(coordinate: CLLocationCoordinate2D(latitude: point.latitude, longitude: point.longitude),
-                       altitude: point.altitude ?? 0,
-                       horizontalAccuracy: point.horizontalAccuracy,
-                       verticalAccuracy: point.altitude == nil ? -1 : 10,
-                       timestamp: point.timestamp)
-        }
-        do {
-            try await routeBuilder.insertRouteData(locations)
-            _ = try await routeBuilder.finishRoute(with: workout, metadata: nil)
-        } catch {
-            DiagnosticLog.shared.record("health: route not saved: \(error.localizedDescription)")
         }
     }
 
@@ -228,6 +197,21 @@ final class HealthService: ObservableObject {
         case .hiit: return .highIntensityIntervalTraining
         case .zoneTwo: return .mixedCardio
         case .benchmark, .none: return .functionalStrengthTraining
+        }
+    }
+
+    private static func cardioMachineActivity(for workout: CompletedWorkout) -> HKWorkoutActivityType? {
+        guard workout.kind == .cardio || workout.kind == .zoneTwo, let plan = workout.replay?.plan else { return nil }
+        let main = Set(workout.log.filter {
+            !$0.skipped && plan.blocks.indices.contains($0.position.block)
+                && plan.blocks[$0.position.block].section == .main
+        }.map(\.exerciseID))
+        guard main.count == 1, let exerciseID = main.first else { return nil }
+        switch exerciseID {
+        case "stationary-bike", "air-bike": return .cycling
+        case "rowing-machine": return .rowing
+        case "ski-trainer": return .mixedCardio
+        default: return nil
         }
     }
 
@@ -356,12 +340,19 @@ private extension NutritionMetric {
 extension HealthService {
     private static func nutritionKey(_ metric: NutritionMetric) -> String { "nutrition.read.\(metric.rawValue)" }
 
+    nonisolated static func nutritionSetupTypes(for metrics: Set<NutritionMetric>)
+        -> (toShare: Set<HKSampleType>, read: Set<HKObjectType>) {
+        let toShare: Set<HKSampleType> = metrics.contains(.water) ? [NutritionMetric.water.quantityType] : []
+        return (toShare, Set(metrics.map(\.quantityType)))
+    }
+
     func connectNutrition(_ metrics: Set<NutritionMetric>, authorized: () -> Bool) async {
         guard isAvailable, !nutritionActionInProgress, authorized() else { return }
         nutritionActionInProgress = true
         defer { nutritionActionInProgress = false }
         do {
-            try await store.requestAuthorization(toShare: [], read: Set(metrics.map(\.quantityType)))
+            let types = Self.nutritionSetupTypes(for: metrics)
+            try await store.requestAuthorization(toShare: types.toShare, read: types.read)
             guard authorized() else { return }
             // HealthKit deliberately does not reveal whether read access was granted.
             nutritionReads.formUnion(metrics)
@@ -429,7 +420,7 @@ extension HealthService {
             }
             guard authorized() else { return }
             guard store.authorizationStatus(for: type) == .sharingAuthorized else {
-                nutritionError = String(localized: "Allow Arizona Fit to write Water in Apple Health to log water here.")
+                nutritionError = String(localized: "To log water here, open Health, tap your profile, then go to Apps → Arizona Fit and turn on Water under Allow Arizona Fit to Write.")
                 return
             }
             let sample = HKQuantitySample(type: type,

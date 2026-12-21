@@ -60,6 +60,37 @@ final class RouteTrackTests: XCTestCase {
         XCTAssertEqual(UnitSystem.imperial.splitMeters, 1609.344)
     }
 
+    func testRouteComparisonRequiresSimilarGeometryAndReliableReadings() throws {
+        let reference = try XCTUnwrap(RouteComparison(RouteTrack(points: (0...100).map { point($0) })))
+        let faster = try XCTUnwrap(RouteComparison(RouteTrack(points: (0...100).map {
+            point($0, seconds: Double($0) * 3)
+        })))
+        XCTAssertTrue(reference.matches(faster))
+        XCTAssertLessThan(faster.secondsPerMeter, reference.secondsPerMeter)
+
+        let different = try XCTUnwrap(RouteComparison(RouteTrack(points: (20...120).map { point($0) })))
+        XCTAssertFalse(reference.matches(different))
+        XCTAssertNil(RouteComparison(RouteTrack(points: [point(0), point(100, seconds: 600)])))
+        XCTAssertNil(RouteComparison(RouteTrack(points: (0...100).map { point($0, accuracy: 50) })))
+    }
+
+    func testSavedRouteEditsSyncAndDeletionWins() {
+        let workout = CompletedWorkout(title: "Walk", summary: WorkoutSummary(
+            startedAt: t0, endedAt: atEnd, activeSeconds: 400, completedSets: 1, skippedSets: 0,
+            volume: 0, endedEarly: false), log: [],
+            route: RouteTrack(points: (0...100).map { point($0) }))
+        var local = TrainingData()
+        local.workouts = [workout]
+        local.savedRoutes[workout.id] = SavedRoute(name: "Canal", isFavorite: true, updatedAt: t0)
+        var remote = local
+        remote.savedRoutes[workout.id] = SavedRoute(name: "Canal walk", isFavorite: false, updatedAt: atEnd)
+        XCTAssertEqual(TrainingMerge.merge(local: local, remote: remote).savedRoutes, remote.savedRoutes)
+        remote.deletedWorkoutIDs.insert(workout.id)
+        XCTAssertTrue(TrainingMerge.merge(local: local, remote: remote).savedRoutes.isEmpty)
+    }
+
+    private var atEnd: Date { t0.addingTimeInterval(400) }
+
     func testOldWorkoutsDecodeWithoutARoute() throws {
         let workout = CompletedWorkout(title: "Walk", summary: WorkoutSummary(
             startedAt: t0, endedAt: t0, activeSeconds: 0, completedSets: 0, skippedSets: 0, volume: 0, endedEarly: false), log: [])

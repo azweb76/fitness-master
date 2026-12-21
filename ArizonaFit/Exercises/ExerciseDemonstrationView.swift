@@ -11,7 +11,7 @@ struct ExerciseDemonstrationView: View {
             if demonstration.angles.count > 1 {
                 Picker("Viewing angle", selection: $angleIndex) {
                     ForEach(demonstration.angles.indices, id: \.self) { index in
-                        Text(demonstration.angles[index].title).tag(index)
+                        Text(LocalizedStringKey(demonstration.angles[index].title)).tag(index)
                     }
                 }
             }
@@ -28,6 +28,7 @@ private struct ExerciseDemonstrationPlayer: View {
     let initialPose: ExerciseDemonstration.Pose
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
     @State private var frameIndex = 0
     @State private var playbackStart: Date?
@@ -45,21 +46,20 @@ private struct ExerciseDemonstrationPlayer: View {
             Group {
                 if let playbackStart, !reduceMotion, scenePhase == .active {
                     TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
-                        illustration(angle.pose(at: max(0, timeline.date.timeIntervalSince(playbackStart))))
+                        let elapsed = max(0, timeline.date.timeIntervalSince(playbackStart))
+                        demonstrationFrame(angle.pose(at: elapsed), index: angle.frameIndex(at: elapsed))
                     }
                 } else {
-                    illustration(staticPose)
+                    demonstrationFrame(staticPose, index: frameIndex)
                 }
             }
-            .frame(height: 212)
-            .background(.quaternary, in: RoundedRectangle(cornerRadius: DesignTokens.cornerRadius))
-            .accessibilityHidden(true)
 
             if angle.frames.count > 1 {
                 if !reduceMotion && angle.duration > 0 {
                     Button {
                         if playbackStart == nil {
-                            playbackStart = Date.now.addingTimeInterval(-(pausedElapsed ?? 0))
+                            let position = pausedElapsed ?? (Double(frameIndex) * angle.secondsPerFrame)
+                            playbackStart = Date.now.addingTimeInterval(-position)
                         } else {
                             pausePlayback()
                         }
@@ -111,9 +111,24 @@ private struct ExerciseDemonstrationPlayer: View {
         guard let playbackStart else { return }
         let elapsed = max(0, Date.now.timeIntervalSince(playbackStart))
         pausedElapsed = elapsed
-        let phase = elapsed.truncatingRemainder(dividingBy: angle.duration) / angle.duration
-        frameIndex = Int((phase * Double(angle.frames.count)).rounded()) % angle.frames.count
+        frameIndex = angle.frameIndex(at: elapsed)
         self.playbackStart = nil
+    }
+
+    private func demonstrationFrame(_ pose: ExerciseDemonstration.Pose, index: Int) -> some View {
+        VStack(alignment: .leading, spacing: DesignTokens.spaceXS) {
+            illustration(pose)
+                .frame(height: 224)
+                .background(.quaternary, in: RoundedRectangle(cornerRadius: DesignTokens.cornerRadius))
+                .accessibilityHidden(true)
+            if let cue = angle.cue(at: index) {
+                let text = Text(LocalizedStringKey(cue))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                if dynamicTypeSize.isAccessibilitySize { text }
+                else { text.lineLimit(2, reservesSpace: true) }
+            }
+        }
     }
 
     private func illustration(_ pose: ExerciseDemonstration.Pose) -> some View {
@@ -131,11 +146,15 @@ private struct ExerciseDemonstrationPlayer: View {
                 path.addLine(to: point(segment.end))
             }
 
-            var supports = Path()
+            var floor = Path()
+            var equipment = Path()
+            var cables = Path()
             var rear = Path()
             var near = Path()
-            for segment in pose.supports {
-                append(segment, to: &supports)
+            if let ground = pose.supports.first { append(ground, to: &floor) }
+            for segment in pose.supports.dropFirst() {
+                if segment.isCable { append(segment, to: &cables) }
+                else { append(segment, to: &equipment) }
             }
             for segment in pose.segments {
                 if segment.isRear {
@@ -144,10 +163,21 @@ private struct ExerciseDemonstrationPlayer: View {
                     append(segment, to: &near)
                 }
             }
-            context.stroke(supports, with: .color(.secondary), style: StrokeStyle(lineWidth: 3, lineCap: .round))
-            context.stroke(rear, with: .color(DesignTokens.accent.opacity(0.55)),
+            context.stroke(floor, with: .color(.secondary.opacity(0.55)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+            context.stroke(equipment, with: .color(.primary.opacity(0.8)),
+                           style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
+            context.stroke(cables, with: .color(.primary.opacity(0.7)),
+                           style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+            context.stroke(rear, with: .color(DesignTokens.accent.opacity(0.45)),
                            style: StrokeStyle(lineWidth: 5, lineCap: .round))
             context.stroke(near, with: .color(DesignTokens.accent), style: StrokeStyle(lineWidth: 6, lineCap: .round))
+
+            for joint in pose.joints {
+                let center = point(joint)
+                let bounds = CGRect(x: center.x - 3, y: center.y - 3, width: 6, height: 6)
+                context.fill(Path(ellipseIn: bounds), with: .color(DesignTokens.accent))
+                context.stroke(Path(ellipseIn: bounds), with: .color(DesignTokens.secondaryGroupedBackground), lineWidth: 1)
+            }
 
             let head = point(pose.head)
             let radius = scale * 0.038

@@ -70,13 +70,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arizona Fit saves the workouts you finish to Apple Health, with heart rate from your watch or heart-rate sensor, the route and distance of outdoor walks and runs, as well as body measurements and water you log."
+            "value" : "Arizona Fit saves the workouts you finish to Apple Health, with heart rate from your watch or heart-rate sensor, as well as body measurements and water you log."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arizona Fit guarda en Salud los entrenamientos que terminas, con la frecuencia cardiaca de tu reloj o sensor, la ruta y la distancia de tus caminatas y carreras al aire libre, además de las medidas corporales y el agua que registras."
+            "value" : "Arizona Fit guarda en Salud los entrenamientos que terminas, con la frecuencia cardiaca de tu reloj o sensor, además de las medidas corporales y el agua que registras."
           }
         }
       }
@@ -87,13 +87,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arizona Fit uses your location to check the heat before outdoor walks and runs, and to map the route of a walk or run you record."
+            "value" : "Arizona Fit uses your location to check the heat before outdoor walks and runs when you turn on the heat check."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arizona Fit usa tu ubicación para revisar el calor antes de caminar o correr al aire libre, y para trazar la ruta de las caminatas y carreras que registras."
+            "value" : "Arizona Fit usa tu ubicación para revisar el calor antes de caminar o correr al aire libre cuando activas la revisión del calor."
           }
         }
       }

@@ -20,18 +20,28 @@ enum TrainingMerge {
         }
 
         merged.deletedWorkoutIDs = local.deletedWorkoutIDs.union(remote.deletedWorkoutIDs)
+        let localWorkoutIDs = Set(local.workouts.map(\.id))
         let remoteWorkouts = Dictionary(remote.workouts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         merged.workouts = union(local.workouts, remote.workouts, id: \.id)
             .map { workout in
                 var updated = workout
-                let peer = remoteWorkouts[workout.id]
-                updated.mergeWeightReview(from: peer)
-                guard let remoteWorkout = peer,
-                      workout.programSessionID == remoteWorkout.programSessionID,
-                      let marked = remoteWorkout.programCredit?.markedCompleteAt,
-                      var credit = workout.programCredit else { return updated }
-                credit.markedCompleteAt = min(credit.markedCompleteAt ?? marked, marked)
-                updated.programCredit = credit
+                if workout.replay?.units == nil, workout.loggedWeightUnits == nil,
+                   workout.log.contains(where: { $0.result?.weight != nil }) {
+                    let peer = remoteWorkouts[workout.id]
+                    let originalUnits = localWorkoutIDs.contains(workout.id) ? local.profile.units : remote.profile.units
+                    updated.loggedWeightUnits = peer?.replay?.units ?? peer?.loggedWeightUnits
+                    if updated.loggedWeightUnits == nil, merged.profile.units != originalUnits {
+                        updated.loggedWeightUnits = originalUnits
+                    }
+                }
+                updated.mergeWeightReview(from: remoteWorkouts[workout.id])
+                if let remoteWorkout = remoteWorkouts[workout.id],
+                   workout.programSessionID == remoteWorkout.programSessionID,
+                   let marked = remoteWorkout.programCredit?.markedCompleteAt,
+                   var credit = workout.programCredit {
+                    credit.markedCompleteAt = min(credit.markedCompleteAt ?? marked, marked)
+                    updated.programCredit = credit
+                }
                 return updated
             }
             .filter { !merged.deletedWorkoutIDs.contains($0.id) }
@@ -41,15 +51,21 @@ enum TrainingMerge {
         merged.workoutFeedback = local.workoutFeedback
             .merging(remote.workoutFeedback, uniquingKeysWith: WorkoutFeedbackEdit.newest)
             .filter { savedWorkouts.contains($0.key) }
+        merged.savedRoutes = local.savedRoutes
+            .merging(remote.savedRoutes, uniquingKeysWith: SavedRoute.newest)
+            .filter { savedWorkouts.contains($0.key) }
 
-        if newer(remote.programStartedAt, than: local.programStartedAt) {
+        let useRemoteProgram = newer(remote.programStartedAt, than: local.programStartedAt)
+        if useRemoteProgram {
             merged.program = remote.program
             merged.programStartedAt = remote.programStartedAt
         }
-        // Goal changes replace the block. A newer edit to another profile setting must
-        // not roll back the goal that will be used to rebuild or advance that block.
+        // Keep the settings used by the chosen plan when another profile edit wins.
         if let program = merged.program {
             merged.profile.goal = program.resolvedGoal
+            let planProfile = useRemoteProgram ? remote.profile : local.profile
+            merged.profile.planDuration = planProfile.planDuration
+            merged.profile.planMinutes = planProfile.planMinutes
         }
 
         if let schedule = remote.trainingSchedule {
@@ -78,6 +94,10 @@ enum TrainingMerge {
             .filter { !merged.deletedCustomWorkoutIDs.contains($0.id) }
             .sorted { $0.name == $1.name ? $0.id.uuidString < $1.id.uuidString
                                          : $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        merged.deletedMilestoneIDs = local.deletedMilestoneIDs.union(remote.deletedMilestoneIDs)
+        merged.milestones = local.milestones.merging(remote.milestones, uniquingKeysWith: PersonalMilestone.newest)
+            .filter { !merged.deletedMilestoneIDs.contains($0.key) }
+        merged.milestoneAwards = local.milestoneAwards.merging(remote.milestoneAwards, uniquingKeysWith: MilestoneAward.earliest)
         return merged
     }
 

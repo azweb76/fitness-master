@@ -84,6 +84,9 @@ struct TrainingProfile: Codable, Hashable, Sendable {
         if defaultEquipmentLocationID == id { defaultEquipmentLocationID = EquipmentLocation.homeID }
     }
     var goal: TrainingGoal = .generalFitness
+    /// Nil for plans created before duration settings were available.
+    var planDuration: TrainingPlanDuration?
+    var planMinutes: Int?
     var daysPerWeek: Int = 4
     var units: UnitSystem = .imperial
     var reminder = ReminderSettings()
@@ -96,6 +99,10 @@ struct TrainingProfile: Codable, Hashable, Sendable {
     var soreSpotsSince: Date?
     /// Low impact only: HIIT classes and every other workout swap jumps and runs for joint-friendly moves.
     var lowImpact = false
+    /// Prefer alternatives to selected lifts that place higher loads on the spine.
+    var lowSpinalLoad = false
+    var lowImpactReplacements: [String: String] = [:]
+    var lowSpinalLoadReplacements: [String: String] = [:]
 
     init(equipment: Set<Equipment> = [.dumbbells], daysPerWeek: Int = 4, units: UnitSystem = .imperial,
          reminder: ReminderSettings = ReminderSettings()) {
@@ -107,7 +114,9 @@ struct TrainingProfile: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case equipment, equipmentLocations, defaultEquipmentLocationID, daysPerWeek, units, reminder
-        case deskBreaks, workingWeights, soreSpots, soreSpotsSince, lowImpact, goal
+        case deskBreaks, workingWeights, soreSpots, soreSpotsSince, lowImpact, lowSpinalLoad, goal
+        case planDuration, planMinutes
+        case lowImpactReplacements, lowSpinalLoadReplacements
     }
 
     func encode(to encoder: Encoder) throws {
@@ -116,6 +125,8 @@ struct TrainingProfile: Codable, Hashable, Sendable {
         try c.encode(equipmentLocations, forKey: .equipmentLocations)
         try c.encode(defaultEquipmentLocationID, forKey: .defaultEquipmentLocationID)
         try c.encode(goal, forKey: .goal)
+        try c.encodeIfPresent(planDuration, forKey: .planDuration)
+        try c.encodeIfPresent(planMinutes, forKey: .planMinutes)
         try c.encode(daysPerWeek, forKey: .daysPerWeek)
         try c.encode(units, forKey: .units)
         try c.encode(reminder, forKey: .reminder)
@@ -124,6 +135,9 @@ struct TrainingProfile: Codable, Hashable, Sendable {
         try c.encode(soreSpots, forKey: .soreSpots)
         try c.encodeIfPresent(soreSpotsSince, forKey: .soreSpotsSince)
         try c.encode(lowImpact, forKey: .lowImpact)
+        try c.encode(lowSpinalLoad, forKey: .lowSpinalLoad)
+        if !lowImpactReplacements.isEmpty { try c.encode(lowImpactReplacements, forKey: .lowImpactReplacements) }
+        if !lowSpinalLoadReplacements.isEmpty { try c.encode(lowSpinalLoadReplacements, forKey: .lowSpinalLoadReplacements) }
     }
 
     // Missing keys (older saves) fall back to defaults.
@@ -141,6 +155,8 @@ struct TrainingProfile: Codable, Hashable, Sendable {
         let preferred = try c.decodeIfPresent(String.self, forKey: .defaultEquipmentLocationID)
         defaultEquipmentLocationID = equipmentLocations.first { $0.id == preferred }?.id ?? EquipmentLocation.homeID
         goal = try c.decodeIfPresent(TrainingGoal.self, forKey: .goal) ?? defaults.goal
+        planDuration = try c.decodeIfPresent(TrainingPlanDuration.self, forKey: .planDuration)
+        planMinutes = try c.decodeIfPresent(Int.self, forKey: .planMinutes)
         daysPerWeek = try c.decodeIfPresent(Int.self, forKey: .daysPerWeek) ?? defaults.daysPerWeek
         units = try c.decodeIfPresent(UnitSystem.self, forKey: .units) ?? defaults.units
         reminder = try c.decodeIfPresent(ReminderSettings.self, forKey: .reminder) ?? defaults.reminder
@@ -149,6 +165,9 @@ struct TrainingProfile: Codable, Hashable, Sendable {
         soreSpots = try c.decodeIfPresent(Set<SoreSpot>.self, forKey: .soreSpots) ?? []
         soreSpotsSince = try c.decodeIfPresent(Date.self, forKey: .soreSpotsSince)
         lowImpact = try c.decodeIfPresent(Bool.self, forKey: .lowImpact) ?? false
+        lowSpinalLoad = try c.decodeIfPresent(Bool.self, forKey: .lowSpinalLoad) ?? false
+        lowImpactReplacements = try c.decodeIfPresent([String: String].self, forKey: .lowImpactReplacements) ?? [:]
+        lowSpinalLoadReplacements = try c.decodeIfPresent([String: String].self, forKey: .lowSpinalLoadReplacements) ?? [:]
     }
 }
 
@@ -169,14 +188,15 @@ struct CompletedWorkout: Codable, Hashable, Identifiable, Sendable {
     var heartRateSummary: HeartRateSummary?
     /// GPS track of an outdoor walk or run, when it was recorded.
     var route: RouteTrack?
+    var routeWeather: RouteWeather?
     /// Nil preserves credit for older records and for finalized benchmark sessions.
     var programCredit: ProgramWorkoutCredit?
     /// Exact prescription for repeat, including format, exercise order, and set inputs.
     var replay: WorkoutReplay?
     var durationRecord: WorkoutDurationRecord?
-
-    /// Units used for the original logged weights, when known.
+    /// Units entered when this workout was logged. Older workouts use their profile units.
     var loggedWeightUnits: UnitSystem?
+
     /// Date of an explicit review of a workout without recorded replay units.
     var weightUnitsReviewedAt: Date?
 
@@ -213,7 +233,7 @@ struct TrainingData: Codable, Hashable, Sendable {
     }
 
     func scheduledSession(on now: Date, calendar: Calendar = .current) -> (week: Int, session: ProgramSession)? {
-        guard let program else { return nil }
+        guard let program, !planHasEnded(on: now, calendar: calendar) else { return nil }
         let log = TrainingLog(workouts: workouts, importedCredits: importedSessionCredits, calendar: calendar)
         guard let schedule = activeSchedule else { return log.nextSession(in: program) }
         let today = TrainingDay(now, calendar: calendar)
@@ -226,8 +246,16 @@ struct TrainingData: Codable, Hashable, Sendable {
         return nil
     }
 
+    func planHasEnded(on date: Date, calendar: Calendar = .current) -> Bool {
+        profile.planDuration?.endDay.map { $0 < TrainingDay(date, calendar: calendar) } ?? false
+    }
+
     mutating func arrangeScheduleForNewProgram(now: Date, calendar: Calendar = .current) {
-        guard var schedule = trainingSchedule, let program else { return }
+        guard let program else { return }
+        guard var schedule = trainingSchedule ?? (profile.planDuration == nil ? nil : TrainingSchedule(
+            programID: program.id, weekdays: TrainingSchedule.defaultWeekdays(frequency: profile.daysPerWeek),
+            updatedAt: now)) else { return }
+        schedule.endDay = profile.planDuration?.endDay
         let log = TrainingLog(workouts: workouts, importedCredits: importedSessionCredits, calendar: calendar)
         schedule.arrange(program: program, from: TrainingDay(now, calendar: calendar),
                          completed: log.completedSessionIDs, calendar: calendar)
@@ -237,6 +265,7 @@ struct TrainingData: Codable, Hashable, Sendable {
     }
     var workouts: [CompletedWorkout] = []
     var workoutFeedback: [UUID: WorkoutFeedbackEdit] = [:]
+    var savedRoutes: [UUID: SavedRoute] = [:]
     var challenges: [ChallengeEnrollment] = []
     /// Sync bookkeeping: deleted workouts (so another device doesn't bring them back) and edit times.
     var deletedWorkoutIDs: Set<UUID> = []
@@ -246,6 +275,9 @@ struct TrainingData: Codable, Hashable, Sendable {
     var customWorkouts: [CustomWorkout] = []
     var deletedCustomWorkoutIDs: Set<UUID> = []
     var workoutFavorites: [WorkoutFavorite] = []
+    var milestones: [UUID: PersonalMilestone] = [:]
+    var milestoneAwards: [UUID: MilestoneAward] = [:]
+    var deletedMilestoneIDs: Set<UUID> = []
 
     var favoriteWorkoutIDs: Set<WorkoutCatalogID> {
         Set(workoutFavorites.filter(\.isFavorite).map(\.id))
@@ -270,6 +302,7 @@ struct TrainingData: Codable, Hashable, Sendable {
         importedSessionCredits = try c.decodeIfPresent([UUID: ImportedSessionCredit].self, forKey: .importedSessionCredits) ?? [:]
         workouts = try c.decodeIfPresent([CompletedWorkout].self, forKey: .workouts) ?? []
         workoutFeedback = try c.decodeIfPresent([UUID: WorkoutFeedbackEdit].self, forKey: .workoutFeedback) ?? [:]
+        savedRoutes = try c.decodeIfPresent([UUID: SavedRoute].self, forKey: .savedRoutes) ?? [:]
         challenges = try c.decodeIfPresent([ChallengeEnrollment].self, forKey: .challenges) ?? []
         deletedWorkoutIDs = try c.decodeIfPresent(Set<UUID>.self, forKey: .deletedWorkoutIDs) ?? []
         profileUpdatedAt = try c.decodeIfPresent(Date.self, forKey: .profileUpdatedAt)
@@ -277,6 +310,9 @@ struct TrainingData: Codable, Hashable, Sendable {
         customWorkouts = try c.decodeIfPresent([CustomWorkout].self, forKey: .customWorkouts) ?? []
         deletedCustomWorkoutIDs = try c.decodeIfPresent(Set<UUID>.self, forKey: .deletedCustomWorkoutIDs) ?? []
         workoutFavorites = try c.decodeIfPresent([WorkoutFavorite].self, forKey: .workoutFavorites) ?? []
+        milestones = try c.decodeIfPresent([UUID: PersonalMilestone].self, forKey: .milestones) ?? [:]
+        milestoneAwards = try c.decodeIfPresent([UUID: MilestoneAward].self, forKey: .milestoneAwards) ?? [:]
+        deletedMilestoneIDs = try c.decodeIfPresent(Set<UUID>.self, forKey: .deletedMilestoneIDs) ?? []
     }
 
     var baselineBenchmark: BenchmarkResult? { benchmarks.min { $0.date < $1.date } }

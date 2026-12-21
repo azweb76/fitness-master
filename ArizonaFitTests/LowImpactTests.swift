@@ -10,13 +10,17 @@ final class LowImpactTests: XCTestCase {
             let stand = library.exercise(id: to)
             XCTAssertNotNil(stand, to)
             XCTAssertFalse(LowImpact.isHighImpact(to), to)
-            XCTAssertTrue(stand?.isBodyweight == true, to)
+            if from == OutdoorCardio.treadmillRun {
+                XCTAssertEqual(stand?.equipment, [.treadmill])
+            } else {
+                XCTAssertTrue(stand?.isBodyweight == true, to)
+            }
             XCTAssertNotNil(FormGuides.guide(for: to), to)
         }
     }
 
     func testHIITClassHasNoJumpsOrRuns() {
-        for equipment: Set<Equipment> in [[], [.dumbbells], [.dumbbells, .kettlebell, .bands], [.gym]] {
+        for equipment: Set<Equipment> in [[], [.dumbbells], [.dumbbells, .kettlebell, .bands], Set(Equipment.inventoryOptions)] {
             for focus in HIITClass.Focus.allCases {
                 for minutes in HIITClass.lengths {
                     for seed in [0, 1, 2, 7] {
@@ -63,6 +67,17 @@ final class LowImpactTests: XCTestCase {
         XCTAssertEqual(LowImpact.adjust(calm).plan, calm)
     }
 
+    func testReplacementChoicesRequireEquipmentAtTheLocation() throws {
+        let exercise = try XCTUnwrap(library.exercise(id: "jumping-jacks"))
+        for mode in ExerciseReplacementMode.allCases {
+            let home = mode.candidates(for: exercise, equipment: []).map(\.id)
+            XCTAssertTrue(home.contains(LowImpact.stepJacks))
+            XCTAssertFalse(home.contains("air-bike"))
+            XCTAssertTrue(mode.candidates(for: exercise, equipment: [.airBike]).contains { $0.id == "air-bike" })
+            XCTAssertFalse(mode.candidates(for: exercise, equipment: [.gym]).contains { $0.id == "air-bike" })
+        }
+    }
+
     func testSettingIsSavedAndOldSavesDefaultOff() throws {
         var profile = TrainingProfile()
         XCTAssertFalse(profile.lowImpact)
@@ -82,5 +97,66 @@ final class LowImpactTests: XCTestCase {
         for option in context.quick {
             XCTAssertFalse(option.plan.blocks.contains { LowImpact.isHighImpact($0.exerciseID) }, option.title)
         }
+    }
+
+    @MainActor
+    func testSavedRunReplacementFollowsTheWorkoutLocation() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let store = TrainingStore(file: JSONFileStore(url: file.appendingPathComponent("training.json")))
+        let run = ExerciseLibrary.ID.easyRun
+        XCTAssertTrue(store.updateProfile { profile in
+            profile.equipment = [.airBike]
+            profile.lowImpact = true
+            ExerciseReplacementMode.lowImpact.save("air-bike", for: run, in: &profile)
+        })
+        store.retryLoad()
+
+        let session = ProgramSession(kind: .cardio, plan: WorkoutPlan(title: "Run / walk", blocks: [
+            PlannedBlock(ExerciseLibrary.ID.briskWalk, section: .warmUp, sets: [PlannedSet(.duration(seconds: 60))]),
+            PlannedBlock(ExerciseLibrary.ID.briskWalk, sets: [PlannedSet(.duration(seconds: 120), recovery: .walk(60))]),
+        ]))
+        let pending = store.log.prescription(for: session)
+        let home = EquipmentPrescription(plan: pending.plan, targets: pending.targets,
+                                         profile: store.profile, equipment: store.profile.equipment)
+        XCTAssertEqual(home.plan.blocks.map(\.exerciseID), [ExerciseLibrary.ID.briskWalk, "air-bike"])
+        XCTAssertEqual(home.plan.blocks[1].sets.first?.target, .duration(seconds: 120))
+        XCTAssertEqual(home.plan.blocks[1].sets.first?.recovery, .rest(60))
+        XCTAssertEqual(home.lowImpactChanges, [.init(from: run, to: "air-bike")])
+        XCTAssertEqual(home.targets?.positionsByBlock, pending.targets.positionsByBlock)
+
+        let travel = EquipmentPrescription(plan: pending.plan, targets: pending.targets, profile: store.profile, equipment: [])
+        XCTAssertEqual(travel.plan.blocks[1].exerciseID, ExerciseLibrary.ID.briskWalk)
+        XCTAssertEqual(travel.lowImpactChanges, [
+            .init(from: run, to: ExerciseLibrary.ID.briskWalk, unavailablePreferredReplacement: "air-bike")
+        ])
+        XCTAssertTrue(store.updateProfile { ExerciseReplacementMode.lowImpact.save(nil, for: run, in: &$0) })
+        store.retryLoad()
+        XCTAssertNil(ExerciseReplacementMode.lowImpact.selection(for: run, in: store.profile))
+
+        XCTAssertTrue(store.updateProfile { $0.lowImpact = false })
+        let restored = EquipmentPrescription(plan: pending.plan, targets: pending.targets, profile: store.profile, equipment: [])
+        XCTAssertEqual(restored.plan.blocks.map(\.exerciseID), [ExerciseLibrary.ID.briskWalk, run])
+        XCTAssertTrue(restored.lowImpactChanges.isEmpty)
+        XCTAssertEqual(restored.targets?.positionsByBlock, pending.targets.positionsByBlock)
+    }
+
+    func testSpinalLoadReplacementOverridesTheAutomaticChoice() {
+        let equipment: Set<Equipment> = [.dumbbells, .bench]
+        var profile = TrainingProfile(equipment: equipment)
+        profile.lowSpinalLoad = true
+        let source = "db-rdl"
+        let original = WorkoutPlan(title: "Strength", blocks: [PlannedBlock(source, sets: [PlannedSet(.reps(10))])])
+        let stored = LowSpinalLoad.adjust(original, profile: profile,
+                                         equipment: equipment, library: library).plan
+        ExerciseReplacementMode.lowSpinalLoad.save("db-hip-thrust", for: source, in: &profile)
+        let result = EquipmentPrescription(plan: stored, targets: nil, profile: profile, equipment: equipment)
+        XCTAssertEqual(result.plan.blocks.first?.exerciseID, "db-hip-thrust")
+        XCTAssertEqual(result.spinalLoadChanges, [.init(from: source, to: "db-hip-thrust")])
+        let fallback = EquipmentPrescription(plan: stored, targets: nil, profile: profile, equipment: [.dumbbells])
+        XCTAssertEqual(fallback.plan.blocks.first?.exerciseID, "glute-bridge")
+        profile.lowSpinalLoad = false
+        XCTAssertEqual(WorkoutPreparation(original, profile: profile).plan, original)
+        XCTAssertEqual(WorkoutPreparation(stored, profile: profile).plan.blocks.map(\.exerciseID), [source])
     }
 }

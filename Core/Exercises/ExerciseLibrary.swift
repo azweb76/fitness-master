@@ -5,12 +5,13 @@ struct ExerciseLibrary: Sendable {
     let exercises: [Exercise]
     private let byID: [String: Exercise]
 
-    init(exercises: [Exercise]) {
+    init(exercises: [Exercise], legacyExercises: [Exercise] = []) {
         self.exercises = exercises
-        self.byID = Dictionary(exercises.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        self.byID = Dictionary((exercises + legacyExercises).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
-    static let bundled = ExerciseLibrary(exercises: ExerciseLibrary.phase1 + ExpandedCatalog.exercises)
+    static let bundled = ExerciseLibrary(exercises: ExerciseLibrary.phase1 + ExpandedCatalog.exercises,
+                                         legacyExercises: ExerciseLibrary.legacyExercises)
 
     func exercise(id: String) -> Exercise? { byID[id] }
 
@@ -55,12 +56,20 @@ private extension ExerciseLibrary {
 
     static func cardio(
         _ id: String, _ name: String, symbol: String, pattern: MovementPattern = .locomotion,
-        rest: Int = 0, cues: [String]
+        equipment: Set<Equipment> = [], rest: Int = 0, cues: [String]
     ) -> Exercise {
         Exercise(id: id, name: name, symbol: symbol, kind: .cardio, pattern: pattern,
-                 equipment: [], metric: .duration, isWeighted: false,
+                 equipment: equipment, metric: .duration, isWeighted: false,
                  cues: cues, defaultRestSeconds: rest)
     }
+
+    /// Resolve old workout plans and logs by ID without offering these entries for new workouts.
+    static let legacyExercises = [
+        cardio(ID.runWalkTest, "12-minute run/walk test", symbol: "figure.run",
+               cues: ["Cover as much distance as you can in 12 minutes", "Run, walk, or mix", "Steady effort beats a fast start"]),
+        cardio(OutdoorCardio.treadmill, "Treadmill walk or run", symbol: "figure.run", equipment: [.treadmill],
+               cues: ["Walk or jog at the pace your plan calls for", "Stand tall, hands off the rails"])
+    ]
 
     static func mobility(_ id: String, _ name: String, symbol: String = "figure.flexibility",
                          metric: ExerciseMetric = .duration, cues: [String]) -> Exercise {
@@ -116,31 +125,29 @@ private extension ExerciseLibrary {
 
         // Gym (barbell / machines)
         strength("barbell-back-squat", "Barbell back squat", symbol: "figure.strengthtraining.traditional", pattern: .squat,
-                 equipment: [.gym], weighted: true, rest: 120,
+                 equipment: [.barbell, .barbellRack], weighted: true, rest: 120,
                  cues: ["Bar on upper back, brace", "Sit down between your hips", "Drive up through mid-foot"]),
         strength("barbell-bench-press", "Bench press", symbol: "figure.strengthtraining.traditional", pattern: .push,
-                 equipment: [.gym], weighted: true, rest: 120,
+                 equipment: [.barbell, .barbellRack, .bench], weighted: true, rest: 120,
                  cues: ["Shoulder blades pinched", "Lower bar to mid-chest", "Feet planted, press up"]),
         strength("barbell-deadlift", "Deadlift", symbol: "figure.strengthtraining.traditional", pattern: .hinge,
-                 equipment: [.gym], weighted: true, rest: 150,
+                 equipment: [.barbell], weighted: true, rest: 150,
                  cues: ["Bar over mid-foot", "Flat back, push the floor away", "Lock out with glutes"]),
         strength("lat-pulldown", "Lat pulldown", symbol: "figure.strengthtraining.functional", pattern: .pull,
-                 equipment: [.gym], weighted: true, rest: 75,
+                 equipment: [.cableMachine], weighted: true, rest: 75,
                  cues: ["Grip just outside shoulders", "Pull bar to upper chest", "Control it back up"]),
         strength("seated-cable-row", "Seated cable row", symbol: "figure.rower", pattern: .pull,
-                 equipment: [.gym], weighted: true, rest: 75,
+                 equipment: [.cableMachine], weighted: true, rest: 75,
                  cues: ["Tall chest", "Pull handle to your stomach", "Squeeze shoulder blades"]),
         strength("leg-press", "Leg press", symbol: "figure.strengthtraining.traditional", pattern: .squat,
-                 equipment: [.gym], weighted: true, rest: 90,
+                 equipment: [.legPress], weighted: true, rest: 90,
                  cues: ["Feet shoulder-width on the plate", "Lower until knees reach 90°", "Don't lock knees hard"]),
 
         // Cardio
-        cardio(ID.briskWalk, "Brisk walk", symbol: "figure.walk",
-               cues: ["Pace where talking takes effort", "Swing arms", "Tall posture"]),
-        cardio(ID.easyRun, "Easy run", symbol: "figure.run",
-               cues: ["Conversational pace", "Short, quick steps", "Relax shoulders"]),
-        cardio(ID.runWalkTest, "12-minute run/walk test", symbol: "figure.run",
-               cues: ["Cover as much distance as you can in 12 minutes", "Run, walk, or mix", "Steady effort beats a fast start"]),
+        cardio(ID.briskWalk, "Walk", symbol: "figure.walk",
+               cues: ["Walk at the pace your workout calls for", "Swing your arms naturally", "Keep a tall posture"]),
+        cardio(ID.easyRun, "Run", symbol: "figure.run",
+               cues: ["Run at the pace your workout calls for", "Use short, quick steps", "Relax your shoulders"]),
         cardio("jumping-jacks", "Jumping jacks", symbol: "figure.mixed.cardio", pattern: .conditioning,
                cues: ["Light on your feet", "Arms fully overhead"]),
 

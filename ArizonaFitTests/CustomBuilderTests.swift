@@ -76,8 +76,8 @@ final class CustomBuilderTests: XCTestCase {
         let bodyweight = upper.workout(equipment: [])
         XCTAssertTrue(bodyweight.items.allSatisfy { library.exercise(id: $0.exerciseID)!.isAvailable(with: []) })
         XCTAssertTrue(bodyweight.items.contains { $0.exerciseID == "push-up" })
-        let gym = upper.workout(equipment: [.gym], workingWeights: ["db-bench-press": 40])
-        XCTAssertEqual(gym.items.first { $0.exerciseID == "db-bench-press" }?.weight, 40)
+        let equipped = upper.workout(equipment: [.dumbbells, .bench], workingWeights: ["db-bench-press": 40])
+        XCTAssertEqual(equipped.items.first { $0.exerciseID == "db-bench-press" }?.weight, 40)
         for template in CustomTemplates.all {
             for slot in template.slots {
                 for id in slot.choices { XCTAssertNotNil(library.exercise(id: id), "\(template.id): \(id)") }

@@ -27,6 +27,12 @@ struct TrainingDay: Codable, Hashable, Comparable, Sendable {
         Self.civilCalendar(calendar).component(.weekday, from: date(in: calendar))
     }
 
+    static func week(containing date: Date, calendar: Calendar) -> [Self] {
+        let start = calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? date
+        let first = Self(start, calendar: calendar)
+        return (0..<7).map { first.adding($0, calendar: calendar) }
+    }
+
     static func < (lhs: Self, rhs: Self) -> Bool {
         (lhs.year, lhs.month, lhs.day) < (rhs.year, rhs.month, rhs.day)
     }
@@ -73,7 +79,7 @@ struct TrainingSchedule: Codable, Hashable, Sendable {
         func includes(_ day: TrainingDay) -> Bool { start <= day && day <= end }
     }
 
-    enum Status: Hashable { case planned, complete, completedLate, missed, rest, paused }
+    enum Status: Hashable { case planned, complete, completedLate, missed, rest, paused, planEnded }
 
     struct Move: Hashable {
         let entry: Entry
@@ -84,6 +90,7 @@ struct TrainingSchedule: Codable, Hashable, Sendable {
     var weekdays: Set<Int>
     var entries: [Entry] = []
     var pauses: [Pause] = []
+    var endDay: TrainingDay?
     var updatedAt: Date
     var revision = UUID()
 
@@ -117,6 +124,11 @@ struct TrainingSchedule: Codable, Hashable, Sendable {
 
     func isPaused(_ day: TrainingDay) -> Bool { pauses.contains { $0.includes(day) } }
 
+    func status(onEmptyDay day: TrainingDay) -> Status {
+        if !allows(day) { return .planEnded }
+        return isPaused(day) ? .paused : .rest
+    }
+
     func status(of entry: Entry, today: TrainingDay, log: TrainingLog, calendar: Calendar) -> Status {
         let complete = log.programStatus(for: entry.id).isComplete
         guard entry.day < today else { return complete ? .complete : .planned }
@@ -130,11 +142,7 @@ struct TrainingSchedule: Codable, Hashable, Sendable {
         if programID != program.id {
             entries = entries.compactMap { entry in
                 guard entry.day >= today, !completed.contains(entry.id) else { return entry }
-                guard let latestMiss = entry.missedDays.max() else { return nil }
-                var archived = entry
-                archived.day = latestMiss
-                archived.missedDays.remove(latestMiss)
-                return archived
+                return entry.archivedMiss()
             }
             programID = program.id
         }
@@ -147,7 +155,15 @@ struct TrainingSchedule: Codable, Hashable, Sendable {
         for session in available where !completed.contains(session.id) {
             let index = entries.firstIndex { $0.id == session.id }
             if let index, entries[index].day < today { continue }
-            day = nextFree(from: day, occupied: occupied, calendar: calendar)
+            guard let next = nextFree(from: day, occupied: occupied, calendar: calendar) else {
+                if let index, let archived = entries[index].archivedMiss() {
+                    entries[index] = archived
+                } else if let index {
+                    entries.remove(at: index)
+                }
+                continue
+            }
+            day = next
             if let index {
                 entries[index].day = day
             } else {
@@ -159,7 +175,7 @@ struct TrainingSchedule: Codable, Hashable, Sendable {
 
     func move(id: UUID, to day: TrainingDay, today: TrainingDay, completed: Set<UUID>,
               allowSwap: Bool, activeIDs: Set<UUID>) -> Self? {
-        guard activeIDs.contains(id), !completed.contains(id), day >= today, !isPaused(day),
+        guard activeIDs.contains(id), !completed.contains(id), day >= today, allows(day), !isPaused(day),
               let index = entries.firstIndex(where: { $0.id == id }), entries[index].day != day else { return nil }
         var proposal = self
         let originalDay = entries[index].day
@@ -181,7 +197,7 @@ struct TrainingSchedule: Codable, Hashable, Sendable {
         let occupied = Dictionary(grouping: entries, by: \.day)
         for offset in 0..<14 {
             let day = today.adding(offset, calendar: calendar)
-            guard weekdays.contains(day.weekday(in: calendar)), !isPaused(day), occupied[day] == nil else { continue }
+            guard allows(day), weekdays.contains(day.weekday(in: calendar)), !isPaused(day), occupied[day] == nil else { continue }
             guard let week = calendar.dateInterval(of: .weekOfYear, for: day.date(in: calendar)) else { continue }
             let weekStart = TrainingDay(week.start, calendar: calendar)
             let weekEnd = TrainingDay(week.end, calendar: calendar)
@@ -210,22 +226,41 @@ struct TrainingSchedule: Codable, Hashable, Sendable {
         }.sorted { entries[$0].day < entries[$1].day }
         let affectedIDs = Set(affected.map { entries[$0].id })
         var occupied = Set(entries.filter { !affectedIDs.contains($0.id) }.map(\.day))
+        var removed = Set<UUID>()
         for index in affected {
-            let day = proposal.nextFree(from: max(entries[index].day, pause.end.adding(1, calendar: calendar)),
-                                        occupied: occupied, calendar: calendar)
+            guard let day = proposal.nextFree(from: max(entries[index].day, pause.end.adding(1, calendar: calendar)),
+                                              occupied: occupied, calendar: calendar) else {
+                removed.insert(entries[index].id)
+                continue
+            }
             proposal.entries[index].day = day
             occupied.insert(day)
         }
+        proposal.entries = proposal.entries.compactMap { removed.contains($0.id) ? $0.archivedMiss() : $0 }
         return proposal
     }
 
-    private func nextFree(from start: TrainingDay, occupied: Set<TrainingDay>, calendar: Calendar) -> TrainingDay {
+    func allows(_ day: TrainingDay) -> Bool { endDay.map { day <= $0 } ?? true }
+
+    private func nextFree(from start: TrainingDay, occupied: Set<TrainingDay>, calendar: Calendar) -> TrainingDay? {
         let preferred = weekdays.intersection(1...7)
         var day = start
-        while occupied.contains(day) || isPaused(day) ||
-            (!preferred.isEmpty && !preferred.contains(day.weekday(in: calendar))) {
+        while allows(day) {
+            if !occupied.contains(day), !isPaused(day), preferred.isEmpty || preferred.contains(day.weekday(in: calendar)) {
+                return day
+            }
             day = day.adding(1, calendar: calendar)
         }
-        return day
+        return nil
+    }
+}
+
+private extension TrainingSchedule.Entry {
+    func archivedMiss() -> Self? {
+        guard let latestMiss = missedDays.max() else { return nil }
+        var archived = self
+        archived.day = latestMiss
+        archived.missedDays.remove(latestMiss)
+        return archived
     }
 }

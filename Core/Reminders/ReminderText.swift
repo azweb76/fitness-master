@@ -22,17 +22,18 @@ enum ReminderText {
                   let next = data.scheduledSession(on: time, calendar: calendar), next.session.id == entry.id else { return nil }
             return Slot(sessionID: entry.id, day: entry.day, hour: calendar.component(.hour, from: time),
                         minute: calendar.component(.minute, from: time),
-                        body: body(nextSession: next.session, week: next.week, streak: 0, goalMinutes: goalMinutes))
+                        body: body(nextSession: next.session, week: next.week, streak: 0, goalMinutes: goalMinutes,
+                                   lowImpact: data.profile.lowImpact))
         }
     }
 
     /// Notification body for the next scheduled reminder.
-    static func body(nextSession: ProgramSession?, week: Int?, streak: Int, goalMinutes: Int) -> String {
+    static func body(nextSession: ProgramSession?, week: Int?, streak: Int, goalMinutes: Int, lowImpact: Bool = false) -> String {
         var text: String
         if let session = nextSession {
             text = session.kind == .benchmark
                 ? "Your re-test is up next."
-                : "Next up: \(session.kind.title)\(week.map { " · Week \($0)" } ?? "")."
+                : "Next up: \(session.kind.suggestedTitle(lowImpact: lowImpact))\(week.map { " · Week \($0)" } ?? "")."
         } else {
             text = "Get your \(goalMinutes) minutes in today."
         }

@@ -55,7 +55,7 @@ extension AppModel {
         let dependsOnHeat = recommendation.reasons.contains(.outdoorHeat)
         return PhoneWidgetSnapshot(
             updatedAt: now, streak: log.streak(now: now), minutesToday: log.minutes(on: now), goalMinutes: dailyGoalMinutes,
-            nextWorkout: training.data.hasCompletedOnboarding ? CoachCopy.title(recommendation.primary) : nil,
+            nextWorkout: training.data.hasCompletedOnboarding ? CoachCopy.title(recommendation.primary, lowImpact: training.profile.lowImpact) : nil,
             nextWorkoutDetail: training.data.hasCompletedOnboarding ? coachWorkoutDetail(recommendation.primary) : nil,
             readinessScore: readiness?.score, readinessTitle: readiness?.level.title,
             recommendationExpiresAt: dependsOnHeat ? heat.adviceExpiresAt : nil)
@@ -63,12 +63,11 @@ extension AppModel {
 
     func coachWorkoutDetail(_ action: DailyCoach.Action) -> String? {
         func prepared(_ plan: WorkoutPlan, indoors: Bool = false) -> WorkoutPlan {
-            EquipmentPrescription(plan: plan, targets: nil, profile: training.profile,
-                                  equipment: training.profile.equipment, indoors: indoors).plan
+            previewPrescription(for: plan, indoors: indoors).plan
         }
         switch action {
         case .session(let session):
-            return CoachCopy.durationAndExercises(session.scheduled.kind == .benchmark ? session.remaining : prepared(session.remaining))
+            return CoachCopy.durationAndExercises(session.scheduled.kind == .benchmark ? benchmarkPreparation(for: session.remaining).plan : prepared(session.remaining))
         case .indoors(let session):
             return CoachCopy.durationAndExercises(prepared(session.remaining, indoors: true))
         case .routine(let routine):

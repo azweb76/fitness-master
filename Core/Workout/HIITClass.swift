@@ -62,7 +62,7 @@ enum HIITClass {
     /// low-impact machines in place of jumps, runs and the treadmill.
     static func make(focus: Focus, minutes: Int, equipment: Set<Equipment>, seed: Int, lowImpact: Bool = false,
                      library: ExerciseLibrary = .bundled) -> WorkoutPlan {
-        let owned = Equipment.expanding(equipment)
+        let owned = equipment
         let length = lengths.min { abs($0 - minutes) < abs($1 - minutes) } ?? 45
         var picker = Picker(owned: owned, seed: seed, lowImpact: lowImpact, library: library)
         var blocks: [PlannedBlock] = warmUp(long: length >= 45)
@@ -82,6 +82,27 @@ enum HIITClass {
                                blocks: blocks)
         // The warm-up's jumping jacks and jog, and anything else left, get their low-impact versions.
         return lowImpact ? LowImpact.adjust(plan, library: library).plan : plan
+    }
+
+    /// Size a scheduled class to the training day's budget, keeping the warm-up and cool-down.
+    static func trainingSession(minutes: Int, equipment: Set<Equipment>, seed: Int,
+                                lowImpact: Bool, library: ExerciseLibrary) -> WorkoutPlan {
+        let full = make(focus: .totalBody, minutes: minutes, equipment: equipment, seed: seed,
+                        lowImpact: lowImpact, library: library)
+        let warmUp = full.blocks.filter { $0.section == .warmUp }
+        let coolDown = full.blocks.filter { $0.section == .coolDown }
+        var plan = WorkoutPlan(title: "HIIT intervals", blocks: warmUp + coolDown)
+        var insertion = warmUp.count
+        let budget = TimeInterval(minutes * 60)
+        for block in full.blocks where block.section == .main {
+            plan.blocks.insert(block, at: insertion)
+            guard WorkoutEstimate.seconds(for: plan) <= budget else {
+                plan.blocks.remove(at: insertion)
+                break
+            }
+            insertion += 1
+        }
+        return plan
     }
 
     // MARK: Stations
@@ -201,7 +222,7 @@ enum HIITClass {
             .swing: ["kb-swing", "db-rdl", "db-hip-thrust", "glute-bridge"],
         ]
 
-        static let steadyCardio = [OutdoorCardio.treadmill, "rowing-machine", "stationary-bike", OutdoorCardio.jogInPlace]
+        static let steadyCardio = [OutdoorCardio.treadmillRun, "rowing-machine", "stationary-bike", OutdoorCardio.jogInPlace]
         static let burstCardio = ["high-knees", "jumping-jacks", "mountain-climbers", "jump-rope", "burpee", OutdoorCardio.jogInPlace]
         static let finishers = ["burpee", "high-knees", "jump-squat", "mountain-climbers", "jumping-jacks"]
 
@@ -210,7 +231,7 @@ enum HIITClass {
             if lowImpact {
                 // Low-impact versions in the same place in the list, once each; no running on the treadmill.
                 var seen = Set<String>()
-                listed = ids.map(LowImpact.alternative(for:)).filter { $0 != OutdoorCardio.treadmill && seen.insert($0).inserted }
+                listed = ids.map(LowImpact.alternative(for:)).filter { seen.insert($0).inserted }
             }
             return listed.filter { library.exercise(id: $0)?.isAvailable(with: owned) == true }
         }

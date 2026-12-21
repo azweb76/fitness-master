@@ -94,12 +94,17 @@ final class WorkoutDurationAdapterTests: XCTestCase {
         ])
         let id = UUID()
         var request = ActiveWorkoutRequest(plan: plan, programSessionID: id, kind: .cardio,
-                                           waterEveryMinutes: 20, recordsRoute: true, programTargets: .init(plan: plan))
+                                           waterEveryMinutes: 20, programTargets: .init(plan: plan))
         XCTAssertTrue(request.applyDuration(5))
-        XCTAssertTrue(request.recordsRoute)
         XCTAssertEqual(request.waterEveryMinutes, 20)
         let bytes = try JSONFileStore<ActiveWorkoutRequest>.encode(request)
-        request = try JSONFileStore<ActiveWorkoutRequest>.decode(bytes)
+        // Older checkpoints encoded the route preference in both the request and its duration source.
+        var legacy = try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+        var durationSource = try XCTUnwrap(legacy["durationSource"] as? [String: Any])
+        legacy["recordsRoute"] = true
+        durationSource["recordsRoute"] = true
+        legacy["durationSource"] = durationSource
+        request = try JSONFileStore<ActiveWorkoutRequest>.decode(JSONSerialization.data(withJSONObject: legacy))
         let choice = try XCTUnwrap(request.durationSelection)
 
         var shortSet = WorkoutEngine(plan: request.plan)

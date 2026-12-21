@@ -10,6 +10,8 @@ struct WatchWorkoutOption: Codable, Hashable, Identifiable, Sendable {
     var kind: SessionKind?
     var programTargets: ProgramWorkoutTargets?
     var workoutSource: WorkoutCatalogID?
+    var movementFlags: MovementFlags?
+    var appliedMovementReplacements: MovementFlags?
 
     /// The phone may be offline. Apply Watch attempts that are newer than its last context.
     func applyingLocalWorkouts(_ workouts: [CompletedWorkout]) -> WatchWorkoutOption? {
@@ -82,10 +84,10 @@ struct WatchContext: Codable, Hashable, Sendable {
                   found.session.kind != .benchmark else { return nil }
             let prescription = log.prescription(for: found.session)
             let partial = log.programStatus(for: found.session.id) == .partial
-            return WatchWorkoutOption(title: found.session.kind.title,
+            return WatchWorkoutOption(title: found.session.kind.suggestedTitle(lowImpact: data.profile.lowImpact),
                                       detail: partial
                                           ? String(localized: "\(prescription.plan.totalSets) sets remaining")
-                                          : "Week \(found.week) · \(found.session.plan.title)",
+                                          : "Week \(found.week) · \(found.session.kind == .cardio && data.profile.lowImpact ? found.session.kind.suggestedTitle(lowImpact: true) : prescription.plan.title)",
                                       plan: prescription.plan,
                                       programSessionID: found.session.id,
                                       kind: found.session.kind,
@@ -105,33 +107,40 @@ struct WatchContext: Codable, Hashable, Sendable {
         let focus = HIITClass.focus(for: now)
         let todaysClass = WatchWorkoutOption(
             title: SessionKind.hiit.title, detail: focus.title,
-            plan: HIITClass.make(focus: focus, minutes: 45, equipment: data.profile.equipment, seed: HIITClass.seed(for: now),
-                                 lowImpact: data.profile.lowImpact),
+            plan: HIITClass.make(focus: focus, minutes: 45, equipment: data.profile.equipment, seed: HIITClass.seed(for: now)),
             kind: .hiit, workoutSource: .hiit(focus))
         var offered = quick
-        // Low impact only: the watch gets the same swaps as the phone.
-        // Ids stay the same so the watch's list doesn't change each time the phone sends.
-        func lowImpact(_ plan: WorkoutPlan) -> WorkoutPlan {
-            var adjusted = LowImpact.adjust(plan).plan
-            adjusted.id = plan.id
-            return adjusted
+        func apply(_ adjusted: EquipmentPrescription, to option: inout WatchWorkoutOption) {
+            let id = option.plan.id
+            option.plan = adjusted.plan
+            option.plan.id = id
+            option.programTargets = adjusted.targets
+            var replacements: MovementFlags = []
+            if !adjusted.lowImpactChanges.isEmpty { replacements.insert(.highImpact) }
+            if !adjusted.spinalLoadChanges.isEmpty { replacements.insert(.spinalLoad) }
+            option.appliedMovementReplacements = replacements.isEmpty ? nil : replacements
         }
         func adjustedOption(on date: Date) -> WatchWorkoutOption? {
             guard var option = scheduledOption(on: date) else { return nil }
             let adjusted = EquipmentPrescription(plan: option.plan, targets: option.programTargets, profile: data.profile,
                                                  equipment: data.profile.equipment)
             guard adjusted.canStart else { return nil }
-            let id = option.plan.id
-            option.plan = adjusted.plan
-            option.plan.id = id
-            option.programTargets = adjusted.targets
+            apply(adjusted, to: &option)
             return option
         }
-        if data.profile.lowImpact {
-            for index in offered.indices { offered[index].plan = lowImpact(offered[index].plan) }
-        }
         offered.insert(todaysClass, at: custom.count)   // after the person's own workouts
-        offered = offered.filter { WorkoutRequirements(plan: $0.plan, profile: data.profile).fitsEquipment }
+        offered = offered.compactMap { option in
+            var option = option
+            if data.profile.lowImpact || data.profile.lowSpinalLoad {
+                option.movementFlags = option.workoutSource == .hiit(.power) ? data.profile.enabledMovementFlags
+                    : data.profile.movementFlags(for: option.plan)
+                let prepared = EquipmentPrescription(plan: option.plan, targets: nil, profile: data.profile,
+                                                     equipment: data.profile.equipment)
+                guard prepared.canStart else { return nil }
+                apply(prepared, to: &option)
+            }
+            return WorkoutRequirements(plan: option.plan, profile: data.profile).fitsEquipment ? option : nil
+        }
         var context = WatchContext(next: adjustedOption(on: now), quick: offered, units: data.profile.units)
         if data.activeSchedule != nil {
             let today = TrainingDay(now, calendar: calendar)
@@ -215,7 +224,7 @@ enum WatchTapRelay {
         case .finished: return .finish
         case .zone(.pickUp): return .up
         case .zone(.easeOff): return .down
-        case .halfway, .repsLeft, .water, .split, .station, .zone(.backInZone): return nil
+        case .halfway, .repsLeft, .water, .station, .zone(.backInZone): return nil
         }
     }
 }

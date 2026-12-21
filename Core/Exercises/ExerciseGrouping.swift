@@ -2,7 +2,7 @@ import Foundation
 
 /// How the exercise list is grouped: by what you need, or by type.
 enum EquipmentGroup: String, CaseIterable, Hashable, Sendable {
-    case bodyweight, dumbbells, barbell, kettlebell, bands, gym
+    case bodyweight, dumbbells, barbell, kettlebell, bands, cableMachine, cardioMachines, strengthMachines, pullUpBar
 
     var title: String {
         switch self {
@@ -11,7 +11,10 @@ enum EquipmentGroup: String, CaseIterable, Hashable, Sendable {
         case .barbell: return "Barbell"
         case .kettlebell: return "Kettlebell"
         case .bands: return "Resistance bands"
-        case .gym: return "Gym"
+        case .cableMachine: return "Cable machine"
+        case .cardioMachines: return "Cardio machines"
+        case .strengthMachines: return "Strength machines"
+        case .pullUpBar: return "Pull-up bar"
         }
     }
 
@@ -22,16 +25,23 @@ enum EquipmentGroup: String, CaseIterable, Hashable, Sendable {
         case .barbell: return "figure.strengthtraining.traditional"
         case .kettlebell: return "figure.strengthtraining.functional"
         case .bands: return "figure.flexibility"
-        case .gym: return "figure.strengthtraining.traditional"
+        case .cableMachine: return "figure.strengthtraining.functional"
+        case .cardioMachines: return "figure.indoor.cycle"
+        case .strengthMachines, .pullUpBar: return "figure.strengthtraining.traditional"
         }
     }
 
-    /// The most specialised piece of kit decides the group: gym (machines, racks, pull-up bar),
-    /// then barbell, kettlebell, bands, dumbbells. A bench on its own counts as bodyweight.
+    /// The most specialized piece of equipment decides the group. A bench by itself counts as bodyweight.
     init(_ exercise: Exercise) {
         let gear = exercise.equipment
-        if gear.contains(.gym) || gear.contains(.pullUpBar) {
-            self = .gym
+        if !gear.isDisjoint(with: Equipment.strengthMachines) {
+            self = .strengthMachines
+        } else if gear.contains(.pullUpBar) {
+            self = .pullUpBar
+        } else if gear.contains(.cableMachine) {
+            self = .cableMachine
+        } else if !gear.isDisjoint(with: Equipment.cardioMachines) {
+            self = .cardioMachines
         } else if gear.contains(.barbell) {
             self = .barbell
         } else if gear.contains(.kettlebell) {

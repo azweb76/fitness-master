@@ -10,86 +10,60 @@ struct SettingsView: View {
     @EnvironmentObject private var cloud: CloudSyncService
     @EnvironmentObject private var household: HouseholdStore
 
-    @State private var confirmRebuild = false
     @State private var notificationsDenied = false
     @State private var testReminderSent = false
     @State private var confirmReset = false
     @AppStorage(SpokenCoach.enabledKey) private var spokenCoach = false
+    @AppStorage(SpokenCoach.detailKey) private var coachDetail = CoachDetail.standard
+    @AppStorage(SpokenCoach.countdownKey) private var coachCountdown = CoachCountdown.tenAndFinal
+    @AppStorage(SpokenCoach.ducksMusicKey) private var coachDucksMusic = true
+    @AppStorage(SpokenCoach.hapticsKey) private var workoutHaptics = true
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
                     NavigationLink {
-                        HouseholdView()
-                    } label: {
-                        LabeledContent("People", value: household.hasOthers ? household.active.name : String(localized: "Just you"))
-                    }
-                } footer: {
-                    Text("Add family members who share this device. Each person has their own plan.")
-                }
-
-                Section {
-                    NavigationLink {
                         TrainingGoalView()
                     } label: {
-                        LabeledContent("Training goal", value: training.profile.goal.title)
-                    }
-                    Picker("Daily goal", selection: $app.dailyGoalMinutes) {
-                        ForEach(AppModel.goalOptions, id: \.self) { Text("\($0) min").tag($0) }
+                        LabeledContent("Plan setup", value: training.profile.goal.title)
                     }
                     if let schedule = training.data.activeSchedule {
                         NavigationLink {
                             TrainingCalendarView()
                         } label: {
-                            LabeledContent("Days per week", value: schedule.weekdays.count.formatted())
-                        }
-                    } else {
-                        Stepper(value: Binding(get: { training.profile.daysPerWeek },
-                                               set: { value in training.updateProfile { $0.daysPerWeek = value } }),
-                                in: 3...6) {
-                            LabeledContent("Days per week", value: "\(training.profile.daysPerWeek)")
+                            LabeledContent("Training schedule", value: "\(schedule.weekdays.count.formatted()) days per week")
                         }
                     }
-                    Toggle("I train at a gym", isOn: Binding(
-                        get: { training.profile.equipment.contains(.gym) },
-                        set: { gym in
-                            training.updateProfile {
-                                if gym { $0.equipment.formUnion([.gym, .dumbbells]) } else { $0.equipment.remove(.gym) }
-                            }
-                        }))
-                    Toggle("I have dumbbells", isOn: Binding(
-                        get: { training.profile.equipment.contains(.dumbbells) },
-                        set: { has in
-                            training.updateProfile {
-                                if has { $0.equipment.insert(.dumbbells) } else { $0.equipment.remove(.dumbbells) }
-                            }
-                        }))
-                    if !training.profile.equipment.contains(.gym) {
-                        NavigationLink {
-                            EquipmentSettingsView()
-                        } label: {
-                            LabeledContent("Other equipment", value: otherEquipmentSummary)
-                        }
+                    Button {
+                        app.startBenchmark()
+                    } label: {
+                        Text(training.hasBenchmark ? "Retake the benchmark" : "Take the benchmark")
+                    }
+                } header: {
+                    Text("Plan")
+                }
+
+                Section {
+                    Picker("Daily activity goal", selection: $app.dailyGoalMinutes) {
+                        ForEach(AppModel.goalOptions, id: \.self) { Text("\($0) min").tag($0) }
+                    }
+                } header: {
+                    Text("Activity")
+                } footer: {
+                    Text("Counts logged workouts toward your daily activity. Set planned session length in Plan setup.")
+                }
+
+                Section {
+                    NavigationLink {
+                        EquipmentSettingsView()
+                    } label: {
+                        LabeledContent("Equipment", value: training.profile.defaultEquipmentLocation.displayName)
                     }
                     Picker("Units", selection: Binding(get: { training.profile.units },
                                                        set: { value in training.updateProfile { $0.units = value } })) {
                         Text("lb · mi").tag(UnitSystem.imperial)
                         Text("kg · km").tag(UnitSystem.metric)
-                    }
-                } header: {
-                    Text("Training")
-                } footer: {
-                    Text("Changes apply to your next plan. Rebuild to apply them now.")
-                }
-
-                Section {
-                    Button("Rebuild my plan") { confirmRebuild = true }
-                        .disabled(training.data.programBenchmark == nil)
-                    Button {
-                        app.startBenchmark()
-                    } label: {
-                        Text(training.hasBenchmark ? "Retake the benchmark" : "Take the benchmark")
                     }
                     NavigationLink("Find my weights") { WeightFinderListView() }
                     NavigationLink {
@@ -98,20 +72,13 @@ struct SettingsView: View {
                         LabeledContent("Sore spots", value: training.profile.soreSpots.isEmpty
                                        ? String(localized: "None") : SoreSpot.list(training.profile.soreSpots))
                     }
-                } header: {
-                    Text("Plan")
-                } footer: {
-                    if training.hasBenchmark {
-                        Text("Rebuilding starts the four-week block again at week 1 from your latest benchmark. Your history is kept.")
-                    } else if training.data.benchmarkEstimate != nil {
-                        Text("Rebuilding starts the four-week block again at week 1 using your starting estimates. Your history is kept.")
-                    }
-                }
-
-                Section {
                     LowImpactToggle()
+                    Toggle("Low spinal load", isOn: Binding(get: { training.profile.lowSpinalLoad },
+                                                           set: { on in training.updateProfile { $0.lowSpinalLoad = on } }))
+                } header: {
+                    Text("Equipment and movement")
                 } footer: {
-                    Text("No jumping or running in HIIT classes, your plan, quick workouts and your own workouts: jumping jacks become step jacks, burpees step back, runs become brisk walks.")
+                    Text("Low impact replaces jumping and running with alternatives like step jacks and brisk walks. Low spinal load limits movements like loaded squats and hinges. Both apply to your current workouts and future plans.")
                 }
 
                 if training.allowsOwnerServices {
@@ -136,14 +103,38 @@ struct SettingsView: View {
                     MaxHeartRateSection(health: health)
                 }
 
+                Section {
+                    SiriTipView(intent: LogExerciseIntent())
+                    SiriTipView(intent: StartWorkoutIntent())
+                    Text("Try “Start today's workout in Arizona Fit” to jump into your next session, or “Log push-ups in Arizona Fit” and “Log a plank in Arizona Fit” to log without opening the app. Logs count toward your goal and streak.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                } header: {
+                    Text("Siri")
+                }
+
                 HeatSettingsSection(heat: app.heat)
 
                 Section {
                     Toggle("Spoken coach", isOn: $spokenCoach)
+                    if spokenCoach {
+                        Picker("Spoken guidance", selection: $coachDetail) {
+                            Text("Minimal").tag(CoachDetail.minimal)
+                            Text("Standard").tag(CoachDetail.standard)
+                            Text("Detailed").tag(CoachDetail.detailed)
+                        }
+                        Picker("Spoken countdown", selection: $coachCountdown) {
+                            Text("Off").tag(CoachCountdown.off)
+                            Text("Final 3 seconds").tag(CoachCountdown.finalSeconds)
+                            Text("10 seconds and final 3").tag(CoachCountdown.tenAndFinal)
+                        }
+                        Toggle("Lower music volume during cues", isOn: $coachDucksMusic)
+                    }
+                    Toggle("Workout cue haptics", isOn: $workoutHaptics)
                 } header: {
                     Text("Workouts")
                 } footer: {
-                    Text("Says each exercise and target, counts down timed sets and rests, and calls out the last reps when Apple Watch counts them. Music gets quieter while it speaks. The speaker button in a workout turns it on or off too.")
+                    Text("Use the speaker button during a workout to turn spoken cues on or off. The haptics setting also applies to taps sent from iPhone to Apple Watch.")
                 }
 
                 Section {
@@ -218,13 +209,13 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    SiriTipView(intent: LogExerciseIntent())
-                    SiriTipView(intent: StartWorkoutIntent())
-                    Text("Try “Start today's workout in Arizona Fit” to jump into your next session, or “Log push-ups in Arizona Fit” and “Log a plank in Arizona Fit” to log without opening the app. Logs count toward your goal and streak.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                } header: {
-                    Text("Siri")
+                    NavigationLink {
+                        HouseholdView()
+                    } label: {
+                        LabeledContent("People", value: household.hasOthers ? household.active.name : String(localized: "Just you"))
+                    }
+                } footer: {
+                    Text("Add family members who share this device. Each person has their own plan.")
                 }
 
                 DataExportSection()
@@ -250,9 +241,6 @@ struct SettingsView: View {
             .task { notificationsDenied = await ReminderScheduler.isDenied() }
             .sheet(isPresented: $showingFeedback) { FeedbackView() }
             .fullScreenCover(isPresented: $showingTour) { AppTourView { showingTour = false } }
-            .confirmationDialog("Rebuild your plan?", isPresented: $confirmRebuild, titleVisibility: .visible) {
-                Button("Rebuild") { training.rebuildProgram(goalMinutes: app.dailyGoalMinutes) }
-            }
             .confirmationDialog("Erase all Arizona Fit data?", isPresented: $confirmReset, titleVisibility: .visible) {
                 Button("Erase", role: .destructive) { training.resetAll() }
             }
@@ -261,10 +249,6 @@ struct SettingsView: View {
 }
 
 extension SettingsView {
-    private var otherEquipmentSummary: String {
-        training.profile.defaultEquipmentLocation.displayName
-    }
-
     private var reminderTime: Binding<Date> {
         Binding(
             get: {

@@ -110,7 +110,25 @@ struct TrainingLog: Sendable {
         let attempts = workouts.filter { $0.programSessionID == session.id }
         let completed = programStatus(for: session.id).isComplete
         let positions = Set(attempts.compactMap(\.programCredit).flatMap(\.creditedPositions))
-        return ProgramPrescription(plan: session.plan, alreadyDone: completed ? [] : positions)
+        var plan = session.plan
+        // Generated strength sessions start with jumping jacks, except the return-to-exercise walk.
+        if session.kind == .strengthA || session.kind == .strengthB,
+           plan.title.hasPrefix("\(session.kind.title) · Week "),
+           let first = plan.blocks.first, first.section == .warmUp,
+           first.exerciseID == LowImpact.stepJacks, first.movementSourceID == nil {
+            plan.blocks[0].movementSourceID = "jumping-jacks"
+        }
+        // Older Run / Walk blocks used the walk ID for their already-adapted main running intervals.
+        if session.kind == .cardio {
+            for index in plan.blocks.indices where plan.blocks[index].section == .main
+                && plan.blocks[index].exerciseID == ExerciseLibrary.ID.briskWalk && plan.blocks[index].movementSourceID == nil {
+                plan.blocks[index].movementSourceID = ExerciseLibrary.ID.easyRun
+            }
+            if plan.blocks.contains(where: { $0.section == .main && $0.movementSourceID == ExerciseLibrary.ID.easyRun }) {
+                plan.title = SessionKind.cardio.title
+            }
+        }
+        return ProgramPrescription(plan: plan, alreadyDone: completed ? [] : positions)
     }
 
     private func status(of attempts: [CompletedWorkout], before end: Date) -> ProgramSessionStatus {

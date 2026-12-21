@@ -45,8 +45,8 @@ final class SoreSpotsTests: XCTestCase {
         let ankle = SoreSpotSwap.adjust(plan, avoiding: [.ankle], equipment: [])
         XCTAssertEqual(ankle.plan.blocks.map(\.exerciseID), ["bike-ride", "bike-ride", "bike-ride"])
 
-        let gym = SoreSpotSwap.adjust(plan, avoiding: [.ankle], equipment: [.gym])
-        XCTAssertEqual(gym.plan.blocks.map(\.exerciseID), ["elliptical", "elliptical", "elliptical"])
+        let elliptical = SoreSpotSwap.adjust(plan, avoiding: [.ankle], equipment: [.elliptical])
+        XCTAssertEqual(elliptical.plan.blocks.map(\.exerciseID), ["elliptical", "elliptical", "elliptical"])
     }
 
     func testLeavesOutWhatHasNoStandInButNeverEmptiesAWorkout() {

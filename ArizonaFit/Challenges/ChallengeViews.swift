@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Today card for a challenge in progress.
 struct ChallengeTodayCard: View {
+    @EnvironmentObject private var app: AppModel
     let progress: ChallengeProgress
     let onStart: () -> Void
 
@@ -28,6 +29,7 @@ struct ChallengeTodayCard: View {
                     .foregroundStyle(.secondary)
                 Button("Do day \(next.number)", action: onStart)
                     .buttonStyle(.bordered)
+                    .labeledForMovement(app.movementFlags(for: progress.challenge, day: next))
             }
         }
         .fmCard()
@@ -62,6 +64,9 @@ struct ChallengesListView: View {
                         }
                     }
                 }
+                .labeledForMovement(challenge.trainingDays.reduce(into: MovementFlags()) { flags, day in
+                    flags.formUnion(training.profile.movementFlags(for: challenge.plan(for: day)))
+                })
             }
         }
         .listStyle(.insetGrouped)
@@ -105,13 +110,16 @@ struct ChallengeDetailView: View {
             if let next = progress?.nextDay {
                 Section("Next") {
                     LabeledContent("Day \(next.number)", value: ChallengeText.describe(next))
+                        .labeledForMovement(app.movementFlags(for: challenge, day: next))
                 }
             }
             // Every exercise in the (next) day, each opening its details.
             let shownDay = progress?.nextDay ?? challenge.trainingDays.first
             if let shownDay {
+                let prepared = app.previewPrescription(for: challenge.plan(for: shownDay))
+                MovementSubstitutionSections(prescription: prepared)
                 Section(progress == nil ? "Exercises" : "Day \(shownDay.number) exercises") {
-                    ForEach(Array(challenge.plan(for: shownDay).blocks.enumerated()), id: \.offset) { _, block in
+                    ForEach(Array(prepared.plan.blocks.enumerated()), id: \.offset) { _, block in
                         let exercise = ExerciseLibrary.bundled.exercise(id: block.exerciseID)
                         ExerciseLink(exerciseID: block.exerciseID) {
                             Label {
@@ -146,6 +154,7 @@ struct ChallengeDetailView: View {
                         } label: {
                             Text("Do day \(next.number)").font(.headline).frame(maxWidth: .infinity)
                         }
+
                     } else {
                         Button {
                             training.join(challenge)

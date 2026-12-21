@@ -12,19 +12,11 @@ struct TodayView: View {
             ScrollView {
                 VStack(spacing: DesignTokens.spaceMD) {
                     let recommendation = app.dailyRecommendation(now: now)
-                    TodayScheduledWorkout(recommendation: recommendation)
-                    if !hasCalendarLink(recommendation) {
-                        NavigationLink {
-                            TrainingCalendarView()
-                        } label: {
-                            TodayLinkRow(title: "Training calendar", symbol: "calendar")
-                        }
-                        .buttonStyle(.plain)
-                        .fmCard()
-                    }
-                    TodayProgressHeader(log: log, now: now, goal: app.dailyGoalMinutes, weeklyGoal: training.profile.daysPerWeek)
-                    TodayQuickActions()
-                    otherActions(log: log, now: now)
+                    TodayScheduledWorkout(recommendation: recommendation,
+                                          scheduled: training.data.scheduledSession(on: now)?.session)
+                    TomorrowWorkoutCard(now: now)
+                    TodayProgressHeader(log: log, now: now, goal: app.dailyGoalMinutes)
+                    activityActions(log: log, now: now)
                     if training.allowsOwnerServices { TodayHydrationCard() }
                 }
                 .padding(DesignTokens.spaceMD)
@@ -44,28 +36,78 @@ struct TodayView: View {
         }
     }
 
-    private func hasCalendarLink(_ recommendation: DailyCoach.Recommendation) -> Bool {
-        if case .calendar = recommendation.primary { return true }
-        return false
-    }
-
-    private func otherActions(log: TrainingLog, now: Date) -> some View {
+    private func activityActions(log: TrainingLog, now: Date) -> some View {
         let today = log.history.filter { log.calendar.isDate($0.date, inSameDayAs: now) }
         return VStack(spacing: DesignTokens.spaceSM) {
+            TodayLogExerciseButton()
             if !today.isEmpty {
+                Divider()
                 NavigationLink {
                     TodayWorkoutHistory(entries: today, units: training.profile.units)
                 } label: {
                     TodayLinkRow(title: "Today's workouts", symbol: "clock", value: today.count.formatted())
                 }
             }
-            NavigationLink {
-                TodayMoreTraining()
-            } label: {
-                TodayLinkRow(title: "More training", symbol: "list.bullet")
-            }
         }
         .buttonStyle(.plain)
+        .fmCard()
+    }
+}
+
+private struct TomorrowWorkoutCard: View {
+    @EnvironmentObject private var app: AppModel
+    @EnvironmentObject private var training: TrainingStore
+    @Environment(\.calendar) private var calendar
+    let now: Date
+
+    var body: some View {
+        let day = TrainingDay(now, calendar: calendar).adding(1, calendar: calendar)
+        let date = day.date(in: calendar)
+        let projection = training.calendarBlockPreview(goalMinutes: app.dailyGoalMinutes, startingOn: date, calendar: calendar)
+        let schedule = projection?.activeSchedule ?? training.data.activeSchedule
+        VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
+            HStack {
+                Text("Tomorrow").font(.headline).accessibilityAddTraits(.isHeader)
+                Spacer()
+                Text(date, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+            if training.data.planHasEnded(on: date, calendar: calendar) {
+                Label(statusTitle(.planEnded), systemImage: "calendar")
+            } else if let schedule {
+                if let entry = schedule.entries.first(where: { $0.day == day }), !schedule.isPaused(day) {
+                    let title = entry.kind.suggestedTitle(lowImpact: training.profile.lowImpact)
+                    if projection != nil {
+                        Label(title, systemImage: entry.kind.symbol)
+                        Text("Next block preview").font(.subheadline).foregroundStyle(.secondary)
+                    } else if training.log.programStatus(for: entry.id).isComplete {
+                        Label(title, systemImage: "checkmark.circle")
+                        Text(statusTitle(.complete)).font(.subheadline).foregroundStyle(.secondary)
+                    } else {
+                        NavigationLink {
+                            CalendarSessionView(entryID: entry.id)
+                        } label: {
+                            TodayLinkRow(title: LocalizedStringKey(title), symbol: entry.kind.symbol)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                } else {
+                    let status = schedule.status(onEmptyDay: day)
+                    Label(statusTitle(status), systemImage: status == .paused ? "pause.circle" : "moon")
+                }
+            } else if training.data.program != nil {
+                NavigationLink {
+                    TrainingCalendarView()
+                } label: {
+                    TodayLinkRow(title: "Set up your training schedule", symbol: "calendar")
+                }
+                .buttonStyle(.plain)
+            } else {
+                Label("Your training schedule will appear once your plan is set up.", systemImage: "calendar")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .fmCard()
     }
 }

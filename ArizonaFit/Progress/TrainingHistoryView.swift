@@ -41,8 +41,12 @@ private struct TrainingHistoryList: View {
     var body: some View {
         let input = input
         List {
-            if selected.count == 2 {
-                Button("Compare selected workouts", systemImage: "rectangle.split.2x1") { showingComparison = true }
+            if training.data.savedRoutes.values.contains(where: \.isFavorite) {
+                NavigationLink {
+                    FavoriteRoutesView()
+                } label: {
+                    Label("Favorite routes", systemImage: "star")
+                }
             }
             if healthError {
                 Text("Older Apple Health workouts couldn't be loaded. Pull to refresh to try again.")
@@ -82,6 +86,20 @@ private struct TrainingHistoryList: View {
                         Button("Delete", role: .destructive) { training.deleteWorkout(id: workout.id) }
                     }
                 }
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if !selected.isEmpty {
+                HStack {
+                    Text("\(selected.count) of 2 selected")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Compare workouts") { showingComparison = true }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(selected.count != 2)
+                }
+                .padding(DesignTokens.spaceMD)
+                .background(.regularMaterial)
             }
         }
         .navigationTitle("Training history")
@@ -178,6 +196,10 @@ private struct TrainingHistoryList: View {
                     switch row.entry {
                     case .app(let workout):
                         LabeledContent("Sets", value: workout.summary.completedSets.formatted())
+                        if let route = workout.route, !route.isEmpty {
+                            RouteStatsRows(route: route, elapsed: workout.summary.endedAt.timeIntervalSince(workout.date),
+                                           units: training.profile.units)
+                        }
                         if !row.exercises.isEmpty { Text(row.exercises.formatted(.list(type: .and))) }
                     case .health(let workout):
                         if let meters = workout.distanceMeters {
@@ -211,7 +233,7 @@ private struct TrainingHistoryList: View {
                 }
                 Picker("Equipment", selection: $filters.equipment) {
                     Text("Any equipment").tag(nil as Equipment?)
-                    ForEach(Equipment.allCases, id: \.self) { Text($0.displayName).tag(Optional($0)) }
+                    ForEach(Equipment.inventoryOptions, id: \.self) { Text($0.displayName).tag(Optional($0)) }
                 }
                 Picker("Completion", selection: $filters.completion) {
                     Text("Any completion").tag(nil as TrainingHistory.Completion?)

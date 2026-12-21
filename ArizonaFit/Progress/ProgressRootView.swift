@@ -10,7 +10,7 @@ struct ProgressRootView: View {
         NavigationStack {
             List {
                 weeklySummarySection
-                historySection
+                progressToolsSection
                 benchmarkSection
                 levelSection
                 dailyContextSection
@@ -35,14 +35,29 @@ struct ProgressRootView: View {
         let now = Date()
         let progress = WeeklyProgress(data: training.data, external: training.allowsOwnerServices ? health.externalWorkouts : [],
                                       dailyGoalMinutes: app.dailyGoalMinutes, now: now)
-        let action = app.dailyRecommendation(now: now).primary
         return Section {
-            LabeledContent("Training days", value: "\(progress.report?.workoutDays ?? 0) of \(progress.targetDays)")
-            LabeledContent("Training minutes", value: "\(Int((progress.report?.minutes ?? 0).rounded())) of \(progress.targetMinutes)")
-            LabeledContent("Daily goals met", value: progress.goalDays.formatted())
-            if let report = progress.report, report.scheduledSessions > 0 || report.programSessionsCompleted > 0 {
-                LabeledContent("Program sessions completed", value: report.programSessionsCompleted.formatted())
+            if let report = progress.report, report.workoutDays > 0 || report.programSessionsCompleted > 0 {
+                LabeledContent("Training days", value: "\(report.workoutDays) of \(progress.targetDays)")
+                LabeledContent("Weekly activity minutes", value: "\(Int(report.minutes.rounded())) of \(progress.targetMinutes)")
+                LabeledContent("Daily goals met", value: progress.goalDays.formatted())
+                if report.scheduledSessions > 0 || report.programSessionsCompleted > 0 {
+                    LabeledContent("Program sessions completed", value: report.programSessionsCompleted.formatted())
+                }
+            } else {
+                Text("Workouts you log this week will appear here.").foregroundStyle(.secondary)
             }
+            NavigationLink {
+                TrainingHistoryView()
+            } label: {
+                Label("Training history", systemImage: "clock")
+            }
+            .accessibilityIdentifier("progress.history")
+            NavigationLink {
+                WeeklyReportsList()
+            } label: {
+                Label("Weekly reports", systemImage: "calendar")
+            }
+            .accessibilityIdentifier("progress.weeklyReports")
             if let records = progress.report?.records, !records.isEmpty {
                 ForEach(records, id: \.self) { Label($0, systemImage: "trophy") }
             }
@@ -66,22 +81,6 @@ struct ProgressRootView: View {
                     LabeledContent("Muscle balance focus", value: focus.title)
                 }
             }
-            Button {
-                switch action {
-                case .session, .indoors, .shortened, .routine, .browse:
-                    app.takeCoachAction(action)
-                default:
-                    app.selectedTab = .today
-                }
-            } label: {
-                VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
-                    Text("Next action").font(.caption).foregroundStyle(.secondary)
-                    Text(CoachCopy.title(action))
-                }
-            }
-            .accessibilityIdentifier("progress.nextAction")
-            NavigationLink("Weekly reports") { WeeklyReportsList() }
-                .accessibilityIdentifier("progress.weeklyReports")
         } header: {
             Text("This week")
         }
@@ -307,8 +306,20 @@ struct ProgressRootView: View {
         }
     }
 
-    private var historySection: some View {
+    private var progressToolsSection: some View {
         Section {
+            NavigationLink {
+                MilestonesView()
+            } label: {
+                Label("Milestones", systemImage: "flag")
+            }
+            .accessibilityIdentifier("progress.milestones")
+            NavigationLink {
+                LongTermAnalyticsView()
+            } label: {
+                Label("Long-term analytics", systemImage: "chart.xyaxis.line")
+            }
+            .accessibilityIdentifier("progress.longTermAnalytics")
             if training.allowsOwnerServices {
                 NavigationLink {
                     NutritionProgressView()
@@ -316,8 +327,6 @@ struct ProgressRootView: View {
                     Label("Hydration & fueling", systemImage: "drop")
                 }
             }
-            NavigationLink("Training history") { TrainingHistoryView() }
-                .accessibilityIdentifier("progress.history")
         }
     }
 }

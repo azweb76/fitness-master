@@ -46,23 +46,23 @@ struct ActiveWorkoutView: View {
     /// Says the workout out loud when on (Settings, or the speaker button here).
     @StateObject private var coach = SpokenCoach()
     @AppStorage(SpokenCoach.enabledKey) private var coachOn = false
-    /// GPS route of an outdoor walk or run (nil when not recording one).
-    private let routeRecorder: RouteRecorder?
-    private let initialRecordsRoute: Bool
-    private var routes: RouteRecorder? {
-        (previewRequest?.recordsRoute ?? initialRecordsRoute) ? routeRecorder : nil
-    }
+    @AppStorage(SpokenCoach.hapticsKey) private var workoutHaptics = true
     private let equipmentLocations: [EquipmentLocation]
     private let initialEquipmentLocationID: String?
     private let initialEquipmentCanStart: Bool
     private let initialEquipmentChanges: [EquipmentPrescription.Change]
     private let selectEquipmentLocation: ((String) -> ActiveWorkoutRequest?)?
+    private let movementFlags: MovementFlags
+    private let previewProfile: TrainingProfile?
+    private let usesOriginalMovements: Bool
+    private let selectOriginalMovements: ((Bool) -> ActiveWorkoutRequest?)?
     @State private var previewRequest: ActiveWorkoutRequest?
     /// Exercises swapped to go easy on sore spots, shown on the preview.
     private let soreSpotChanges: [SoreSpotSwap.Change]
     /// High-impact exercises swapped for low-impact ones, shown on the preview.
     private let lowImpactChanges: [LowImpact.Change]
-    @State private var splitsAnnounced = 0
+    private let spinalLoadChanges: [EquipmentPrescription.Change]
+    private let isBenchmark: Bool
     /// Interval workouts tap the wrist at each change when the watch app is open.
     @State private var tapTracker = CoachTracker()
     /// Zone 2: the heart rates to stay between, and when to nudge.
@@ -97,15 +97,19 @@ struct ActiveWorkoutView: View {
          workingWeights: [String: Double] = [:],
          prefersSavedInputs: Bool = false,
          waterEveryMinutes: Int? = nil,
-         routes: RouteRecorder? = nil,
-         recordsRoute: Bool = false,
          equipmentLocations: [EquipmentLocation] = [],
          equipmentLocationID: String? = nil,
          equipmentCanStart: Bool = true,
          equipmentChanges: [EquipmentPrescription.Change] = [],
          selectEquipmentLocation: ((String) -> ActiveWorkoutRequest?)? = nil,
+         movementFlags: MovementFlags = [],
+         previewProfile: TrainingProfile? = nil,
+         usesOriginalMovements: Bool = false,
+         selectOriginalMovements: ((Bool) -> ActiveWorkoutRequest?)? = nil,
          soreSpotChanges: [SoreSpotSwap.Change] = [],
          lowImpactChanges: [LowImpact.Change] = [],
+         spinalLoadChanges: [EquipmentPrescription.Change] = [],
+         isBenchmark: Bool = false,
          zoneRange: HeartRateRange? = nil,
          initialUnavailableDuration: Int? = nil,
          initialDuration: WorkoutDurationSelection? = nil,
@@ -121,15 +125,19 @@ struct ActiveWorkoutView: View {
         self.saveFinished = saveFinished
         self.remainingSession = remainingSession
         self.zoneRange = zoneRange
-        routeRecorder = routes
-        initialRecordsRoute = recordsRoute
         self.equipmentLocations = equipmentLocations
         initialEquipmentLocationID = equipmentLocationID
         initialEquipmentChanges = equipmentChanges
         initialEquipmentCanStart = equipmentCanStart
         self.selectEquipmentLocation = selectEquipmentLocation
+        self.movementFlags = movementFlags
+        self.previewProfile = previewProfile
+        self.usesOriginalMovements = usesOriginalMovements
+        self.selectOriginalMovements = selectOriginalMovements
         self.soreSpotChanges = soreSpotChanges
         self.lowImpactChanges = lowImpactChanges
+        self.spinalLoadChanges = spinalLoadChanges
+        self.isBenchmark = isBenchmark
         self.workingWeights = workingWeights
         self.isChallenge = isChallenge
         self.selectDuration = selectDuration
@@ -159,11 +167,13 @@ struct ActiveWorkoutView: View {
                     WorkoutPreview(plan: engine.plan, library: library,
                                    soreSpotChanges: previewRequest?.soreSpotChanges ?? soreSpotChanges,
                                    lowImpactChanges: previewRequest?.lowImpactChanges ?? lowImpactChanges,
+                                   spinalLoadChanges: previewRequest?.spinalLoadChanges ?? spinalLoadChanges,
                                    equipmentLocations: equipmentLocations,
                                    equipmentLocation: equipmentLocationBinding,
                                    equipmentChanges: previewRequest?.equipmentChanges ?? initialEquipmentChanges,
                                    equipmentCanStart: previewRequest?.equipmentCanStart ?? initialEquipmentCanStart,
-                                   durationPicker: durationPicker) {
+                                   durationPicker: durationPicker,
+                                   movementFlags: movementFlags, originalMovements: originalMovementsBinding) {
                         let start = Date()
                         engine.start(at: start)
                         now = start
@@ -201,7 +211,6 @@ struct ActiveWorkoutView: View {
             engine.tick(now: date)
             liveActivity.update(engine: engine, heartRate: heartRate?.bpm, now: date)
             checkWaterReminder(at: date)
-            syncRoute()
             if isRunning, date.timeIntervalSince(lastCheckpointAt) >= 15 { writeCheckpoint(at: date) }
             sendWatchTaps(at: date)
             checkZone(at: date)
@@ -212,8 +221,14 @@ struct ActiveWorkoutView: View {
         .onChange(of: coachOn) { _, on in
             if !on { coach.stop() }
         }
-        .sensoryFeedback(.warning, trigger: waterRemindersShown)
-        .sensoryFeedback(.impact(weight: .medium), trigger: zoneNudges)
+        .onChange(of: previewProfile) { _, _ in
+            guard case .notStarted = engine.phase,
+                  let locationID = previewRequest?.equipmentLocationID ?? initialEquipmentLocationID,
+                  let request = selectEquipmentLocation?(locationID) else { return }
+            updatePreview(request)
+        }
+        .sensoryFeedback(.warning, trigger: waterRemindersShown) { _, _ in workoutHaptics }
+        .sensoryFeedback(.impact(weight: .medium), trigger: zoneNudges) { _, _ in workoutHaptics }
         .onChange(of: engine.currentPosition) { _, _ in prepareInputs() }
         .onChange(of: engine, initial: true) { _, current in
             if current.isFinished { finishIfNeeded() }
@@ -237,7 +252,7 @@ struct ActiveWorkoutView: View {
         .onReceive(heartRate?.$watchReps.eraseToAnyPublisher() ?? Empty().eraseToAnyPublisher()) { counted in
             if let counted, counted > 0, !repsAdjusted { reps = counted }
         }
-        .sensoryFeedback(.success, trigger: engine.finishedSetCount)
+        .sensoryFeedback(.success, trigger: engine.finishedSetCount) { _, _ in workoutHaptics }
         .confirmationDialog("End workout?", isPresented: $confirmEnd, titleVisibility: .visible) {
             Button("End and save") { engine.end(at: Date()) }
             Button("Discard workout", role: .destructive) { onClose(nil) }
@@ -265,7 +280,19 @@ struct ActiveWorkoutView: View {
             coach.stop()
         }
         .interactiveDismissDisabled()
-        .sheet(item: $infoExercise) { ExerciseDetailSheet(exercise: $0) }
+        .sheet(item: $infoExercise) { ExerciseDetailSheet(exercise: $0, workoutStatus: formWorkoutStatus) }
+    }
+
+    private var formWorkoutStatus: String? {
+        guard isRunning else { return nil }
+        if engine.isPaused { return String(localized: "Workout paused") }
+        if let remaining = engine.remainingSeconds(at: now) {
+            return String(localized: "\(Self.clock(remaining)) remaining")
+        }
+        if let elapsed = engine.elapsedSeconds(at: now) {
+            return String(localized: "\(Self.clock(elapsed)) elapsed")
+        }
+        return String(localized: "Workout in progress")
     }
 
     private var workoutTitle: String {
@@ -289,6 +316,13 @@ struct ActiveWorkoutView: View {
                 }
             }
         )
+    }
+
+    private var originalMovementsBinding: Binding<Bool>? {
+        guard !movementFlags.isEmpty, let selectOriginalMovements else { return nil }
+        return Binding(get: { previewRequest?.useOriginalMovements ?? usesOriginalMovements }, set: { enabled in
+            if let request = selectOriginalMovements(enabled) { updatePreview(request) }
+        })
     }
 
     private func updatePreview(_ request: ActiveWorkoutRequest) {
@@ -392,7 +426,13 @@ struct ActiveWorkoutView: View {
             if needsRepEntry(planned.target) {
                 repEntry(exercise: exercise)
             }
-            if let cue = exercise?.cues.first {
+            if isBenchmark, BenchmarkTest.runWalk12.matches(exerciseID: block.exerciseID, target: planned.target) {
+                Text(block.exerciseID == ExerciseLibrary.ID.briskWalk
+                     ? "Walk for the full 12 minutes."
+                     : "Run, walk, or alternate for the full 12 minutes.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            } else if let cue = exercise?.cues.first {
                 Text(cue)
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -577,7 +617,7 @@ struct ActiveWorkoutView: View {
     private func sendWatchTaps(at date: Date) {
         guard engine.plan.interval != nil, let heartRate else { return }
         for cue in tapTracker.cues(engine: engine, now: date) {
-            if let kind = WatchTapRelay.kind(for: cue) {
+            if workoutHaptics, let kind = WatchTapRelay.kind(for: cue) {
                 heartRate.sendToWatch([WatchTapRelay.key: kind.rawValue])
             }
         }
@@ -593,39 +633,11 @@ struct ActiveWorkoutView: View {
         guard let nudge else { return }
         if nudge != .backInZone {
             zoneNudges += 1
-            if let kind = WatchTapRelay.kind(for: .zone(nudge)) {
+            if workoutHaptics, let kind = WatchTapRelay.kind(for: .zone(nudge)) {
                 heartRate.sendToWatch([WatchTapRelay.key: kind.rawValue])
             }
         }
         if coachOn { coach.say(.zone(nudge), units: units) }
-    }
-
-    // MARK: Route
-
-    /// Keeps the GPS route in step with the workout: recording while it runs, paused with it, finished with it.
-    /// Calls out each mile or km when the spoken coach is on.
-    private func syncRoute() {
-        guard let routes else { return }
-        switch engine.phase {
-        case .working, .resting:
-            if engine.isPaused { routes.setPaused(true) }
-            else {
-                routes.start()
-                routes.setPaused(false)
-            }
-        case .finished:
-            routes.finish()
-        case .notStarted:
-            return
-        }
-        let splits = routes.track.splits(unitMeters: units.splitMeters).filter { !$0.isPartial }
-        if splits.count > splitsAnnounced, let last = splits.last {
-            splitsAnnounced = splits.count
-            if coachOn {
-                coach.say(.split(number: last.number, seconds: Int(last.seconds.rounded()), isMiles: units == .imperial),
-                          units: units)
-            }
-        }
     }
 
     // MARK: Chrome
@@ -650,13 +662,8 @@ struct ActiveWorkoutView: View {
         }
         ToolbarItem(placement: .topBarTrailing) {
             if isRunning, let block = engine.currentBlock {
-                // Form notes and a form video for the current exercise; the workout keeps running.
-                Button {
-                    infoExercise = library.exercise(id: block.exerciseID)
-                } label: {
-                    Image(systemName: "info.circle")
-                }
-                .accessibilityLabel("Exercise details and form video")
+                Button("Form") { infoExercise = library.exercise(id: block.exerciseID) }
+                    .accessibilityLabel("Exercise form and demonstration")
             }
         }
         ToolbarItem(placement: .topBarTrailing) {
@@ -690,7 +697,6 @@ struct ActiveWorkoutView: View {
             if let zoneRange, let heartRate, ZoneTwo.isSteady(engine) {
                 ZoneTargetBadge(range: zoneRange, heartRate: heartRate)
             }
-            if let routes { LiveRouteBadge(routes: routes, units: units) }
             if let cap = engine.plan.interval?.capSeconds {
                 ProgressView(value: min(engine.activeSeconds(at: now), Double(cap)), total: Double(max(cap, 1)))
             } else {
@@ -979,11 +985,14 @@ struct WorkoutPreview: View {
     let library: ExerciseLibrary
     var soreSpotChanges: [SoreSpotSwap.Change] = []
     var lowImpactChanges: [LowImpact.Change] = []
+    var spinalLoadChanges: [EquipmentPrescription.Change] = []
     var equipmentLocations: [EquipmentLocation] = []
     var equipmentLocation: Binding<String>?
     var equipmentChanges: [EquipmentPrescription.Change] = []
     var equipmentCanStart = true
     var durationPicker: WorkoutDurationPicker?
+    var movementFlags: MovementFlags = []
+    var originalMovements: Binding<Bool>?
     let onStart: () -> Void
 
     var body: some View {
@@ -999,13 +1008,22 @@ struct WorkoutPreview: View {
                     Text("This location applies to this workout only.")
                 }
             }
+            if let durationPicker { durationPicker }
+            if let originalMovements {
+                Section {
+                    Toggle("Use original movements", isOn: originalMovements)
+                        .labeledForMovement(movementFlags)
+                } footer: {
+                    Text("This choice applies to this workout.")
+                }
+            }
             if !equipmentChanges.isEmpty {
                 Section("Equipment substitutions") {
                     ForEach(Array(equipmentChanges.enumerated()), id: \.offset) { _, change in
                         let original = library.exercise(id: change.from)?.name ?? change.from
                         if let replacement = change.to {
                             let substitute = library.exercise(id: replacement)?.name ?? replacement
-                            Text("\(original) → \(substitute)")
+                            Text("\(original) replaced with \(substitute) for the equipment at this location.")
                         } else {
                             Text("\(original) left out because its equipment is unavailable.")
                         }
@@ -1013,11 +1031,13 @@ struct WorkoutPreview: View {
                 }
             }
             if !equipmentCanStart || plan.totalSets == 0 {
-                Text("There are no eligible exercises for the main workout at this location.")
+                Text("There are no eligible exercises for the main workout with these preferences and equipment.")
             }
-            if let durationPicker { durationPicker }
             if !lowImpactChanges.isEmpty {
                 LowImpactChangesSection(changes: lowImpactChanges, library: library)
+            }
+            if !spinalLoadChanges.isEmpty {
+                SpinalLoadChangesSection(changes: spinalLoadChanges, library: library)
             }
             if !soreSpotChanges.isEmpty {
                 SoreSpotChangesSection(changes: soreSpotChanges, library: library)
@@ -1032,21 +1052,12 @@ struct WorkoutPreview: View {
                 }
             }
             Section { FuelingChecklist(timing: .before) }
-            Section("Exercises") {
-                ForEach(Array(plan.blocks.enumerated()), id: \.offset) { _, block in
-                    let exercise = library.exercise(id: block.exerciseID)
-                    ExerciseLink(exerciseID: block.exerciseID) {
-                        Label {
-                            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
-                                Text(exercise?.name ?? block.exerciseID)
-                                Text(PlanText.sets(block, format: plan.interval?.format))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        } icon: {
-                            Image(systemName: exercise?.symbol ?? "figure.mixed.cardio")
-                                .symbolRenderingMode(.hierarchical)
-                                .foregroundStyle(DesignTokens.accent)
+            ForEach([WorkoutSection.warmUp, .main, .coolDown], id: \.self) { section in
+                let blocks = plan.blocks.filter { $0.section == section }
+                if !blocks.isEmpty {
+                    Section(section.title) {
+                        ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
+                            exerciseRow(block)
                         }
                     }
                 }
@@ -1064,6 +1075,24 @@ struct WorkoutPreview: View {
             .background(.regularMaterial)
         }
     }
+
+    private func exerciseRow(_ block: PlannedBlock) -> some View {
+        let exercise = library.exercise(id: block.exerciseID)
+        return ExerciseLink(exerciseID: block.exerciseID) {
+            Label {
+                VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                    Text(exercise?.name ?? block.exerciseID)
+                    Text(PlanText.sets(block, format: plan.interval?.format))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            } icon: {
+                Image(systemName: exercise?.symbol ?? "figure.mixed.cardio")
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(DesignTokens.accent)
+            }
+        }
+    }
+
 }
 
 enum PlanText {

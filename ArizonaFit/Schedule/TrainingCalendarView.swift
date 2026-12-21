@@ -19,6 +19,7 @@ struct TrainingCalendarView: View {
             if let program = training.data.program {
                 if let schedule = training.data.activeSchedule {
                     week(schedule)
+                    preferences(program)
                     if let move = schedule.suggestedMove(today: today, completed: completed,
                                                          activeIDs: activeIDs, calendar: calendar) {
                         Section("Missed session") {
@@ -30,7 +31,7 @@ struct TrainingCalendarView: View {
                             } label: {
                                 VStack(alignment: .leading) {
                                     Text("Review suggested move")
-                                    Text("\(kindTitle(move.entry.kind)) · \(move.day.date(in: calendar).formatted(date: .abbreviated, time: .omitted))")
+                                    Text("\(move.entry.kind.suggestedTitle(lowImpact: training.profile.lowImpact)) · \(move.day.date(in: calendar).formatted(date: .abbreviated, time: .omitted))")
                                         .font(.footnote).foregroundStyle(.secondary)
                                 }
                             }
@@ -40,10 +41,11 @@ struct TrainingCalendarView: View {
                 } else {
                     Text("Choose your training days to put your current plan on the calendar.")
                         .foregroundStyle(.secondary)
+                    preferences(program)
                 }
-                preferences(program)
             } else {
                 Text("Build a training plan before setting your schedule.").foregroundStyle(.secondary)
+                NavigationLink("Plan setup") { TrainingGoalView() }
             }
         }
         .navigationTitle("Training calendar")
@@ -64,7 +66,6 @@ struct TrainingCalendarView: View {
 
     private func week(_ schedule: TrainingSchedule) -> some View {
         let start = calendar.dateInterval(of: .weekOfYear, for: weekOf)?.start ?? weekOf
-        let first = TrainingDay(start, calendar: calendar)
         return Section {
             HStack {
                 Button { changeWeek(-1) } label: { Image(systemName: "chevron.left") }
@@ -76,18 +77,24 @@ struct TrainingCalendarView: View {
                     .accessibilityLabel("Next week")
             }
             .buttonStyle(.borderless)
-            ForEach((0..<7).map { first.adding($0, calendar: calendar) }, id: \.self) { day in
+            ForEach(TrainingDay.week(containing: weekOf, calendar: calendar), id: \.self) { day in
                 let entries = schedule.entries.filter { $0.day == day }
                 let misses = schedule.entries.filter { $0.day != day && $0.missedDays.contains(day) }
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(day.date(in: calendar).formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
-                        .font(.subheadline.weight(.semibold))
+                    HStack {
+                        Text(day.date(in: calendar).formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
+                            .font(.subheadline.weight(.semibold))
+                        if day == today {
+                            Text("Today").font(.caption.weight(.semibold)).foregroundStyle(DesignTokens.accent)
+                        }
+                    }
                     if entries.isEmpty && misses.isEmpty {
-                        Text(statusTitle(schedule.isPaused(day) ? .paused : .rest)).foregroundStyle(.secondary)
+                        Text(statusTitle(schedule.status(onEmptyDay: day)))
+                            .foregroundStyle(.secondary)
                     }
                     ForEach(entries) { entry in
                         let status = schedule.status(of: entry, today: today, log: training.log, calendar: calendar)
-                        if activeIDs.contains(entry.id), !completed.contains(entry.id) {
+                        if schedule.allows(today), activeIDs.contains(entry.id), !completed.contains(entry.id) {
                             NavigationLink {
                                 CalendarSessionView(entryID: entry.id)
                             } label: {
@@ -98,7 +105,7 @@ struct TrainingCalendarView: View {
                         }
                     }
                     ForEach(misses) { entry in
-                        Text("\(kindTitle(entry.kind)) · Missed, rescheduled")
+                        Text("\(entry.kind.suggestedTitle(lowImpact: training.profile.lowImpact)) · Missed, rescheduled")
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -110,9 +117,9 @@ struct TrainingCalendarView: View {
 
     private func sessionLabel(_ entry: TrainingSchedule.Entry, status: TrainingSchedule.Status) -> some View {
         HStack {
-            Label(kindTitle(entry.kind), systemImage: entry.kind.symbol)
+            Label(entry.kind.suggestedTitle(lowImpact: training.profile.lowImpact), systemImage: entry.kind.symbol)
             Spacer()
-            Text(statusTitle(status)).foregroundStyle(.secondary)
+            if status != .planned { Text(statusTitle(status)).foregroundStyle(.secondary) }
         }
         .accessibilityElement(children: .combine)
     }
@@ -180,7 +187,101 @@ struct TrainingCalendarView: View {
     }
 }
 
-private struct CalendarSessionView: View {
+struct TrainingWeekOverview: View {
+    @EnvironmentObject private var training: TrainingStore
+    @Environment(\.calendar) private var calendar
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let now: Date
+
+    var body: some View {
+        Section("This week") {
+            if let schedule = training.data.activeSchedule {
+                let days = TrainingDay.week(containing: now, calendar: calendar)
+                if dynamicTypeSize.isAccessibilitySize {
+                    ForEach(days, id: \.self) { day in
+                        let info = dayInfo(day, schedule: schedule)
+                        sessionLink(day, schedule: schedule) {
+                            LabeledContent(day.date(in: calendar).formatted(.dateTime.weekday(.wide).day()), value: info.title)
+                        }
+                    }
+                } else {
+                    HStack(spacing: DesignTokens.spaceXS) {
+                        ForEach(days, id: \.self) { day in
+                            sessionLink(day, schedule: schedule) {
+                                dayCell(day, schedule: schedule)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+            NavigationLink {
+                TrainingCalendarView()
+            } label: {
+                Label("Training calendar", systemImage: "calendar")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func sessionLink<Label: View>(_ day: TrainingDay, schedule: TrainingSchedule,
+                                          @ViewBuilder label: () -> Label) -> some View {
+        if schedule.allows(TrainingDay(now, calendar: calendar)),
+           let entry = schedule.entries.first(where: { $0.day == day }),
+           training.data.program?.weeks.contains(where: { week in
+               week.sessions.contains { $0.id == entry.id }
+           }) == true {
+            NavigationLink {
+                CalendarSessionView(entryID: entry.id)
+            } label: {
+                label()
+            }
+        } else {
+            label()
+        }
+    }
+
+    private func dayCell(_ day: TrainingDay, schedule: TrainingSchedule) -> some View {
+        let date = day.date(in: calendar)
+        let today = day == TrainingDay(now, calendar: calendar)
+        let info = dayInfo(day, schedule: schedule)
+        return VStack(spacing: DesignTokens.spaceXXS) {
+            Text(date, format: .dateTime.weekday(.narrow)).font(.caption2)
+            Text(date, format: .dateTime.day()).font(.subheadline.weight(today ? .bold : .medium))
+                .monospacedDigit()
+            Image(systemName: info.symbol).font(.caption)
+                .foregroundStyle(today ? DesignTokens.accent : Color.secondary)
+        }
+        .frame(maxWidth: .infinity, minHeight: 58)
+        .contentShape(Rectangle())
+        .background(today ? DesignTokens.accent.opacity(0.12) : Color.clear,
+                    in: RoundedRectangle(cornerRadius: DesignTokens.cornerRadius))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())), \(info.title)")
+        .accessibilityAddTraits(today ? .isSelected : [])
+    }
+
+    private func dayInfo(_ day: TrainingDay, schedule: TrainingSchedule) -> (title: String, symbol: String) {
+        if let entry = schedule.entries.first(where: { $0.day == day }) {
+            let status = schedule.status(of: entry, today: TrainingDay(now, calendar: calendar),
+                                         log: training.log, calendar: calendar)
+            let name = entry.kind.suggestedTitle(lowImpact: training.profile.lowImpact)
+            switch status {
+            case .complete: return (String(localized: "\(name), complete"), "checkmark.circle.fill")
+            case .completedLate: return (String(localized: "\(name), completed later"), "checkmark.circle")
+            case .missed: return (String(localized: "\(name), missed"), "exclamationmark.circle")
+            default: return (name, entry.kind.symbol)
+            }
+        }
+        if schedule.entries.contains(where: { $0.missedDays.contains(day) }) {
+            return (String(localized: "Missed, rescheduled"), "exclamationmark.circle")
+        }
+        let status = schedule.status(onEmptyDay: day)
+        return (statusTitle(status), status == .paused ? "pause.circle" : "minus")
+    }
+}
+
+struct CalendarSessionView: View {
     @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var training: TrainingStore
     @EnvironmentObject private var health: HealthService
@@ -195,6 +296,7 @@ private struct CalendarSessionView: View {
     var body: some View {
         List {
             if let schedule = training.data.activeSchedule,
+               schedule.allows(TrainingDay(Date(), calendar: calendar)),
                let entry = schedule.entries.first(where: { $0.id == entryID }),
                let session = training.data.program?.weeks.flatMap(\.sessions).first(where: { $0.id == entryID }) {
                 let today = TrainingDay(Date(), calendar: calendar)
@@ -208,13 +310,17 @@ private struct CalendarSessionView: View {
                     }
                 }
                 if !isComplete {
-                    moving(schedule, today: today, completed: completed)
+                    let plan = training.log.prescription(for: session).plan
+                    let prepared = session.kind == .benchmark ? app.benchmarkPreparation(for: plan)
+                        : app.previewPrescription(for: plan)
+                    MovementSubstitutionSections(prescription: prepared)
                     imports(entry)
+                    moving(schedule, today: today, completed: completed)
                 }
             }
         }
         .navigationTitle(training.data.activeSchedule?.entries.first(where: { $0.id == entryID })
-            .map { kindTitle($0.kind) } ?? String(localized: "Scheduled session"))
+            .map { $0.kind.suggestedTitle(lowImpact: training.profile.lowImpact) } ?? String(localized: "Scheduled session"))
         .sheet(item: $proposal) { review in
             ScheduleReviewSheet(review: review) {
                 editFailed = !training.saveSchedule(review.proposed, replacing: review.original, completed: review.completed)
@@ -240,7 +346,9 @@ private struct CalendarSessionView: View {
                 }
             }
             .disabled(proposed == nil)
-            if proposed == nil, occupied || schedule.isPaused(day) {
+            if !schedule.allows(day) {
+                Text("Choose a day on or before the plan end date.").font(.footnote).foregroundStyle(.secondary)
+            } else if proposed == nil, occupied || schedule.isPaused(day) {
                 Text("Choose a free training day, or swap two upcoming sessions.").font(.footnote).foregroundStyle(.secondary)
             }
         }
@@ -289,9 +397,15 @@ private struct ScheduleReview: Identifiable {
         return proposed.entries.filter { entry in previous.first { $0.id == entry.id }?.day != entry.day }
             .sorted { $0.day < $1.day }
     }
+
+    var removedEntries: [TrainingSchedule.Entry] {
+        let retained = Set(proposed.entries.map(\.id))
+        return (original?.entries ?? []).filter { !retained.contains($0.id) }.sorted { $0.day < $1.day }
+    }
 }
 
 private struct ScheduleReviewSheet: View {
+    @EnvironmentObject private var training: TrainingStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.calendar) private var calendar
     let review: ScheduleReview
@@ -309,11 +423,19 @@ private struct ScheduleReviewSheet: View {
                 }
                 ForEach(review.changedEntries) { entry in
                     VStack(alignment: .leading) {
-                        Text(kindTitle(entry.kind))
+                        Text(entry.kind.suggestedTitle(lowImpact: training.profile.lowImpact))
                         if let old = review.original?.entries.first(where: { $0.id == entry.id }) {
                             Text("\(formatted(old.day)) → \(formatted(entry.day))").foregroundStyle(.secondary)
                         } else {
                             Text(formatted(entry.day)).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                if !review.removedEntries.isEmpty {
+                    Section("Beyond the plan end date") {
+                        ForEach(review.removedEntries) { entry in
+                            LabeledContent(entry.kind.suggestedTitle(lowImpact: training.profile.lowImpact),
+                                           value: "Removed from calendar")
                         }
                     }
                 }
@@ -332,11 +454,7 @@ private struct ScheduleReviewSheet: View {
     }
 }
 
-private func kindTitle(_ kind: SessionKind) -> String {
-    String(localized: String.LocalizationValue(kind.title))
-}
-
-private func statusTitle(_ status: TrainingSchedule.Status) -> String {
+func statusTitle(_ status: TrainingSchedule.Status) -> String {
     switch status {
     case .planned: String(localized: "Planned")
     case .complete: String(localized: "Complete")
@@ -344,5 +462,6 @@ private func statusTitle(_ status: TrainingSchedule.Status) -> String {
     case .missed: String(localized: "Missed")
     case .rest: String(localized: "Rest day")
     case .paused: String(localized: "Paused")
+    case .planEnded: String(localized: "Plan ended")
     }
 }

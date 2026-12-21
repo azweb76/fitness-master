@@ -21,6 +21,26 @@
         }
       }
     },
+    "%@ – %@ · Current period in progress" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ – %2$@ · Current period in progress"
+          }
+        }
+      }
+    },
+    "%@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
     "%@ · %@ min" : {
       "localizations" : {
         "en" : {
@@ -47,6 +67,9 @@
           }
         }
       }
+    },
+    "%@ · Missed, rescheduled" : {
+
     },
     "%@ · set %lld of %lld" : {
       "extractionState" : "stale",
@@ -75,6 +98,16 @@
         }
       }
     },
+    "%@ / %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ / %2$@"
+          }
+        }
+      }
+    },
     "%@ %@" : {
       "localizations" : {
         "es" : {
@@ -86,7 +119,6 @@
       }
     },
     "%@ → %@" : {
-      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -152,6 +184,9 @@
         }
       }
     },
+    "%@ items" : {
+
+    },
     "%@ left in this minute" : {
       "localizations" : {
         "es" : {
@@ -162,15 +197,11 @@
         }
       }
     },
-    "%@ mi to %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ mi to %2$@"
-          }
-        }
-      }
+    "%@ left out" : {
+
+    },
+    "%@ left out because its equipment is unavailable." : {
+
     },
     "%@ min" : {
       "localizations" : {
@@ -192,6 +223,38 @@
         }
       }
     },
+    "%@ min available" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ min disponibles"
+          }
+        }
+      }
+    },
+    "%@ minutes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ minutos"
+          }
+        }
+      }
+    },
+    "%@ of %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ de %2$@"
+          }
+        }
+      }
+    },
     "%@ of %@ active days" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -209,16 +272,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ of %2$@ badges · %3$@ streak shields"
-          }
-        }
-      }
-    },
-    "%@ of %@ mi" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ of %2$@ mi"
           }
         }
       }
@@ -259,6 +312,30 @@
         }
       }
     },
+    "%@ of 2 selected" : {
+
+    },
+    "%@ of 10" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ de 10"
+          }
+        }
+      }
+    },
+    "%@ replaced with %@ for the equipment at this location." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ replaced with %2$@ for the equipment at this location."
+          }
+        }
+      }
+    },
     "%@ reps" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -288,6 +365,27 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ escudos de racha"
+          }
+        }
+      }
+    },
+    "%@ to %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ hasta %2$@"
+          }
+        }
+      }
+    },
+    "%@ to %@ on your Arizona trek" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ hasta %2$@ en tu ruta por Arizona"
           }
         }
       }
@@ -975,6 +1073,20 @@
         }
       }
     },
+    "5-minute workout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenamiento de 5 minutos"
+          }
+        }
+      }
+    },
+    "10 seconds and final 3" : {
+
+    },
     "10 seconds." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1190,6 +1302,9 @@
         }
       }
     },
+    "About 25 min · Use the results to personalize your plan." : {
+
+    },
     "Above Zone 2. Ease off a little." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1235,7 +1350,6 @@
       }
     },
     "Activity" : {
-      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1257,7 +1371,6 @@
       }
     },
     "Add %@" : {
-      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1289,6 +1402,9 @@
         }
       }
     },
+    "Add a target to track it against your training." : {
+
+    },
     "Add cool-down" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1296,6 +1412,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Añadir vuelta a la calma"
+          }
+        }
+      }
+    },
+    "Add effort, discomfort, or notes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir esfuerzo, molestias o notas"
           }
         }
       }
@@ -1381,6 +1508,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Añadir calentamiento"
+          }
+        }
+      }
+    },
+    "Add workout feedback" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir valoración"
           }
         }
       }
@@ -1471,16 +1609,6 @@
         }
       }
     },
-    "Allow Arizona Fit to write Water in Apple Health to log water here." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permite que Arizona Fit guarde registros de agua en Apple Salud para registrar el agua aquí."
-          }
-        }
-      }
-    },
     "Ankle" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1491,6 +1619,12 @@
           }
         }
       }
+    },
+    "Any activity" : {
+
+    },
+    "Any completion" : {
+
     },
     "Any duration" : {
       "extractionState" : "manual",
@@ -1534,6 +1668,9 @@
           }
         }
       }
+    },
+    "Any source" : {
+
     },
     "Any type" : {
       "localizations" : {
@@ -1618,6 +1755,9 @@
         }
       }
     },
+    "Applying starts a new block at week 1 and reschedules upcoming sessions. Your workout and calendar history is kept." : {
+
+    },
     "Arizona Fit" : {
       "localizations" : {
         "es" : {
@@ -1658,6 +1798,9 @@
           }
         }
       }
+    },
+    "Arizona Fit uses your focus to choose the mix of workouts." : {
+
     },
     "Arizona trek" : {
       "localizations" : {
@@ -1734,6 +1877,9 @@
         }
       }
     },
+    "Automatic" : {
+
+    },
     "Average pace" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1744,6 +1890,9 @@
           }
         }
       }
+    },
+    "Average recorded drop in beats per minute around one minute after a set, from Arizona Fit workouts with recovery readings." : {
+
     },
     "Back" : {
       "extractionState" : "stale",
@@ -1819,6 +1968,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Basado en %@"
+          }
+        }
+      }
+    },
+    "Based on %@ recorded on %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se basa en el peso de %1$@ registrado el %2$@."
           }
         }
       }
@@ -1919,6 +2078,9 @@
           }
         }
       }
+    },
+    "Benchmarks" : {
+
     },
     "Best" : {
       "extractionState" : "stale",
@@ -2041,6 +2203,9 @@
         }
       }
     },
+    "Browse still positions" : {
+
+    },
     "Browse workouts" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2062,6 +2227,9 @@
           }
         }
       }
+    },
+    "Build a training plan before setting your schedule." : {
+
     },
     "Build your next four-week block using your latest benchmark." : {
       "extractionState" : "manual",
@@ -2118,6 +2286,7 @@
       }
     },
     "Caffeine today" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2161,6 +2330,7 @@
       }
     },
     "Carbohydrates" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2328,6 +2498,7 @@
       }
     },
     "Changes apply to your next plan. Rebuild to apply them now." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2416,6 +2587,18 @@
         }
       }
     },
+    "Choices use the equipment available at %@. Your saved replacement applies when its setting is on and the equipment is available at your workout location." : {
+
+    },
+    "Choose a day on or before the plan end date." : {
+
+    },
+    "Choose a duration for your next plan. Your workout history is kept." : {
+
+    },
+    "Choose a free training day, or swap two upcoming sessions." : {
+
+    },
     "Choose a weight you think you can lift about 10 times with good form." : {
       "localizations" : {
         "es" : {
@@ -2425,6 +2608,20 @@
           }
         }
       }
+    },
+    "Choose a workout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige un entrenamiento"
+          }
+        }
+      }
+    },
+    "Choose an exercise" : {
+
     },
     "Choose exercise" : {
       "extractionState" : "manual",
@@ -2436,6 +2633,32 @@
           }
         }
       }
+    },
+    "Choose the units you used when you entered these weights. If you’re unsure, cancel and review another workout." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige las unidades con las que anotaste estos pesos. Si no tienes certeza, cancela y revisa otro entrenamiento."
+          }
+        }
+      }
+    },
+    "Choose units" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir unidades"
+          }
+        }
+      }
+    },
+    "Choose your training days to put your current plan on the calendar." : {
+
+    },
+    "Choose your workout focus, commitment, and plan duration." : {
+
     },
     "Classes and timers" : {
       "extractionState" : "manual",
@@ -2579,6 +2802,17 @@
         }
       }
     },
+    "Cooler hours: %@–%@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Horas más frescas: %1$@–%2$@."
+          }
+        }
+      }
+    },
     "Cooler now" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2661,17 +2895,8 @@
     "Couldn’t open training data" : {
 
     },
-    "Couldn't save to Apple Health. Allow Arizona Fit to write body measurements in the Health app (Sharing > Apps)." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo guardar en Salud. Permite que Arizona Fit escriba medidas corporales en la app Salud (Compartir > Apps)."
-          }
-        }
-      }
-    },
     "Couldn’t remove the last water entry from Apple Health." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2682,6 +2907,7 @@
       }
     },
     "Couldn’t request access to Apple Health." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2691,7 +2917,18 @@
         }
       }
     },
+    "Couldn't save to Apple Health. Allow Arizona Fit to write body measurements in the Health app (Sharing > Apps)." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar en Salud. Permite que Arizona Fit escriba medidas corporales en la app Salud (Compartir > Apps)."
+          }
+        }
+      }
+    },
     "Couldn’t save water to Apple Health." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2703,6 +2940,17 @@
     },
     "Couldn’t save workout" : {
 
+    },
+    "Couldn’t save workout feedback." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar la valoración."
+          }
+        }
+      }
     },
     "Count reps with Apple Watch" : {
       "extractionState" : "stale",
@@ -2737,6 +2985,12 @@
         }
       }
     },
+    "Counts logged workouts toward your daily activity. Set planned session length in Plan setup." : {
+
+    },
+    "Credit an imported workout" : {
+
+    },
     "Current" : {
       "localizations" : {
         "es" : {
@@ -2758,6 +3012,12 @@
         }
       }
     },
+    "Daily best estimated one-rep max from sets of up to 12 reps. The summary shows the best in the selected period." : {
+
+    },
+    "Daily best set for the selected exercise. The summary shows the best in the selected period." : {
+
+    },
     "Daily goal" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2770,11 +3030,33 @@
       }
     },
     "Daily goal (mL)" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Objetivo diario (mL)"
+          }
+        }
+      }
+    },
+    "Daily goal (US fl oz)" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objetivo diario (fl oz de EE. UU.)"
+          }
+        }
+      }
+    },
+    "Daily goal %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objetivo diario %@"
           }
         }
       }
@@ -2791,6 +3073,7 @@
       }
     },
     "Daily water goal" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2871,6 +3154,9 @@
         }
       }
     },
+    "Default" : {
+
+    },
     "Default rest" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2948,6 +3234,9 @@
         }
       }
     },
+    "Detailed" : {
+
+    },
     "Developer" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2991,6 +3280,17 @@
         }
       }
     },
+    "Discomfort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Molestias"
+          }
+        }
+      }
+    },
     "Distance" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2998,6 +3298,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Distancia"
+          }
+        }
+      }
+    },
+    "Distance covered per heartbeat. When the same pace takes fewer beats, your aerobic fitness is improving." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distancia recorrida por latido. Si necesitas menos latidos al mismo ritmo, tu capacidad aeróbica está mejorando."
           }
         }
       }
@@ -3062,6 +3372,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Haz una serie al máximo con un peso que podrías levantar unas 10 veces y luego dos más tras descansos cortos. Arizona Fit calcula tu máximo de 1 repetición y el peso de entrenamiento adecuado a partir de tus repeticiones."
+          }
+        }
+      }
+    },
+    "Do the planned workout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hacer el entrenamiento previsto"
           }
         }
       }
@@ -3206,6 +3527,7 @@
       }
     },
     "Edit daily water goal" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3222,6 +3544,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Editar entrenamiento"
+          }
+        }
+      }
+    },
+    "Edit workout feedback" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar valoración"
           }
         }
       }
@@ -3344,6 +3677,9 @@
         }
       }
     },
+    "Ends on a date" : {
+
+    },
     "Equipment" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3354,6 +3690,9 @@
           }
         }
       }
+    },
+    "Equipment and movement" : {
+
     },
     "Erase" : {
       "extractionState" : "stale",
@@ -3373,6 +3712,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "¿Borrar todos los datos de Arizona Fit?"
+          }
+        }
+      }
+    },
+    "Estimate from body weight" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimar a partir del peso corporal"
           }
         }
       }
@@ -3420,6 +3770,9 @@
           }
         }
       }
+    },
+    "Estimated workout time: %@ min" : {
+
     },
     "Every" : {
       "extractionState" : "stale",
@@ -3506,6 +3859,9 @@
         }
       }
     },
+    "Exercise replacements" : {
+
+    },
     "Exercises" : {
       "localizations" : {
         "es" : {
@@ -3517,6 +3873,7 @@
       }
     },
     "Exercises that need this equipment appear when you add exercises to a workout." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3592,6 +3949,28 @@
         }
       }
     },
+    "Feet per beat" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pies por latido"
+          }
+        }
+      }
+    },
+    "Fewer sets or exercises. Main movements, warm-up, and cool-down are kept." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menos series o ejercicios. Se mantienen los movimientos principales, el calentamiento y la vuelta a la calma."
+          }
+        }
+      }
+    },
     "Fifty strong" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3624,6 +4003,9 @@
           }
         }
       }
+    },
+    "Final 3 seconds" : {
+
     },
     "Find my weight" : {
       "extractionState" : "stale",
@@ -3723,6 +4105,17 @@
         }
       }
     },
+    "Finish remaining exercises" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminar los ejercicios pendientes"
+          }
+        }
+      }
+    },
     "Finish set" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3746,6 +4139,7 @@
       }
     },
     "Finished workouts show up here, including ones from the Workout app when Apple Health is connected." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -4016,6 +4410,9 @@
         }
       }
     },
+    "Full Apple Health history couldn’t load. Recent Health workouts are included." : {
+
+    },
     "Full body" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4023,6 +4420,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cuerpo completo"
+          }
+        }
+      }
+    },
+    "Full workout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenamiento completo"
           }
         }
       }
@@ -4215,6 +4623,7 @@
       }
     },
     "Have a drink after training" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -4236,6 +4645,7 @@
       }
     },
     "Have water handy" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -4289,6 +4699,9 @@
           }
         }
       }
+    },
+    "Heart-rate recovery" : {
+
     },
     "Heart-rate sensor" : {
       "extractionState" : "stale",
@@ -4345,6 +4758,7 @@
       }
     },
     "Hide caffeine tracking" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -4355,6 +4769,7 @@
       }
     },
     "Hide protein and carbs" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -4417,6 +4832,9 @@
         }
       }
     },
+    "Home will become your default location." : {
+
+    },
     "Hot out" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4424,6 +4842,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hace mucho calor"
+          }
+        }
+      }
+    },
+    "How did it feel?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cómo te sentiste?"
           }
         }
       }
@@ -4444,6 +4873,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cuánto baja tu frecuencia cardiaca en el minuto después de una serie dura. Una bajada mayor con las semanas indica mejor forma."
+          }
+        }
+      }
+    },
+    "How it felt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensación"
           }
         }
       }
@@ -4492,217 +4932,8 @@
         }
       }
     },
-    "Daily goal (US fl oz)" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Objetivo diario (fl oz de EE. UU.)"
-          }
-        }
-      }
-    },
-    "Estimate from body weight" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estimar a partir del peso corporal"
-          }
-        }
-      }
-    },
-    "Starting estimate" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estimación inicial"
-          }
-        }
-      }
-    },
-    "Based on %@ recorded on %@." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se basa en el peso de %1$@ registrado el %2$@."
-          }
-        }
-      }
-    },
-    "Use estimate" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usar estimación"
-          }
-        }
-      }
-    },
-    "No recent body weight is available. You can enter a goal manually or add a weight in Apple Health and allow Arizona Fit to read it." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No hay un peso corporal reciente disponible. Puedes introducir el objetivo manualmente o añadir tu peso en Apple Salud y permitir que Arizona Fit lo lea."
-          }
-        }
-      }
-    },
-    "The estimate uses 30 mL per kg of body weight as an editable starting point. Water needs vary, and food and other drinks contribute to total intake." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La estimación usa 30 mL por kg de peso corporal como punto de partida editable. Las necesidades de agua varían, y los alimentos y otras bebidas contribuyen a la ingesta total."
-          }
-        }
-      }
-    },
-    "Feet per beat" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pies por latido"
-          }
-        }
-      }
-    },
-    "Meters per beat" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Metros por latido"
-          }
-        }
-      }
-    },
-    "Distance covered per heartbeat. When the same pace takes fewer beats, your aerobic fitness is improving." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Distancia recorrida por latido. Si necesitas menos latidos al mismo ritmo, tu capacidad aeróbica está mejorando."
-          }
-        }
-      }
-    },
-    "%@ of %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ de %2$@"
-          }
-        }
-      }
-    },
-    "%@ to %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ hasta %2$@"
-          }
-        }
-      }
-    },
-    "Next stop · %@ to go" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Próxima parada · faltan %@"
-          }
-        }
-      }
-    },
-    "%@ to %@ on your Arizona trek" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ hasta %2$@ en tu ruta por Arizona"
-          }
-        }
-      }
-    },
-    "Review weight units" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Revisar las unidades de peso"
-          }
-        }
-      }
-    },
-    "Original units" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unidades originales"
-          }
-        }
-      }
-    },
-    "Choose units" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elegir unidades"
-          }
-        }
-      }
-    },
-    "Pounds (lb)" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Libras (lb)"
-          }
-        }
-      }
-    },
-    "Kilograms (kg)" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kilogramos (kg)"
-          }
-        }
-      }
-    },
-    "Choose the units you used when you entered these weights. If you’re unsure, cancel and review another workout." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elige las unidades con las que anotaste estos pesos. Si no tienes certeza, cancela y revisa otro entrenamiento."
-          }
-        }
-      }
-    },
-    "Originally entered" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valores originales"
-          }
-        }
-      }
-    },
     "Hydration" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -4713,6 +4944,7 @@
       }
     },
     "Hydration & fueling" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -4850,6 +5082,17 @@
         }
       }
     },
+    "Indoor workout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenamiento en interiores"
+          }
+        }
+      }
+    },
     "Indoors" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4889,6 +5132,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Es mejor momento para caminar o correr. Lleva agua."
+          }
+        }
+      }
+    },
+    "It’s been at least a week since your last logged workout. An easier option is available if you want one." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha pasado al menos una semana desde tu último entrenamiento registrado. Puedes elegir una opción más suave."
           }
         }
       }
@@ -4933,6 +5187,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Solo 5 minutos"
+          }
+        }
+      }
+    },
+    "Just right" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En su punto"
           }
         }
       }
@@ -4986,6 +5251,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "kg · km"
+          }
+        }
+      }
+    },
+    "Kilograms (kg)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kilogramos (kg)"
           }
         }
       }
@@ -5143,6 +5418,17 @@
         }
       }
     },
+    "Leave the planned workout for later" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dejar el entrenamiento previsto para más tarde"
+          }
+        }
+      }
+    },
     "left in the AMRAP" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5262,6 +5548,9 @@
         }
       }
     },
+    "Link a matching workout to complete this session. It will still appear once in your workout history." : {
+
+    },
     "Live heart rate" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5360,6 +5649,7 @@
       }
     },
     "Logged today" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -5380,6 +5670,7 @@
       }
     },
     "Low impact" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -5388,6 +5679,9 @@
           }
         }
       }
+    },
+    "Low Impact is on in Settings." : {
+
     },
     "Low impact only" : {
       "extractionState" : "stale",
@@ -5399,6 +5693,12 @@
           }
         }
       }
+    },
+    "Low impact replaces jumping and running with alternatives like step jacks and brisk walks. Low spinal load limits movements like loaded squats and hinges. Both apply to your current workouts and future plans." : {
+
+    },
+    "Low-impact substitutions" : {
+
     },
     "Low-impact workouts" : {
       "extractionState" : "manual",
@@ -5487,6 +5787,9 @@
         }
       }
     },
+    "Measured benchmark results." : {
+
+    },
     "Measurement" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5510,11 +5813,23 @@
       }
     },
     "Meters covered per heartbeat. When the same pace takes fewer beats, your aerobic fitness is improving." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Metros recorridos por latido. Si el mismo ritmo te cuesta menos latidos, tu forma aeróbica mejora."
+          }
+        }
+      }
+    },
+    "Meters per beat" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metros por latido"
           }
         }
       }
@@ -5529,9 +5844,6 @@
           }
         }
       }
-    },
-    "Mile %@" : {
-
     },
     "Mile %lld" : {
       "extractionState" : "stale",
@@ -5554,6 +5866,9 @@
           }
         }
       }
+    },
+    "Minimal" : {
+
     },
     "Minute %lld of %lld" : {
       "extractionState" : "stale",
@@ -5836,8 +6151,18 @@
         }
       }
     },
-    "Next stop · %@ mi to go" : {
+    "Next block preview" : {
 
+    },
+    "Next stop · %@ to go" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próxima parada · faltan %@"
+          }
+        }
+      }
     },
     "Next stop · %lld mi to go" : {
       "extractionState" : "stale",
@@ -5895,7 +6220,11 @@
     "No compatible backup is available to restore." : {
 
     },
+    "No data for this period" : {
+
+    },
     "No entries visible" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -5916,7 +6245,11 @@
         }
       }
     },
+    "No equipment added" : {
+
+    },
     "No jumping or running in HIIT classes, your plan, quick workouts and your own workouts: jumping jacks become step jacks, burpees step back, runs become brisk walks." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -5927,6 +6260,7 @@
       }
     },
     "No jumping or running: a foot stays on the floor. Turn this off in Settings." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -5946,6 +6280,9 @@
           }
         }
       }
+    },
+    "No matching Apple Health workouts are available." : {
+
     },
     "No new best in %@ since %@. Try a lighter week, a rep range change or a variation." : {
       "localizations" : {
@@ -5973,11 +6310,32 @@
         }
       }
     },
+    "No recent body weight is available. You can enter a goal manually or add a weight in Apple Health and allow Arizona Fit to read it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay un peso corporal reciente disponible. Puedes introducir el objetivo manualmente o añadir tu peso en Apple Salud y permitir que Arizona Fit lo lea."
+          }
+        }
+      }
+    },
     "No sets were saved" : {
 
     },
     "No sleep, HRV or resting heart rate for last night, so the day started at a normal 70. Wearing Apple Watch overnight records all three." : {
 
+    },
+    "No time limit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin límite de tiempo"
+          }
+        }
+      }
     },
     "No workout fits that time" : {
       "extractionState" : "manual",
@@ -6008,6 +6366,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ninguno"
+          }
+        }
+      }
+    },
+    "None selected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguna seleccionada"
           }
         }
       }
@@ -6050,6 +6419,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ahora no"
+          }
+        }
+      }
+    },
+    "Not rated" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin valorar"
+          }
+        }
+      }
+    },
+    "Notes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notas"
           }
         }
       }
@@ -6143,6 +6534,9 @@
         }
       }
     },
+    "Off" : {
+
+    },
     "OK" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6153,6 +6547,15 @@
           }
         }
       }
+    },
+    "Older Apple Health workouts couldn't be loaded. Pull to refresh to try again." : {
+
+    },
+    "Older Apple Health workouts couldn’t be loaded. Pull to refresh to try again." : {
+
+    },
+    "Older sets without saved units use your current weight unit." : {
+
     },
     "On fire" : {
       "extractionState" : "manual",
@@ -6165,15 +6568,18 @@
         }
       }
     },
-    "On walk and run days, Today shows how hot it feels where you are (from Apple Weather), the cooler hours and an indoor option. Hot days add water reminders to the workout. Routes map your outdoor walks and runs, with distance, pace and splits, and save to Apple Health. Location is used only while you use the app or record a workout." : {
+    "On walk and run days, Today shows how hot it feels where you are (from Apple Weather), the cooler hours and an indoor option. Hot days add water reminders to the workout. To record a route, start your outdoor workout in Apple Workout on Apple Watch. Those workouts can appear here through Apple Health." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los días de caminar o correr, Hoy muestra la sensación térmica donde estás (de Tiempo de Apple), las horas más frescas y una opción bajo techo. Los días de calor añaden recordatorios de agua al entrenamiento. Las rutas trazan tus caminatas y carreras al aire libre, con distancia, ritmo y parciales, y se guardan en Salud. La ubicación solo se usa mientras usas la app o registras un entrenamiento."
+            "value" : "Los días de caminar o correr, Hoy muestra la sensación térmica donde estás (de Tiempo de Apple), las horas más frescas y una opción bajo techo. Los días de calor añaden recordatorios de agua al entrenamiento. Para registrar una ruta, inicia tu entrenamiento al aire libre en Entreno en el Apple Watch. Esos entrenamientos pueden aparecer aquí a través de Apple Salud."
           }
         }
       }
+    },
+    "On your calendar today: %@" : {
+
     },
     "One exercise at a time with timers, rest and form tips. Weights and reps are suggested from last time and how recovered you are." : {
       "extractionState" : "stale",
@@ -6217,6 +6623,9 @@
           }
         }
       }
+    },
+    "Ongoing" : {
+
     },
     "Open Arizona Fit on your iPhone to send your plan here." : {
       "extractionState" : "stale",
@@ -6262,12 +6671,27 @@
         }
       }
     },
+    "Open training calendar" : {
+
+    },
     "Opens a video search for “%@ proper form”." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abre una búsqueda de vídeos de “%@ técnica correcta”."
+          }
+        }
+      }
+    },
+    "Opens Arizona Fit and previews today's recommended workout." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre Arizona Fit y muestra el entrenamiento recomendado para hoy."
           }
         }
       }
@@ -6279,6 +6703,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abre la pantalla de progreso"
+          }
+        }
+      }
+    },
+    "Optional notes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notas opcionales"
           }
         }
       }
@@ -6310,6 +6745,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O añade ejercicios tú mismo abajo. Las plantillas usan el equipo que tienes."
+          }
+        }
+      }
+    },
+    "Original estimate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duración original estimada"
+          }
+        }
+      }
+    },
+    "Original units" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unidades originales"
+          }
+        }
+      }
+    },
+    "Originally entered" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valores originales"
           }
         }
       }
@@ -6515,6 +6983,7 @@
       }
     },
     "Plan a meal or snack if needed" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -6525,6 +6994,7 @@
       }
     },
     "Plan a meal or snack with protein and carbs" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -6555,12 +7025,33 @@
         }
       }
     },
+    "Position %@ of %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Position %1$@ of %2$@"
+          }
+        }
+      }
+    },
     "Post-workout fueling" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alimentación después del entrenamiento"
+          }
+        }
+      }
+    },
+    "Pounds (lb)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Libras (lb)"
           }
         }
       }
@@ -6577,6 +7068,7 @@
       }
     },
     "Pre-workout fueling" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -6586,6 +7078,9 @@
         }
       }
     },
+    "Preferred training days" : {
+
+    },
     "Prepare export" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6593,6 +7088,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Preparar exportación"
+          }
+        }
+      }
+    },
+    "Preview %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver %@"
+          }
+        }
+      }
+    },
+    "Preview shortened workout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver entrenamiento abreviado"
           }
         }
       }
@@ -6642,6 +7159,7 @@
       }
     },
     "Protein" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -6749,6 +7267,17 @@
         }
       }
     },
+    "Rate the whole workout from 1 (very easy) to 10 (maximum effort). Everything here is optional." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valora el entrenamiento completo del 1 (muy fácil) al 10 (esfuerzo máximo). Todo es opcional."
+          }
+        }
+      }
+    },
     "Rating" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6833,16 +7362,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Llega al Gran Cañón en la travesía por Arizona."
-          }
-        }
-      }
-    },
-    "Read water from Apple Health" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Leer los registros de agua de Apple Salud"
           }
         }
       }
@@ -6988,6 +7507,7 @@
       }
     },
     "Rebuilding starts the four-week block again at week 1 from your latest benchmark. Your history is kept." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -7019,6 +7539,7 @@
       }
     },
     "Recent workouts" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -7084,6 +7605,17 @@
     },
     "Recorded time: %@" : {
 
+    },
+    "Recover your workout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recuperar tu entrenamiento"
+          }
+        }
+      }
     },
     "Recovery after sets" : {
       "localizations" : {
@@ -7171,6 +7703,9 @@
         }
       }
     },
+    "Remove %@ from comparison" : {
+
+    },
     "Remove and erase their data" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7193,6 +7728,17 @@
         }
       }
     },
+    "Remove feedback" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar valoración"
+          }
+        }
+      }
+    },
     "Remove from workout" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7200,6 +7746,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quitar del entrenamiento"
+          }
+        }
+      }
+    },
+    "Remove goal" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar el objetivo"
+          }
+        }
+      }
+    },
+    "Remove this workout feedback?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar la valoración de este entrenamiento?"
           }
         }
       }
@@ -7243,6 +7811,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Repite cada ejercicio de la superserie estas veces. Durante un entrenamiento, toca Añadir una ronda para hacer otra."
+          }
+        }
+      }
+    },
+    "Reporting discomfort records how this workout felt. Review sore spots to change which exercises are suggested." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indica dónde sentiste molestias durante el entrenamiento. Revisa las zonas con molestias para cambiar los ejercicios sugeridos."
           }
         }
       }
@@ -7473,6 +8052,23 @@
         }
       }
     },
+    "Review suggested move" : {
+
+    },
+    "Review the latest calendar and try again." : {
+
+    },
+    "Review weight units" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisar las unidades de peso"
+          }
+        }
+      }
+    },
     "Rim to rim" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7604,6 +8200,9 @@
         }
       }
     },
+    "Run pace" : {
+
+    },
     "Run pace · 90 days" : {
       "localizations" : {
         "es" : {
@@ -7624,6 +8223,9 @@
           }
         }
       }
+    },
+    "Run time divided by distance for runs of at least 500 m from Apple Health and recorded Arizona Fit run routes. Arizona Fit routes use moving time. Faster pace appears higher." : {
+
     },
     "Saguaro National Park sits on both sides of Tucson. A saguaro can live more than 150 years." : {
       "extractionState" : "manual",
@@ -7712,6 +8314,7 @@
       }
     },
     "Says each exercise and target, counts down timed sets and rests, and calls out the last reps when Apple Watch counts them. Music gets quieter while it speaks. The speaker button in a workout turns it on or off too." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -7750,6 +8353,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ver ejercicios"
+          }
+        }
+      }
+    },
+    "Select %@ for comparison" : {
+
+    },
+    "Select 3 to 6 weekdays. Changing your days updates the dates of upcoming sessions and keeps the current workout prescriptions." : {
+
+    },
+    "Selected time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiempo seleccionado"
           }
         }
       }
@@ -7820,6 +8440,17 @@
         }
       }
     },
+    "Session effort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esfuerzo de la sesión"
+          }
+        }
+      }
+    },
     "Set %@ of %@" : {
       "localizations" : {
         "en" : {
@@ -7870,6 +8501,7 @@
       }
     },
     "Set daily water goal" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -7891,6 +8523,7 @@
       }
     },
     "Set up Ember" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -7901,11 +8534,23 @@
       }
     },
     "Set up HidrateSpark" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Configurar HidrateSpark"
+          }
+        }
+      }
+    },
+    "Set up Water in Apple Health" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurar Agua en Apple Salud"
           }
         }
       }
@@ -8064,6 +8709,50 @@
         }
       }
     },
+    "Shortened indoor workout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenamiento abreviado en interiores"
+          }
+        }
+      }
+    },
+    "Shortened workout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenamiento abreviado"
+          }
+        }
+      }
+    },
+    "Shortened workout completed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenamiento abreviado completado"
+          }
+        }
+      }
+    },
+    "Shortened workout partially completed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenamiento abreviado completado en parte"
+          }
+        }
+      }
+    },
     "Shoulder" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8087,6 +8776,7 @@
       }
     },
     "Show caffeine from Apple Health" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -8097,6 +8787,7 @@
       }
     },
     "Show protein and carbs from Apple Health" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -8223,6 +8914,28 @@
         }
       }
     },
+    "Some exercises change to work around your sore spots." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos ejercicios cambian para evitar las zonas con molestias."
+          }
+        }
+      }
+    },
+    "Some lifts fell short of the target last time. Check the suggested starting weights." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La última vez no alcanzaste el objetivo en algunos levantamientos. Revisa los pesos iniciales sugeridos."
+          }
+        }
+      }
+    },
     "Something sore? Swap exercises around it" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8299,6 +9012,9 @@
           }
         }
       }
+    },
+    "Standard" : {
+
     },
     "Star a workout to keep it here." : {
       "extractionState" : "manual",
@@ -8416,6 +9132,17 @@
         }
       }
     },
+    "Start indoors" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empezar en interiores"
+          }
+        }
+      }
+    },
     "Start my plan" : {
       "localizations" : {
         "es" : {
@@ -8469,6 +9196,17 @@
         }
       }
     },
+    "Start the next block" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empezar el siguiente bloque"
+          }
+        }
+      }
+    },
     "Start walk" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8498,6 +9236,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Empezar zona 2"
+          }
+        }
+      }
+    },
+    "Starting estimate" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimación inicial"
           }
         }
       }
@@ -8557,7 +9306,6 @@
       }
     },
     "Strength" : {
-      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -8741,6 +9489,7 @@
       }
     },
     "Take the benchmark to build your four-week plan." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -8749,6 +9498,9 @@
           }
         }
       }
+    },
+    "Take the benchmark to personalize your training plan." : {
+
     },
     "Take the tour" : {
       "extractionState" : "stale",
@@ -8871,6 +9623,38 @@
         }
       }
     },
+    "The circuit and work-to-rest pattern stay the same." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se mantienen el circuito y los intervalos de ejercicio y descanso."
+          }
+        }
+      }
+    },
+    "The estimate uses 30 mL per kg of body weight as an editable starting point. Water needs vary, and food and other drinks contribute to total intake." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La estimación usa 30 mL por kg de peso corporal como punto de partida editable. Las necesidades de agua varían, y los alimentos y otras bebidas contribuyen a la ingesta total."
+          }
+        }
+      }
+    },
+    "The full workout fits your selected time." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El entrenamiento completo cabe en el tiempo seleccionado."
+          }
+        }
+      }
+    },
     "The Grand Canyon is about a mile deep and 277 river miles long. You made it!" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8882,12 +9666,89 @@
         }
       }
     },
+    "The heat check favors exercising indoors or waiting for cooler hours." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La previsión aconseja entrenar en interiores o esperar a horas más frescas."
+          }
+        }
+      }
+    },
+    "The main activity is shorter. Warm-up, cool-down, and recovery are kept." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La actividad principal es más corta. Se mantienen el calentamiento, la vuelta a la calma y la recuperación."
+          }
+        }
+      }
+    },
     "The muscles that got the fewest sets over the last 4 weeks." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los músculos con menos series en las últimas 4 semanas."
+          }
+        }
+      }
+    },
+    "The planned workout couldn’t be adapted to your low-impact preference." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El entrenamiento previsto no se pudo adaptar a tu preferencia de bajo impacto."
+          }
+        }
+      }
+    },
+    "The planned workout needs equipment you haven’t selected." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El entrenamiento previsto requiere equipo que no has seleccionado."
+          }
+        }
+      }
+    },
+    "The planned workout still uses an area you marked sore." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El entrenamiento previsto aún trabaja una zona que has marcado con molestias."
+          }
+        }
+      }
+    },
+    "The planned workout takes longer than the %@ minutes you have." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El entrenamiento previsto dura más de los %@ minutos que tienes."
+          }
+        }
+      }
+    },
+    "The sets you already logged are saved. This session picks up the rest." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las series registradas ya están guardadas. Esta sesión incluye las que faltan."
           }
         }
       }
@@ -8935,6 +9796,9 @@
         }
       }
     },
+    "There are no eligible exercises for the main workout with these preferences and equipment." : {
+
+    },
     "They'll set up their own plan with a short benchmark." : {
       "localizations" : {
         "es" : {
@@ -8945,8 +9809,39 @@
         }
       }
     },
+    "This choice applies to this workout." : {
+
+    },
+    "This is the next session in your training plan." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta es la siguiente sesión de tu plan de entrenamiento."
+          }
+        }
+      }
+    },
+    "This location applies to this workout only." : {
+
+    },
+    "This location previously used Full gym access. Add the equipment available here individually." : {
+
+    },
     "This removes the saved session. Workouts already in your history are kept." : {
 
+    },
+    "This shorter workout counts toward your activity. Finishing the full workout is required for challenge credit." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este entrenamiento abreviado cuenta como actividad. Para completar el reto debes terminar el entrenamiento completo."
+          }
+        }
+      }
     },
     "This week" : {
       "localizations" : {
@@ -8958,6 +9853,28 @@
         }
       }
     },
+    "This week so far" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En lo que va de semana"
+          }
+        }
+      }
+    },
+    "This workout needs more than %@ minutes to keep its essential parts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este entrenamiento necesita más de %@ minutos para conservar sus partes esenciales."
+          }
+        }
+      }
+    },
     "Time" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8965,6 +9882,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tiempo"
+          }
+        }
+      }
+    },
+    "Time available" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiempo disponible"
           }
         }
       }
@@ -9001,6 +9929,17 @@
         }
       }
     },
+    "To log water here, open Health, tap your profile, then go to Apps → Arizona Fit and turn on Water under Allow Arizona Fit to Write." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para registrar agua aquí, abre Salud, toca tu perfil, ve a Apps → Arizona Fit y activa Agua en los permisos de escritura."
+          }
+        }
+      }
+    },
     "Today" : {
       "localizations" : {
         "es" : {
@@ -9022,6 +9961,9 @@
         }
       }
     },
+    "Today’s workout" : {
+
+    },
     "Today's workouts" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9040,6 +9982,31 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ENTRENAMIENTOS DE HOY"
+          }
+        }
+      }
+    },
+    "Tomorrow" : {
+
+    },
+    "Too easy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demasiado fácil"
+          }
+        }
+      }
+    },
+    "Too hard" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demasiado difícil"
           }
         }
       }
@@ -9132,6 +10099,7 @@
       }
     },
     "Training" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -9217,6 +10185,9 @@
         }
       }
     },
+    "Try a different search or check the equipment at your default location." : {
+
+    },
     "Try again" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -9235,6 +10206,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prueba con más tiempo o cambia los filtros. Las sugerencias tienen en cuenta tu equipo, tus molestias y tu preferencia de bajo impacto."
+          }
+        }
+      }
+    },
+    "Try one more rep: you met the targets and reported that it felt easy." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prueba una repetición más: alcanzaste los objetivos y te pareció fácil."
           }
         }
       }
@@ -9304,6 +10286,7 @@
       }
     },
     "Unavailable" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -9313,7 +10296,11 @@
         }
       }
     },
+    "Unavailable replacement" : {
+
+    },
     "Undo" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -9432,6 +10419,17 @@
         }
       }
     },
+    "Use estimate" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar estimación"
+          }
+        }
+      }
+    },
     "Use my own max heart rate" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -9442,6 +10440,12 @@
           }
         }
       }
+    },
+    "Use the speaker button during a workout to turn spoken cues on or off. The haptics setting also applies to taps sent from iPhone to Apple Watch." : {
+
+    },
+    "Use your best guess for each exercise. Enter 0 if you can’t do it. These estimates personalize your first training block." : {
+
     },
     "Use your latest benchmark to build a four-week plan." : {
       "extractionState" : "manual",
@@ -9651,6 +10655,16 @@
         }
       }
     },
+    "Water · last 7 days" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agua · últimos 7 días"
+          }
+        }
+      }
+    },
     "Water break: take a few sips." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -9673,17 +10687,6 @@
         }
       }
     },
-    "WEEK %@ · NEXT UP" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SEMANA %@ · A CONTINUACIÓN"
-          }
-        }
-      }
-    },
     "Water history is unavailable." : {
       "localizations" : {
         "es" : {
@@ -9695,6 +10698,7 @@
       }
     },
     "Water today" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -9704,12 +10708,13 @@
         }
       }
     },
-    "Water · last 7 days" : {
+    "WEEK %@ · NEXT UP" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agua · últimos 7 días"
+            "value" : "SEMANA %@ · A CONTINUACIÓN"
           }
         }
       }
@@ -9885,6 +10890,17 @@
         }
       }
     },
+    "Why this workout?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Por qué este entrenamiento?"
+          }
+        }
+      }
+    },
     "With several exercises, they take turns: one each minute." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -10007,6 +11023,28 @@
     "Workout ended early" : {
 
     },
+    "Workout feedback" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valoración del entrenamiento"
+          }
+        }
+      }
+    },
+    "Workout length" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duración del entrenamiento"
+          }
+        }
+      }
+    },
     "Workout name" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -10014,6 +11052,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nombre del entrenamiento"
+          }
+        }
+      }
+    },
+    "Workout options" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opciones del entrenamiento"
           }
         }
       }
@@ -10085,6 +11134,7 @@
       }
     },
     "Workouts from the Workout app and other apps come from Apple Health and count toward your goal and streak." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -10125,6 +11175,9 @@
         }
       }
     },
+    "Workouts you log this week will appear here." : {
+
+    },
     "Works" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -10157,12 +11210,48 @@
         }
       }
     },
+    "You already logged a similar activity today. You can do the planned workout later." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoy ya registraste una actividad similar. Puedes hacer el entrenamiento previsto más tarde."
+          }
+        }
+      }
+    },
+    "You also logged similar training recently. An easier session is available while your planned workout stays on the list." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hace poco registraste un entrenamiento similar. Puedes hacer una sesión más suave y dejar el entrenamiento previsto en tu plan."
+          }
+        }
+      }
+    },
     "You can also shake your iPhone anywhere in the app to send feedback." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "También puedes agitar el iPhone en cualquier parte de la app para enviar comentarios."
+          }
+        }
+      }
+    },
+    "You can choose a different setup for a single workout in its preview." : {
+
+    },
+    "You finished this block. Start the next one when you’re ready." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has terminado este bloque. Empieza el siguiente cuando estés listo."
           }
         }
       }
@@ -10178,7 +11267,54 @@
         }
       }
     },
+    "You reported discomfort. Hold progression and review your sore spots." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indicaste que sentiste molestias. Mantén el nivel y revisa las zonas con molestias."
+          }
+        }
+      }
+    },
+    "You reported high effort in a recent workout with these exercises." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indicaste un esfuerzo alto en un entrenamiento reciente con estos ejercicios."
+          }
+        }
+      }
+    },
+    "You reported high effort. Hold progression this time." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indicaste un esfuerzo alto. Mantén el nivel esta vez."
+          }
+        }
+      }
+    },
     "Your age: %@" : {
+
+    },
+    "Your benchmark helps build a plan around your starting point." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La evaluación ayuda a crear un plan según tu punto de partida."
+          }
+        }
+      }
+    },
+    "Your benchmark or starting estimates help set the difficulty." : {
 
     },
     "Your completed sets are saved. The remaining exercises stay on your plan." : {
@@ -10244,6 +11380,17 @@
     "Your existing files are protected. Try opening your training data again, or restore an available backup." : {
 
     },
+    "Your feedback mentioned discomfort in an area this workout uses." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mencionaste molestias en una zona que trabaja este entrenamiento."
+          }
+        }
+      }
+    },
     "Your first report appears the Monday after your first week of training." : {
       "localizations" : {
         "es" : {
@@ -10261,6 +11408,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu objetivo, racha, disposición y próximo entrenamiento."
+          }
+        }
+      }
+    },
+    "Your last workout is saved and ready to resume." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu último entrenamiento está guardado y puedes retomarlo."
+          }
+        }
+      }
+    },
+    "Your latest benchmark can build your next plan." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu última evaluación sirve para crear el siguiente plan."
+          }
+        }
+      }
+    },
+    "Your logged sets support an increase, and the workout felt easy." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las series registradas respaldan un aumento y el entrenamiento te pareció fácil."
+          }
+        }
+      }
+    },
+    "Your low-impact preference changes some exercises." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu preferencia de bajo impacto cambia algunos ejercicios."
           }
         }
       }
@@ -10298,6 +11489,20 @@
         }
       }
     },
+    "Your plan calls for a re-test to check your progress." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu plan incluye una nueva evaluación para comprobar tu progreso."
+          }
+        }
+      }
+    },
+    "Your plan is based on your starting estimates." : {
+
+    },
     "Your plan leans on %@ a little more as you go." : {
       "localizations" : {
         "es" : {
@@ -10309,6 +11514,42 @@
       }
     },
     "Your plan will move to the next session. Only the exercises you logged count toward your workout history." : {
+
+    },
+    "Your planned workout stays next in your plan and will be recommended again on another day." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El entrenamiento sigue siendo el siguiente de tu plan y se recomendará otro día."
+          }
+        }
+      }
+    },
+    "Your readiness is low today." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoy tu nivel de recuperación es bajo."
+          }
+        }
+      }
+    },
+    "Your recorded workout will stay in your history." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El entrenamiento registrado seguirá en tu historial."
+          }
+        }
+      }
+    },
+    "Your saved choice, %@, needs equipment that isn’t available at this workout location." : {
 
     },
     "Your sensor" : {
@@ -10492,906 +11733,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Las zonas usan tu frecuencia cardiaca máxima de %lld lpm de Ajustes."
-          }
-        }
-      }
-    },
-    "5-minute workout" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrenamiento de 5 minutos"
-          }
-        }
-      }
-    },
-    "Choose a workout" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elige un entrenamiento"
-          }
-        }
-      }
-    },
-    "Cooler hours: %@–%@." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Horas más frescas: %1$@–%2$@."
-          }
-        }
-      }
-    },
-    "Do the planned workout" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hacer el entrenamiento previsto"
-          }
-        }
-      }
-    },
-    "Finish remaining exercises" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Terminar los ejercicios pendientes"
-          }
-        }
-      }
-    },
-    "Indoor workout" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrenamiento en interiores"
-          }
-        }
-      }
-    },
-    "It’s been at least a week since your last logged workout. An easier option is available if you want one." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ha pasado al menos una semana desde tu último entrenamiento registrado. Puedes elegir una opción más suave."
-          }
-        }
-      }
-    },
-    "Leave the planned workout for later" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dejar el entrenamiento previsto para más tarde"
-          }
-        }
-      }
-    },
-    "No time limit" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin límite de tiempo"
-          }
-        }
-      }
-    },
-    "Opens Arizona Fit and previews today's recommended workout." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abre Arizona Fit y muestra el entrenamiento recomendado para hoy."
-          }
-        }
-      }
-    },
-    "Recover your workout" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recuperar tu entrenamiento"
-          }
-        }
-      }
-    },
-    "Some exercises change to work around your sore spots." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Algunos ejercicios cambian para evitar las zonas con molestias."
-          }
-        }
-      }
-    },
-    "Some lifts fell short of the target last time. Check the suggested starting weights." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La última vez no alcanzaste el objetivo en algunos levantamientos. Revisa los pesos iniciales sugeridos."
-          }
-        }
-      }
-    },
-    "Start indoors" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empezar en interiores"
-          }
-        }
-      }
-    },
-    "Start the next block" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empezar el siguiente bloque"
-          }
-        }
-      }
-    },
-    "The heat check favors exercising indoors or waiting for cooler hours." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La previsión aconseja entrenar en interiores o esperar a horas más frescas."
-          }
-        }
-      }
-    },
-    "The planned workout couldn’t be adapted to your low-impact preference." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El entrenamiento previsto no se pudo adaptar a tu preferencia de bajo impacto."
-          }
-        }
-      }
-    },
-    "The planned workout needs equipment you haven’t selected." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El entrenamiento previsto requiere equipo que no has seleccionado."
-          }
-        }
-      }
-    },
-    "The planned workout still uses an area you marked sore." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El entrenamiento previsto aún trabaja una zona que has marcado con molestias."
-          }
-        }
-      }
-    },
-    "The planned workout takes longer than the %@ minutes you have." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El entrenamiento previsto dura más de los %@ minutos que tienes."
-          }
-        }
-      }
-    },
-    "The sets you already logged are saved. This session picks up the rest." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las series registradas ya están guardadas. Esta sesión incluye las que faltan."
-          }
-        }
-      }
-    },
-    "This is the next session in your training plan." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta es la siguiente sesión de tu plan de entrenamiento."
-          }
-        }
-      }
-    },
-    "Time available" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tiempo disponible"
-          }
-        }
-      }
-    },
-    "%@ min available" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ min disponibles"
-          }
-        }
-      }
-    },
-    "%@ minutes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ minutos"
-          }
-        }
-      }
-    },
-    "Why this workout?" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Por qué este entrenamiento?"
-          }
-        }
-      }
-    },
-    "You already logged a similar activity today. You can do the planned workout later." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hoy ya registraste una actividad similar. Puedes hacer el entrenamiento previsto más tarde."
-          }
-        }
-      }
-    },
-    "You also logged similar training recently. An easier session is available while your planned workout stays on the list." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hace poco registraste un entrenamiento similar. Puedes hacer una sesión más suave y dejar el entrenamiento previsto en tu plan."
-          }
-        }
-      }
-    },
-    "You finished this block. Start the next one when you’re ready." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Has terminado este bloque. Empieza el siguiente cuando estés listo."
-          }
-        }
-      }
-    },
-    "Your benchmark helps build a plan around your starting point." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La evaluación ayuda a crear un plan según tu punto de partida."
-          }
-        }
-      }
-    },
-    "Your last workout is saved and ready to resume." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu último entrenamiento está guardado y puedes retomarlo."
-          }
-        }
-      }
-    },
-    "Your latest benchmark can build your next plan." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu última evaluación sirve para crear el siguiente plan."
-          }
-        }
-      }
-    },
-    "Your low-impact preference changes some exercises." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu preferencia de bajo impacto cambia algunos ejercicios."
-          }
-        }
-      }
-    },
-    "Your plan calls for a re-test to check your progress." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu plan incluye una nueva evaluación para comprobar tu progreso."
-          }
-        }
-      }
-    },
-    "Your planned workout stays next in your plan and will be recommended again on another day." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El entrenamiento sigue siendo el siguiente de tu plan y se recomendará otro día."
-          }
-        }
-      }
-    },
-    "Your readiness is low today." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hoy tu nivel de recuperación es bajo."
-          }
-        }
-      }
-    },
-    "Fewer sets or exercises. Main movements, warm-up, and cool-down are kept." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Menos series o ejercicios. Se mantienen los movimientos principales, el calentamiento y la vuelta a la calma."
-          }
-        }
-      }
-    },
-    "Full workout" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrenamiento completo"
-          }
-        }
-      }
-    },
-    "Original estimate" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Duración original estimada"
-          }
-        }
-      }
-    },
-    "Preview %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ver %@"
-          }
-        }
-      }
-    },
-    "Preview shortened workout" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ver entrenamiento abreviado"
-          }
-        }
-      }
-    },
-    "Selected time" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tiempo seleccionado"
-          }
-        }
-      }
-    },
-    "Shortened indoor workout" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrenamiento abreviado en interiores"
-          }
-        }
-      }
-    },
-    "Shortened workout" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrenamiento abreviado"
-          }
-        }
-      }
-    },
-    "Shortened workout completed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrenamiento abreviado completado"
-          }
-        }
-      }
-    },
-    "Shortened workout partially completed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrenamiento abreviado completado en parte"
-          }
-        }
-      }
-    },
-    "The circuit and work-to-rest pattern stay the same." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se mantienen el circuito y los intervalos de ejercicio y descanso."
-          }
-        }
-      }
-    },
-    "The full workout fits your selected time." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El entrenamiento completo cabe en el tiempo seleccionado."
-          }
-        }
-      }
-    },
-    "The main activity is shorter. Warm-up, cool-down, and recovery are kept." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La actividad principal es más corta. Se mantienen el calentamiento, la vuelta a la calma y la recuperación."
-          }
-        }
-      }
-    },
-    "This shorter workout counts toward your activity. Finishing the full workout is required for challenge credit." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este entrenamiento abreviado cuenta como actividad. Para completar el reto debes terminar el entrenamiento completo."
-          }
-        }
-      }
-    },
-    "This week so far" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En lo que va de semana"
-          }
-        }
-      }
-    },
-    "This workout needs more than %@ minutes to keep its essential parts." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este entrenamiento necesita más de %@ minutos para conservar sus partes esenciales."
-          }
-        }
-      }
-    },
-    "Workout length" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Duración del entrenamiento"
-          }
-        }
-      }
-    },
-    "%@ of 10" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ de 10"
-          }
-        }
-      }
-    },
-    "Add effort, discomfort, or notes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añadir esfuerzo, molestias o notas"
-          }
-        }
-      }
-    },
-    "Add workout feedback" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añadir valoración"
-          }
-        }
-      }
-    },
-    "Couldn’t save workout feedback." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo guardar la valoración."
-          }
-        }
-      }
-    },
-    "Discomfort" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Molestias"
-          }
-        }
-      }
-    },
-    "Edit workout feedback" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Editar valoración"
-          }
-        }
-      }
-    },
-    "How did it feel?" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Cómo te sentiste?"
-          }
-        }
-      }
-    },
-    "How it felt" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sensación"
-          }
-        }
-      }
-    },
-    "Just right" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En su punto"
-          }
-        }
-      }
-    },
-    "None selected" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ninguna seleccionada"
-          }
-        }
-      }
-    },
-    "Not rated" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin valorar"
-          }
-        }
-      }
-    },
-    "Notes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notas"
-          }
-        }
-      }
-    },
-    "Optional notes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notas opcionales"
-          }
-        }
-      }
-    },
-    "Rate the whole workout from 1 (very easy) to 10 (maximum effort). Everything here is optional." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valora el entrenamiento completo del 1 (muy fácil) al 10 (esfuerzo máximo). Todo es opcional."
-          }
-        }
-      }
-    },
-    "Remove feedback" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eliminar valoración"
-          }
-        }
-      }
-    },
-    "Remove goal" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eliminar el objetivo"
-          }
-        }
-      }
-    },
-    "Remove this workout feedback?" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Eliminar la valoración de este entrenamiento?"
-          }
-        }
-      }
-    },
-    "Reporting discomfort records how this workout felt. Review sore spots to change which exercises are suggested." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Indica dónde sentiste molestias durante el entrenamiento. Revisa las zonas con molestias para cambiar los ejercicios sugeridos."
-          }
-        }
-      }
-    },
-    "Session effort" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esfuerzo de la sesión"
-          }
-        }
-      }
-    },
-    "Too easy" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Demasiado fácil"
-          }
-        }
-      }
-    },
-    "Too hard" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Demasiado difícil"
-          }
-        }
-      }
-    },
-    "Try one more rep: you met the targets and reported that it felt easy." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prueba una repetición más: alcanzaste los objetivos y te pareció fácil."
-          }
-        }
-      }
-    },
-    "Workout feedback" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valoración del entrenamiento"
-          }
-        }
-      }
-    },
-    "Your recorded workout will stay in your history." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El entrenamiento registrado seguirá en tu historial."
-          }
-        }
-      }
-    },
-    "You reported discomfort. Hold progression and review your sore spots." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Indicaste que sentiste molestias. Mantén el nivel y revisa las zonas con molestias."
-          }
-        }
-      }
-    },
-    "You reported high effort in a recent workout with these exercises." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Indicaste un esfuerzo alto en un entrenamiento reciente con estos ejercicios."
-          }
-        }
-      }
-    },
-    "You reported high effort. Hold progression this time." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Indicaste un esfuerzo alto. Mantén el nivel esta vez."
-          }
-        }
-      }
-    },
-    "Your feedback mentioned discomfort in an area this workout uses." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mencionaste molestias en una zona que trabaja este entrenamiento."
-          }
-        }
-      }
-    },
-    "Your logged sets support an increase, and the workout felt easy." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las series registradas respaldan un aumento y el entrenamiento te pareció fácil."
           }
         }
       }

@@ -6,15 +6,32 @@ import AVFoundation
 @MainActor
 final class SpokenCoach: NSObject, ObservableObject {
     static let enabledKey = "spokenCoachEnabled"
+    static let detailKey = "spokenCoachDetail"
+    static let countdownKey = "spokenCoachCountdown"
+    static let ducksMusicKey = "spokenCoachDucksMusic"
+    static let hapticsKey = "workoutCueHaptics"
 
     private let synthesizer = AVSpeechSynthesizer()
     private var tracker = CoachTracker()
+    private var isInterrupted = false
+    private var interruptionObserver: NSObjectProtocol?
     private let library: ExerciseLibrary
 
     init(library: ExerciseLibrary = .bundled) {
         self.library = library
         super.init()
         synthesizer.delegate = self
+        interruptionObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
+        ) { [weak self] notification in
+            guard let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+            Task { @MainActor [weak self] in self?.handleInterruption(type) }
+        }
+    }
+
+    deinit {
+        if let interruptionObserver { NotificationCenter.default.removeObserver(interruptionObserver) }
     }
 
     /// Call on every workout tick; says whatever is new.
@@ -26,11 +43,21 @@ final class SpokenCoach: NSObject, ObservableObject {
 
     /// Says one cue now (for example a water break).
     func say(_ cue: CoachCue, units: UnitSystem) {
-        let text = CoachSpeech.text(for: cue, library: library, units: units)
+        let defaults = UserDefaults.standard
+        let detail = defaults.string(forKey: Self.detailKey).flatMap(CoachDetail.init(rawValue:)) ?? .standard
+        let countdown = defaults.string(forKey: Self.countdownKey).flatMap(CoachCountdown.init(rawValue:)) ?? .tenAndFinal
+        guard !isInterrupted, detail.includes(cue) else { return }
+        if case .countdown(let seconds) = cue, !countdown.includes(seconds) { return }
+        let text = CoachSpeech.text(for: cue, library: library, units: units, detail: detail)
         guard !text.isEmpty else { return }
         // A countdown shouldn't wait behind a long sentence.
         if case .countdown = cue, synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .word) }
         speak(text)
+    }
+
+    private func handleInterruption(_ type: AVAudioSession.InterruptionType) {
+        isInterrupted = type == .began
+        if isInterrupted { synthesizer.stopSpeaking(at: .immediate) }
     }
 
     /// Stops talking and forgets what was said (turned off, or the workout closed).
@@ -41,21 +68,24 @@ final class SpokenCoach: NSObject, ObservableObject {
     }
 
     private func speak(_ text: String) {
-        activateAudio()
+        guard activateAudio() else { return }
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = AVSpeechSynthesisVoice(language: CoachSpeech.voiceLanguage)
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate
         synthesizer.speak(utterance)
     }
 
-    private func activateAudio() {
+    private func activateAudio() -> Bool {
         let session = AVAudioSession.sharedInstance()
+        let ducks = UserDefaults.standard.object(forKey: Self.ducksMusicKey) as? Bool ?? true
+        let options: AVAudioSession.CategoryOptions = ducks ? [.duckOthers, .interruptSpokenAudioAndMixWithOthers] : [.mixWithOthers]
         do {
-            try session.setCategory(.playback, mode: .voicePrompt,
-                                    options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
+            try session.setCategory(.playback, mode: .voicePrompt, options: options)
             try session.setActive(true)
+            return true
         } catch {
             DiagnosticLog.shared.record("spoken coach: audio session: \(error.localizedDescription)")
+            return false
         }
     }
 
@@ -93,17 +123,24 @@ enum CoachSpeech {
         return languageCode == "es" ? "es-MX" : "en-US"
     }
 
-    static func text(for cue: CoachCue, library: ExerciseLibrary, units: UnitSystem) -> String {
+    static func text(for cue: CoachCue, library: ExerciseLibrary, units: UnitSystem, detail: CoachDetail) -> String {
         switch cue {
         case .startSet(let exerciseID, let set, let count, let target, let weight):
             let name = library.exercise(id: exerciseID)?.name ?? exerciseID
+            if detail == .minimal { return name + "." }
             var parts = [name + "."]
             if count > 1 { parts.append(String(localized: "Set \(set) of \(count).")) }
             parts.append(targetText(target, weight: weight, units: units))
+            if detail == .detailed, set == 1, let tip = library.exercise(id: exerciseID)?.cues.first {
+                parts.append(tip + ".")
+            }
             return parts.joined(separator: " ")
         case .rest(let seconds, let kind, let nextID):
             let next = library.exercise(id: nextID)?.name ?? nextID
             let length = duration(seconds)
+            if detail == .minimal {
+                return kind == .walk ? String(localized: "Walk for \(length).") : String(localized: "Rest \(length).")
+            }
             return kind == .walk
                 ? String(localized: "Walk for \(length). Next: \(next).")
                 : String(localized: "Rest \(length). Next: \(next).")
@@ -121,10 +158,6 @@ enum CoachSpeech {
             }
         case .water:
             return String(localized: "Water break. Take a few sips.")
-        case .split(let number, let seconds, let isMiles):
-            return isMiles
-                ? String(localized: "Mile \(number) in \(duration(seconds)).")
-                : String(localized: "Kilometer \(number) in \(duration(seconds)).")
         case .zone(.easeOff):
             return String(localized: "Above Zone 2. Ease off a little.")
         case .zone(.pickUp):

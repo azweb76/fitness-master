@@ -184,7 +184,8 @@ final class InsightsTests: XCTestCase {
         let sleep = findings.first { $0.title == "Sleep" }
         XCTAssertNotNil(sleep)
         XCTAssertGreaterThan(sleep!.difference, 0)
-        XCTAssertTrue(sleep!.detail.contains("better"))
+        XCTAssertTrue(sleep!.detail.contains("Average performance"))
+        XCTAssertTrue(sleep!.detail.contains("higher"))
     }
 
     // MARK: Weekly report and export

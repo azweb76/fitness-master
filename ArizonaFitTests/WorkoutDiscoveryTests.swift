@@ -4,10 +4,54 @@ import XCTest
 final class WorkoutDiscoveryTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
+    func testCustomWorkoutFlagsReflectPreparedMovements() {
+        var data = TrainingData()
+        data.profile.equipment = [.barbell]
+        func custom(_ name: String, _ id: String) -> CustomWorkout {
+            CustomWorkout(name: name, items: [
+                CustomItem(exerciseID: id, sets: 2, goal: .reps(8), restSeconds: 30)
+            ])
+        }
+        let jumping = custom("Jump training", "jump-squat")
+        let lifting = custom("Deadlift training", "barbell-deadlift")
+        let bridge = custom("Bridge training", "glute-bridge")
+        data.customWorkouts = [jumping, lifting, bridge]
+        data.profile.lowImpact = true
+        var catalog = WorkoutCatalog(data: data, classMinutes: 30, now: now)
+        let lowImpact = catalog.results(query: jumping.name, filter: .init(hidesMovementFlags: true)).first
+        XCTAssertEqual(lowImpact?.movementFlags, [])
+        XCTAssertEqual(lowImpact?.preparedPlan.blocks.map(\.exerciseID), ["squat-calf-raise"])
+        XCTAssertEqual(catalog.entries.first { $0.id == .custom(lifting.id) }?.movementFlags, [])
+
+        data.profile.lowImpact = false
+        data.profile.lowSpinalLoad = true
+        catalog = WorkoutCatalog(data: data, classMinutes: 30, now: now)
+        let lowSpinalLoad = catalog.results(query: lifting.name, filter: .init(hidesMovementFlags: true)).first
+        XCTAssertEqual(lowSpinalLoad?.movementFlags, [])
+        XCTAssertEqual(lowSpinalLoad?.preparedPlan.blocks.map(\.exerciseID), ["glute-bridge"])
+        XCTAssertEqual(catalog.entries.first { $0.id == .custom(jumping.id) }?.movementFlags, [])
+
+        data.profile.lowImpact = true
+        catalog = WorkoutCatalog(data: data, classMinutes: 30, now: now)
+        XCTAssertTrue(catalog.entries.contains { $0.id == .custom(bridge.id) })
+        XCTAssertEqual(catalog.entries.first { $0.id == .hiit(.power) }?.movementFlags, [.highImpact, .spinalLoad])
+        let matches = catalog.results(query: "", filter: .init(category: .custom))
+        XCTAssertEqual(matches.first?.id, .custom(bridge.id))
+        XCTAssertEqual(matches.count, 3)
+        let byName = catalog.results(query: "", filter: .init(category: .custom, sortOrder: .name))
+        XCTAssertEqual(byName.map(\.title), [bridge.name, lifting.name, jumping.name])
+        let byDuration = catalog.results(query: "", filter: .init(sortOrder: .shortest))
+        let durations = byDuration.map(\.requirements.seconds)
+        XCTAssertEqual(durations, durations.sorted())
+        let watch = WatchContext.make(from: data, now: now)
+        XCTAssertEqual(watch.quick.first { $0.workoutSource == .custom(jumping.id) }?.movementFlags, .highImpact)
+        XCTAssertEqual(watch.quick.first { $0.workoutSource == .custom(lifting.id) }?.movementFlags, .spinalLoad)
+    }
+
     func testStableIdentitySurvivesNewEquipmentAndClassRegeneration() throws {
         let a = WorkoutCatalog(data: TrainingData(), classMinutes: 30, now: now)
         var equipped = TrainingData()
-        equipped.profile.equipment = [.gym]
+        equipped.profile.equipment = [.dumbbells, .treadmill]
         let b = WorkoutCatalog(data: equipped, classMinutes: 60, now: now + 86_400)
         let stableIDs: [WorkoutCatalogID] = [.builtIn(.fullBody), .interval(.strengthEMOM), .interval(.powerEMOM), .hiit(.power)]
         for id in stableIDs {

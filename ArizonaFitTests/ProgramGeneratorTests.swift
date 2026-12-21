@@ -21,6 +21,24 @@ final class ProgramGeneratorTests: XCTestCase {
         program.weeks.flatMap { $0.sessions.map(\.plan) }
     }
 
+    func testGenerationAppliesBothMovementPreferencesAndPreservesRetest() {
+        var preferences = inputs(fit(), equipment: [.barbell, .barbellRack, .bench, .cableMachine, .legPress])
+        let id = UUID()
+        let original = generator.program(.peak, preferences, id: id)
+        preferences.lowImpact = true
+        preferences.lowSpinalLoad = true
+        let adapted = generator.program(.peak, preferences, id: id)
+        XCTAssertEqual(adapted, generator.program(.peak, preferences, id: id))
+        XCTAssertEqual(allPlans(adapted).map(\.id), allPlans(original).map(\.id))
+        XCTAssertEqual(adapted.weeks.last?.sessions.last, original.weeks.last?.sessions.last)
+        let ids = adapted.weeks.flatMap(\.sessions).filter { $0.kind != .benchmark }
+            .flatMap { $0.plan.blocks.map(\.exerciseID) }
+        XCTAssertTrue(ids.contains("glute-bridge"))
+        XCTAssertTrue(ids.contains(ExerciseLibrary.ID.briskWalk))
+        XCTAssertFalse(ids.contains(where: LowImpact.isHighImpact))
+        XCTAssertFalse(ids.contains(where: LowSpinalLoad.isHigherLoad))
+    }
+
     func testFourWeeksWithDeloadAndRetest() {
         let program = generator.foundations(inputs(beginner()))
         XCTAssertEqual(program.title, "Foundations")
@@ -172,7 +190,7 @@ final class ProgramGeneratorTests: XCTestCase {
 
     func testEveryGoalFitsScheduleAndAvailableEquipment() {
         for goal in TrainingGoal.allCases {
-            for equipment: Set<Equipment> in [[], [.dumbbells], [.gym]] {
+            for equipment: Set<Equipment> in [[], [.dumbbells], Set(Equipment.inventoryOptions)] {
                 for days in 3...6 {
                     var input = inputs(fit(), equipment: equipment, goal: 15, days: days)
                     input.goal = goal

@@ -2,10 +2,13 @@ import Foundation
 
 enum SessionKind: String, Codable, Hashable, Sendable {
     case strengthA, strengthB, cardio, easy, benchmark
-    /// A class-style HIIT session (not part of the four-week plan).
     case hiit
-    /// Steady Zone 2 cardio (not part of the four-week plan).
     case zoneTwo
+
+    func suggestedTitle(lowImpact: Bool) -> String {
+        if self == .cardio && lowImpact { return String(localized: "Low-impact cardio") }
+        return String(localized: String.LocalizationValue(title))
+    }
 
     var title: String {
         switch self {
@@ -82,6 +85,16 @@ enum TrainingGoal: String, Codable, CaseIterable, Hashable, Sendable, Identifiab
     }
 }
 
+enum TrainingPlanDuration: Codable, Hashable, Sendable {
+    case ongoing
+    case endsOn(TrainingDay)
+
+    var endDay: TrainingDay? {
+        if case .endsOn(let day) = self { return day }
+        return nil
+    }
+}
+
 /// What the generator works from.
 struct ProgramInputs: Codable, Hashable, Sendable {
     var benchmark: BenchmarkResult
@@ -90,14 +103,19 @@ struct ProgramInputs: Codable, Hashable, Sendable {
     /// Training days per week, 3…6.
     var daysPerWeek: Int = 4
     var goal: TrainingGoal = .generalFitness
+    var lowImpact: Bool = false
+    var lowSpinalLoad: Bool = false
 
     init(benchmark: BenchmarkResult, equipment: Set<Equipment>, dailyGoalMinutes: Int,
-         daysPerWeek: Int = 4, goal: TrainingGoal = .generalFitness) {
+         daysPerWeek: Int = 4, goal: TrainingGoal = .generalFitness,
+         lowImpact: Bool = false, lowSpinalLoad: Bool = false) {
         self.benchmark = benchmark
         self.equipment = equipment
         self.dailyGoalMinutes = dailyGoalMinutes
         self.daysPerWeek = daysPerWeek
         self.goal = goal
+        self.lowImpact = lowImpact
+        self.lowSpinalLoad = lowSpinalLoad
     }
 
     init(from decoder: Decoder) throws {
@@ -107,7 +125,9 @@ struct ProgramInputs: Codable, Hashable, Sendable {
             equipment: try container.decode(Set<Equipment>.self, forKey: .equipment),
             dailyGoalMinutes: try container.decode(Int.self, forKey: .dailyGoalMinutes),
             daysPerWeek: try container.decodeIfPresent(Int.self, forKey: .daysPerWeek) ?? 4,
-            goal: try container.decodeIfPresent(TrainingGoal.self, forKey: .goal) ?? .generalFitness
+            goal: try container.decodeIfPresent(TrainingGoal.self, forKey: .goal) ?? .generalFitness,
+            lowImpact: try container.decodeIfPresent(Bool.self, forKey: .lowImpact) ?? false,
+            lowSpinalLoad: try container.decodeIfPresent(Bool.self, forKey: .lowSpinalLoad) ?? false
         )
     }
 }

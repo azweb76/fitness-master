@@ -6,7 +6,7 @@ final class HIITClassTests: XCTestCase {
     private let library = ExerciseLibrary.bundled
 
     func testLengthsMatchAndEverythingIsDoableAtHome() {
-        for equipment: Set<Equipment> in [[], [.dumbbells], [.dumbbells, .kettlebell, .bands], [.gym]] {
+        for equipment: Set<Equipment> in [[], [.dumbbells], [.dumbbells, .kettlebell, .bands], Set(Equipment.inventoryOptions)] {
             for focus in HIITClass.Focus.allCases {
                 for minutes in HIITClass.lengths {
                     let plan = HIITClass.make(focus: focus, minutes: minutes, equipment: equipment, seed: 7)

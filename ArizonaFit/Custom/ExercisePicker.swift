@@ -155,6 +155,7 @@ struct ExercisePicker: View {
         } label: {
             HStack {
                 ExerciseRow(exercise: exercise)
+                    .labeledForMovement(training.profile.movementFlags(forExercise: exercise.id))
                 Spacer()
                 if favorites.contains(exercise.id) {
                     Image(systemName: "star.fill").foregroundStyle(.yellow).accessibilityLabel("Favorite")
@@ -260,6 +261,12 @@ private struct AddExerciseDetail: View {
                     }
                     Stepper("Rest: \(binding.wrappedValue.restSeconds) s", value: binding.restSeconds,
                             in: CustomItem.restRange, step: 15)
+                }
+            }
+
+            if let demonstration = ExerciseDemonstration.demo(for: exercise.id) {
+                Section("Demonstration") {
+                    ExerciseDemonstrationView(demonstration: demonstration)
                 }
             }
 

@@ -11,7 +11,8 @@ struct ZoneTwoSection: View {
 
     var body: some View {
         let activities = ZoneTwo.activities(equipment: training.profile.equipment)
-        let chosen = activities.contains(activity) ? activity : (activities.first ?? ExerciseLibrary.ID.briskWalk)
+        let preferred = activity == OutdoorCardio.treadmill ? OutdoorCardio.treadmillWalk : activity
+        let chosen = activities.contains(preferred) ? preferred : (activities.first ?? ExerciseLibrary.ID.briskWalk)
         let done = ZoneTwo.minutesThisWeek(training.data.workouts, now: Date())
         let range = HeartRateRange(zone: ZoneTwo.zone, maxHeartRate: app.workoutMaxHeartRate)
         Section {
@@ -49,11 +50,13 @@ struct ZoneTwoSection: View {
             .pickerStyle(.segmented)
             Picker("Activity", selection: Binding(get: { chosen }, set: { activity = $0 })) {
                 ForEach(activities, id: \.self) { id in
-                    Text(library.exercise(id: id)?.name ?? id).tag(id)
+                    Text(library.exercise(id: id)?.name ?? id)
+                        .labeledForMovement(training.profile.movementFlags(forExercise: id))
+                        .tag(id)
                 }
             }
             Button {
-                app.startZoneTwo(ZoneTwo.make(exerciseID: chosen, minutes: minutes), source: .zoneTwo(chosen))
+                app.startZoneTwo(ZoneTwo.make(exerciseID: chosen, minutes: minutes), source: ZoneTwo.catalogID(for: chosen))
             } label: {
                 Label("Start Zone 2", systemImage: "heart.circle")
             }

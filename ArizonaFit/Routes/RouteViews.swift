@@ -1,53 +1,115 @@
 import SwiftUI
 import MapKit
 
-/// During an outdoor walk or run: distance so far and current pace.
-struct LiveRouteBadge: View {
-    @ObservedObject var routes: RouteRecorder
-    let units: UnitSystem
-
-    var body: some View {
-        if routes.isDenied {
-            Label("Location is off, so this route isn't recorded.", systemImage: "location.slash")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        } else if routes.isRecording {
-            HStack(spacing: DesignTokens.spaceMD) {
-                Label(units.distanceText(meters: routes.track.distanceMeters), systemImage: "location.fill")
-                    .monospacedDigit()
-                if let pace = routes.track.recentPace(unitMeters: units.splitMeters) {
-                    Label(units.paceText(secondsPerUnit: pace), systemImage: "speedometer")
-                        .monospacedDigit()
-                }
-                Spacer(minLength: 0)
-            }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(DesignTokens.accent)
-            .accessibilityElement(children: .combine)
-        }
-    }
-}
-
 /// In a workout's log: the map, distance, pace and splits of its route.
 struct WorkoutRouteSection: View {
+    @EnvironmentObject private var training: TrainingStore
+    @EnvironmentObject private var app: AppModel
+    let workout: CompletedWorkout
     let route: RouteTrack
     let units: UnitSystem
+    @State private var name = ""
+    @State private var naming = false
+    @State private var saveFailed = false
+    @State private var previousBest: Double?
+
+    private var saved: SavedRoute? { training.data.savedRoutes[workout.id] }
 
     var body: some View {
         Section {
             RouteMap(route: route)
                 .frame(height: 220)
                 .listRowInsets(EdgeInsets())
-            LabeledContent("Distance", value: units.distanceText(meters: route.distanceMeters))
-            if let pace = route.averagePace(unitMeters: units.splitMeters) {
-                LabeledContent("Average pace", value: units.paceText(secondsPerUnit: pace))
+            RouteStatsRows(route: route, elapsed: elapsed, units: units)
+            if let weather = workout.routeWeather {
+                LabeledContent("Temperature at route start", value: temperatureText(weather.temperatureCelsius))
+                LabeledContent("Feels like", value: temperatureText(weather.apparentCelsius))
+                WeatherCreditView(credit: WeatherCredit(lightMark: weather.lightMark, darkMark: weather.darkMark,
+                                                        legalPage: weather.legalPage))
             }
-            ForEach(route.splits(unitMeters: units.splitMeters), id: \.number) { split in
-                LabeledContent(splitTitle(split), value: splitValue(split))
-                    .monospacedDigit()
+            if let previousBest {
+                LabeledContent("Previous best pace", value: units.paceText(secondsPerUnit: previousBest * units.splitMeters))
+                if let pace = route.averagePace(unitMeters: units.splitMeters), pace < previousBest * units.splitMeters {
+                    Label("Fastest pace on this route so far", systemImage: "trophy")
+                }
+            }
+            Button("Name route", systemImage: "pencil") {
+                name = saved?.name ?? ""
+                naming = true
+            }
+            Button {
+                saveFailed = !training.editRoute(for: workout.id, isFavorite: saved?.isFavorite != true)
+            } label: {
+                if saved?.isFavorite == true { Label("Remove route from favorites", systemImage: "star.fill") }
+                else { Label("Favorite route", systemImage: "star") }
+            }
+            if let recent = RecentWorkout(workout),
+               OutdoorCardio.isOutdoor(recent.replay.plan) {
+                Button("Repeat outdoor workout", systemImage: "arrow.clockwise") {
+                    app.repeatWorkout(recent)
+                }
+            }
+            ShareLink(item: shareSummary) {
+                Label("Share stats without location", systemImage: "square.and.arrow.up")
             }
         } header: {
-            Text("Route")
+            if let name = saved?.name, !name.isEmpty { Text(name) }
+            else { Text("Route") }
+        }
+        .alert("Name route", isPresented: $naming) {
+            TextField("Route name", text: $name)
+            Button("Save") { saveFailed = !training.editRoute(for: workout.id, name: name) }
+            Button("Cancel", role: .cancel) {}
+        }
+        .alert("Couldn't save route changes", isPresented: $saveFailed) {
+            Button("OK", role: .cancel) {}
+        }
+        .task(id: training.data.workouts) {
+            let history = training.data.workouts
+            let selectedWorkout = workout
+            let result = await Task.detached(priority: .utility) {
+                RouteComparison.previousBest(for: selectedWorkout, history: history)
+            }.value
+            guard !Task.isCancelled else { return }
+            previousBest = result
+        }
+    }
+
+    private var elapsed: TimeInterval { workout.summary.endedAt.timeIntervalSince(workout.date) }
+
+    private func temperatureText(_ celsius: Double) -> String {
+        let temperature = Measurement(value: celsius, unit: UnitTemperature.celsius)
+            .converted(to: units == .imperial ? .fahrenheit : .celsius)
+        return temperature.formatted(.measurement(width: .abbreviated, usage: .asProvided,
+                                                  numberFormatStyle: .number.precision(.fractionLength(0))))
+    }
+
+    // Only aggregate stats enter the share sheet. No name, date, coordinates, or map.
+    private var shareSummary: String {
+        let distance = units.distanceText(meters: route.distanceMeters)
+        let time = ActiveWorkoutView.clock(elapsed)
+        var lines = [String(localized: "Outdoor workout · \(distance) in \(time)")]
+        if let pace = route.averagePace(unitMeters: units.splitMeters) {
+            lines.append(String(localized: "Average pace \(units.paceText(secondsPerUnit: pace))"))
+        }
+        return lines.joined(separator: "\n")
+    }
+}
+
+struct RouteStatsRows: View {
+    let route: RouteTrack
+    let elapsed: TimeInterval
+    let units: UnitSystem
+
+    var body: some View {
+        LabeledContent("Distance", value: units.distanceText(meters: route.distanceMeters))
+        if let pace = route.averagePace(unitMeters: units.splitMeters) {
+            LabeledContent("Average pace", value: units.paceText(secondsPerUnit: pace))
+        }
+        LabeledContent("Elapsed time", value: ActiveWorkoutView.clock(elapsed))
+        ForEach(route.splits(unitMeters: units.splitMeters), id: \.number) { split in
+            LabeledContent(splitTitle(split), value: splitValue(split))
+                .monospacedDigit()
         }
     }
 
@@ -61,6 +123,33 @@ struct WorkoutRouteSection: View {
         let time = ActiveWorkoutView.clock(split.seconds)
         guard let pace = split.pace(unitMeters: units.splitMeters), split.isPartial else { return time }
         return "\(time) · \(units.paceText(secondsPerUnit: pace))"
+    }
+}
+
+struct FavoriteRoutesView: View {
+    @EnvironmentObject private var training: TrainingStore
+
+    var body: some View {
+        let routes = training.data.workouts.filter {
+            training.data.savedRoutes[$0.id]?.isFavorite == true && $0.route?.isEmpty == false
+        }.sorted { $0.date > $1.date }
+        List(routes) { workout in
+            NavigationLink {
+                WorkoutLogDetailView(workout: workout, units: training.profile.units)
+            } label: {
+                let name = training.data.savedRoutes[workout.id]?.name ?? ""
+                VStack(alignment: .leading) {
+                    Text(name.isEmpty ? workout.title : name)
+                    Text(workout.date, style: .date)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .overlay {
+            if routes.isEmpty { ContentUnavailableView("No favorite routes", systemImage: "star") }
+        }
+        .navigationTitle("Favorite routes")
     }
 }
 
@@ -95,14 +184,5 @@ struct RouteMap: View {
         }
         .mapStyle(.standard(elevation: .flat, pointsOfInterest: .excludingAll))
         .accessibilityLabel("Map of the route")
-    }
-}
-
-/// Settings: route recording on or off.
-struct RouteSettingsToggle: View {
-    @AppStorage(RouteRecorder.enabledKey) private var recordRoutes = true
-
-    var body: some View {
-        Toggle("Record walk and run routes", isOn: $recordRoutes)
     }
 }

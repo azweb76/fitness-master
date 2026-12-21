@@ -7,12 +7,11 @@ struct RecentWorkoutRow: View {
 
     var body: some View {
         let plan = recent.replay.plan(in: training.profile.units)
-        let prepared = app.easedForSoreSpots(plan).plan
-        let canStart = recent.workout.kind != .benchmark || WorkoutRequirements(plan: prepared, profile: training.profile).fitsEquipment
-        HStack {
-            NavigationLink {
-                SessionDetailView(plan: prepared, isDone: false, canStart: canStart) { app.repeatWorkout(recent) }
-            } label: {
+        let isBenchmark = recent.workout.kind == .benchmark
+        let prepared = isBenchmark ? app.benchmarkPreparation(for: plan) : app.previewPrescription(for: plan)
+        let canStart = !isBenchmark || WorkoutRequirements(plan: prepared.plan, profile: training.profile).fitsEquipment
+        Button { app.repeatWorkout(recent) } label: {
+            HStack {
                 VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                     Text(recent.workout.title)
                     Text("\(recent.workout.date.formatted(date: .abbreviated, time: .omitted)) · \(Int(recent.workout.minutes.rounded())) min")
@@ -22,12 +21,14 @@ struct RecentWorkoutRow: View {
                         Text("Repeat from logged sets").font(.caption).foregroundStyle(.secondary)
                     }
                 }
+                Spacer()
+                Image(systemName: "arrow.clockwise")
+                    .foregroundStyle(DesignTokens.accent)
+                    .accessibilityHidden(true)
             }
-            Button("Repeat workout", systemImage: "arrow.clockwise") { app.repeatWorkout(recent) }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-                .frame(minWidth: 44, minHeight: 44)
-                .disabled(!canStart)
         }
+        .foregroundStyle(.primary)
+        .disabled(!canStart)
+        .labeledForMovement(training.profile.movementFlags(for: plan))
     }
 }
