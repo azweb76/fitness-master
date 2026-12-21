@@ -120,6 +120,7 @@ struct RootView: View {
                 training.retryWatchWorkouts()
                 let generation = training.generation
                 if training.allowsOwnerServices {
+                    await health.refreshNutrition()
                     await health.refresh()
                     if training.canSync(generation), app.activeWorkout == nil {
                         await health.requestNewTypesIfNeeded()
@@ -136,7 +137,10 @@ struct RootView: View {
             app.objectWillChange.send()
             app.refreshWidgets()
             app.watch.pushContext()
-            Task { await app.refreshReminder() }
+            Task {
+                if scenePhase == .active, training.allowsOwnerServices { await health.refreshNutrition() }
+                await app.refreshReminder()
+            }
         }
         .task { await SiriIndexing.indexExercises() }
         .onChange(of: intents.pending, initial: true) { _, request in

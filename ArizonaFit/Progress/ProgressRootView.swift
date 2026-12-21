@@ -309,6 +309,13 @@ struct ProgressRootView: View {
 
     private var historySection: some View {
         Section {
+            if training.allowsOwnerServices {
+                NavigationLink {
+                    NutritionProgressView()
+                } label: {
+                    Label("Hydration & fueling", systemImage: "drop")
+                }
+            }
             NavigationLink("Training history") { TrainingHistoryView() }
                 .accessibilityIdentifier("progress.history")
         }

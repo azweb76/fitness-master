@@ -53,13 +53,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arizona Fit reads your steps, heart rate, heart rate variability, sleep, VO2 max, body measurements and workouts from other apps such as Workout, so they count toward your goal and power your readiness score and insights."
+            "value" : "Arizona Fit reads your steps, heart rate, heart rate variability, sleep, VO2 max, body measurements and workouts from other apps such as Workout, so they count toward your goal and power your readiness score and insights. With your permission, it also reads water, caffeine, protein and carbohydrates for hydration and fueling."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arizona Fit lee tus pasos, frecuencia cardiaca, variabilidad de la frecuencia cardiaca, sueño, VO2 máx., medidas corporales y los entrenamientos de otras apps como Entreno, para que cuenten para tu objetivo y alimenten tu disposición y tus análisis."
+            "value" : "Arizona Fit lee tus pasos, frecuencia cardiaca, variabilidad de la frecuencia cardiaca, sueño, VO2 máx., medidas corporales y los entrenamientos de otras apps como Entreno, para que cuenten para tu objetivo y alimenten tu disposición y tus análisis. Con tu permiso, también lee los registros de agua, cafeína, proteínas y carbohidratos."
           }
         }
       }
@@ -70,13 +70,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arizona Fit saves the workouts you finish to Apple Health, with heart rate from your watch or heart-rate sensor, the route and distance of outdoor walks and runs, and body measurements you enter."
+            "value" : "Arizona Fit saves the workouts you finish to Apple Health, with heart rate from your watch or heart-rate sensor, the route and distance of outdoor walks and runs, as well as body measurements and water you log."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arizona Fit guarda en Salud los entrenamientos que terminas, con la frecuencia cardiaca de tu reloj o sensor, la ruta y la distancia de tus caminatas y carreras al aire libre, y las medidas corporales que introduces."
+            "value" : "Arizona Fit guarda en Salud los entrenamientos que terminas, con la frecuencia cardiaca de tu reloj o sensor, la ruta y la distancia de tus caminatas y carreras al aire libre, además de las medidas corporales y el agua que registras."
           }
         }
       }

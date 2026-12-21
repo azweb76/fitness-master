@@ -22,6 +22,13 @@ final class HealthService: ObservableObject {
         didSet { defaults.set(customMaxHeartRate ?? 0, forKey: Self.customMaxKey) }
     }
 
+    @Published private(set) var nutritionReads: Set<NutritionMetric>
+    @Published private(set) var nutritionSnapshot: NutritionSnapshot?
+    @Published private(set) var nutritionActionInProgress = false
+    @Published private(set) var lastWaterEntry: HKQuantitySample?
+    @Published var nutritionError: String?
+    private var nutritionRefresh = 0
+
     let isAvailable = HKHealthStore.isHealthDataAvailable()
 
     let store = HKHealthStore()
@@ -33,6 +40,10 @@ final class HealthService: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        self.hasRequestedAccess = defaults.bool(forKey: Self.requestedKey)
+        nutritionReads = Set(NutritionMetric.allCases.filter {
+            defaults.bool(forKey: Self.nutritionKey($0))
+        })
         self.hasRequestedAccess = defaults.bool(forKey: Self.requestedKey)
         let storedMax = defaults.integer(forKey: Self.customMaxKey)
         self.customMaxHeartRate = Self.maxHeartRateRange.contains(storedMax) ? storedMax : nil
@@ -320,5 +331,131 @@ final class HealthService: ObservableObject {
         } catch {
             return nil
         }
+    }
+}
+
+private extension NutritionMetric {
+    var quantityType: HKQuantityType {
+        switch self {
+        case .water: return HKQuantityType(.dietaryWater)
+        case .caffeine: return HKQuantityType(.dietaryCaffeine)
+        case .protein: return HKQuantityType(.dietaryProtein)
+        case .carbohydrates: return HKQuantityType(.dietaryCarbohydrates)
+        }
+    }
+
+    var unit: HKUnit {
+        switch self {
+        case .water: return .literUnit(with: .milli)
+        case .caffeine: return .gramUnit(with: .milli)
+        case .protein, .carbohydrates: return .gram()
+        }
+    }
+}
+
+extension HealthService {
+    private static func nutritionKey(_ metric: NutritionMetric) -> String { "nutrition.read.\(metric.rawValue)" }
+
+    func connectNutrition(_ metrics: Set<NutritionMetric>, authorized: () -> Bool) async {
+        guard isAvailable, !nutritionActionInProgress, authorized() else { return }
+        nutritionActionInProgress = true
+        defer { nutritionActionInProgress = false }
+        do {
+            try await store.requestAuthorization(toShare: [], read: Set(metrics.map(\.quantityType)))
+            guard authorized() else { return }
+            // HealthKit deliberately does not reveal whether read access was granted.
+            nutritionReads.formUnion(metrics)
+            for metric in metrics { defaults.set(true, forKey: Self.nutritionKey(metric)) }
+            await refreshNutrition()
+        } catch {
+            nutritionError = String(localized: "Couldn’t request access to Apple Health.")
+        }
+    }
+
+    func disconnectNutrition(_ metrics: Set<NutritionMetric>) async {
+        nutritionReads.subtract(metrics)
+        for metric in metrics { defaults.removeObject(forKey: Self.nutritionKey(metric)) }
+        await refreshNutrition()
+    }
+
+    func refreshNutrition() async {
+        nutritionRefresh += 1
+        let ticket = nutritionRefresh
+        let metrics = nutritionReads
+        guard isAvailable, !metrics.isEmpty else {
+            nutritionSnapshot = nil
+            return
+        }
+        let now = Date()
+        let calendar = Calendar.current
+        let waterStart = NutritionSnapshot.waterDays(ending: now, calendar: calendar).last ?? now
+        let weeksStart = NutritionSnapshot.weeks(ending: now, calendar: calendar).last ?? now
+        var readings: [NutritionMetric: [NutritionReading]] = [:]
+        for metric in metrics {
+            let start = switch metric {
+            case .water: waterStart
+            case .caffeine: calendar.startOfDay(for: now)
+            case .protein, .carbohydrates: weeksStart
+            }
+            let query = HKSampleQueryDescriptor(
+                predicates: [.quantitySample(type: metric.quantityType,
+                    predicate: HKQuery.predicateForSamples(withStart: start, end: now, options: .strictStartDate))],
+                sortDescriptors: [SortDescriptor(\.startDate)])
+            do {
+                readings[metric] = try await query.result(for: store).map { sample in
+                    let source = sample.sourceRevision.source
+                    return NutritionReading(id: sample.uuid, date: sample.startDate,
+                                            amount: sample.quantity.doubleValue(for: metric.unit),
+                                            sourceID: source.bundleIdentifier, sourceName: source.name)
+                }
+            } catch {
+                DiagnosticLog.shared.record("health: nutrition query failed for \(metric.rawValue)")
+            }
+            guard ticket == nutritionRefresh, !Task.isCancelled else { return }
+        }
+        nutritionSnapshot = NutritionSnapshot(now: now, calendar: calendar, readings: readings)
+    }
+
+    func logWater(milliliters: Int, authorized: () -> Bool) async {
+        guard isAvailable, !nutritionActionInProgress, authorized() else { return }
+        nutritionActionInProgress = true
+        defer { nutritionActionInProgress = false }
+        let type = NutritionMetric.water.quantityType
+        let date = Date()
+        do {
+            if store.authorizationStatus(for: type) == .notDetermined {
+                try await store.requestAuthorization(toShare: [type], read: [])
+            }
+            guard authorized() else { return }
+            guard store.authorizationStatus(for: type) == .sharingAuthorized else {
+                nutritionError = String(localized: "Allow Arizona Fit to write Water in Apple Health to log water here.")
+                return
+            }
+            let sample = HKQuantitySample(type: type,
+                quantity: HKQuantity(unit: NutritionMetric.water.unit, doubleValue: Double(milliliters)),
+                start: date, end: date, metadata: [HKMetadataKeyWasUserEntered: true])
+            try await store.save(sample)
+            lastWaterEntry = sample
+            await refreshNutrition()
+        } catch {
+            nutritionError = String(localized: "Couldn’t save water to Apple Health.")
+        }
+    }
+
+    func undoWater() async {
+        guard !nutritionActionInProgress, let sample = lastWaterEntry else { return }
+        nutritionActionInProgress = true
+        defer { nutritionActionInProgress = false }
+        do {
+            try await store.delete(sample)
+            lastWaterEntry = nil
+            await refreshNutrition()
+        } catch {
+            nutritionError = String(localized: "Couldn’t remove the last water entry from Apple Health.")
+        }
+    }
+
+    var lastWaterAmount: Double? {
+        lastWaterEntry?.quantity.doubleValue(for: NutritionMetric.water.unit)
     }
 }

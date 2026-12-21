@@ -25,6 +25,7 @@ struct TodayView: View {
                     TodayProgressHeader(log: log, now: now, goal: app.dailyGoalMinutes, weeklyGoal: training.profile.daysPerWeek)
                     TodayQuickActions()
                     otherActions(log: log, now: now)
+                    if training.allowsOwnerServices { TodayHydrationCard() }
                 }
                 .padding(DesignTokens.spaceMD)
                 .frame(maxWidth: 700)
@@ -35,6 +36,7 @@ struct TodayView: View {
             .toolbar { ToolbarItem(placement: .topBarTrailing) { PersonSwitcher() } }
             .refreshable {
                 guard training.allowsOwnerServices else { return }
+                await health.refreshNutrition()
                 await health.refresh()
                 if training.allowsOwnerServices { await app.insights.load(force: true) }
             }

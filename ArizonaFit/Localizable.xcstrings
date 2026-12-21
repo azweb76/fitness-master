@@ -1471,6 +1471,16 @@
         }
       }
     },
+    "Allow Arizona Fit to write Water in Apple Health to log water here." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite que Arizona Fit guarde registros de agua en Apple Salud para registrar el agua aquí."
+          }
+        }
+      }
+    },
     "Ankle" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1562,6 +1572,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Salud de Apple"
+          }
+        }
+      }
+    },
+    "Apple Health is unavailable on this device." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Salud no está disponible en este dispositivo."
           }
         }
       }
@@ -2087,6 +2107,26 @@
         }
       }
     },
+    "Caffeine" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cafeína"
+          }
+        }
+      }
+    },
+    "Caffeine today" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cafeína de hoy"
+          }
+        }
+      }
+    },
     "Calves" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2116,6 +2156,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escalador de cañones"
+          }
+        }
+      }
+    },
+    "Carbohydrates" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carbohidratos"
           }
         }
       }
@@ -2621,6 +2671,36 @@
         }
       }
     },
+    "Couldn’t remove the last water entry from Apple Health." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo eliminar el último registro de agua de Apple Salud."
+          }
+        }
+      }
+    },
+    "Couldn’t request access to Apple Health." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo solicitar acceso a Apple Salud."
+          }
+        }
+      }
+    },
+    "Couldn’t save water to Apple Health." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar el registro de agua en Apple Salud."
+          }
+        }
+      }
+    },
     "Couldn’t save workout" : {
 
     },
@@ -2689,6 +2769,16 @@
         }
       }
     },
+    "Daily goal (mL)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objetivo diario (mL)"
+          }
+        }
+      }
+    },
     "Daily reminder" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2696,6 +2786,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recordatorio diario"
+          }
+        }
+      }
+    },
+    "Daily water goal" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objetivo diario de agua"
           }
         }
       }
@@ -3010,6 +3110,16 @@
         }
       }
     },
+    "Each separate Water entry in Apple Health counts toward the total." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada registro de agua de Apple Salud se suma al total."
+          }
+        }
+      }
+    },
     "Early bird" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3095,6 +3205,16 @@
         }
       }
     },
+    "Edit daily water goal" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar el objetivo diario de agua"
+          }
+        }
+      }
+    },
     "Edit workout" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3155,6 +3275,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Codo"
+          }
+        }
+      }
+    },
+    "Ember can estimate caffeine from a drink preset that uses Apple Health." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ember puede estimar la cantidad de cafeína con un ajuste de bebida compatible con Apple Salud."
           }
         }
       }
@@ -4084,6 +4214,16 @@
         }
       }
     },
+    "Have a drink after training" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tomar algo después de entrenar"
+          }
+        }
+      }
+    },
     "Have a streak shield save your streak." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4091,6 +4231,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deja que un escudo salve tu racha."
+          }
+        }
+      }
+    },
+    "Have water handy" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tener agua a mano"
           }
         }
       }
@@ -4190,6 +4340,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Detalles del calor"
+          }
+        }
+      }
+    },
+    "Hide caffeine tracking" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar el seguimiento de cafeína"
+          }
+        }
+      }
+    },
+    "Hide protein and carbs" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar proteínas y carbohidratos"
           }
         }
       }
@@ -4322,6 +4492,26 @@
         }
       }
     },
+    "Hydration" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hidratación"
+          }
+        }
+      }
+    },
+    "Hydration & fueling" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hidratación y alimentación"
+          }
+        }
+      }
+    },
     "I have dumbbells" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4403,6 +4593,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Si conectas Salud, Arizona Fit lee los pasos, la frecuencia cardiaca en reposo y los entrenamientos de otras apps para mostrarlos en Hoy y Progreso y contarlos para tu objetivo, y guarda en Salud los entrenamientos terminados. Los datos de salud nunca se envían a ningún sitio."
+          }
+        }
+      }
+    },
+    "In HidrateSpark, open Profile → Integrations → Apple Health. Allow HidrateSpark to write Water and Arizona Fit to read Water in Health. Expand a day to see the sources Health reports." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En HidrateSpark, abre Perfil → Integraciones → Apple Salud. En Salud, permite que HidrateSpark guarde los registros de agua y que Arizona Fit los lea. Despliega un día para ver las fuentes que muestra Salud."
           }
         }
       }
@@ -4939,6 +5139,26 @@
         }
       }
     },
+    "Logged protein & carbs · weekly" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registro semanal de proteínas y carbohidratos"
+          }
+        }
+      }
+    },
+    "Logged today" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registrado hoy"
+          }
+        }
+      }
+    },
     "Looking for sensors…" : {
       "localizations" : {
         "es" : {
@@ -5464,6 +5684,16 @@
     },
     "No compatible backup is available to restore." : {
 
+    },
+    "No entries visible" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay registros visibles"
+          }
+        }
+      }
     },
     "No equipment" : {
       "extractionState" : "manual",
@@ -6074,6 +6304,26 @@
         }
       }
     },
+    "Plan a meal or snack if needed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planear una comida o un tentempié si hace falta"
+          }
+        }
+      }
+    },
+    "Plan a meal or snack with protein and carbs" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planear una comida o un tentempié con proteínas y carbohidratos"
+          }
+        }
+      }
+    },
     "Plans use only what you have." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6095,6 +6345,16 @@
         }
       }
     },
+    "Post-workout fueling" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alimentación después del entrenamiento"
+          }
+        }
+      }
+    },
     "Power" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6102,6 +6362,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Potencia"
+          }
+        }
+      }
+    },
+    "Pre-workout fueling" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alimentación antes del entrenamiento"
           }
         }
       }
@@ -6157,6 +6427,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Progreso"
+          }
+        }
+      }
+    },
+    "Protein" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proteínas"
           }
         }
       }
@@ -6343,6 +6623,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Llega al Gran Cañón en la travesía por Arizona."
+          }
+        }
+      }
+    },
+    "Read water from Apple Health" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leer los registros de agua de Apple Salud"
           }
         }
       }
@@ -7190,6 +7480,16 @@
         }
       }
     },
+    "Saved %@ to Health" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se guardaron %@ en Salud"
+          }
+        }
+      }
+    },
     "Saved by the shield" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7359,6 +7659,16 @@
         }
       }
     },
+    "Set daily water goal" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fijar un objetivo diario de agua"
+          }
+        }
+      }
+    },
     "Set up" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7366,6 +7676,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Configurar"
+          }
+        }
+      }
+    },
+    "Set up Ember" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurar Ember"
+          }
+        }
+      }
+    },
+    "Set up HidrateSpark" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurar HidrateSpark"
           }
         }
       }
@@ -7542,6 +7872,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hombros"
+          }
+        }
+      }
+    },
+    "Show caffeine from Apple Health" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar los registros de cafeína de Apple Salud"
+          }
+        }
+      }
+    },
+    "Show protein and carbs from Apple Health" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar proteínas y carbohidratos de Apple Salud"
           }
         }
       }
@@ -8517,6 +8867,16 @@
         }
       }
     },
+    "Totals reflect the entries available from Apple Health. To import meals, enable Protein and Carbohydrates in your nutrition tracker's Health settings. If entries are missing, check Arizona Fit’s read access in Health." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los totales reflejan los registros disponibles en Apple Salud. Para importar comidas, activa Proteínas y Carbohidratos en los ajustes de Salud de tu aplicación de nutrición. Si faltan registros, comprueba el permiso de lectura de Arizona Fit en Salud."
+          }
+        }
+      }
+    },
     "Trail Starter" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8729,6 +9089,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tipo"
+          }
+        }
+      }
+    },
+    "Unavailable" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No disponible"
+          }
+        }
+      }
+    },
+    "Undo" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deshacer"
           }
         }
       }
@@ -9090,6 +9470,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SEMANA %@ · A CONTINUACIÓN"
+          }
+        }
+      }
+    },
+    "Water history is unavailable." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El historial de agua no está disponible."
+          }
+        }
+      }
+    },
+    "Water today" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agua de hoy"
+          }
+        }
+      }
+    },
+    "Water · last 7 days" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agua · últimos 7 días"
           }
         }
       }
@@ -10426,6 +10836,16 @@
         }
       }
     },
+    "This week so far" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En lo que va de semana"
+          }
+        }
+      }
+    },
     "This workout needs more than %@ minutes to keep its essential parts." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10609,6 +11029,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eliminar valoración"
+          }
+        }
+      }
+    },
+    "Remove goal" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar el objetivo"
           }
         }
       }

@@ -1031,6 +1031,7 @@ struct WorkoutPreview: View {
                     LabeledContent("Sets", value: "\(plan.totalSets)")
                 }
             }
+            Section { FuelingChecklist(timing: .before) }
             Section("Exercises") {
                 ForEach(Array(plan.blocks.enumerated()), id: \.offset) { _, block in
                     let exercise = library.exercise(id: block.exerciseID)
@@ -1136,6 +1137,9 @@ struct WorkoutSummaryView: View {
                 }
                 .fmCard()
                 .padding(.horizontal, DesignTokens.spaceMD)
+                FuelingChecklist(timing: .after)
+                    .fmCard()
+                    .padding(.horizontal, DesignTokens.spaceMD)
                 if let partialSession {
                     RemainingProgramActions(session: partialSession)
                         .padding(.horizontal, DesignTokens.spaceMD)
