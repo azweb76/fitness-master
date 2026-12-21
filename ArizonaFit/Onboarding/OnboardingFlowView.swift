@@ -40,6 +40,9 @@ struct OnboardingFlowView: View {
     private var goal: some View {
         OnboardingPage(symbol: "target", title: "Daily goal",
                        detail: "How long do you want to train on a workout day? You can change this any time.") {
+            Picker("Training goal", selection: $profile.goal) {
+                ForEach(TrainingGoal.allCases) { Text($0.title).tag($0) }
+            }
             Picker("Minutes", selection: $app.dailyGoalMinutes) {
                 ForEach(AppModel.goalOptions, id: \.self) { Text("\($0) min").tag($0) }
             }

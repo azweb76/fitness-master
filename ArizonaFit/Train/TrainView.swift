@@ -107,6 +107,13 @@ struct TrainView: View {
 
     @ViewBuilder
     private var programSections: some View {
+        Section {
+            NavigationLink {
+                TrainingGoalView()
+            } label: {
+                LabeledContent("Training goal", value: (training.data.program?.resolvedGoal ?? training.profile.goal).title)
+            }
+        }
         if let program = training.data.program {
             let log = training.log
             let done = log.completedSessionIDs
@@ -170,6 +177,7 @@ struct SessionDetailView: View {
     let isDone: Bool
     var isPartial = false
     var canStart = true
+    var isPreview = false
     let onStart: () -> Void
 
     var library: ExerciseLibrary = .bundled
@@ -190,7 +198,7 @@ struct SessionDetailView: View {
                 if isDone {
                     Label("Done", systemImage: "checkmark.circle.fill").foregroundStyle(DesignTokens.complete)
                 }
-                if !canStart {
+                if !canStart && !isPreview {
                     Label("Check your equipment in Settings before starting.", systemImage: "dumbbell")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -228,15 +236,17 @@ struct SessionDetailView: View {
         .navigationTitle(plan.title)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
-            Button(action: onStart) {
-                Text(isPartial ? "Finish remaining exercises" : isDone ? "Do it again" : "Start")
-                    .font(.headline).frame(maxWidth: .infinity)
+            if !isPreview {
+                Button(action: onStart) {
+                    Text(isPartial ? "Finish remaining exercises" : isDone ? "Do it again" : "Start")
+                        .font(.headline).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .disabled(!canStart)
+                .padding(DesignTokens.spaceMD)
+                .background(.regularMaterial)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .disabled(!canStart)
-            .padding(DesignTokens.spaceMD)
-            .background(.regularMaterial)
         }
     }
 }

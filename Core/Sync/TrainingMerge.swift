@@ -44,6 +44,11 @@ enum TrainingMerge {
             merged.program = remote.program
             merged.programStartedAt = remote.programStartedAt
         }
+        // Goal changes replace the block. A newer edit to another profile setting must
+        // not roll back the goal that will be used to rebuild or advance that block.
+        if let program = merged.program {
+            merged.profile.goal = program.resolvedGoal
+        }
 
         if let schedule = remote.trainingSchedule {
             merged.trainingSchedule = local.trainingSchedule.map {

@@ -83,6 +83,7 @@ struct TrainingProfile: Codable, Hashable, Sendable {
         equipmentLocations.removeAll { $0.id == id }
         if defaultEquipmentLocationID == id { defaultEquipmentLocationID = EquipmentLocation.homeID }
     }
+    var goal: TrainingGoal = .generalFitness
     var daysPerWeek: Int = 4
     var units: UnitSystem = .imperial
     var reminder = ReminderSettings()
@@ -106,7 +107,7 @@ struct TrainingProfile: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case equipment, equipmentLocations, defaultEquipmentLocationID, daysPerWeek, units, reminder
-        case deskBreaks, workingWeights, soreSpots, soreSpotsSince, lowImpact
+        case deskBreaks, workingWeights, soreSpots, soreSpotsSince, lowImpact, goal
     }
 
     func encode(to encoder: Encoder) throws {
@@ -114,6 +115,7 @@ struct TrainingProfile: Codable, Hashable, Sendable {
         try c.encode(equipment, forKey: .equipment)
         try c.encode(equipmentLocations, forKey: .equipmentLocations)
         try c.encode(defaultEquipmentLocationID, forKey: .defaultEquipmentLocationID)
+        try c.encode(goal, forKey: .goal)
         try c.encode(daysPerWeek, forKey: .daysPerWeek)
         try c.encode(units, forKey: .units)
         try c.encode(reminder, forKey: .reminder)
@@ -138,6 +140,7 @@ struct TrainingProfile: Codable, Hashable, Sendable {
         } + saved.filter(\.isCustom)
         let preferred = try c.decodeIfPresent(String.self, forKey: .defaultEquipmentLocationID)
         defaultEquipmentLocationID = equipmentLocations.first { $0.id == preferred }?.id ?? EquipmentLocation.homeID
+        goal = try c.decodeIfPresent(TrainingGoal.self, forKey: .goal) ?? defaults.goal
         daysPerWeek = try c.decodeIfPresent(Int.self, forKey: .daysPerWeek) ?? defaults.daysPerWeek
         units = try c.decodeIfPresent(UnitSystem.self, forKey: .units) ?? defaults.units
         reminder = try c.decodeIfPresent(ReminderSettings.self, forKey: .reminder) ?? defaults.reminder

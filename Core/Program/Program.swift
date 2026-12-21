@@ -58,8 +58,28 @@ struct Program: Codable, Hashable, Identifiable, Sendable {
     var weeks: [ProgramWeek]
     /// Nil in data saved before Phase 2 (those programs were Foundations).
     var level: ProgramLevel?
+    var goal: TrainingGoal?
 
     var resolvedLevel: ProgramLevel { level ?? .foundations }
+    var resolvedGoal: TrainingGoal { goal ?? .generalFitness }
+}
+
+enum TrainingGoal: String, Codable, CaseIterable, Hashable, Sendable, Identifiable {
+    case generalFitness, strength, muscleGrowth, endurance, mobility, returnToExercise, fiveK
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .generalFitness: String(localized: "General fitness")
+        case .strength: String(localized: "Strength")
+        case .muscleGrowth: String(localized: "Muscle growth")
+        case .endurance: String(localized: "Endurance")
+        case .mobility: String(localized: "Mobility")
+        case .returnToExercise: String(localized: "Return to exercise")
+        case .fiveK: String(localized: "5K preparation")
+        }
+    }
 }
 
 /// What the generator works from.
@@ -69,4 +89,25 @@ struct ProgramInputs: Codable, Hashable, Sendable {
     var dailyGoalMinutes: Int
     /// Training days per week, 3…6.
     var daysPerWeek: Int = 4
+    var goal: TrainingGoal = .generalFitness
+
+    init(benchmark: BenchmarkResult, equipment: Set<Equipment>, dailyGoalMinutes: Int,
+         daysPerWeek: Int = 4, goal: TrainingGoal = .generalFitness) {
+        self.benchmark = benchmark
+        self.equipment = equipment
+        self.dailyGoalMinutes = dailyGoalMinutes
+        self.daysPerWeek = daysPerWeek
+        self.goal = goal
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            benchmark: try container.decode(BenchmarkResult.self, forKey: .benchmark),
+            equipment: try container.decode(Set<Equipment>.self, forKey: .equipment),
+            dailyGoalMinutes: try container.decode(Int.self, forKey: .dailyGoalMinutes),
+            daysPerWeek: try container.decodeIfPresent(Int.self, forKey: .daysPerWeek) ?? 4,
+            goal: try container.decodeIfPresent(TrainingGoal.self, forKey: .goal) ?? .generalFitness
+        )
+    }
 }

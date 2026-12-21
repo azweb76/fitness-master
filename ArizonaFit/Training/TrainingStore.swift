@@ -232,6 +232,48 @@ final class TrainingStore: ObservableObject {
         return log.nextSession(in: program) == nil
     }
 
+    struct GoalChangePreview: Identifiable {
+        let id = UUID()
+        let goal: TrainingGoal
+        let program: Program?
+        let replacesProgram: Bool
+        fileprivate let generation: UUID
+        fileprivate let currentGoal: TrainingGoal
+        fileprivate let currentProgram: Program?
+        fileprivate let inputs: ProgramInputs?
+    }
+
+    func previewGoalChange(to goal: TrainingGoal, goalMinutes: Int) -> GoalChangePreview? {
+        guard !loadFailed, goal != profile.goal else { return nil }
+        let inputs = programInputs(for: goal, goalMinutes: goalMinutes)
+        guard data.program == nil || inputs != nil else { return nil }
+        return GoalChangePreview(
+            goal: goal, program: inputs.map { generator.program(currentLevel, $0) },
+            replacesProgram: data.program != nil, generation: generation,
+            currentGoal: profile.goal, currentProgram: data.program, inputs: inputs)
+    }
+
+    @discardableResult
+    func applyGoalChange(_ preview: GoalChangePreview, goalMinutes: Int, now: Date = Date()) -> Bool {
+        guard !loadFailed, preview.generation == generation, preview.currentGoal == profile.goal,
+              preview.currentProgram == data.program,
+              preview.inputs == programInputs(for: preview.goal, goalMinutes: goalMinutes) else { return false }
+        return update {
+            $0.profile.goal = preview.goal
+            $0.profileUpdatedAt = now
+            if let program = preview.program {
+                installProgram(program, now: now, data: &$0)
+            }
+        }
+    }
+
+    private func programInputs(for goal: TrainingGoal, goalMinutes: Int) -> ProgramInputs? {
+        data.programBenchmark.map {
+            ProgramInputs(benchmark: $0, equipment: profile.equipment,
+                          dailyGoalMinutes: goalMinutes, daysPerWeek: profile.daysPerWeek, goal: goal)
+        }
+    }
+
     /// Rebuilds the block from the latest benchmark (after equipment / days / goal changes).
     /// `advance` moves to the next level (used when a block is complete).
     /// Workouts already done stay in history; the new block starts at week 1.
@@ -245,9 +287,14 @@ final class TrainingStore: ObservableObject {
 
     private func startProgram(_ level: ProgramLevel, from benchmark: BenchmarkResult, goalMinutes: Int,
                               now: Date, data: inout TrainingData) {
-        data.program = generator.program(level, ProgramInputs(
+        let program = generator.program(level, ProgramInputs(
             benchmark: benchmark, equipment: data.profile.equipment,
-            dailyGoalMinutes: goalMinutes, daysPerWeek: data.profile.daysPerWeek))
+            dailyGoalMinutes: goalMinutes, daysPerWeek: data.profile.daysPerWeek, goal: data.profile.goal))
+        installProgram(program, now: now, data: &data)
+    }
+
+    private func installProgram(_ program: Program, now: Date, data: inout TrainingData) {
+        data.program = program
         data.programStartedAt = now
         data.arrangeScheduleForNewProgram(now: now)
     }

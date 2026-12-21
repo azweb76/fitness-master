@@ -29,8 +29,9 @@ enum ZoneTwo {
         return candidates.filter { library.exercise(id: $0)?.isAvailable(with: owned) == true }
     }
 
-    static func make(exerciseID: String, minutes: Int, library: ExerciseLibrary = .bundled) -> WorkoutPlan {
-        let length = lengths.min { abs($0 - minutes) < abs($1 - minutes) } ?? 45
+    static func make(exerciseID: String, minutes: Int, library: ExerciseLibrary = .bundled,
+                     exactDuration: Bool = false) -> WorkoutPlan {
+        let length = exactDuration ? max(11, minutes) : lengths.min { abs($0 - minutes) < abs($1 - minutes) } ?? 45
         let steadySeconds = length * 60 - warmUpSeconds - coolDownSeconds
         func part(_ seconds: Int, _ section: WorkoutSection, _ label: String) -> PlannedBlock {
             var block = PlannedBlock(exerciseID, section: section, sets: [PlannedSet(.duration(seconds: seconds))])

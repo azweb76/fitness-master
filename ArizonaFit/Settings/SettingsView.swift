@@ -30,6 +30,11 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    NavigationLink {
+                        TrainingGoalView()
+                    } label: {
+                        LabeledContent("Training goal", value: training.profile.goal.title)
+                    }
                     Picker("Daily goal", selection: $app.dailyGoalMinutes) {
                         ForEach(AppModel.goalOptions, id: \.self) { Text("\($0) min").tag($0) }
                     }
