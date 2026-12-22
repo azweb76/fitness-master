@@ -8,6 +8,19 @@ final class ExerciseFilterTests: XCTestCase {
         Set(library.exercises.filter { filter.matches($0, equipment: equipment) }.map(\.id))
     }
 
+    func testPickerSearchRanksAliasesAndRespectsEquipment() {
+        let pushUps = ExerciseFilter(search: "pushups", myEquipmentOnly: true)
+        XCTAssertEqual(pushUps.results(equipment: []).first?.id, "push-up")
+
+        let rower = ExerciseFilter(search: "rower", myEquipmentOnly: true)
+        XCTAssertEqual(rower.results(equipment: [.rower]).first?.id, "rowing-machine")
+        XCTAssertFalse(rower.results(equipment: [.dumbbells]).contains { $0.id == "rowing-machine" })
+
+        let results = ExerciseFilter(search: "chest").results(equipment: [])
+        XCTAssertTrue(results.contains { $0.id == "push-up" })
+        XCTAssertEqual(Set(results.map(\.id)).count, results.count)
+    }
+
     func testSearchMatchesNameAndMuscles() {
         var filter = ExerciseFilter()
         filter.search = "curl"

@@ -25,6 +25,45 @@ final class AppModelTests: XCTestCase {
         return AppModel(defaults: defaults, training: store, household: household)
     }
 
+    func testSavedWorkoutAndScheduledSessionPrepareWithTheirAssignedEquipment() throws {
+        let model = makeModel()
+        XCTAssertTrue(model.training.updateProfile {
+            $0.setEquipment([.airBike], at: "gym")
+            $0.setEquipment([.rower], at: "home")
+        })
+        let interval = CustomItem(exerciseID: "air-bike", sets: 3, goal: .seconds(30), restSeconds: 30)
+        let workout = CustomWorkout(name: "Gym intervals", items: [interval], equipmentLocationID: "gym", kind: .hiit)
+        XCTAssertTrue(model.training.saveCustom(workout))
+        model.start(quick: workout.plan, source: .custom(workout.id))
+        let standalone = try XCTUnwrap(model.activeWorkout)
+        XCTAssertEqual(standalone.equipmentLocationID, "gym")
+        XCTAssertEqual(standalone.plan.blocks.map(\.exerciseID), ["air-bike"])
+        XCTAssertEqual(standalone.kind, .hiit)
+
+        model.activeWorkout = nil
+        var data = model.training.data
+        let now = Date()
+        data.useSavedPlans(now: now, calendar: .current)
+        XCTAssertTrue(model.training.replaceAll(with: data))
+        let today = TrainingDay(now, calendar: .current).weekday(in: .current)
+        let assignment = CustomTrainingPlan.Assignment(kind: .hiit, source: .customWorkout(workout.id))
+        let draft = CustomTrainingPlan(name: "Intervals", weekdays: [today: [assignment]])
+        XCTAssertTrue(model.training.saveCustomTrainingPlan(draft, replacing: nil, activate: true, now: now))
+
+        let session = try XCTUnwrap(model.training.data.scheduledSession(on: now)?.session)
+        XCTAssertEqual(session.equipmentLocationID, "gym")
+        guard case .session = model.dailyRecommendation(now: now).primary else {
+            return XCTFail("Today should prepare the workout at the assigned gym")
+        }
+        let watch = WatchContext.make(from: model.training.data, now: now, includesBuiltInWorkouts: false)
+        XCTAssertEqual(watch.programWorkout(on: now)?.plan.blocks.map(\.exerciseID), ["air-bike"])
+        XCTAssertEqual(watch.quick.first?.equipmentLocationID, "gym")
+
+        model.start(session)
+        XCTAssertEqual(model.activeWorkout?.equipmentLocationID, "gym")
+        XCTAssertEqual(model.activeWorkout?.plan.blocks.map(\.exerciseID), ["air-bike"])
+    }
+
     func testFlaggedWorkoutCanUseOriginalMovementsWithoutChangingProfile() throws {
         let model = makeModel()
         XCTAssertTrue(model.training.updateProfile {

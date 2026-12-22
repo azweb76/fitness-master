@@ -1,24 +1,21 @@
 import SwiftUI
 
-/// Value pitch → daily goal → equipment and schedule → Health → benchmark.
+/// Introduction, equipment, and optional Apple Health setup.
 struct OnboardingFlowView: View {
     @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var training: TrainingStore
     @EnvironmentObject private var health: HealthService
 
-    private enum Page: Int, CaseIterable { case welcome, goal, setup, health, ready }
+    private enum Page: Int, CaseIterable { case welcome, setup, health, ready }
 
     @State private var page: Page = .welcome
     @State private var profile = TrainingProfile()
-    @State private var minutes = AppModel.defaultDailyGoalMinutes
-    @State private var duration: TrainingPlanDuration = .ongoing
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 TabView(selection: $page) {
                     welcome.tag(Page.welcome)
-                    goal.tag(Page.goal)
                     setup.tag(Page.setup)
                     healthPage.tag(Page.health)
                     ready.tag(Page.ready)
@@ -34,26 +31,7 @@ struct OnboardingFlowView: View {
 
     private var welcome: some View {
         OnboardingPage(symbol: "figure.strengthtraining.traditional", title: "Arizona Fit",
-                       detail: "Your personal coach for strength and cardio. Take a short benchmark, follow a plan sized to your day, and re-test every four weeks.") {
-            next(.goal)
-        }
-    }
-
-    private var goal: some View {
-        OnboardingPage(symbol: "target", title: "Plan setup",
-                       detail: "Choose your workout focus and what you can commit to each week.") {
-            Picker("Workout focus", selection: $profile.goal) {
-                ForEach(TrainingGoal.allCases) { Text($0.title).tag($0) }
-            }
-            Stepper(value: $profile.daysPerWeek, in: 3...6) {
-                LabeledContent("Training days per week", value: profile.daysPerWeek.formatted())
-            }
-            Picker("Minutes per workout", selection: $minutes) {
-                ForEach(AppModel.goalOptions, id: \.self) { Text("\($0) min").tag($0) }
-            }
-            .pickerStyle(.segmented)
-            TrainingPlanDurationPicker(duration: $duration)
-        } action: {
+                       detail: "Build workouts, schedule them in your plans, and track your progress.") {
             next(.setup)
         }
     }
@@ -96,17 +74,10 @@ struct OnboardingFlowView: View {
     }
 
     private var ready: some View {
-        OnboardingPage(symbol: "flag.checkered", title: "Find your starting point",
-                       detail: "The benchmark takes about 25 minutes: push-ups, plank, squats and a 12-minute run/walk.",
-                       actionTitle: "Take the benchmark") {
-            NavigationLink("Enter starting estimates") {
-                BenchmarkEstimateForm(profile: configuredProfile)
-            }
-            .buttonStyle(.bordered)
-            Button("Later") { finish(startBenchmark: false) }
-                .padding(.top, DesignTokens.spaceXS)
-        } action: {
-            finish(startBenchmark: true)
+        OnboardingPage(symbol: "calendar", title: "Ready to train",
+                       detail: "Create your first workout and add it to a plan when you’re ready.",
+                       actionTitle: "Get started") {
+            if training.completeOnboarding(profile: profile) { app.selectedTab = .train }
         }
     }
 
@@ -114,17 +85,7 @@ struct OnboardingFlowView: View {
         withAnimation { self.page = page }
     }
 
-    private var configuredProfile: TrainingProfile {
-        var setup = profile
-        setup.planDuration = duration
-        setup.planMinutes = minutes
-        return setup
-    }
 
-    private func finish(startBenchmark: Bool) {
-        guard training.completeOnboarding(profile: configuredProfile) else { return }
-        if startBenchmark { app.startBenchmark() }
-    }
 }
 
 struct OnboardingPage<Extra: View>: View {

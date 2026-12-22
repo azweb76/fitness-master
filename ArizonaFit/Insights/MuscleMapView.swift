@@ -82,11 +82,26 @@ private struct HeatLegend: View {
 struct BodyFigure: View {
     let front: Bool
     let sets: [Muscle: Double]
+    var volumeThreshold: Int? = nil
+    var outlinedMuscles: Set<Muscle> = []
+    var onSelectMuscle: ((Muscle) -> Void)? = nil
 
     static func color(for weeklySets: Double) -> Color {
         let heat = MuscleBalance.heat(weeklySets)
         if heat == 0 { return Color.secondary.opacity(0.18) }
         return Color(hue: 0.33 * heat, saturation: 0.75, brightness: 0.85)   // red (little) to green (enough)
+    }
+
+    static func plannedColor(for sets: Double, threshold: Int) -> Color {
+        guard sets > 0 else { return .secondary.opacity(0.18) }
+        return DesignTokens.accent.opacity(0.25 + 0.75 * min(sets / Double(threshold), 1))
+    }
+
+    private func fill(for muscle: Muscle?) -> Color {
+        guard let muscle else { return .secondary.opacity(0.12) }
+        let count = sets[muscle, default: 0]
+        if let volumeThreshold { return Self.plannedColor(for: count, threshold: volumeThreshold) }
+        return Self.color(for: count)
     }
 
     private struct Part {
@@ -138,6 +153,12 @@ struct BodyFigure: View {
                 Part(muscle: .calves, rect: CGRect(x: 32, y: 156, width: 14, height: 32), corner: 6),
                 Part(muscle: .calves, rect: CGRect(x: 54, y: 156, width: 14, height: 32), corner: 6),
             ]
+            if onSelectMuscle != nil {
+                list += [
+                    Part(muscle: .shoulders, rect: CGRect(x: 12, y: 26, width: 14, height: 14), corner: 7),
+                    Part(muscle: .shoulders, rect: CGRect(x: 74, y: 26, width: 14, height: 14), corner: 7),
+                ]
+            }
         }
         return list
     }
@@ -149,14 +170,32 @@ struct BodyFigure: View {
                 let offsetX = (proxy.size.width - 100 * scale) / 2
                 ZStack(alignment: .topLeading) {
                     ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
-                        RoundedRectangle(cornerRadius: part.corner * scale)
-                            .fill(part.muscle.map { Self.color(for: sets[$0] ?? 0) } ?? Color.secondary.opacity(0.12))
-                            .frame(width: part.rect.width * scale, height: part.rect.height * scale)
-                            .offset(x: offsetX + part.rect.minX * scale, y: part.rect.minY * scale)
+                        let shape = RoundedRectangle(cornerRadius: part.corner * scale)
+                        let marker = shape.fill(fill(for: part.muscle))
+                            .overlay {
+                                if let muscle = part.muscle, outlinedMuscles.contains(muscle) {
+                                    shape.strokeBorder(Color.primary, lineWidth: 2)
+                                }
+                            }
+                        Group {
+                            if let muscle = part.muscle, let onSelectMuscle {
+                                Button {
+                                    onSelectMuscle(muscle)
+                                } label: {
+                                    marker.contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                            } else {
+                                marker.allowsHitTesting(false)
+                            }
+                        }
+                        .frame(width: part.rect.width * scale, height: part.rect.height * scale)
+                        .position(x: offsetX + part.rect.midX * scale, y: part.rect.midY * scale)
                     }
                 }
             }
-            Text(front ? "Front" : "Back").font(.caption).foregroundStyle(.secondary)
+            Text(front ? "Front" : volumeThreshold == nil ? "Back" : "Rear")
+                .font(.caption).foregroundStyle(.secondary)
         }
     }
 }

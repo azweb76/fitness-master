@@ -3,14 +3,10 @@ import SwiftUI
 struct TodayScheduledWorkout: View {
     @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var training: TrainingStore
-    @State private var detail: Detail?
+    @State private var browsing = false
 
     let recommendation: DailyCoach.Recommendation
     var scheduled: ProgramSession? = nil
-
-    private enum Detail: Hashable {
-        case reasons, estimates, browse
-    }
 
     private var action: DailyCoach.Action { recommendation.primary }
 
@@ -19,8 +15,18 @@ struct TodayScheduledWorkout: View {
         VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
             Text("Today’s workout").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
             heading(prescription: prepared)
+            if let id = scheduledSession?.scheduled.id,
+               let entry = training.data.activeSchedule?.entries.first(where: { $0.id == id }),
+               let plan = training.data.planTitle(for: entry.planID) {
+                Text(plan).font(.caption).foregroundStyle(.secondary)
+            }
+            if let id = scheduledSession?.scheduled.equipmentLocationID,
+               let location = training.profile.equipmentLocation(id) {
+                Label(location.displayName, systemImage: "mappin")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
             if let scheduled, !isShowing(scheduled) {
-                let title = scheduled.kind.suggestedTitle(lowImpact: training.profile.lowImpact)
+                let title = scheduled.displayTitle(lowImpact: training.profile.lowImpact)
                 Text("On your calendar today: \(title)")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -46,22 +52,12 @@ struct TodayScheduledWorkout: View {
                 }
                 .font(.subheadline)
             }
-            if case .benchmark = action, training.canSetBenchmarkEstimate {
-                Button("Enter starting estimates") { detail = .estimates }
-                    .font(.subheadline)
-            }
-            if action != .recover { optionsMenu }
         }
-        .fmCard()
         .task(id: hasOutdoorContext) {
             if hasOutdoorContext { await app.heat.refresh() }
         }
-        .navigationDestination(item: $detail) { detail in
-            switch detail {
-            case .reasons: reasons
-            case .browse: WorkoutBrowserView()
-            case .estimates: BenchmarkEstimateForm(profile: training.profile)
-            }
+        .navigationDestination(isPresented: $browsing) {
+            WorkoutBrowserView()
         }
     }
 
@@ -83,7 +79,7 @@ struct TodayScheduledWorkout: View {
             Text("About 25 min · Check your progress before the next block.")
                 .foregroundStyle(.secondary)
         case .buildPlan:
-            Text("Choose your workout focus, commitment, and plan duration.")
+            Text("Choose a plan to schedule your workouts.")
                 .foregroundStyle(.secondary)
         case .nextBlock:
             Text("Build your next four-week block using your latest benchmark.")
@@ -122,9 +118,9 @@ struct TodayScheduledWorkout: View {
         case .benchmark: startButton("Take the benchmark")
         case .buildPlan, .calendar(.planEnded):
             NavigationLink {
-                TrainingGoalView()
+                PlansView()
             } label: {
-                Text(action == .calendar(.planEnded) ? "Set up next plan" : "Plan setup")
+                Text("Open plans")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
@@ -146,26 +142,6 @@ struct TodayScheduledWorkout: View {
         case .routine: startButton("Start workout")
         case .browse, .deferSession: startButton("Browse workouts", action: .browse)
         }
-    }
-
-    private var optionsMenu: some View {
-        Menu {
-            if !recommendation.reasons.isEmpty || recommendation.coolerWindow != nil {
-                Button("Why this workout?", systemImage: "info.circle") { detail = .reasons }
-            }
-            ForEach(recommendation.alternatives.indices, id: \.self) { index in
-                let alternative = recommendation.alternatives[index]
-                Button(CoachCopy.alternative(alternative)) { takeAction(alternative) }
-            }
-            if action != .browse && !recommendation.alternatives.contains(.browse) {
-                Button("Browse workouts", systemImage: "square.grid.2x2") { takeAction(.browse) }
-            }
-        } label: {
-            Label("Workout options", systemImage: "ellipsis.circle")
-                .multilineTextAlignment(.leading)
-                .frame(minHeight: 44)
-        }
-        .accessibilityIdentifier("today.workoutOptions")
     }
 
     private var timeMenu: some View {
@@ -203,11 +179,14 @@ struct TodayScheduledWorkout: View {
         case .session(let session) where session.scheduled.kind == .benchmark:
             return app.benchmarkPreparation(for: session.remaining)
         case .session(let session):
-            return app.previewPrescription(for: app.displayProgramPlan(session.remaining, kind: session.scheduled.kind))
+            return app.previewPrescription(for: app.displayProgramPlan(session.remaining, session: session.scheduled),
+                                           equipmentLocationID: session.scheduled.equipmentLocationID)
         case .indoors(let session):
-            return app.previewPrescription(for: session.remaining, indoors: true)
+            return app.previewPrescription(for: session.remaining, indoors: true,
+                                           equipmentLocationID: session.scheduled.equipmentLocationID)
         case .shortened(let session, let indoors, let minutes):
-            var prepared = app.previewPrescription(for: session.remaining, indoors: indoors)
+            var prepared = app.previewPrescription(for: session.remaining, indoors: indoors,
+                                                   equipmentLocationID: session.scheduled.equipmentLocationID)
             guard let option = WorkoutDurationAdapter.option(for: prepared.plan, minutes: minutes) else { return nil }
             prepared.plan = option.plan
             return prepared
@@ -230,39 +209,8 @@ struct TodayScheduledWorkout: View {
         return scheduledSession.map { OutdoorCardio.isOutdoor($0.remaining) } ?? false
     }
 
-    private var reasons: some View {
-        List {
-            Section {
-                ForEach(recommendation.reasons.indices, id: \.self) { index in
-                    Text(CoachCopy.reason(recommendation.reasons[index]))
-                }
-                if let window = recommendation.coolerWindow {
-                    Text("Cooler hours: \(window.start.formatted(date: .omitted, time: .shortened))–\(window.end.formatted(date: .omitted, time: .shortened)).")
-                }
-            }
-            if hasOutdoorContext {
-                Section {
-                    HeatCard(heat: app.heat, units: training.profile.units, onIndoors: indoorAction)
-                }
-            }
-            if recommendation.reasons.contains(.soreSpotSwaps) || recommendation.reasons.contains(.previousDiscomfort) {
-                NavigationLink("Review sore spots") { SoreSpotsView() }
-            }
-            if recommendation.reasons.contains(.lowReadiness) {
-                NavigationLink("Readiness is low today") { ReadinessView() }
-            }
-        }
-        .navigationTitle("Why this workout?")
-        .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private var indoorAction: (() -> Void)? {
-        guard case .session(let session) = action, session.scheduled.kind != .benchmark else { return nil }
-        return { app.startIndoors(session.scheduled) }
-    }
-
     private func takeAction(_ action: DailyCoach.Action) {
-        if action == .browse { detail = .browse }
+        if action == .browse { browsing = true }
         else { app.takeCoachAction(action) }
     }
 

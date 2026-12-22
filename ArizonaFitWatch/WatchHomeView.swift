@@ -16,8 +16,9 @@ struct WatchHomeView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
-                if let next = model.nextProgramWorkout {
-                    Section("Up next") { row(next) }
+                let scheduled = model.todaysProgramWorkouts
+                if !scheduled.isEmpty {
+                    Section("Scheduled today") { ForEach(scheduled) { row($0) } }
                 }
                 if let quick = model.context?.quick, !quick.isEmpty {
                     Section("Workouts") {

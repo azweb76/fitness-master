@@ -23,6 +23,11 @@ struct TrainingDay: Codable, Hashable, Comparable, Sendable {
                     calendar: calendar)
     }
 
+    func days(since start: Self, calendar: Calendar) -> Int {
+        let calendar = Self.civilCalendar(calendar)
+        return calendar.dateComponents([.day], from: start.date(in: calendar), to: date(in: calendar)).day ?? 0
+    }
+
     func weekday(in calendar: Calendar) -> Int {
         Self.civilCalendar(calendar).component(.weekday, from: date(in: calendar))
     }
@@ -70,6 +75,13 @@ struct TrainingSchedule: Codable, Hashable, Sendable {
         let kind: SessionKind
         var day: TrainingDay
         var missedDays: Set<TrainingDay> = []
+        var workoutTitle: String?
+        var rotationDay: TrainingDay?
+        var planID: UUID?
+
+        func displayTitle(lowImpact: Bool) -> String {
+            workoutTitle ?? kind.suggestedTitle(lowImpact: lowImpact)
+        }
     }
 
     struct Pause: Codable, Hashable, Sendable {
@@ -179,7 +191,7 @@ struct TrainingSchedule: Codable, Hashable, Sendable {
               let index = entries.firstIndex(where: { $0.id == id }), entries[index].day != day else { return nil }
         var proposal = self
         let originalDay = entries[index].day
-        if let other = entries.firstIndex(where: { $0.day == day }) {
+        if let other = entries.firstIndex(where: { $0.day == day && $0.planID == entries[index].planID }) {
             let otherID = entries[other].id
             guard allowSwap, originalDay >= today, !isPaused(originalDay),
                   activeIDs.contains(otherID), !completed.contains(otherID) else { return nil }
@@ -215,11 +227,12 @@ struct TrainingSchedule: Codable, Hashable, Sendable {
     }
 
     func pausing(_ pause: Pause, today: TrainingDay, completed: Set<UUID>, activeIDs: Set<UUID>,
-                 calendar: Calendar) -> Self? {
+                 calendar: Calendar, preservesWeekdayRotation: Bool = false) -> Self? {
         guard pause.start >= today, pause.end >= pause.start,
               pause.end <= today.adding(366, calendar: calendar) else { return nil }
         var proposal = self
         proposal.pauses.append(pause)
+        if preservesWeekdayRotation { return proposal }
         let affected = entries.indices.filter {
             let entry = entries[$0]
             return entry.day >= pause.start && activeIDs.contains(entry.id) && !completed.contains(entry.id)

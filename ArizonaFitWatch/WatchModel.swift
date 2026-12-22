@@ -37,11 +37,11 @@ final class WatchModel: NSObject, ObservableObject {
     /// Workouts to offer: the next plan session first, then quick workouts.
     var options: [WatchWorkoutOption] {
         guard let context else { return [] }
-        return (nextProgramWorkout.map { [$0] } ?? []) + context.quick
+        return todaysProgramWorkouts + context.quick
     }
 
-    var nextProgramWorkout: WatchWorkoutOption? {
-        context?.programWorkout(on: Date())?.applyingLocalWorkouts(localWorkouts)
+    var todaysProgramWorkouts: [WatchWorkoutOption] {
+        context?.programWorkouts(on: Date()).compactMap { $0.applyingLocalWorkouts(localWorkouts) } ?? []
     }
 
     var units: UnitSystem { context?.units ?? .imperial }
@@ -69,7 +69,7 @@ final class WatchModel: NSObject, ObservableObject {
 
     /// Writes what the complication shows into the shared App Group and asks WidgetKit to redraw.
     func updateComplication() {
-        WatchWidgetSnapshot(today: today(), nextTitle: nextProgramWorkout?.title)
+        WatchWidgetSnapshot(today: today(), nextTitle: todaysProgramWorkouts.first?.title)
             .save(to: UserDefaults(suiteName: WatchWidgetSnapshot.appGroup))
         WidgetCenter.shared.reloadAllTimelines()
     }

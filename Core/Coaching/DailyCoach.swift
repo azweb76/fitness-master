@@ -13,6 +13,7 @@ enum DailyCoach {
         var heat: HeatAdvice?
         var availableMinutes: Int?
         var deferredSessionID: UUID?
+        var allowsBuiltInRoutines = true
     }
 
     struct Session: Equatable {
@@ -94,6 +95,7 @@ enum DailyCoach {
                 && (!data.profile.lowSpinalLoad || needs.isLowSpinalLoad)
         }
         func routine(easier: Bool, avoiding discomfort: Set<SoreSpot> = []) -> Action? {
+            guard context.allowsBuiltInRoutines else { return nil }
             let ordered: [Routine] = easier ? [.mobility, .deskReset] : [.fiveMinutes, .deskReset, .mobility]
             return ordered.first {
                 let needs = requirements(WorkoutPreparation($0.plan, profile: data.profile, library: library).plan)
@@ -138,9 +140,14 @@ enum DailyCoach {
             return choice(planned, [.scheduledRetest], [routine(easier: readiness == .low)])
         }
 
-        let prepared = EquipmentPrescription(plan: session.remaining, targets: nil, profile: data.profile,
-                                             equipment: data.profile.equipment, library: library)
-        let needs = requirements(prepared.plan)
+        guard let location = data.profile.workoutEquipmentLocation(session.scheduled.equipmentLocationID) else {
+            return choice(.browse, [.equipmentUnavailable], [planned])
+        }
+        var workoutProfile = data.profile
+        workoutProfile.setDefaultEquipmentLocation(location.id)
+        let prepared = EquipmentPrescription(plan: session.remaining, targets: nil, profile: workoutProfile,
+                                             equipment: location.equipment, library: library)
+        let needs = WorkoutRequirements(plan: prepared.plan, profile: workoutProfile, library: library)
         let activity = activitySignals(for: session, plan: prepared.plan, requirements: needs,
                                        log: log, now: context.now, library: library)
         let feedback = recentRelevantFeedback(data: data, exerciseIDs: needs.exerciseIDs, now: context.now)
@@ -170,9 +177,9 @@ enum DailyCoach {
 
         if needs.isOutdoor, let heat = context.heat, heat.suggestion != .goNow {
             let cooler = heat.coolerWindow.flatMap { $0.end > context.now ? $0 : nil }
-            let indoor = EquipmentPrescription(plan: session.remaining, targets: nil, profile: data.profile,
-                                                equipment: data.profile.equipment, indoors: true, library: library)
-            let indoorNeeds = requirements(indoor.plan)
+            let indoor = EquipmentPrescription(plan: session.remaining, targets: nil, profile: workoutProfile,
+                                                equipment: location.equipment, indoors: true, library: library)
+            let indoorNeeds = WorkoutRequirements(plan: indoor.plan, profile: workoutProfile, library: library)
             let safeIndoor = indoor.canStart && eligible(indoorNeeds) && !indoorNeeds.isOutdoor
             if safeIndoor {
                 if !feedbackReasons.isEmpty, let lighter {

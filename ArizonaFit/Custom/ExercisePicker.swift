@@ -1,41 +1,51 @@
 import SwiftUI
 
-/// Add Exercise: search, filter by muscle / type / equipment, favourites and recents, a preview
-/// with form notes, sets / reps / weight set inline, and the weight finder. Stays open so you
-/// can add several exercises; Done closes it.
+/// Search and add or replace from the results. Exercise details are available separately.
 struct ExercisePicker: View {
+    let equipmentLocationID: String?
+    let replacing: CustomItem?
+    let replacingInSuperset: Bool
+    private let initialMuscle: Muscle?
     let onAdd: (CustomItem) -> Void
 
     @EnvironmentObject private var training: TrainingStore
     @Environment(\.dismiss) private var dismiss
     @AppStorage("favoriteExercises") private var favoritesRaw = ""
-    @State private var filter = ExerciseFilter()
+    @State private var filter: ExerciseFilter
     @State private var addedCount = 0
     @State private var lastAdded: String?
+    @State private var showingDetails: Exercise?
+    @FocusState private var searchFocused: Bool
     private let library = ExerciseLibrary.bundled
 
-    private var equipment: Set<Equipment> { training.profile.equipment }
+    init(equipmentLocationID: String? = nil, replacing: CustomItem? = nil, replacingInSuperset: Bool = false,
+         initialMuscle: Muscle? = nil, onAdd: @escaping (CustomItem) -> Void) {
+        self.equipmentLocationID = equipmentLocationID
+        self.replacing = replacing
+        self.replacingInSuperset = replacingInSuperset
+        self.initialMuscle = initialMuscle
+        self.onAdd = onAdd
+        _filter = State(initialValue: ExerciseFilter(muscle: initialMuscle))
+    }
+
+    private var equipment: Set<Equipment> {
+        guard let equipmentLocationID else { return training.profile.equipment }
+        return training.profile.equipmentLocation(equipmentLocationID)?.equipment ?? []
+    }
     private var favorites: Set<String> { Set(favoritesRaw.split(separator: ",").map(String.init)) }
 
+    private var searchIsEmpty: Bool {
+        filter.search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     private var matches: [Exercise] {
-        library.exercises.filter { filter.matches($0, equipment: equipment) }
-    }
-
-    private var favoriteMatches: [Exercise] {
-        matches.filter { favorites.contains($0.id) }.sorted { $0.name < $1.name }
-    }
-
-    private var recentMatches: [Exercise] {
-        let ids = ExerciseFilter.recentIDs(in: training.data.workouts)
-        let allowed = Set(matches.map(\.id))
-        return ids.filter { allowed.contains($0) && !favorites.contains($0) }.compactMap { library.exercise(id: $0) }
-    }
-
-    private var unavailable: [Exercise] {
-        matches.filter { !$0.isAvailable(with: equipment) }.sorted { $0.name < $1.name }
+        var searchFilter = filter
+        if equipmentLocationID != nil { searchFilter.myEquipmentOnly = true }
+        return searchFilter.results(in: library, equipment: equipment)
     }
 
     var body: some View {
+        let matches = matches
         NavigationStack {
             List {
                 Section {
@@ -44,39 +54,36 @@ struct ExercisePicker: View {
                         .listRowBackground(Color.clear)
                 }
                 if matches.isEmpty {
-                    ContentUnavailableView.search(text: filter.search)
-                }
-                if !favoriteMatches.isEmpty {
-                    Section("Favorites") { ForEach(favoriteMatches) { row($0) } }
-                }
-                if !recentMatches.isEmpty, filter.search.isEmpty {
-                    Section("Recent") { ForEach(recentMatches) { row($0) } }
-                }
-                ForEach(EquipmentGroup.allCases, id: \.self) { group in
-                    let items = matches.filter { EquipmentGroup($0) == group && $0.isAvailable(with: equipment) }
-                        .sorted { $0.name < $1.name }
-                    if !items.isEmpty {
-                        Section(group.title) { ForEach(items) { row($0) } }
+                    if searchIsEmpty {
+                        ContentUnavailableView("No matching exercises", systemImage: "magnifyingglass")
+                    } else {
+                        ContentUnavailableView.search(text: filter.search)
                     }
-                }
-                if !unavailable.isEmpty {
+                } else if searchIsEmpty {
+                    browse(matches)
+                } else {
                     Section {
-                        ForEach(unavailable) { row($0) }
-                    } header: {
-                        Text("Needs other equipment")
-                    } footer: {
-                        Text("Add equipment you own in Settings → Training.")
+                        ForEach(matches) { row($0) }
                     }
                 }
             }
             .listStyle(.insetGrouped)
-            .searchable(text: $filter.search, placement: .navigationBarDrawer(displayMode: .always),
-                        prompt: Text("Exercise or muscle"))
-            .navigationTitle("Add exercise")
+            .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                searchBar
+            }
+            .navigationTitle(replacing == nil ? "Add exercise" : "Replace exercise")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(addedCount == 0 ? "Cancel" : "Done") { dismiss() }
+                }
+            }
+            .navigationDestination(item: $showingDetails) { exercise in
+                AddExerciseDetail(exercise: exercise, initialItem: startingItem(exercise), replacing: replacing != nil,
+                                  usesSupersetRounds: replacingInSuperset, isFavorite: favorites.contains(exercise.id),
+                                  toggleFavorite: { toggleFavorite(exercise.id) }) { item in
+                    add(item, name: exercise.name)
                 }
             }
             .safeAreaInset(edge: .bottom) {
@@ -90,6 +97,65 @@ struct ExercisePicker: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
+        }
+        .task { if initialMuscle == nil { searchFocused = true } }
+        .task(id: addedCount) {
+            guard addedCount > 0 else { return }
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
+            withAnimation { lastAdded = nil }
+        }
+    }
+
+    private var searchBar: some View {
+        HStack(spacing: DesignTokens.spaceSM) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+            TextField("Exercise or muscle", text: $filter.search)
+                .focused($searchFocused)
+                .textInputAutocapitalization(.never)
+                .submitLabel(.search)
+                .onSubmit { searchFocused = false }
+                .accessibilityIdentifier("exercisePicker.search")
+            if !filter.search.isEmpty {
+                Button("Clear search", systemImage: "xmark.circle.fill") {
+                    filter.search = ""
+                    searchFocused = true
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(DesignTokens.spaceSM)
+        .background(.quaternary, in: RoundedRectangle(cornerRadius: DesignTokens.cornerRadius))
+        .padding(.horizontal, DesignTokens.spaceMD)
+        .padding(.vertical, DesignTokens.spaceXS)
+        .background(.regularMaterial)
+    }
+
+    @ViewBuilder
+    private func browse(_ matches: [Exercise]) -> some View {
+        let available = matches.filter { $0.isAvailable(with: equipment) }
+        let availableByID = Dictionary(uniqueKeysWithValues: available.map { ($0.id, $0) })
+        let favoriteMatches = available.filter { favorites.contains($0.id) }
+        let recentMatches = ExerciseFilter.recentIDs(in: training.data.workouts).compactMap { id in
+            favorites.contains(id) ? nil : availableByID[id]
+        }
+        let featuredIDs = Set((favoriteMatches + recentMatches).map(\.id))
+        if !favoriteMatches.isEmpty {
+            Section("Favorites") { ForEach(favoriteMatches) { row($0) } }
+        }
+        if !recentMatches.isEmpty {
+            Section("Recent") { ForEach(recentMatches) { row($0) } }
+        }
+        ForEach(EquipmentGroup.allCases, id: \.self) { group in
+            let exercises = available.filter { EquipmentGroup($0) == group && !featuredIDs.contains($0.id) }
+            if !exercises.isEmpty {
+                Section(group.title) { ForEach(exercises) { row($0) } }
+            }
+        }
+        let unavailable = matches.filter { !$0.isAvailable(with: equipment) }
+        if !unavailable.isEmpty {
+            Section("Needs other equipment") { ForEach(unavailable) { row($0) } }
         }
     }
 
@@ -116,10 +182,12 @@ struct ExercisePicker: View {
                     chip(filter.kind.map { LocalizedStringKey($0.title) } ?? "Type",
                          systemImage: "square.grid.2x2", on: filter.kind != nil)
                 }
-                Button {
-                    filter.myEquipmentOnly.toggle()
-                } label: {
-                    chip("My equipment", systemImage: "dumbbell", on: filter.myEquipmentOnly)
+                if equipmentLocationID == nil {
+                    Button {
+                        filter.myEquipmentOnly.toggle()
+                    } label: {
+                        chip("My equipment", systemImage: "dumbbell", on: filter.myEquipmentOnly)
+                    }
                 }
                 if filter.isActive {
                     Button {
@@ -147,27 +215,32 @@ struct ExercisePicker: View {
     // MARK: Rows
 
     private func row(_ exercise: Exercise) -> some View {
-        NavigationLink {
-            AddExerciseDetail(exercise: exercise, isFavorite: favorites.contains(exercise.id),
-                              toggleFavorite: { toggleFavorite(exercise.id) }) { item in
-                add(item, name: exercise.name)
-            }
-        } label: {
-            HStack {
-                ExerciseRow(exercise: exercise)
-                    .labeledForMovement(training.profile.movementFlags(forExercise: exercise.id))
-                Spacer()
-                if favorites.contains(exercise.id) {
-                    Image(systemName: "star.fill").foregroundStyle(.yellow).accessibilityLabel("Favorite")
+        HStack(spacing: DesignTokens.spaceSM) {
+            Button {
+                add(startingItem(exercise), name: exercise.name)
+            } label: {
+                HStack {
+                    ExerciseRow(exercise: exercise)
+                        .labeledForMovement(training.profile.movementFlags(forExercise: exercise.id))
+                    Spacer()
+                    if favorites.contains(exercise.id) {
+                        Image(systemName: "star.fill").font(.caption).foregroundStyle(DesignTokens.accent)
+                    }
+                    Image(systemName: replacing == nil ? "plus.circle.fill" : "arrow.left.arrow.right.circle.fill")
+                        .foregroundStyle(DesignTokens.accent)
+                        .accessibilityHidden(true)
                 }
-                Button {
-                    add(startingItem(exercise), name: exercise.name)
-                } label: {
-                    Image(systemName: "plus.circle.fill").font(.title3)
-                }
-                .buttonStyle(.borderless)
-                .accessibilityLabel("Add \(exercise.name)")
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel(replacing == nil ? Text("Add \(exercise.name)") : Text("Replace with \(exercise.name)"))
+            Button("Details for \(exercise.name)", systemImage: "info.circle") {
+                searchFocused = false
+                showingDetails = exercise
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+            .frame(minWidth: 44, minHeight: 44)
         }
         .swipeActions(edge: .leading) {
             Button {
@@ -180,20 +253,21 @@ struct ExercisePicker: View {
     }
 
     private func startingItem(_ exercise: Exercise) -> CustomItem {
-        ExerciseFilter.startingItem(
+        let starter = ExerciseFilter.startingItem(
             for: exercise,
             workingWeight: training.profile.workingWeights[exercise.id],
             lastWeight: training.log.lastSets(of: exercise.id).compactMap { $0.result?.weight }.max())
+        return replacing?.replacingExercise(with: starter) ?? starter
     }
 
     private func add(_ item: CustomItem, name: String) {
         onAdd(item)
+        if replacing != nil {
+            dismiss()
+            return
+        }
         addedCount += 1
         withAnimation { lastAdded = name }
-        Task {
-            try? await Task.sleep(for: .seconds(2))
-            withAnimation { if lastAdded == name { lastAdded = nil } }
-        }
     }
 
     private func toggleFavorite(_ id: String) {
@@ -207,6 +281,9 @@ struct ExercisePicker: View {
 /// finder), rest, and its form notes.
 private struct AddExerciseDetail: View {
     let exercise: Exercise
+    let initialItem: CustomItem
+    let replacing: Bool
+    let usesSupersetRounds: Bool
     let isFavorite: Bool
     let toggleFavorite: () -> Void
     let onAdd: (CustomItem) -> Void
@@ -238,7 +315,9 @@ private struct AddExerciseDetail: View {
 
             if let binding = Binding($item) {
                 Section("Set up") {
-                    Stepper("Sets: \(binding.wrappedValue.sets)", value: binding.sets, in: CustomItem.setRange)
+                    if !usesSupersetRounds {
+                        Stepper("Sets: \(binding.wrappedValue.sets)", value: binding.sets, in: CustomItem.setRange)
+                    }
                     switch binding.wrappedValue.goal {
                     case .reps(let reps):
                         Stepper("Reps: \(reps)", value: Binding(get: { reps }, set: { binding.wrappedValue.goal = .reps($0) }),
@@ -259,9 +338,15 @@ private struct AddExerciseDetail: View {
                             Label("Find my weight", systemImage: "scalemass")
                         }
                     }
-                    Stepper("Rest: \(binding.wrappedValue.restSeconds) s", value: binding.restSeconds,
-                            in: CustomItem.restRange, step: 15)
+                    if !usesSupersetRounds {
+                        Stepper("Rest: \(binding.wrappedValue.restSeconds) s", value: binding.restSeconds,
+                                in: CustomItem.restRange, step: 15)
+                    }
                 }
+            }
+
+            if let binding = Binding($item) {
+                CustomItemEffortSection(item: binding)
             }
 
             if let demonstration = ExerciseDemonstration.demo(for: exercise.id) {
@@ -311,9 +396,9 @@ private struct AddExerciseDetail: View {
         .safeAreaInset(edge: .bottom) {
             Button {
                 if let item { onAdd(item.clamped) }
-                dismiss()
+                if !replacing { dismiss() }
             } label: {
-                Text("Add to workout").font(.headline).frame(maxWidth: .infinity)
+                Text(replacing ? "Replace exercise" : "Add to workout").font(.headline).frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
@@ -322,12 +407,7 @@ private struct AddExerciseDetail: View {
         }
         .onAppear {
             favorite = isFavorite
-            if item == nil {
-                item = ExerciseFilter.startingItem(
-                    for: exercise,
-                    workingWeight: training.profile.workingWeights[exercise.id],
-                    lastWeight: training.log.lastSets(of: exercise.id).compactMap { $0.result?.weight }.max())
-            }
+            if item == nil { item = initialItem }
         }
         // A weight saved in the weight finder fills in here.
         .onChange(of: training.profile.workingWeights[exercise.id]) { _, found in

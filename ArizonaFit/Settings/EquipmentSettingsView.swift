@@ -90,12 +90,18 @@ private struct EquipmentLocationEditor: View {
                         .disabled(inventory.count == Equipment.inventoryOptions.count)
                 }
                 if location.isCustom {
+                    let usedByWorkouts = training.isEquipmentLocationUsedByWorkouts(id)
                     Section {
                         Button("Rename location") {
                             name = location.name
                             renaming = true
                         }
                         Button("Delete location", role: .destructive) { confirmingDelete = true }
+                            .disabled(usedByWorkouts)
+                    } footer: {
+                        if usedByWorkouts {
+                            Text("Change the location of workouts that use this location before deleting it.")
+                        }
                     }
                 }
             }
@@ -122,7 +128,7 @@ private struct EquipmentLocationEditor: View {
             }
             .confirmationDialog("Delete this equipment location?", isPresented: $confirmingDelete, titleVisibility: .visible) {
                 Button("Delete location", role: .destructive) {
-                    if training.updateProfile({ $0.removeEquipmentLocation(id) }) { dismiss() }
+                    if training.deleteEquipmentLocation(id) { dismiss() }
                 }
             } message: {
                 if training.profile.defaultEquipmentLocationID == id {

@@ -2,6 +2,7 @@
   "sourceLanguage" : "en",
   "strings" : {
     "· lighter week" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -83,6 +84,7 @@
       }
     },
     "%@ · Week %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -107,6 +109,9 @@
           }
         }
       }
+    },
+    "%@ / 10" : {
+
     },
     "%@ %@" : {
       "localizations" : {
@@ -173,6 +178,17 @@
         }
       }
     },
+    "%@ fasts" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ayunos"
+          }
+        }
+      }
+    },
     "%@ goal days this month" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -185,6 +201,9 @@
       }
     },
     "%@ items" : {
+
+    },
+    "%@ left" : {
 
     },
     "%@ left in this minute" : {
@@ -214,6 +233,7 @@
       }
     },
     "%@ min · %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -312,6 +332,16 @@
         }
       }
     },
+    "%@ of %@ this week" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@ this week"
+          }
+        }
+      }
+    },
     "%@ of 2 selected" : {
 
     },
@@ -343,6 +373,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ reps"
+          }
+        }
+      }
+    },
+    "%@ rounds · %@ s rest" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ rounds · %2$@ s rest"
           }
         }
       }
@@ -931,6 +971,17 @@
         }
       }
     },
+    "1 fast" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 ayuno"
+          }
+        }
+      }
+    },
     "1 more" : {
       "localizations" : {
         "es" : {
@@ -1173,6 +1224,16 @@
         }
       }
     },
+    "A fast counts toward your weekly goal when you end it after reaching its duration goal." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un ayuno cuenta para tu objetivo semanal si lo terminas después de alcanzar la duración elegida."
+          }
+        }
+      }
+    },
     "A few test sets work out the right training weight for you." : {
       "localizations" : {
         "es" : {
@@ -1217,6 +1278,7 @@
       }
     },
     "A superset does one set of each exercise back to back, resting only after the round." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1428,6 +1490,7 @@
       }
     },
     "Add equipment you own in Settings → Training." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1444,6 +1507,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Añadir ejercicio"
+          }
+        }
+      }
+    },
+    "Add exercises" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir ejercicios"
           }
         }
       }
@@ -1492,6 +1566,7 @@
       }
     },
     "Add to workout" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1566,6 +1641,20 @@
         }
       }
     },
+    "AI reply" : {
+
+    },
+    "Align default fast with wake time" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustar el ayuno predeterminado a la hora de despertar"
+          }
+        }
+      }
+    },
     "All favorites" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1609,6 +1698,9 @@
         }
       }
     },
+    "Allow ArizonaFit notifications in iPhone Settings to receive reminders." : {
+
+    },
     "Ankle" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1637,6 +1729,9 @@
         }
       }
     },
+    "Any effort" : {
+
+    },
     "Any equipment" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1660,6 +1755,7 @@
       }
     },
     "Any muscle" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1673,6 +1769,7 @@
 
     },
     "Any type" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1755,9 +1852,6 @@
         }
       }
     },
-    "Applying starts a new block at week 1 and reschedules upcoming sessions. Your workout and calendar history is kept." : {
-
-    },
     "Arizona Fit" : {
       "localizations" : {
         "es" : {
@@ -1798,9 +1892,6 @@
           }
         }
       }
-    },
-    "Arizona Fit uses your focus to choose the mix of workouts." : {
-
     },
     "Arizona trek" : {
       "localizations" : {
@@ -1892,6 +1983,9 @@
       }
     },
     "Average recorded drop in beats per minute around one minute after a set, from Arizona Fit workouts with recovery readings." : {
+
+    },
+    "Average weekly sets across the rotation" : {
 
     },
     "Back" : {
@@ -2015,6 +2109,17 @@
         }
       }
     },
+    "Bedtime" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hora de acostarse"
+          }
+        }
+      }
+    },
     "Begin" : {
       "localizations" : {
         "es" : {
@@ -2059,6 +2164,7 @@
       }
     },
     "Benchmark · %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -2476,6 +2582,9 @@
         }
       }
     },
+    "Change the location of workouts that use this location before deleting it." : {
+
+    },
     "Change what Arizona Fit can read or write in the Health app → Sharing → Apps." : {
       "localizations" : {
         "es" : {
@@ -2593,10 +2702,13 @@
     "Choose a day on or before the plan end date." : {
 
     },
-    "Choose a duration for your next plan. Your workout history is kept." : {
+    "Choose a free training day, or swap two upcoming sessions." : {
 
     },
-    "Choose a free training day, or swap two upcoming sessions." : {
+    "Choose a location" : {
+
+    },
+    "Choose a plan to schedule your workouts." : {
 
     },
     "Choose a weight you think you can lift about 10 times with good form." : {
@@ -2622,6 +2734,16 @@
     },
     "Choose an exercise" : {
 
+    },
+    "Choose different wake and bed times." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige horas distintas para despertarte y acostarte."
+          }
+        }
+      }
     },
     "Choose exercise" : {
       "extractionState" : "manual",
@@ -2657,9 +2779,6 @@
     "Choose your training days to put your current plan on the calendar." : {
 
     },
-    "Choose your workout focus, commitment, and plan duration." : {
-
-    },
     "Classes and timers" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2678,6 +2797,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Borrar"
+          }
+        }
+      }
+    },
+    "Clear waking hours" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrar las horas de vigilia"
           }
         }
       }
@@ -2780,6 +2910,9 @@
         }
       }
     },
+    "Contributing exercises" : {
+
+    },
     "Cool-down" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2853,6 +2986,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Resistencia del core"
+          }
+        }
+      }
+    },
+    "Couldn’t delete the plan" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo eliminar el plan"
           }
         }
       }
@@ -2985,13 +3129,17 @@
         }
       }
     },
-    "Counts logged workouts toward your daily activity. Set planned session length in Plan setup." : {
+    "Counts logged workouts toward your daily activity." : {
+
+    },
+    "Create a workout on Train to add it to your plan." : {
 
     },
     "Credit an imported workout" : {
 
     },
     "Current" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3157,6 +3305,27 @@
     "Default" : {
 
     },
+    "Default (%@)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Predeterminado (%@)"
+          }
+        }
+      }
+    },
+    "Default duration" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duración predeterminada"
+          }
+        }
+      }
+    },
     "Default rest" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3190,6 +3359,28 @@
         }
       }
     },
+    "Delete plan" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar plan"
+          }
+        }
+      }
+    },
+    "Delete this plan?" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar este plan?"
+          }
+        }
+      }
+    },
     "Delete workout" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3200,6 +3391,9 @@
           }
         }
       }
+    },
+    "Deltoid labels show exercise emphasis. Set counts are for the whole shoulder." : {
+
     },
     "Desert Walker" : {
       "extractionState" : "manual",
@@ -3376,6 +3570,9 @@
         }
       }
     },
+    "Do one set of each exercise in order, then rest before the next round." : {
+
+    },
     "Do the planned workout" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3420,6 +3617,20 @@
         }
       }
     },
+    "Drag another exercise here to add it to this superset." : {
+
+    },
+    "Drag exercise" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastrar ejercicio"
+          }
+        }
+      }
+    },
     "Duplicate" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3427,6 +3638,31 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Duplicar"
+          }
+        }
+      }
+    },
+    "Duration changes apply to your next fast." : {
+
+    },
+    "Duration goal" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objetivo de duración"
+          }
+        }
+      }
+    },
+    "Duration goal reached" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objetivo de duración alcanzado"
           }
         }
       }
@@ -3440,6 +3676,9 @@
           }
         }
       }
+    },
+    "Each weekday schedules one workout. The next week uses the next workout in that weekday’s list." : {
+
     },
     "Early bird" : {
       "extractionState" : "manual",
@@ -3559,6 +3798,9 @@
         }
       }
     },
+    "Edits to this workout apply wherever you’ve scheduled it." : {
+
+    },
     "Efficiency" : {
       "localizations" : {
         "es" : {
@@ -3597,6 +3839,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Esfuerzo · últimas 4 semanas"
+          }
+        }
+      }
+    },
+    "Elapsed" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiempo transcurrido"
           }
         }
       }
@@ -3644,6 +3897,17 @@
         }
       }
     },
+    "End and log fast" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminar y registrar el ayuno"
+          }
+        }
+      }
+    },
     "End and save" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3666,6 +3930,28 @@
         }
       }
     },
+    "End fast" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminar ayuno"
+          }
+        }
+      }
+    },
+    "End this fast?" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Terminar este ayuno?"
+          }
+        }
+      }
+    },
     "End workout?" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3677,8 +3963,27 @@
         }
       }
     },
-    "Ends on a date" : {
-
+    "Ends at %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termina a las %@"
+          }
+        }
+      }
+    },
+    "Ends next day at %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termina al día siguiente a las %@"
+          }
+        }
+      }
     },
     "Equipment" : {
       "extractionState" : "stale",
@@ -3850,6 +4155,7 @@
       }
     },
     "Exercise or muscle" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3872,6 +4178,9 @@
         }
       }
     },
+    "Exercises are selected using the equipment at %@. You can edit them before saving." : {
+
+    },
     "Exercises that need this equipment appear when you add exercises to a workout." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3879,6 +4188,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los ejercicios que requieren este equipo aparecen al añadir ejercicios a un entrenamiento."
+          }
+        }
+      }
+    },
+    "Expected %@ by now" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperado hasta ahora: %@"
           }
         }
       }
@@ -3901,6 +4220,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "EXTRA · ENFOQUE"
+          }
+        }
+      }
+    },
+    "Fasting" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayuno"
+          }
+        }
+      }
+    },
+    "Fasting goal reached" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objetivo de ayuno alcanzado"
+          }
+        }
+      }
+    },
+    "Fasting progress" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Progreso del ayuno"
+          }
+        }
+      }
+    },
+    "Fasting settings" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes de ayuno"
           }
         }
       }
@@ -4203,6 +4566,9 @@
           }
         }
       }
+    },
+    "Fixed" : {
+
     },
     "Flagstaff sits at about 7,000 feet and was the world's first International Dark Sky City." : {
       "extractionState" : "manual",
@@ -5309,6 +5675,17 @@
         }
       }
     },
+    "Last fast" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Último ayuno"
+          }
+        }
+      }
+    },
     "Last one." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5594,6 +5971,17 @@
         }
       }
     },
+    "Log" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registrar"
+          }
+        }
+      }
+    },
     "Log exercise" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5601,6 +5989,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Registrar ejercicio"
+          }
+        }
+      }
+    },
+    "Log hydration" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registrar hidratación"
           }
         }
       }
@@ -5754,6 +6153,9 @@
           }
         }
       }
+    },
+    "Main sets count one for primary muscles and half for supporting muscles. An outline marks muscles above your threshold." : {
+
     },
     "Map of the route" : {
       "extractionState" : "stale",
@@ -6000,6 +6402,9 @@
         }
       }
     },
+    "Muscle workload" : {
+
+    },
     "My equipment" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6077,6 +6482,7 @@
       }
     },
     "Needs other equipment" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -6151,9 +6557,6 @@
         }
       }
     },
-    "Next block preview" : {
-
-    },
     "Next stop · %@ to go" : {
       "localizations" : {
         "es" : {
@@ -6220,6 +6623,9 @@
     "No compatible backup is available to restore." : {
 
     },
+    "No contributing exercises in the main sets." : {
+
+    },
     "No data for this period" : {
 
     },
@@ -6281,8 +6687,22 @@
         }
       }
     },
+    "No mapped muscle workload in the main exercises yet." : {
+
+    },
     "No matching Apple Health workouts are available." : {
 
+    },
+    "No matching exercises" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay ejercicios que coincidan"
+          }
+        }
+      }
     },
     "No new best in %@ since %@. Try a lighter week, a rep range change or a variation." : {
       "localizations" : {
@@ -6301,6 +6721,7 @@
       }
     },
     "No plan yet" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -6472,6 +6893,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Las notificaciones funcionan."
+          }
+        }
+      }
+    },
+    "Notify me when I reach my duration goal" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avisarme al alcanzar mi objetivo de duración"
           }
         }
       }
@@ -6649,6 +7081,9 @@
         }
       }
     },
+    "Open plans" : {
+
+    },
     "Open Settings" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6692,6 +7127,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abre Arizona Fit y muestra el entrenamiento recomendado para hoy."
+          }
+        }
+      }
+    },
+    "Opens fasting progress" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre el progreso del ayuno"
           }
         }
       }
@@ -6740,6 +7186,7 @@
       }
     },
     "Or add exercises yourself below. Templates use the equipment you own." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -6861,7 +7308,10 @@
         }
       }
     },
-    "Partial" : {
+    "Paste the prompt into ChatGPT or your preferred AI. The prompt includes the exercise choices for your selected locations." : {
+
+    },
+    "Paste the whole structured reply here." : {
 
     },
     "Patterns" : {
@@ -6961,6 +7411,16 @@
         }
       }
     },
+    "Pick a duration for each planned day. Today uses the goal for the day you start, or your default on other days." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige una duración para cada día planificado. Hoy usa el objetivo del día en que inicias el ayuno o la duración predeterminada en los demás días."
+          }
+        }
+      }
+    },
     "Pick it up" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6973,6 +7433,7 @@
       }
     },
     "Plan" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -7000,6 +7461,61 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Planear una comida o un tentempié con proteínas y carbohidratos"
+          }
+        }
+      }
+    },
+    "Plan to end at wake time" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planificar el final a la hora de despertar"
+          }
+        }
+      }
+    },
+    "Planned days" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Días planificados"
+          }
+        }
+      }
+    },
+    "Planned end" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fin previsto"
+          }
+        }
+      }
+    },
+    "Planned fast" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayuno planificado"
+          }
+        }
+      }
+    },
+    "Planned start" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicio previsto"
           }
         }
       }
@@ -7124,6 +7640,9 @@
           }
         }
       }
+    },
+    "Preview workout" : {
+
     },
     "Privacy" : {
       "extractionState" : "stale",
@@ -7682,6 +8201,17 @@
         }
       }
     },
+    "Remind me at my planned start" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recordarme el inicio previsto"
+          }
+        }
+      }
+    },
     "Reminder" : {
       "localizations" : {
         "es" : {
@@ -7691,6 +8221,9 @@
           }
         }
       }
+    },
+    "Reminders" : {
+
     },
     "Remove" : {
       "extractionState" : "stale",
@@ -7739,6 +8272,17 @@
         }
       }
     },
+    "Remove from Superset" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar de la superserie"
+          }
+        }
+      }
+    },
     "Remove from workout" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7783,6 +8327,17 @@
         }
       }
     },
+    "Reopen the plan and try again." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve a abrir el plan e inténtalo de nuevo."
+          }
+        }
+      }
+    },
     "Repeat from logged sets" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7806,6 +8361,7 @@
       }
     },
     "Repeats every exercise in the superset this many times. During a workout, tap Add a round for one more." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -7814,6 +8370,9 @@
           }
         }
       }
+    },
+    "Replace with %@" : {
+
     },
     "Reporting discomfort records how this workout felt. Review sore spots to change which exercises are suggested." : {
       "extractionState" : "manual",
@@ -7910,6 +8469,9 @@
           }
         }
       }
+    },
+    "Request" : {
+
     },
     "Reset all data" : {
       "extractionState" : "stale",
@@ -8313,6 +8875,9 @@
         }
       }
     },
+    "Saving updates upcoming workouts. Other plans can keep running alongside this one." : {
+
+    },
     "Says each exercise and target, counts down timed sets and rests, and calls out the last reps when Apple Watch counts them. Music gets quieter while it speaks. The speaker button in a workout turns it on or off too." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8323,6 +8888,9 @@
           }
         }
       }
+    },
+    "Schedule" : {
+
     },
     "Seconds per set" : {
       "extractionState" : "manual",
@@ -8361,6 +8929,9 @@
 
     },
     "Select 3 to 6 weekdays. Changing your days updates the dates of upcoming sessions and keeps the current workout prescriptions." : {
+
+    },
+    "Select exercises from one section to create a superset." : {
 
     },
     "Selected time" : {
@@ -8592,6 +9163,7 @@
       }
     },
     "Sets per muscle in the main part: main muscles count a full set, helpers half." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -8925,6 +9497,9 @@
         }
       }
     },
+    "Some exercises require equipment that isn’t available at %@." : {
+
+    },
     "Some lifts fell short of the target last time. Check the suggested starting weights." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9118,6 +9693,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Empezar la clase"
+          }
+        }
+      }
+    },
+    "Start fast" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar ayuno"
           }
         }
       }
@@ -9380,22 +9966,16 @@
         }
       }
     },
+    "Superset" : {
+
+    },
     "Superset %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Superserie %@"
-          }
-        }
-      }
-    },
-    "Superset %@ · %@×" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Superset %1$@ · %2$@×"
           }
         }
       }
@@ -9499,9 +10079,6 @@
         }
       }
     },
-    "Take the benchmark to personalize your training plan." : {
-
-    },
     "Take the tour" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -9524,6 +10101,9 @@
         }
       }
     },
+    "Tap a muscle to see its exercises." : {
+
+    },
     "Tap a person to switch. Each person has their own plan, workouts, goal and reminder. Apple Health, the watch and iCloud belong to the device owner." : {
       "localizations" : {
         "es" : {
@@ -9535,6 +10115,7 @@
       }
     },
     "Tap an exercise to change its sets, weight and rest, or to superset it with the next one. Swipe right to duplicate." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -9543,6 +10124,12 @@
           }
         }
       }
+    },
+    "Target RPE %@ out of 10" : {
+
+    },
+    "Target RPE by set: %@" : {
+
     },
     "Ten down" : {
       "extractionState" : "manual",
@@ -9634,12 +10221,25 @@
         }
       }
     },
+    "The duration counts calendar days while the plan is running." : {
+
+    },
     "The estimate uses 30 mL per kg of body weight as an editable starting point. Water needs vary, and food and other drinks contribute to total intake." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "La estimación usa 30 mL por kg de peso corporal como punto de partida editable. Las necesidades de agua varían, y los alimentos y otras bebidas contribuyen a la ingesta total."
+          }
+        }
+      }
+    },
+    "The expected water goal rises from wake time to bedtime. Water logged after midnight stays with the previous waking day until your next wake time." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La meta prevista de agua aumenta entre la hora de despertar y la de acostarse. El agua registrada después de la medianoche cuenta para la jornada anterior hasta la siguiente hora de despertar."
           }
         }
       }
@@ -9764,6 +10364,9 @@
         }
       }
     },
+    "The total covers the long and short heads together." : {
+
+    },
     "The trail" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -9874,6 +10477,9 @@
           }
         }
       }
+    },
+    "This workout was deleted. Remove it from the rotation or add another workout." : {
+
     },
     "Time" : {
       "extractionState" : "stale",
@@ -10054,6 +10660,17 @@
         }
       }
     },
+    "Track fasting" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registrar ayunos"
+          }
+        }
+      }
+    },
     "Trail Starter" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10184,9 +10801,6 @@
           }
         }
       }
-    },
-    "Try a different search or check the equipment at your default location." : {
-
     },
     "Try again" : {
       "extractionState" : "stale",
@@ -10386,6 +11000,29 @@
         }
       }
     },
+    "Upcoming workouts" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próximos entrenamientos"
+          }
+        }
+      }
+    },
+    "Upcoming workouts from this plan will leave the calendar. Starting it again resumes its rotation." : {
+
+    },
+    "Upcoming workouts from this plan will leave the calendar. Your saved workouts and training history are kept." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los próximos entrenamientos de este plan se quitarán del calendario. Se conservarán tus entrenamientos guardados y tu historial."
+          }
+        }
+      }
+    },
     "Upper back" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -10567,6 +11204,28 @@
         }
       }
     },
+    "Wake time" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hora de despertar"
+          }
+        }
+      }
+    },
+    "Waking hours" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Horas de vigilia"
+          }
+        }
+      }
+    },
     "Walk" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -10651,6 +11310,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reloj: %@"
+          }
+        }
+      }
+    },
+    "Water" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agua"
           }
         }
       }
@@ -10752,6 +11422,7 @@
       }
     },
     "Weekday nudges to stand up and do the 5-minute desk reset." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -10760,6 +11431,9 @@
           }
         }
       }
+    },
+    "Weekday rotation" : {
+
     },
     "Weekend warrior" : {
       "extractionState" : "manual",
@@ -10779,6 +11453,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Meta semanal"
+          }
+        }
+      }
+    },
+    "Weekly goal reached" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objetivo semanal alcanzado"
           }
         }
       }
@@ -11300,6 +11985,17 @@
         }
       }
     },
+    "You’ve reached your planned duration. You can end and log your fast in Today." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has alcanzado la duración prevista. Puedes terminar y registrar el ayuno en Hoy."
+          }
+        }
+      }
+    },
     "Your age: %@" : {
 
     },
@@ -11313,9 +12009,6 @@
           }
         }
       }
-    },
-    "Your benchmark or starting estimates help set the difficulty." : {
-
     },
     "Your completed sets are saved. The remaining exercises stay on your plan." : {
 
@@ -11500,9 +12193,6 @@
         }
       }
     },
-    "Your plan is based on your starting estimates." : {
-
-    },
     "Your plan leans on %@ a little more as you go." : {
       "localizations" : {
         "es" : {
@@ -11515,6 +12205,17 @@
     },
     "Your plan will move to the next session. Only the exercises you logged count toward your workout history." : {
 
+    },
+    "Your planned fasting window begins now. Open Today to start a fast." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu horario de ayuno planificado empieza ahora. Abre Hoy para iniciar el ayuno."
+          }
+        }
+      }
     },
     "Your planned workout stays next in your plan and will be recommended again on another day." : {
       "extractionState" : "manual",

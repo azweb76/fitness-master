@@ -13,58 +13,56 @@ struct ExerciseLibraryView: View {
     @AppStorage("exerciseGrouping") private var grouping: Grouping = .equipment
     @State private var search = ""
 
-    private func matches(_ exercises: [Exercise]) -> [Exercise] {
-        let equipment = training.profile.equipment
-        return exercises.filter {
-            $0.isAvailable(with: equipment) && (search.isEmpty || $0.name.localizedCaseInsensitiveContains(search))
-        }
-    }
-
     var body: some View {
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        let available = library.available(with: training.profile.equipment)
+        let availableIDs = Set(available.map(\.id))
         List {
-            Section {
-                NavigationLink {
-                    EquipmentSettingsView()
-                } label: {
-                    LabeledContent("Equipment location", value: training.profile.defaultEquipmentLocation.displayName)
+            if query.isEmpty {
+                Section {
+                    NavigationLink {
+                        EquipmentSettingsView()
+                    } label: {
+                        LabeledContent("Equipment location", value: training.profile.defaultEquipmentLocation.displayName)
+                    }
+                    Picker("Group by", selection: $grouping) {
+                        ForEach(Grouping.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
                 }
-                Picker("Group by", selection: $grouping) {
-                    ForEach(Grouping.allCases) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.segmented)
-            }
-            switch grouping {
-            case .equipment:
-                ForEach(library.groupedByEquipment(), id: \.group) { group in
-                    let items = matches(group.exercises)
-                    if !items.isEmpty {
-                        Section {
-                            ForEach(items) { row($0) }
-                        } header: {
-                            Label(group.group.title, systemImage: group.group.symbol)
+                switch grouping {
+                case .equipment:
+                    ForEach(library.groupedByEquipment(), id: \.group) { group in
+                        let items = group.exercises.filter { availableIDs.contains($0.id) }
+                        if !items.isEmpty {
+                            Section {
+                                ForEach(items) { row($0) }
+                            } header: {
+                                Label(group.group.title, systemImage: group.group.symbol)
+                            }
+                        }
+                    }
+                case .type:
+                    ForEach(ExerciseKind.allCases, id: \.self) { kind in
+                        let items = available.filter { $0.kind == kind }.sorted { $0.name < $1.name }
+                        if !items.isEmpty {
+                            Section(kind.title) { ForEach(items) { row($0) } }
                         }
                     }
                 }
-            case .type:
-                ForEach(ExerciseKind.allCases, id: \.self) { kind in
-                    let items = matches(library.exercises(kind: kind)).sorted { $0.name < $1.name }
-                    if !items.isEmpty {
-                        Section(kind.title) {
-                            ForEach(items) { row($0) }
-                        }
-                    }
+            } else {
+                let results = ExerciseFilter(search: query, myEquipmentOnly: true)
+                    .results(in: library, equipment: training.profile.equipment)
+                if results.isEmpty {
+                    ContentUnavailableView.search(text: query)
+                } else {
+                    ForEach(results) { row($0) }
                 }
             }
-            if !search.isEmpty, matches(library.exercises).isEmpty {
-                ContentUnavailableView {
-                    Label("No matching exercises", systemImage: "magnifyingglass")
-                } description: {
-                    Text("Try a different search or check the equipment at your default location.")
-                }
-            }
+
         }
         .listStyle(.insetGrouped)
-        .searchable(text: $search)
+        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Exercise or muscle")
         .navigationTitle("Exercises")
     }
 

@@ -246,7 +246,7 @@ struct WorkoutCatalog {
             } else {
                 prepared = WorkoutPreparation(plan, profile: profile, library: library).plan
             }
-            if session?.kind == .cardio && profile.lowImpact { prepared.title = SessionKind.cardio.suggestedTitle(lowImpact: true) }
+            if session?.kind == .cardio && session?.customAssignmentID == nil && profile.lowImpact { prepared.title = SessionKind.cardio.suggestedTitle(lowImpact: true) }
             return WorkoutCatalogEntry(id: id, title: title ?? String(localized: String.LocalizationValue(plan.title)),
                                        category: category, plan: plan, preparedPlan: prepared,
                                        requirements: WorkoutRequirements(plan: prepared, profile: profile, library: library),
@@ -272,7 +272,7 @@ struct WorkoutCatalog {
         let program = data.program?.weeks.flatMap { week in
             week.sessions.map { session in
                 item(.program(session.id), .program, log.prescription(for: session).plan,
-                     title: session.kind.suggestedTitle(lowImpact: profile.lowImpact), session: session)
+                     title: session.displayTitle(lowImpact: profile.lowImpact), session: session)
             }
         } ?? []
         let candidates = quick.map { item(.builtIn($0.0), $0.0.isRecovery ? .recovery : .quick, $0.1) } +

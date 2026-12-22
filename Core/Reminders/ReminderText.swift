@@ -15,15 +15,18 @@ enum ReminderText {
                       calendar: Calendar = .current) -> [Slot] {
         guard let schedule = data.activeSchedule else { return [] }
         let today = TrainingDay(now, calendar: calendar)
-        return schedule.entries.sorted { $0.day < $1.day }.compactMap { entry in
-            guard entry.day >= today,
-                  let time = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: entry.day.date(in: calendar)),
-                  time > now, TrainingDay(time, calendar: calendar) == entry.day,
-                  let next = data.scheduledSession(on: time, calendar: calendar), next.session.id == entry.id else { return nil }
-            return Slot(sessionID: entry.id, day: entry.day, hour: calendar.component(.hour, from: time),
-                        minute: calendar.component(.minute, from: time),
-                        body: body(nextSession: next.session, week: next.week, streak: 0, goalMinutes: goalMinutes,
-                                   lowImpact: data.profile.lowImpact))
+        let upcomingDays = Set(schedule.entries.map(\.day)).filter { $0 >= today }.sorted()
+        return upcomingDays.compactMap { day in
+            guard let time = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day.date(in: calendar)),
+                  time > now, TrainingDay(time, calendar: calendar) == day else { return nil }
+            let pending = data.scheduledSessions(on: time, calendar: calendar)
+            guard let next = pending.first else { return nil }
+            let message = pending.count > 1
+                ? String(localized: "\(pending.count) workouts are on your training calendar today.")
+                : body(nextSession: next.session, week: data.usesSavedPlans ? nil : next.week,
+                       streak: 0, goalMinutes: goalMinutes, lowImpact: data.profile.lowImpact)
+            return Slot(sessionID: next.session.id, day: day, hour: calendar.component(.hour, from: time),
+                        minute: calendar.component(.minute, from: time), body: message)
         }
     }
 
@@ -33,7 +36,7 @@ enum ReminderText {
         if let session = nextSession {
             text = session.kind == .benchmark
                 ? "Your re-test is up next."
-                : "Next up: \(session.kind.suggestedTitle(lowImpact: lowImpact))\(week.map { " · Week \($0)" } ?? "")."
+                : "Next up: \(session.displayTitle(lowImpact: lowImpact))\(week.map { " · Week \($0)" } ?? "")."
         } else {
             text = "Get your \(goalMinutes) minutes in today."
         }

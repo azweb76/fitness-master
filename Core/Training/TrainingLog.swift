@@ -119,7 +119,7 @@ struct TrainingLog: Sendable {
             plan.blocks[0].movementSourceID = "jumping-jacks"
         }
         // Older Run / Walk blocks used the walk ID for their already-adapted main running intervals.
-        if session.kind == .cardio {
+        if session.kind == .cardio, session.customAssignmentID == nil {
             for index in plan.blocks.indices where plan.blocks[index].section == .main
                 && plan.blocks[index].exerciseID == ExerciseLibrary.ID.briskWalk && plan.blocks[index].movementSourceID == nil {
                 plan.blocks[index].movementSourceID = ExerciseLibrary.ID.easyRun

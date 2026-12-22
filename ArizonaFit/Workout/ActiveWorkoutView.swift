@@ -415,6 +415,11 @@ struct ActiveWorkoutView: View {
                     .foregroundStyle(DesignTokens.accent)
             }
             targetDisplay(planned.target)
+            if let targetRPE = planned.targetRPE {
+                Text("Target RPE \(targetRPE) out of 10")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
             if let left = engine.windowRemainingSeconds(at: now) {
                 Text("\(Self.clock(left)) left in this minute")
                     .font(.headline)
@@ -1084,6 +1089,9 @@ struct WorkoutPreview: View {
                     Text(exercise?.name ?? block.exerciseID)
                     Text(PlanText.sets(block, format: plan.interval?.format))
                         .font(.caption).foregroundStyle(.secondary)
+                    if let effort = PlanText.effort(block) {
+                        Text(effort).font(.caption).foregroundStyle(.secondary)
+                    }
                 }
             } icon: {
                 Image(systemName: exercise?.symbol ?? "figure.mixed.cardio")
@@ -1096,6 +1104,16 @@ struct WorkoutPreview: View {
 }
 
 enum PlanText {
+    static func effort(_ block: PlannedBlock) -> String? {
+        let targets = block.sets.map(\.targetRPE)
+        guard let first = targets.first, targets.contains(where: { $0 != nil }) else { return nil }
+        if let first, targets.allSatisfy({ $0 == first }) {
+            return String(localized: "Target RPE \(first) out of 10")
+        }
+        let sequence = ListFormatter.localizedString(byJoining: targets.map { $0?.formatted() ?? "–" })
+        return String(localized: "Target RPE by set: \(sequence)")
+    }
+
     /// "3 × 10 reps", "5 × 1:00 · walk 1:30", "Max reps".
     /// In an AMRAP each exercise is "15 reps a round"; EMOM sets say "every minute".
     static func sets(_ block: PlannedBlock, format: IntervalSpec.Format? = nil) -> String {

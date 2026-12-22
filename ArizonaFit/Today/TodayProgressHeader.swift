@@ -1,18 +1,39 @@
 import SwiftUI
 
 struct TodayProgressHeader: View {
+    @EnvironmentObject private var app: AppModel
+    @EnvironmentObject private var training: TrainingStore
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     let log: TrainingLog
     let now: Date
     let goal: Int
 
     var body: some View {
-        workoutProgress.fmCard()
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: DesignTokens.spaceSM))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: DesignTokens.spaceMD))
+        let fasting = training.allowsOwnerServices && app.fasting.state.isEnabled
+        VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
+            layout {
+                workoutProgress
+                if training.allowsOwnerServices {
+                    TodayHydrationProgress(now: now, compact: fasting && !dynamicTypeSize.isAccessibilitySize)
+                }
+                if fasting { TodayFastingProgress(store: app.fasting) }
+            }
+            if fasting {
+                Divider()
+                FastingTimerButton(store: app.fasting)
+            }
+        }
+        .fmCard()
     }
 
     private var workoutProgress: some View {
         let minutes = log.minutes(on: now)
         let streak = log.streakStatus(now: now)
-        return TodayGoalTile(title: "Daily activity goal", progress: minutes / Double(max(1, goal))) {
+        return TodayGoalTile(title: "Activity", progress: minutes / Double(max(1, goal))) {
             Text("\(Int(minutes).formatted()) of \(goal.formatted()) min today")
                 .font(.subheadline.weight(.semibold))
                 .monospacedDigit()
@@ -30,12 +51,14 @@ struct TodayGoalTile<Detail: View>: View {
 
     let title: LocalizedStringKey
     let progress: Double?
+    var expectedProgress: Double? = nil
+    var progressColor: Color? = nil
     @ViewBuilder let detail: Detail
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
             HStack(spacing: DesignTokens.spaceXS) {
-                GoalRing(progress: progress)
+                GoalRing(progress: progress, expectedProgress: expectedProgress, progressColor: progressColor)
                     .frame(width: ringSize, height: ringSize)
                     .accessibilityHidden(true)
                 Text(title)
@@ -51,14 +74,23 @@ struct TodayGoalTile<Detail: View>: View {
 
 private struct GoalRing: View {
     let progress: Double?
+    let expectedProgress: Double?
+    let progressColor: Color?
 
     var body: some View {
         ZStack {
             Circle().stroke(Color.secondary.opacity(0.2), lineWidth: 4)
+            if let expectedProgress, expectedProgress > 0 {
+                Circle()
+                    .trim(from: 0, to: expectedProgress)
+                    .stroke(Color.gray.opacity(0.4), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .padding(5)
+            }
             if let progress, progress > 0 {
                 Circle()
                     .trim(from: 0, to: min(progress, 1))
-                    .stroke(progress >= 1 ? DesignTokens.complete : DesignTokens.accent,
+                    .stroke(progressColor ?? (progress >= 1 ? DesignTokens.complete : DesignTokens.accent),
                             style: StrokeStyle(lineWidth: 4, lineCap: .round))
                     .rotationEffect(.degrees(-90))
             }

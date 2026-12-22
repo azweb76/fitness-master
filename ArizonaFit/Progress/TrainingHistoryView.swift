@@ -263,14 +263,18 @@ private struct TrainingHistoryList: View {
 
 private struct HistoryWorkoutDetail: View {
     @EnvironmentObject private var app: AppModel
+    @EnvironmentObject private var training: TrainingStore
     let workout: CompletedWorkout
     let units: UnitSystem
 
     var body: some View {
         WorkoutLogDetailView(workout: workout, units: units)
             .toolbar {
-                if let recent = RecentWorkout(workout) {
-                    Button("Repeat workout", systemImage: "arrow.clockwise") { app.repeatWorkout(recent) }
+                if let id = workout.replay?.source?.customID,
+                   let saved = training.data.customWorkouts.first(where: { $0.id == id }) {
+                    Button("Preview saved workout", systemImage: "arrow.clockwise") {
+                        app.start(quick: saved.plan, source: .custom(saved.id))
+                    }
                 }
             }
     }

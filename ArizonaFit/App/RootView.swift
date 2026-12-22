@@ -81,8 +81,6 @@ struct RootView: View {
                 initialDuration: request.durationSelection,
                 isChallenge: request.challengeDay != nil,
                 selectDuration: { minutes in app.selectWorkoutDuration(minutes, requestID: request.id) },
-                durationFallback: { minutes in app.durationFallback(within: minutes) },
-                startDurationFallback: { routine in app.startDurationFallback(routine, requestID: request.id) },
                 checkpoint: { engine, date in
                     let current = app.activeWorkout ?? request
                     guard current.id == request.id else { return nil }
@@ -126,6 +124,7 @@ struct RootView: View {
         }
         .task(id: scenePhase) {
             if scenePhase == .active {
+                if app.fasting.state.isEnabled { app.fasting.refreshReminders() }
                 app.claimWorkoutPresentation(for: sceneID)
                 training.retryWatchWorkouts()
                 advancePlanIfReady()
@@ -162,6 +161,7 @@ struct RootView: View {
             switch request {
             case .startTodaysWorkout: app.startTodaysWorkout()
             case .openTrainingReminder(let sessionID): app.startTodaysWorkout(matching: sessionID)
+            case .showToday: app.selectedTab = .today
             }
         }
     }

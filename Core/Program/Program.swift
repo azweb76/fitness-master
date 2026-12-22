@@ -27,6 +27,12 @@ struct ProgramSession: Codable, Hashable, Identifiable, Sendable {
     var id: UUID = UUID()
     var kind: SessionKind
     var plan: WorkoutPlan
+    var customAssignmentID: UUID?
+    var equipmentLocationID: String?
+
+    func displayTitle(lowImpact: Bool) -> String {
+        customAssignmentID == nil ? kind.suggestedTitle(lowImpact: lowImpact) : plan.title
+    }
 }
 
 struct ProgramWeek: Codable, Hashable, Sendable {
@@ -62,6 +68,8 @@ struct Program: Codable, Hashable, Identifiable, Sendable {
     /// Nil in data saved before Phase 2 (those programs were Foundations).
     var level: ProgramLevel?
     var goal: TrainingGoal?
+    var customRotation: CustomPlanRotation?
+    var savedPlanCalendar: Bool?
 
     var resolvedLevel: ProgramLevel { level ?? .foundations }
     var resolvedGoal: TrainingGoal { goal ?? .generalFitness }
@@ -87,11 +95,24 @@ enum TrainingGoal: String, Codable, CaseIterable, Hashable, Sendable, Identifiab
 
 enum TrainingPlanDuration: Codable, Hashable, Sendable {
     case ongoing
+    case days(Int)
+    /// Compatibility with plans saved before fixed durations used a day count.
     case endsOn(TrainingDay)
 
     var endDay: TrainingDay? {
         if case .endsOn(let day) = self { return day }
         return nil
+    }
+
+    var dayCount: Int? {
+        if case .days(let count) = self { return count }
+        return nil
+    }
+
+    func dayBased(startingOn start: TrainingDay, calendar: Calendar) -> Self {
+        guard let endDay else { return self }
+        let distance = endDay.days(since: start, calendar: calendar)
+        return .days(max(1, distance + 1))
     }
 }
 

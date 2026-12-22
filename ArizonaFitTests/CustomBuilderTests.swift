@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import ArizonaFit
 
@@ -23,6 +24,28 @@ final class CustomBuilderTests: XCTestCase {
         XCTAssertEqual(plan.blocks.map(\.section), [.warmUp, .main, .coolDown])
     }
 
+    @MainActor
+    func testExerciseSheetBindingFollowsTheItemAndToleratesDeletion() {
+        let first = item("push-up")
+        let edited = item("air-squat")
+        var workout = CustomWorkout(name: "Testing", items: [first, edited])
+        let binding = Binding(get: { workout }, set: { workout = $0 }).itemBinding(for: edited)
+
+        workout.items.swapAt(0, 1)
+        binding.sets.wrappedValue = 5
+        XCTAssertEqual(workout.items.map(\.sets), [5, first.sets])
+
+        workout.items.removeAll { $0.id == edited.id }
+        XCTAssertEqual(binding.wrappedValue.id, edited.id)
+        binding.sets.wrappedValue = 8
+        XCTAssertEqual(workout.items, [first])
+
+        workout.items.removeAll()
+        XCTAssertEqual(binding.wrappedValue.id, edited.id)
+        binding.sets.wrappedValue = 9
+        XCTAssertTrue(workout.items.isEmpty)
+    }
+
     func testSupersetDoesNotCrossSections() {
         var workout = CustomWorkout(name: "W", items: [
             item("db-bicep-curl", superset: true),
@@ -43,6 +66,117 @@ final class CustomBuilderTests: XCTestCase {
         workout.setRounds(5, ofSupersetContaining: 2)
         XCTAssertEqual(workout.items.map(\.sets), [3, 5, 5])
         XCTAssertEqual(workout.supersetRange(containing: 0), 0...0)
+    }
+
+    func testSingleExerciseSupersetPersistsAndAcceptsDraggedExercises() throws {
+        let push = item("push-up")
+        let squat = item("air-squat")
+        let plank = item("plank", section: .coolDown)
+        var workout = CustomWorkout(name: "Workout", items: [push, squat, plank])
+
+        XCTAssertTrue(workout.makeSuperset(blockIDs: [push.id]))
+        let group = try XCTUnwrap(workout.exerciseBlocks.first?.superset)
+        workout.updateSuperset(group.id, rounds: 4, restSeconds: 75)
+        workout = try JSONDecoder().decode(CustomWorkout.self, from: JSONEncoder().encode(workout))
+        XCTAssertEqual(workout.supersets?.first?.exerciseIDs, [push.id])
+        XCTAssertEqual(workout.plan.blocks[0].sets.count, 4)
+        XCTAssertEqual(workout.plan.blocks[0].sets[0].recovery, .rest(75))
+
+        XCTAssertTrue(workout.addExercise(plank.id, toSuperset: group.id))
+        XCTAssertEqual(workout.supersets?.first?.exerciseIDs, [push.id, plank.id])
+        XCTAssertEqual(workout.exerciseBlocks.map(\.id), [group.id, squat.id])
+        XCTAssertEqual(workout.items.first(where: { $0.id == plank.id })?.resolvedSection, .main)
+
+        workout.reorderBlocks(in: .main, orderedIDs: [squat.id, group.id])
+        workout.reorderSuperset(group.id, orderedIDs: [plank.id, push.id])
+        let plan = workout.plan
+        XCTAssertEqual(plan.blocks.map(\.exerciseID), ["air-squat", "plank", "push-up"])
+        XCTAssertEqual(plan.blocks.map { $0.sets.count }, [3, 4, 4])
+        XCTAssertEqual(plan.blocks[1].sets[0].recovery, Recovery.none)
+        XCTAssertEqual(plan.blocks[2].sets[0].recovery, .rest(75))
+        XCTAssertEqual(Array(plan.setOrder.dropFirst(3).prefix(4)), [
+            .init(block: 1, set: 0), .init(block: 2, set: 0),
+            .init(block: 1, set: 1), .init(block: 2, set: 1)
+        ])
+
+        let duplicate = workout.duplicated(name: "Copy")
+        XCTAssertEqual(duplicate.plan.blocks, plan.blocks)
+        XCTAssertNotEqual(duplicate.supersets?.first?.exerciseIDs, workout.supersets?.first?.exerciseIDs)
+        workout.ungroupSuperset(group.id)
+        XCTAssertTrue(workout.supersetGroups.allSatisfy { $0 == nil })
+    }
+
+    func testMultiSelectGroupsNonadjacentExercisesAndReplacementKeepsTheirPlace() throws {
+        var weighted = item("db-bicep-curl", sets: 3)
+        weighted.weight = 20
+        weighted.targetRPEBySet = [0: 7, 1: 8]
+        let middle = item("push-up")
+        let squat = item("air-squat")
+        var workout = CustomWorkout(name: "Workout", items: [weighted, middle, squat])
+
+        XCTAssertTrue(workout.makeSuperset(blockIDs: [weighted.id, squat.id]))
+        let group = try XCTUnwrap(workout.supersets?.first)
+        XCTAssertEqual(workout.items.map(\.id), [weighted.id, squat.id, middle.id])
+        XCTAssertEqual(group.exerciseIDs, [weighted.id, squat.id])
+
+        let starter = item("plank", section: .warmUp)
+        let replacement = workout.items[0].replacingExercise(with: starter)
+        workout.items[0] = replacement
+        XCTAssertEqual(replacement.id, weighted.id)
+        XCTAssertEqual(replacement.resolvedSection, .main)
+        XCTAssertEqual(replacement.sets, weighted.sets)
+        XCTAssertEqual(replacement.goal, starter.goal)
+        XCTAssertEqual(replacement.targetRPEBySet, weighted.targetRPEBySet)
+        XCTAssertNil(replacement.weight)
+        XCTAssertEqual(workout.plan.blocks[0].supersetGroup, workout.plan.blocks[1].supersetGroup)
+
+        workout.removeExercises([weighted.id])
+        XCTAssertEqual(workout.supersets?.first?.id, group.id)
+        XCTAssertEqual(workout.supersets?.first?.exerciseIDs, [squat.id])
+        XCTAssertNil(workout.plan.blocks.first?.supersetGroup)
+    }
+
+    func testSuccessiveSupersetDropsUseTheirInsertionPositions() throws {
+        let push = item("push-up")
+        let squat = item("air-squat")
+        let plank = item("plank")
+        let curl = item("db-bicep-curl")
+        var workout = CustomWorkout(name: "Workout", items: [push, squat, plank, curl])
+        XCTAssertTrue(workout.makeSuperset(blockIDs: [push.id, squat.id]))
+        let group = try XCTUnwrap(workout.supersets?.first)
+
+        XCTAssertTrue(workout.addExercise(plank.id, toSuperset: group.id, before: squat.id))
+        XCTAssertTrue(workout.addExercise(curl.id, toSuperset: group.id, before: push.id))
+        XCTAssertEqual(workout.supersets?.first?.exerciseIDs, [curl.id, push.id, plank.id, squat.id])
+
+        XCTAssertTrue(workout.addExercise(squat.id, toSuperset: group.id, before: plank.id))
+        XCTAssertFalse(workout.addExercise(push.id, toSuperset: group.id, before: push.id))
+        XCTAssertFalse(workout.addExercise(push.id, toSuperset: group.id, before: squat.id))
+        XCTAssertFalse(workout.addExercise(push.id, toSuperset: group.id, before: UUID()))
+        XCTAssertEqual(workout.supersets?.first?.exerciseIDs, [curl.id, push.id, squat.id, plank.id])
+        XCTAssertEqual(workout.plan.blocks.map(\.exerciseID), ["db-bicep-curl", "push-up", "air-squat", "plank"])
+    }
+
+    func testExtractingSupersetMembersKeepsTheirSettingsAndDropOrder() throws {
+        let warmup = item("plank", section: .warmUp)
+        let push = item("push-up")
+        let squat = item("air-squat")
+        let curl = item("db-bicep-curl")
+        var workout = CustomWorkout(name: "Workout", items: [warmup, push, squat, curl])
+        XCTAssertTrue(workout.makeSuperset(blockIDs: [push.id, squat.id]))
+        let group = try XCTUnwrap(workout.supersets?.first)
+        workout.updateSuperset(group.id, rounds: 4)
+
+        XCTAssertTrue(workout.extractExercise(push.id, to: .warmUp, before: warmup.id))
+        XCTAssertEqual(workout.exerciseBlocks.map(\.id), [push.id, warmup.id, group.id, curl.id])
+        XCTAssertEqual(workout.items.first?.sets, 4)
+        XCTAssertEqual(workout.items.first?.resolvedSection, .warmUp)
+        XCTAssertEqual(workout.supersets?.first?.exerciseIDs, [squat.id])
+        XCTAssertFalse(workout.extractExercise(push.id))
+
+        XCTAssertTrue(workout.extractExercise(squat.id))
+        XCTAssertEqual(workout.exerciseBlocks.map(\.id), [push.id, warmup.id, squat.id, curl.id])
+        XCTAssertTrue(workout.supersets?.isEmpty == true)
     }
 
     func testAddRoundToSupersetDuringWorkout() {
@@ -69,6 +203,39 @@ final class CustomBuilderTests: XCTestCase {
         XCTAssertFalse(engine.isInSuperset)
         engine.addRound()
         XCTAssertEqual(engine.plan.blocks[0].sets.count, 3)
+    }
+
+    func testLegacyWorkoutKeepsTheLocationItInherits() throws {
+        var data = TrainingData()
+        data.profile.setDefaultEquipmentLocation("gym")
+        data.customWorkouts = [CustomWorkout(name: "Old workout", items: [item("push-up")])]
+        XCTAssertTrue(data.assignDefaultLocationsToLegacyWorkouts())
+
+        data.profile.setDefaultEquipmentLocation("home")
+        XCTAssertFalse(data.assignDefaultLocationsToLegacyWorkouts())
+        let decoded = try JSONDecoder().decode(TrainingData.self, from: JSONEncoder().encode(data))
+        XCTAssertEqual(decoded.customWorkouts.first?.equipmentLocationID, "gym")
+    }
+
+    func testTemplatesChooseFromTheSelectedLocationAndSaveItsIdentity() throws {
+        let gym = EquipmentLocation(id: "gym", name: "", equipment: [.barbell, .barbellRack, .bench, .airBike])
+        let travel = EquipmentLocation(id: "travel", name: "", equipment: [.rower])
+        let push = try XCTUnwrap(CustomTemplates.all.first { $0.id == "push" })
+        let hiit = try XCTUnwrap(CustomTemplates.all.first { $0.id == "hiit" })
+
+        let gymPush = push.workout(at: gym)
+        let travelPush = push.workout(at: travel)
+        XCTAssertEqual(gymPush.equipmentLocationID, gym.id)
+        XCTAssertEqual(travelPush.equipmentLocationID, travel.id)
+        XCTAssertTrue(gymPush.items.contains { $0.exerciseID == "barbell-bench-press" })
+        XCTAssertTrue(travelPush.items.contains { $0.exerciseID == "push-up" })
+
+        let gymHIIT = hiit.workout(at: gym)
+        let travelHIIT = hiit.workout(at: travel)
+        XCTAssertEqual(gymHIIT.kind, .hiit)
+        XCTAssertEqual(gymHIIT.items(in: .main).map(\.exerciseID), ["air-bike"])
+        XCTAssertEqual(travelHIIT.items(in: .main).map(\.exerciseID), ["rowing-machine"])
+        XCTAssertTrue(travelHIIT.items.allSatisfy { library.exercise(id: $0.exerciseID)?.isAvailable(with: travel.equipment) == true })
     }
 
     func testTemplatesUseOwnedEquipment() {

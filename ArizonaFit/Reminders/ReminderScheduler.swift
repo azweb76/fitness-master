@@ -8,6 +8,8 @@ enum ReminderScheduler {
     static let testIdentifier = "test-reminder"
     private static let scheduledPrefix = "scheduled-training-"
     static let deskBreakPrefix = "desk-break-"
+    private static let fastingStartPrefix = "fasting-start-"
+    private static let fastingGoalIdentifier = "fasting-goal"
 
     static func trainingRequest(for identifier: String, action: String) -> IntentRouter.Request? {
         guard action == UNNotificationDefaultActionIdentifier else { return nil }
@@ -15,6 +17,12 @@ enum ReminderScheduler {
         guard identifier.hasPrefix(scheduledPrefix),
               let id = UUID(uuidString: String(identifier.dropFirst(scheduledPrefix.count))) else { return nil }
         return .openTrainingReminder(sessionID: id)
+    }
+
+    static func fastingRequest(for identifier: String, action: String) -> IntentRouter.Request? {
+        guard action == UNNotificationDefaultActionIdentifier,
+              identifier == fastingGoalIdentifier || identifier.hasPrefix(fastingStartPrefix) else { return nil }
+        return .showToday
     }
 
     /// Asks for permission; false when denied.
@@ -120,6 +128,58 @@ enum ReminderScheduler {
         return true
     }
 
+    static func applyFasting(_ state: FastingState) async {
+        await ReminderQueue.shared.run {
+            let center = UNUserNotificationCenter.current()
+            let status = await center.notificationSettings().authorizationStatus
+            let authorized = [.authorized, .provisional, .ephemeral].contains(status)
+            let requests = authorized ? fastingRequests(for: state, now: Date()) : []
+            let desiredIDs = Set(requests.map(\.identifier))
+            let pending = await center.pendingNotificationRequests()
+            let existing = pending.filter {
+                $0.identifier == fastingGoalIdentifier || $0.identifier.hasPrefix(fastingStartPrefix)
+            }
+            center.removePendingNotificationRequests(withIdentifiers:
+                existing.map(\.identifier).filter { !desiredIDs.contains($0) })
+            for request in requests {
+                // Keep a matching request in place, including when Today opens just before it fires.
+                let current = existing.first { $0.identifier == request.identifier }
+                if current?.trigger != request.trigger || current?.content.body != request.content.body {
+                    await add(request, to: center)
+                }
+            }
+        }
+    }
+
+    static func fastingRequests(for state: FastingState, now: Date) -> [UNNotificationRequest] {
+        var requests = state.startReminderDays.sorted().map { day in
+            let content = UNMutableNotificationContent()
+            content.title = String(localized: "Planned fast")
+            content.body = String(localized: "Your planned fasting window begins now. Open Today to start a fast.")
+            content.sound = .default
+            let time = DateComponents(hour: state.plannedStartMinute / 60,
+                                      minute: state.plannedStartMinute % 60, weekday: day)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: true)
+            return UNNotificationRequest(identifier: fastingStartPrefix + String(day), content: content, trigger: trigger)
+        }
+
+        if let goal = state.goalReminderDate(after: now) {
+            let content = UNMutableNotificationContent()
+            content.title = String(localized: "Fasting goal reached")
+            content.body = String(localized: "You’ve reached your planned duration. You can end and log your fast in Today.")
+            content.sound = .default
+            // Use an absolute date so time-zone changes don't change the elapsed goal.
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = .gmt
+            let roundedGoal = Date(timeIntervalSince1970: ceil(goal.timeIntervalSince1970))
+            let time = calendar.dateComponents([.calendar, .timeZone, .year, .month, .day, .hour, .minute, .second],
+                                               from: roundedGoal)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: false)
+            requests.append(UNNotificationRequest(identifier: fastingGoalIdentifier, content: content, trigger: trigger))
+        }
+        return requests
+    }
+
     /// One notification at `date` (replacing any earlier one with the same identifier). False when notifications are off.
     static func scheduleOnce(identifier: String, at date: Date, title: String, body: String) async -> Bool {
         guard await requestPermission() else { return false }
@@ -169,8 +229,10 @@ final class NotificationPresenter: NSObject, UNUserNotificationCenterDelegate, @
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        guard let request = ReminderScheduler.trainingRequest(for: response.notification.request.identifier,
-                                                              action: response.actionIdentifier) else { return }
+        let id = response.notification.request.identifier
+        let action = response.actionIdentifier
+        guard let request = ReminderScheduler.trainingRequest(for: id, action: action)
+                ?? ReminderScheduler.fastingRequest(for: id, action: action) else { return }
         await MainActor.run { IntentRouter.shared.pending = request }
     }
 }

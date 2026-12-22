@@ -14,12 +14,28 @@ struct ExerciseFilter: Hashable, Sendable {
         if myEquipmentOnly, !exercise.isAvailable(with: equipment) { return false }
         if let kind, exercise.kind != kind { return false }
         if let muscle, !ExerciseFilter.primaryMuscles(of: exercise).contains(muscle) { return false }
-        let query = search.trimmingCharacters(in: .whitespaces)
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
         if !query.isEmpty {
-            let haystack = [exercise.name, FormGuides.guide(for: exercise.id)?.works ?? ""].joined(separator: " ")
+            let haystack = [exercise.name, String(localized: String.LocalizationValue(exercise.name)),
+                            FormGuides.guide(for: exercise.id)?.works ?? ""].joined(separator: " ")
             return query.split(separator: " ").allSatisfy { haystack.localizedCaseInsensitiveContains($0) }
         }
         return true
+    }
+
+    /// Rank names and everyday aliases first, then match other terms such as muscle names.
+    func results(in library: ExerciseLibrary = .bundled, equipment: Set<Equipment>) -> [Exercise] {
+        var filtersOnly = self
+        filtersOnly.search = ""
+        let eligible = library.exercises.filter { filtersOnly.matches($0, equipment: equipment) }
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        let named = ExerciseMatcher.matches(query, in: library)
+        let eligibleIDs = Set(eligible.map(\.id))
+        let namedMatches = named.filter { eligibleIDs.contains($0.id) }
+        let namedIDs = Set(namedMatches.map(\.id))
+        let otherMatches = eligible.filter { !namedIDs.contains($0.id) && matches($0, equipment: equipment) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        return namedMatches + otherMatches
     }
 
     /// Muscles an exercise mainly works (a full set on the muscle map).

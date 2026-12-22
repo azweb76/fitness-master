@@ -1,9 +1,11 @@
 import Foundation
 
 /// Muscle groups for the balance map.
-enum Muscle: String, CaseIterable, Codable, Hashable, Sendable {
+enum Muscle: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
     case chest, shoulders, triceps, upperBack, lats, biceps, forearms, abs, obliques, lowerBack
     case glutes, quads, hamstrings, hipFlexors, calves
+
+    var id: Self { self }
 
     var title: String {
         switch self {

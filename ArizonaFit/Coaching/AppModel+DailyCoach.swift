@@ -28,7 +28,7 @@ extension AppModel {
             readiness: workoutReadiness,
             heat: heat.currentAdvice,
             availableMinutes: coachTimeBudget?.value(on: now),
-            deferredSessionID: coachDeferral?.value(on: now)))
+            deferredSessionID: coachDeferral?.value(on: now), allowsBuiltInRoutines: !training.data.usesSavedPlans))
     }
 
     func takeCoachAction(_ action: DailyCoach.Action) {
@@ -62,18 +62,18 @@ extension AppModel {
     }
 
     func coachWorkoutDetail(_ action: DailyCoach.Action) -> String? {
-        func prepared(_ plan: WorkoutPlan, indoors: Bool = false) -> WorkoutPlan {
-            previewPrescription(for: plan, indoors: indoors).plan
+        func prepared(_ plan: WorkoutPlan, indoors: Bool = false, locationID: String? = nil) -> WorkoutPlan {
+            previewPrescription(for: plan, indoors: indoors, equipmentLocationID: locationID).plan
         }
         switch action {
         case .session(let session):
-            return CoachCopy.durationAndExercises(session.scheduled.kind == .benchmark ? benchmarkPreparation(for: session.remaining).plan : prepared(session.remaining))
+            return CoachCopy.durationAndExercises(session.scheduled.kind == .benchmark ? benchmarkPreparation(for: session.remaining).plan : prepared(session.remaining, locationID: session.scheduled.equipmentLocationID))
         case .indoors(let session):
-            return CoachCopy.durationAndExercises(prepared(session.remaining, indoors: true))
+            return CoachCopy.durationAndExercises(prepared(session.remaining, indoors: true, locationID: session.scheduled.equipmentLocationID))
         case .routine(let routine):
             return CoachCopy.durationAndExercises(prepared(routine.plan))
         case .shortened(let session, let indoors, let minutes):
-            return WorkoutDurationAdapter.option(for: prepared(session.remaining, indoors: indoors), minutes: minutes)
+            return WorkoutDurationAdapter.option(for: prepared(session.remaining, indoors: indoors, locationID: session.scheduled.equipmentLocationID), minutes: minutes)
                 .map { CoachCopy.durationAndExercises($0.plan) }
         default: return nil
         }

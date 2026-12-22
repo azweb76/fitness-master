@@ -14,7 +14,10 @@ struct WeeklyProgress: Sendable {
         recorded.workouts = data.workouts.filter { $0.date <= now }
         let external = external.filter { $0.startDate <= now }
         report = WeeklyReport.make(weekOf: now, data: recorded, external: external, calendar: calendar)
-        targetDays = data.profile.daysPerWeek
+        let plannedWeekdays = data.customTrainingPlans.reduce(into: Set<Int>()) { weekdays, plan in
+            if data.isPlanRunning(plan, on: now, calendar: calendar) { weekdays.formUnion(plan.trainingDays) }
+        }
+        targetDays = plannedWeekdays.isEmpty ? (data.activeCustomPlan?.trainingDays.count ?? data.profile.daysPerWeek) : plannedWeekdays.count
         targetMinutes = targetDays * dailyGoalMinutes
 
         let log = TrainingLog(workouts: recorded.workouts, external: external, calendar: calendar)

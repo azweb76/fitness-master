@@ -2,6 +2,36 @@ import XCTest
 @testable import ArizonaFit
 
 final class WaterGoalTests: XCTestCase {
+    func testHydrationPaceUsesTheConfiguredWakingWindow() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Phoenix")!
+        let day = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 22)))
+        let wake = day + 7 * 3600
+        let hours = try XCTUnwrap(WakingHours(wakeMinute: 7 * 60, bedMinute: 23 * 60))
+        let window = try XCTUnwrap(hours.window(at: wake + 4 * 3600, calendar: calendar))
+        XCTAssertEqual(window.start, wake)
+        XCTAssertEqual(WakingHours.expectedProgress(at: wake, in: window), 0)
+        XCTAssertEqual(WakingHours.expectedProgress(at: wake + 4 * 3600, in: window), 0.25)
+        XCTAssertEqual(WakingHours.expectedProgress(at: window.end + 60, in: window), 1)
+        XCTAssertEqual(WakingHours(rawValue: hours.rawValue), hours)
+        XCTAssertNil(WakingHours(rawValue: 0))
+        XCTAssertNil(WakingHours(wakeMinute: 420, bedMinute: 420))
+    }
+
+    func testHydrationPaceContinuesAfterMidnightUntilBedtime() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Phoenix")!
+        let day = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 22)))
+        let hours = try XCTUnwrap(WakingHours(wakeMinute: 17 * 60, bedMinute: 1 * 60))
+        let wake = day + 17 * 3600
+        let midnight = day + 24 * 3600
+        let window = try XCTUnwrap(hours.window(at: midnight, calendar: calendar))
+        XCTAssertEqual(window.start, wake)
+        XCTAssertEqual(window.end, midnight + 3600)
+        XCTAssertEqual(WakingHours.expectedProgress(at: midnight, in: window), 0.875)
+        XCTAssertEqual(hours.window(at: wake + 24 * 3600, calendar: calendar)?.start, wake + 24 * 3600)
+    }
+
     func testUSQuickAddsConvertToMillilitersWithoutRounding() {
         XCTAssertEqual(UnitSystem.metric.waterPresets, [250, 500])
         XCTAssertEqual(UnitSystem.imperial.waterPresets, [8, 16])

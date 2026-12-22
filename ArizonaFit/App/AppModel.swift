@@ -75,6 +75,7 @@ final class AppModel: ObservableObject {
     let insights: InsightsLoader
     let location: LocationService
     let heat: HeatService
+    let fasting: FastingStore
 
     @Published var selectedTab: AppTab = .today
     @Published var activeWorkout: ActiveWorkoutRequest? {
@@ -139,6 +140,7 @@ final class AppModel: ObservableObject {
         self.insights = InsightsLoader(health: self.health)
         self.location = LocationService()
         self.heat = HeatService(location: self.location, defaults: defaults)
+        self.fasting = FastingStore(defaults: defaults)
         let stored = defaults.integer(forKey: Keys.dailyGoalMinutes(for: self.household.active))
         self.dailyGoalMinutes = stored > 0 ? stored : AppModel.defaultDailyGoalMinutes
         let health = self.health
@@ -213,10 +215,11 @@ final class AppModel: ObservableObject {
 
     private func startProgramWorkout(_ session: ProgramSession, indoors: Bool, minutes: Int? = nil) {
         let prescription = training.log.prescription(for: session)
-        let request = ActiveWorkoutRequest(plan: displayProgramPlan(prescription.plan, kind: session.kind), programSessionID: session.id, kind: session.kind,
+        let request = ActiveWorkoutRequest(plan: displayProgramPlan(prescription.plan, session: session), programSessionID: session.id, kind: session.kind,
                                            zoneRange: prescription.plan.targetZone.flatMap {
                                                HeartRateRange(zone: $0, maxHeartRate: workoutMaxHeartRate)
-                                           }, programTargets: prescription.targets)
+                                           }, programTargets: prescription.targets,
+                                           equipmentLocationID: session.equipmentLocationID)
         presentEquipmentWorkout(request, indoors: indoors, minutes: minutes)
     }
 
@@ -226,6 +229,14 @@ final class AppModel: ObservableObject {
     }
 
     func canStartPlanSession(_ session: ProgramSession) -> Bool {
+        if training.data.usesSavedPlans {
+            guard let entry = training.data.activeSchedule?.entries.first(where: { $0.id == session.id }),
+                  let plan = training.data.customTrainingPlans.first(where: { $0.id == entry.planID }),
+                  training.data.isPlanRunning(plan),
+                  let start = training.data.savedPlanRuns?[plan.id]?.startedOn,
+                  (entry.rotationDay ?? entry.day) >= start else { return false }
+            return training.data.program?.weeks.contains { $0.sessions.contains(session) } == true
+        }
         guard training.profile.planDuration != nil else { return true }
         return !training.data.planHasEnded(on: Date()) &&
             training.data.activeSchedule?.entries.contains { $0.id == session.id } == true &&
@@ -274,6 +285,7 @@ final class AppModel: ObservableObject {
     func startTodaysWorkout(matching sessionID: UUID? = nil) {
         selectedTab = .today
         guard canStartWorkout, training.data.hasCompletedOnboarding else { return }
+        if training.data.usesSavedPlans, training.data.scheduledSessions(on: Date()).count > 1 { return }
         let action = dailyRecommendation().primary
         switch action {
         case .session(let session), .indoors(let session), .shortened(let session, _, _):
@@ -315,7 +327,9 @@ final class AppModel: ObservableObject {
 
     func start(quick plan: WorkoutPlan, skipPreview: Bool = false, source: WorkoutCatalogID? = nil) {
         guard canStartWorkout else { return }
-        presentEquipmentWorkout(ActiveWorkoutRequest(plan: plan, skipPreview: skipPreview, workoutSource: source))
+        let saved = source?.customID.flatMap { id in training.data.customWorkouts.first { $0.id == id } }
+        presentEquipmentWorkout(ActiveWorkoutRequest(plan: plan, kind: saved?.kind, skipPreview: skipPreview,
+                                                     workoutSource: source, equipmentLocationID: saved?.equipmentLocationID))
     }
 
     func startDiscoveredWorkout(_ entry: WorkoutCatalogEntry) {
@@ -368,6 +382,7 @@ final class AppModel: ObservableObject {
     }
 
     func startBenchmark() {
+        guard !training.data.usesSavedPlans else { return }
         guard canStartWorkout else { return }
         benchmark = BenchmarkRequest()
     }
@@ -388,7 +403,7 @@ final class AppModel: ObservableObject {
     /// Reschedules the daily reminder with an up-to-date message.
     func refreshReminder() async {
         await refreshTrainingReminder()
-        await ReminderScheduler.applyDeskBreaks(training.profile.deskBreaks)
+        await ReminderScheduler.applyDeskBreaks(DeskBreakSettings())
     }
 
     private func refreshTrainingReminder(now: Date = Date()) async {

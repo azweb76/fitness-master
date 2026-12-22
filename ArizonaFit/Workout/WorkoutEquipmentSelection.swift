@@ -7,16 +7,17 @@ struct WorkoutEquipmentSource: Codable, Hashable {
 }
 
 extension AppModel {
-    func displayProgramPlan(_ plan: WorkoutPlan, kind: SessionKind) -> WorkoutPlan {
-        guard kind == .cardio, training.profile.lowImpact else { return plan }
+    func displayProgramPlan(_ plan: WorkoutPlan, session: ProgramSession) -> WorkoutPlan {
+        guard session.customAssignmentID == nil, session.kind == .cardio, training.profile.lowImpact else { return plan }
         var adjusted = plan
-        adjusted.title = kind.suggestedTitle(lowImpact: true)
+        adjusted.title = session.kind.suggestedTitle(lowImpact: true)
         return adjusted
     }
 
-    func previewPrescription(for plan: WorkoutPlan, indoors: Bool = false) -> EquipmentPrescription {
+    func previewPrescription(for plan: WorkoutPlan, indoors: Bool = false,
+                             equipmentLocationID: String? = nil) -> EquipmentPrescription {
         EquipmentPrescription(plan: plan, targets: nil, profile: training.profile,
-                              equipment: training.profile.defaultEquipmentLocation.equipment, indoors: indoors,
+                              equipment: training.profile.workoutEquipmentLocation(equipmentLocationID)?.equipment ?? [], indoors: indoors,
                               familiar: familiarExercises)
     }
 
@@ -34,7 +35,12 @@ extension AppModel {
     func presentEquipmentWorkout(_ original: ActiveWorkoutRequest, indoors: Bool = false, minutes: Int? = nil) {
         var request = original
         request.equipmentSource = WorkoutEquipmentSource(plan: request.plan, targets: request.programTargets, indoors: indoors)
-        applyEquipment(training.profile.defaultEquipmentLocation, to: &request)
+        if let location = training.profile.workoutEquipmentLocation(request.equipmentLocationID) {
+            applyEquipment(location, to: &request)
+        } else {
+            request.equipmentCanStart = false
+            request.skipPreview = false
+        }
         if let minutes {
             if !request.applyDuration(minutes) { request.unavailableDurationMinutes = minutes }
             request.skipPreview = false

@@ -27,6 +27,7 @@ final class WorkoutDurationAdapterTests: XCTestCase {
         var a = exercise("push-up", sets: 4)
         var b = exercise("db-row", sets: 4)
         a.supersetGroup = 4
+        a.sets[0].targetRPE = 8
         b.supersetGroup = 4
         let plan = WorkoutPlan(title: "Strength", blocks: [warm, a, b, exercise("push-up", sets: 3),
                                                            exercise("air-squat", sets: 3), cool])
@@ -37,6 +38,8 @@ final class WorkoutDurationAdapterTests: XCTestCase {
         XCTAssertEqual(option.plan.blocks.last, cool)
         XCTAssertEqual(option.plan.blocks.filter { $0.exerciseID == "push-up" }.count, 1)
         let pair = Array(option.plan.blocks[1...2])
+        XCTAssertEqual(pair[0].sets.first?.targetRPE, 8)
+        XCTAssertTrue(pair[1].sets.allSatisfy { $0.targetRPE == nil })
         XCTAssertNotNil(pair[0].supersetGroup)
         XCTAssertEqual(pair[0].supersetGroup, pair[1].supersetGroup)
         XCTAssertEqual(pair[0].sets.count, pair[1].sets.count)

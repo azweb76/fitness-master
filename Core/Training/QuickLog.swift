@@ -66,6 +66,10 @@ enum ExerciseMatcher {
         "db-row": ["row", "dumbbellrow"],
         "jumping-jacks": ["jumpingjack", "starjump"],
         "barbell-bench-press": ["bench"],
+        "rowing-machine": ["rower", "indoorrow"],
+        "stationary-bike": ["spinbike", "exercisebike"],
+        "air-bike": ["fanbike"],
+        "ski-trainer": ["skierg"],
     ]
 
     static func normalize(_ text: String) -> String {

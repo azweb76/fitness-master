@@ -43,10 +43,11 @@ struct WorkoutRouteSection: View {
                 if saved?.isFavorite == true { Label("Remove route from favorites", systemImage: "star.fill") }
                 else { Label("Favorite route", systemImage: "star") }
             }
-            if let recent = RecentWorkout(workout),
-               OutdoorCardio.isOutdoor(recent.replay.plan) {
-                Button("Repeat outdoor workout", systemImage: "arrow.clockwise") {
-                    app.repeatWorkout(recent)
+            if let id = workout.replay?.source?.customID,
+               let saved = training.data.customWorkouts.first(where: { $0.id == id }),
+               OutdoorCardio.isOutdoor(saved.plan) {
+                Button("Preview saved workout", systemImage: "arrow.clockwise") {
+                    app.start(quick: saved.plan, source: .custom(saved.id))
                 }
             }
             ShareLink(item: shareSummary) {

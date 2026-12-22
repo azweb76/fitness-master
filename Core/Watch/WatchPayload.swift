@@ -2,7 +2,7 @@ import Foundation
 
 /// A workout the watch can start: the next plan session or a quick workout.
 struct WatchWorkoutOption: Codable, Hashable, Identifiable, Sendable {
-    var id: UUID { plan.id }
+    var id: UUID { programSessionID ?? plan.id }
     var title: String
     var detail: String
     var plan: WorkoutPlan
@@ -12,6 +12,7 @@ struct WatchWorkoutOption: Codable, Hashable, Identifiable, Sendable {
     var workoutSource: WorkoutCatalogID?
     var movementFlags: MovementFlags?
     var appliedMovementReplacements: MovementFlags?
+    var equipmentLocationID: String?
 
     /// The phone may be offline. Apply Watch attempts that are newer than its last context.
     func applyingLocalWorkouts(_ workouts: [CompletedWorkout]) -> WatchWorkoutOption? {
@@ -66,9 +67,13 @@ struct WatchContext: Codable, Hashable, Sendable {
     var datedWorkouts: [DatedWatchWorkout]?
 
     func programWorkout(on date: Date, calendar: Calendar = .current) -> WatchWorkoutOption? {
-        guard let datedWorkouts else { return next }
+        programWorkouts(on: date, calendar: calendar).first
+    }
+
+    func programWorkouts(on date: Date, calendar: Calendar = .current) -> [WatchWorkoutOption] {
+        guard let datedWorkouts else { return next.map { [$0] } ?? [] }
         let day = TrainingDay(date, calendar: calendar)
-        return datedWorkouts.first { $0.day == day }?.option
+        return datedWorkouts.filter { $0.day == day }.map(\.option)
     }
 
     static let key = "context"
@@ -76,26 +81,29 @@ struct WatchContext: Codable, Hashable, Sendable {
     /// Builds the context from the phone's data. A re-test isn't offered: it needs the phone's benchmark flow.
     /// `external` are Apple Health workouts from other apps (they count toward goal and streak).
     static func make(from data: TrainingData, goalMinutes: Int = 30, external: [ExternalWorkout] = [],
-                     now: Date = Date(), calendar: Calendar = .current) -> WatchContext {
+                     now: Date = Date(), calendar: Calendar = .current,
+                     includesBuiltInWorkouts: Bool = true) -> WatchContext {
         let log = TrainingLog(workouts: data.workouts, importedCredits: data.importedSessionCredits)
         let fullLog = TrainingLog(workouts: data.workouts, external: external, calendar: calendar)
-        func scheduledOption(on date: Date) -> WatchWorkoutOption? {
-            guard let found = data.scheduledSession(on: date, calendar: calendar),
-                  found.session.kind != .benchmark else { return nil }
-            let prescription = log.prescription(for: found.session)
-            let partial = log.programStatus(for: found.session.id) == .partial
-            return WatchWorkoutOption(title: found.session.kind.suggestedTitle(lowImpact: data.profile.lowImpact),
-                                      detail: partial
-                                          ? String(localized: "\(prescription.plan.totalSets) sets remaining")
-                                          : "Week \(found.week) · \(found.session.kind == .cardio && data.profile.lowImpact ? found.session.kind.suggestedTitle(lowImpact: true) : prescription.plan.title)",
-                                      plan: prescription.plan,
-                                      programSessionID: found.session.id,
-                                      kind: found.session.kind,
-                                      programTargets: prescription.targets)
+        func scheduledOptions(on date: Date) -> [WatchWorkoutOption] {
+            data.scheduledSessions(on: date, calendar: calendar).compactMap { found in
+                guard found.session.kind != .benchmark else { return nil }
+                let prescription = log.prescription(for: found.session)
+                let partial = log.programStatus(for: found.session.id) == .partial
+                let entry = data.activeSchedule?.entries.first { $0.id == found.session.id }
+                let title = found.session.displayTitle(lowImpact: data.profile.lowImpact)
+                let detail = partial ? String(localized: "\(prescription.plan.totalSets) sets remaining")
+                    : data.planTitle(for: entry?.planID) ?? "Week \(found.week) · \(title)"
+                return WatchWorkoutOption(title: title, detail: detail, plan: prescription.plan,
+                                          programSessionID: found.session.id, kind: found.session.kind,
+                                          programTargets: prescription.targets,
+                                          equipmentLocationID: found.session.equipmentLocationID)
+            }
         }
         let custom = data.customWorkouts.map {
             WatchWorkoutOption(title: $0.plan.title, detail: "Your workout · \(Plural.count($0.plan.totalSets, "set"))",
-                               plan: $0.plan, workoutSource: .custom($0.id))
+                               plan: $0.plan, kind: $0.kind, workoutSource: .custom($0.id),
+                               equipmentLocationID: $0.equipmentLocationID)
         }
         let routines = QuickWorkouts.quickPresets(equipment: data.profile.equipment) + QuickWorkouts.recoveryPresets()
         let quick = custom + routines.map { id, plan in
@@ -109,7 +117,7 @@ struct WatchContext: Codable, Hashable, Sendable {
             title: SessionKind.hiit.title, detail: focus.title,
             plan: HIITClass.make(focus: focus, minutes: 45, equipment: data.profile.equipment, seed: HIITClass.seed(for: now)),
             kind: .hiit, workoutSource: .hiit(focus))
-        var offered = quick
+        var offered = includesBuiltInWorkouts ? quick : custom
         func apply(_ adjusted: EquipmentPrescription, to option: inout WatchWorkoutOption) {
             let id = option.plan.id
             option.plan = adjusted.plan
@@ -120,33 +128,46 @@ struct WatchContext: Codable, Hashable, Sendable {
             if !adjusted.spinalLoadChanges.isEmpty { replacements.insert(.spinalLoad) }
             option.appliedMovementReplacements = replacements.isEmpty ? nil : replacements
         }
-        func adjustedOption(on date: Date) -> WatchWorkoutOption? {
-            guard var option = scheduledOption(on: date) else { return nil }
-            let adjusted = EquipmentPrescription(plan: option.plan, targets: option.programTargets, profile: data.profile,
-                                                 equipment: data.profile.equipment)
-            guard adjusted.canStart else { return nil }
-            apply(adjusted, to: &option)
-            return option
+        func profileForOption(_ option: inout WatchWorkoutOption) -> TrainingProfile? {
+            guard let location = data.profile.workoutEquipmentLocation(option.equipmentLocationID) else { return nil }
+            var profile = data.profile
+            profile.setDefaultEquipmentLocation(location.id)
+            if option.equipmentLocationID != nil {
+                option.detail = String(localized: "\(option.detail) · \(location.displayName)")
+            }
+            return profile
         }
-        offered.insert(todaysClass, at: custom.count)   // after the person's own workouts
+        func adjustedOptions(on date: Date) -> [WatchWorkoutOption] {
+            scheduledOptions(on: date).compactMap { option in
+                var option = option
+                guard let profile = profileForOption(&option) else { return nil }
+                let adjusted = EquipmentPrescription(plan: option.plan, targets: option.programTargets, profile: profile,
+                                                     equipment: profile.equipment)
+                guard adjusted.canStart else { return nil }
+                apply(adjusted, to: &option)
+                return option
+            }
+        }
+        if includesBuiltInWorkouts { offered.insert(todaysClass, at: custom.count) }
         offered = offered.compactMap { option in
             var option = option
-            if data.profile.lowImpact || data.profile.lowSpinalLoad {
-                option.movementFlags = option.workoutSource == .hiit(.power) ? data.profile.enabledMovementFlags
-                    : data.profile.movementFlags(for: option.plan)
-                let prepared = EquipmentPrescription(plan: option.plan, targets: nil, profile: data.profile,
-                                                     equipment: data.profile.equipment)
+            guard let profile = profileForOption(&option) else { return nil }
+            if profile.lowImpact || profile.lowSpinalLoad {
+                option.movementFlags = option.workoutSource == .hiit(.power) ? profile.enabledMovementFlags
+                    : profile.movementFlags(for: option.plan)
+                let prepared = EquipmentPrescription(plan: option.plan, targets: nil, profile: profile,
+                                                     equipment: profile.equipment)
                 guard prepared.canStart else { return nil }
                 apply(prepared, to: &option)
             }
-            return WorkoutRequirements(plan: option.plan, profile: data.profile).fitsEquipment ? option : nil
+            return WorkoutRequirements(plan: option.plan, profile: profile).fitsEquipment ? option : nil
         }
-        var context = WatchContext(next: adjustedOption(on: now), quick: offered, units: data.profile.units)
+        var context = WatchContext(next: adjustedOptions(on: now).first, quick: offered, units: data.profile.units)
         if data.activeSchedule != nil {
             let today = TrainingDay(now, calendar: calendar)
-            context.datedWorkouts = (0..<7).compactMap { offset in
+            context.datedWorkouts = (0..<7).flatMap { offset in
                 let day = today.adding(offset, calendar: calendar)
-                return adjustedOption(on: day.date(in: calendar)).map { DatedWatchWorkout(day: day, option: $0) }
+                return adjustedOptions(on: day.date(in: calendar)).map { DatedWatchWorkout(day: day, option: $0) }
             }
         }
         context.today = WatchToday(day: calendar.startOfDay(for: now), minutes: fullLog.minutes(on: now), goalMinutes: goalMinutes,

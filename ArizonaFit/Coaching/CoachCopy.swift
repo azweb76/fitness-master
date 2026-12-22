@@ -5,9 +5,9 @@ enum CoachCopy {
         switch action {
         case .recover: String(localized: "Recover your workout")
         case .benchmark: String(localized: "Fitness benchmark")
-        case .buildPlan: String(localized: "Build your plan")
+        case .buildPlan: String(localized: "No running plans")
         case .nextBlock: String(localized: "Start the next block")
-        case .session(let session): session.scheduled.kind.suggestedTitle(lowImpact: lowImpact)
+        case .session(let session): session.scheduled.displayTitle(lowImpact: lowImpact)
         case .indoors: String(localized: "Indoor workout")
         case .shortened(_, let indoors, _):
             indoors ? String(localized: "Shortened indoor workout") : String(localized: "Shortened workout")

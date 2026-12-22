@@ -47,6 +47,25 @@ enum TrainingMerge {
             .filter { !merged.deletedWorkoutIDs.contains($0.id) }
             .sorted { $0.date == $1.date ? $0.id.uuidString < $1.id.uuidString : $0.date < $1.date }
 
+        var plans = Dictionary(local.customTrainingPlans.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        for plan in remote.customTrainingPlans where newer(plan.updatedAt, than: plans[plan.id]?.updatedAt) {
+            plans[plan.id] = plan
+        }
+        merged.deletedCustomPlanIDs = local.deletedCustomPlanIDs.union(remote.deletedCustomPlanIDs)
+        for id in merged.deletedCustomPlanIDs { plans[id] = nil }
+        if local.usesSavedPlans || remote.usesSavedPlans {
+            let removed = (local.removedBuiltInPlanIDs ?? []).union(remote.removedBuiltInPlanIDs ?? [])
+            merged.removedBuiltInPlanIDs = removed
+            var runs = local.savedPlanRuns ?? [:]
+            for (id, run) in remote.savedPlanRuns ?? [:] where newer(run.updatedAt, than: runs[id]?.updatedAt) {
+                runs[id] = run
+            }
+            merged.savedPlanRuns = runs.filter { !removed.contains($0.key) && !merged.deletedCustomPlanIDs.contains($0.key) }
+            merged.savedPlanCalendarThrough = [local.savedPlanCalendarThrough, remote.savedPlanCalendarThrough].compactMap { $0 }.max()
+            for id in removed { plans[id] = nil }
+        }
+        merged.customTrainingPlans = plans.values.sorted { $0.id.uuidString < $1.id.uuidString }
+
         let savedWorkouts = Set(merged.workouts.map(\.id))
         merged.workoutFeedback = local.workoutFeedback
             .merging(remote.workoutFeedback, uniquingKeysWith: WorkoutFeedbackEdit.newest)
@@ -55,13 +74,21 @@ enum TrainingMerge {
             .merging(remote.savedRoutes, uniquingKeysWith: SavedRoute.newest)
             .filter { savedWorkouts.contains($0.key) }
 
-        let useRemoteProgram = newer(remote.programStartedAt, than: local.programStartedAt)
+        let sameRotation = local.program?.id == remote.program?.id && local.program?.customRotation != nil
+        let useRemoteProgram: Bool
+        if local.usesSavedPlans || remote.usesSavedPlans {
+            useRemoteProgram = remote.usesSavedPlans &&
+                (!local.usesSavedPlans || newer(remote.trainingSchedule?.updatedAt, than: local.trainingSchedule?.updatedAt))
+        } else {
+            useRemoteProgram = newer(remote.programStartedAt, than: local.programStartedAt) ||
+                (sameRotation && newer(remote.program?.customRotation?.updatedAt, than: local.program?.customRotation?.updatedAt))
+        }
         if useRemoteProgram {
             merged.program = remote.program
             merged.programStartedAt = remote.programStartedAt
         }
         // Keep the settings used by the chosen plan when another profile edit wins.
-        if let program = merged.program {
+        if let program = merged.program, !merged.usesSavedPlans {
             merged.profile.goal = program.resolvedGoal
             let planProfile = useRemoteProgram ? remote.profile : local.profile
             merged.profile.planDuration = planProfile.planDuration

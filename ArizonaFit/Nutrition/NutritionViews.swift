@@ -1,6 +1,65 @@
 import SwiftUI
 
-struct TodayHydrationCard: View {
+struct TodayHydrationProgress: View {
+    @EnvironmentObject private var training: TrainingStore
+    @EnvironmentObject private var health: HealthService
+    @AppStorage("nutrition.waterGoalML") private var goal = 0
+    @AppStorage(WakingHours.storageKey) private var savedHours = 0
+
+    let now: Date
+    var compact = false
+
+    var body: some View {
+        Group {
+            if let hours = WakingHours(rawValue: savedHours), goal > 0 {
+                TimelineView(.everyMinute) { context in
+                    progress(at: max(context.date, Date()), hours: hours)
+                }
+            } else {
+                progress(at: now, hours: nil)
+            }
+        }
+        .task { if training.allowsOwnerServices { await health.refreshNutrition() } }
+    }
+
+    private func progress(at now: Date, hours: WakingHours?) -> some View {
+        let snapshot = health.nutritionSnapshot
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now)
+        let readsWater = health.isAvailable && health.nutritionReads.contains(.water)
+        let window = readsWater ? hours?.window(at: now, calendar: calendar) : nil
+        let expected = window.map { WakingHours.expectedProgress(at: now, in: $0) }
+        let total = if let window {
+            snapshot?.waterTotal(since: window.start, through: now)
+        } else {
+            readsWater && snapshot?.today == today ? snapshot?.total(.water, day: today) : nil
+        }
+        let units = training.profile.units
+        return TodayGoalTile(title: compact ? "Water" : "Water today",
+                             progress: goal > 0 ? total.map { $0 / Double(goal) } : nil,
+                             expectedProgress: expected, progressColor: .blue) {
+            Text(NutritionText.water(total, units: units))
+                .font(.subheadline.weight(.semibold))
+                .monospacedDigit()
+            if readsWater, goal > 0 {
+                Text("Daily goal \(NutritionText.water(Double(goal), units: units))")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if let expected {
+                Text("Expected \(expected.formatted(.percent.precision(.fractionLength(0)))) by now")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if health.nutritionReads.contains(.caffeine) {
+                let title: LocalizedStringKey = compact ? "Caffeine" : "Caffeine today"
+                LabeledContent(title, value: NutritionText.today(.caffeine, unit: UnitMass.milligrams, snapshot: snapshot))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+struct TodayHydrationLogView: View {
+    @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var training: TrainingStore
     @EnvironmentObject private var health: HealthService
     @AppStorage("nutrition.waterGoalML") private var goal = 0
@@ -8,71 +67,54 @@ struct TodayHydrationCard: View {
 
     var body: some View {
         let units = training.profile.units
-        VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
-            NavigationLink {
-                NutritionProgressView()
-            } label: {
-                TodayLinkRow(title: "Hydration", symbol: "drop")
-            }
-            .buttonStyle(.plain)
-            if health.isAvailable {
-                if health.nutritionReads.contains(.water) {
-                    let snapshot = health.nutritionSnapshot
-                    let today = Calendar.current.startOfDay(for: Date())
-                    let total = snapshot?.today == today ? snapshot?.total(.water, day: today) : nil
-                    TodayGoalTile(title: "Water today", progress: goal > 0 ? total.map { $0 / Double(goal) } : nil) {
-                        Text(NutritionText.water(total, units: units))
-                            .font(.subheadline.weight(.semibold))
-                            .monospacedDigit()
-                        if goal > 0 {
-                            Text("Daily goal \(NutritionText.water(Double(goal), units: units))")
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                } else {
-                    Button("Set up Water in Apple Health") {
-                        let authorized = ownerCheck()
-                        Task { await health.connectNutrition([.water], authorized: authorized) }
-                    }
-                    .disabled(health.nutritionActionInProgress)
-                }
-                HStack {
-                    ForEach(units.waterPresets, id: \.self) { amount in
-                        Button {
-                            let authorized = ownerCheck()
-                            let milliliters = units.waterMilliliters(fromDisplay: amount)
-                            Task { await health.logWater(milliliters: milliliters, authorized: authorized) }
-                        } label: {
-                            Text("Add \(NutritionText.amount(amount, unit: units.waterVolumeUnit))")
-                        }
-                        .buttonStyle(.bordered)
-                    }
-                }
-                .disabled(health.nutritionActionInProgress)
-                if let amount = health.lastWaterAmount {
-                    HStack {
-                        Text("Saved \(NutritionText.water(amount, units: units)) to Health")
-                        Spacer()
-                        Button("Undo") { Task { await health.undoWater() } }
+        NavigationStack {
+            Form {
+                Section {
+                    if health.isAvailable {
+                        if !health.nutritionReads.contains(.water) {
+                            Button("Set up Water in Apple Health") {
+                                let authorized = ownerCheck()
+                                Task { await health.connectNutrition([.water], authorized: authorized) }
+                            }
                             .disabled(health.nutritionActionInProgress)
+                        }
+                        ForEach(units.waterPresets, id: \.self) { amount in
+                            Button {
+                                let authorized = ownerCheck()
+                                let milliliters = units.waterMilliliters(fromDisplay: amount)
+                                Task { await health.logWater(milliliters: milliliters, authorized: authorized) }
+                            } label: {
+                                Text("Add \(NutritionText.amount(amount, unit: units.waterVolumeUnit))")
+                            }
+                            .disabled(health.nutritionActionInProgress)
+                        }
+                        if let amount = health.lastWaterAmount {
+                            HStack {
+                                Text("Saved \(NutritionText.water(amount, units: units)) to Health")
+                                Spacer()
+                                Button("Undo") { Task { await health.undoWater() } }
+                                    .disabled(health.nutritionActionInProgress)
+                            }
+                            .font(.subheadline)
+                        }
+                    } else {
+                        Text("Apple Health is unavailable on this device.").foregroundStyle(.secondary)
                     }
-                    .font(.subheadline)
                 }
-            } else {
-                Text("Apple Health is unavailable on this device.").foregroundStyle(.secondary)
+                Section {
+                    Button(goal > 0 ? "Edit daily water goal" : "Set daily water goal") { editingGoal = true }
+                    NavigationLink("Waking hours") { WakingHoursEditor() }
+                    NavigationLink("Hydration & fueling") { NutritionProgressView() }
+                }
             }
-            Button(goal > 0 ? "Edit daily water goal" : "Set daily water goal") { editingGoal = true }
-                .font(.subheadline)
-            if health.nutritionReads.contains(.caffeine) {
-                Divider()
-                LabeledContent("Caffeine today", value: NutritionText.today(.caffeine, unit: UnitMass.milligrams,
-                                                                             snapshot: health.nutritionSnapshot))
+            .navigationTitle("Log hydration")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
+            .sheet(isPresented: $editingGoal) { WaterGoalEditor(goal: $goal, units: units) }
+            .nutritionErrorAlert(health)
         }
-        .fmCard()
-        .task { if training.allowsOwnerServices { await health.refreshNutrition() } }
-        .sheet(isPresented: $editingGoal) { WaterGoalEditor(goal: $goal, units: units) }
-        .nutritionErrorAlert(health)
     }
 
     private func ownerCheck() -> () -> Bool {

@@ -17,6 +17,8 @@ struct CustomItem: Codable, Hashable, Identifiable, Sendable {
     var supersetWithNext: Bool?
     /// Warm-up, main or cool-down (optional so older saves decode as main).
     var section: WorkoutSection?
+    /// Targets by set index. Missing entries leave effort open.
+    var targetRPEBySet: [Int: Int]?
 
     var isSupersetWithNext: Bool { supersetWithNext ?? false }
     var resolvedSection: WorkoutSection { section ?? .main }
@@ -58,6 +60,7 @@ struct CustomItem: Codable, Hashable, Identifiable, Sendable {
         }
         item.restSeconds = restSeconds.clamped(to: Self.restRange)
         if let weight { item.weight = weight > 0 ? weight : nil }
+        item.targetRPEBySet = targetRPEBySet?.filter { (0..<item.sets).contains($0.key) && PlannedSet.rpeRange.contains($0.value) }
         return item
     }
 
@@ -76,6 +79,9 @@ struct CustomWorkout: Codable, Hashable, Identifiable, Sendable {
     var name: String
     var items: [CustomItem]
     var updatedAt: Date = Date()
+    var equipmentLocationID: String?
+    var kind: SessionKind?
+    var supersets: [CustomSuperset]?
 
     var isValid: Bool {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !items.isEmpty
@@ -97,12 +103,17 @@ struct CustomWorkout: Codable, Hashable, Identifiable, Sendable {
     /// A superset never crosses from one section into the next.
     var supersetGroups: [Int?] {
         var groups: [Int?] = Array(repeating: nil, count: items.count)
+        let configured = configuredSupersetsByExercise
         var next = 1
         var index = 0
         while index < items.count {
             var end = index
-            while end < items.count - 1, items[end].isSupersetWithNext,
-                  items[end].resolvedSection == items[end + 1].resolvedSection { end += 1 }
+            while end < items.count - 1, items[end].resolvedSection == items[end + 1].resolvedSection {
+                let first = configured[items[end].id]?.id
+                let second = configured[items[end + 1].id]?.id
+                guard first != nil ? first == second : second == nil && items[end].isSupersetWithNext else { break }
+                end += 1
+            }
             if end > index {
                 for member in index...end { groups[member] = next }
                 next += 1
@@ -118,12 +129,22 @@ struct CustomWorkout: Codable, Hashable, Identifiable, Sendable {
         ordered.normalize()
         let items = ordered.items
         let groups = ordered.supersetGroups
+        let configured = ordered.configuredSupersetsByExercise
         let blocks = items.enumerated().map { index, raw -> PlannedBlock in
-            let item = raw.clamped
+            var item = raw
+            if let group = configured[item.id] {
+                item.sets = group.rounds
+                let followingGroupID = items.indices.contains(index + 1) ? configured[items[index + 1].id]?.id : nil
+                item.restSeconds = followingGroupID == group.id ? 0 : group.restSeconds
+            }
+            item = item.clamped
             var block = PlannedBlock.straightSets(item.exerciseID, count: item.sets, target: item.target,
                                                   weight: item.weight, recovery: .rest(item.restSeconds),
                                                   section: item.resolvedSection)
             block.supersetGroup = groups[index]
+            for index in block.sets.indices {
+                block.sets[index].targetRPE = item.targetRPEBySet?[index]
+            }
             if index == items.count - 1, !block.sets.isEmpty {
                 block.sets[block.sets.count - 1].recovery = .none
             }
@@ -136,15 +157,7 @@ struct CustomWorkout: Codable, Hashable, Identifiable, Sendable {
 extension CustomWorkout {
     /// Weighted sets per muscle (main muscles a full set, helpers half), biggest first.
     func muscleSets(library: ExerciseLibrary = .bundled) -> [(muscle: Muscle, sets: Double)] {
-        var totals: [Muscle: Double] = [:]
-        for item in items where item.resolvedSection == .main {
-            guard let exercise = library.exercise(id: item.exerciseID), exercise.kind != .mobility else { continue }
-            for (muscle, share) in MuscleMap.muscles(for: exercise) {
-                totals[muscle, default: 0] += share * Double(item.sets)
-            }
-        }
-        return totals.map { ($0.key, $0.value) }
-            .sorted { ($0.sets, $1.muscle.rawValue) > ($1.sets, $0.muscle.rawValue) }
+        PlannedMuscleWorkload(workout: plan, library: library).ranked
     }
 
     /// Indices of the superset containing `index` (just `index` when it isn't in one).
@@ -163,7 +176,12 @@ extension CustomWorkout {
     }
 
     mutating func setRounds(_ rounds: Int, ofSupersetContaining index: Int) {
-        for member in supersetRange(containing: index) { items[member].sets = rounds }
+        guard items.indices.contains(index) else { return }
+        if let group = configuredSupersetsByExercise[items[index].id] {
+            updateSuperset(group.id, rounds: rounds)
+        } else {
+            for member in supersetRange(containing: index) { items[member].sets = rounds }
+        }
     }
 
     /// A copy with a new identity, for "Duplicate".
@@ -171,7 +189,15 @@ extension CustomWorkout {
         var copy = self
         copy.id = UUID()
         copy.name = name
-        copy.items = items.map { var item = $0; item.id = UUID(); return item }
+        let newIDs = Dictionary(items.map { ($0.id, UUID()) }, uniquingKeysWith: { first, _ in first })
+        copy.items = items.map { original in
+            var item = original
+            item.id = newIDs[original.id] ?? UUID()
+            return item
+        }
+        copy.supersets = supersets?.map {
+            CustomSuperset(exerciseIDs: $0.exerciseIDs.compactMap { newIDs[$0] }, rounds: $0.rounds, restSeconds: $0.restSeconds)
+        }
         copy.updatedAt = Date()
         return copy
     }

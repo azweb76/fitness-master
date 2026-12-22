@@ -1,10 +1,12 @@
 import Foundation
+import OSLog
 import WatchConnectivity
 
 /// The phone side of the Apple Watch link: sends the next session and quick workouts to the watch,
 /// and records workouts finished on the watch (the watch already saved them to Apple Health).
 @MainActor
 final class WatchConnector: NSObject {
+    private static let logger = Logger(subsystem: "com.danclayton.ArizonaFit", category: "WatchConnectivity")
     private let store: TrainingStore
     /// The owner's daily goal and Apple Health workouts, for the watch's goal ring and streak (set by AppModel).
     var ownerGoalMinutes: () -> Int = { 30 }
@@ -66,18 +68,25 @@ final class WatchConnector: NSObject {
         guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
               let owner = store.primaryData(),
               let message = try? WatchContext.make(from: owner, goalMinutes: ownerGoalMinutes(),
-                                                 external: ownerExternalWorkouts()).message() else { return }
-        try? session.updateApplicationContext(message)
+                                                 external: ownerExternalWorkouts(), includesBuiltInWorkouts: false).message() else { return }
+        do {
+            try session.updateApplicationContext(message)
+        } catch {
+            let failure = error as NSError
+            Self.logger.error("Could not update Watch application context (\(failure.domain, privacy: .public) \(failure.code)).")
+        }
     }
 
     /// Tells the watch to stop streaming heart rate (the phone workout ended).
     func stopHeartRateRelay() {
-        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
         let message: [String: Any] = [HeartRateRelay.stopKey: true]
-        if WCSession.default.isReachable {
-            WCSession.default.sendMessage(message, replyHandler: nil)
+        if session.isReachable {
+            session.sendMessage(message, replyHandler: nil)
         } else {
-            WCSession.default.transferUserInfo(message)
+            session.transferUserInfo(message)
         }
     }
 
@@ -89,7 +98,12 @@ final class WatchConnector: NSObject {
 
 extension WatchConnector: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
-        Task { @MainActor in self.pushContext() }
+        Task { @MainActor in
+            if let failure = error as NSError? {
+                Self.logger.error("Could not activate Watch session (\(failure.domain, privacy: .public) \(failure.code)).")
+            }
+            if state == .activated { self.pushContext() }
+        }
     }
 
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}

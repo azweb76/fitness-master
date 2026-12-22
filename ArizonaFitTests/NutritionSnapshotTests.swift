@@ -46,6 +46,21 @@ final class NutritionSnapshotTests: XCTestCase {
         }
     }
 
+    func testWaterWithinWakingDayKeepsEntriesAcrossMidnight() throws {
+        let midnight = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 22)))
+        let wake = midnight - 6 * 3600
+        let now = midnight + 3600
+        let logged = reading(midnight - 300, amount: 250)
+        let snapshot = NutritionSnapshot(now: now, calendar: calendar, readings: [.water: [
+            reading(wake - 1, amount: 900), logged, logged,
+            reading(midnight + 300, amount: 200), reading(now + 60, amount: 900)
+        ]])
+
+        XCTAssertEqual(snapshot.waterTotal(since: wake, through: now), 450)
+        XCTAssertEqual(snapshot.total(.water, day: midnight), 200)
+        XCTAssertNil(snapshot.waterTotal(since: now, through: now))
+    }
+
     private func reading(_ date: Date, amount: Double, source: String = "Tracker") -> NutritionReading {
         NutritionReading(id: UUID(), date: date, amount: amount, sourceID: source, sourceName: source)
     }

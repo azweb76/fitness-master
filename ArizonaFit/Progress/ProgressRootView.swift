@@ -11,7 +11,6 @@ struct ProgressRootView: View {
             List {
                 weeklySummarySection
                 progressToolsSection
-                benchmarkSection
                 levelSection
                 dailyContextSection
                 InsightsSection()
@@ -109,44 +108,6 @@ struct ProgressRootView: View {
         }
     }
 
-    // MARK: Benchmark
-
-    @ViewBuilder
-    private var benchmarkSection: some View {
-        let data = training.data
-        if let latest = data.latestBenchmark {
-            Section {
-                ForEach(BenchmarkTest.allCases, id: \.self) { test in
-                    LevelRow(title: test.area.title,
-                             detail: BenchmarkText.value(test, in: latest, units: data.profile.units),
-                             level: latest.level(for: test))
-                }
-                if let baseline = data.baselineBenchmark, baseline.id != latest.id {
-                    let comparison = BenchmarkComparison(baseline: baseline, retest: latest)
-                    Label("Better than your first benchmark on \(comparison.improved) of \(comparison.compared)",
-                          systemImage: comparison.meetsSuccessMetric ? "checkmark.seal.fill" : "chart.line.uptrend.xyaxis")
-                        .foregroundStyle(comparison.meetsSuccessMetric ? DesignTokens.complete : .primary)
-                }
-                if data.benchmarks.count > 1 {
-                    NavigationLink("Benchmark history") { BenchmarkHistoryView() }
-                }
-            } header: {
-                Text("Benchmark · \(latest.date.formatted(date: .abbreviated, time: .omitted))")
-            }
-        } else {
-            Section("Benchmark") {
-                if data.benchmarkEstimate != nil {
-                    Text("Your plan is based on your starting estimates.").foregroundStyle(.secondary)
-                    Button("Take your first measured benchmark") { app.startBenchmark() }
-                } else {
-                    Button("Take the benchmark") { app.startBenchmark() }
-                }
-            }
-        }
-    }
-
-    // MARK: Level, badges and trek
-
     private var levelSection: some View {
         let status = app.motivation()
         return Section {
@@ -193,7 +154,14 @@ struct ProgressRootView: View {
             }
             .chartXAxis {
                 AxisMarks(values: .stride(by: .weekOfYear, count: 2)) { _ in
-                    AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+                    AxisValueLabel(format: .dateTime.month(.abbreviated).day(), anchor: .top, orientation: .horizontal)
+                }
+            }
+            .chartYAxis {
+                AxisMarks(position: .trailing) {
+                    AxisGridLine()
+                    AxisTick()
+                    AxisValueLabel(anchor: .leading, orientation: .horizontal)
                 }
             }
             .frame(height: 180)

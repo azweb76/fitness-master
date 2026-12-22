@@ -17,7 +17,12 @@ struct TodayPlan {
             action = .calendar(.planEnded)
             return
         }
-        guard data.programBenchmark != nil else {
+        if data.usesSavedPlans,
+           !data.customTrainingPlans.contains(where: { data.isPlanRunning($0, on: now, calendar: calendar) }) {
+            action = .buildPlan
+            return
+        }
+        guard data.usesSavedPlans || data.programBenchmark != nil || data.program?.customRotation != nil else {
             action = .benchmark
             return
         }
@@ -31,7 +36,7 @@ struct TodayPlan {
                               remaining: log.prescription(for: next.session).plan,
                               partial: next.session.kind != .benchmark && log.programStatus(for: next.session.id) == .partial)
         } else if let schedule = data.activeSchedule,
-                  data.profile.planDuration != nil || log.nextSession(in: program) != nil {
+                  data.usesSavedPlans || data.profile.planDuration != nil || log.nextSession(in: program) != nil {
             let today = TrainingDay(now, calendar: calendar)
             if schedule.isPaused(today) {
                 action = .calendar(.paused)

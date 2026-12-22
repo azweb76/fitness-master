@@ -11,7 +11,7 @@ final class TrainingStore: ObservableObject {
     static let shared: TrainingStore = {
         let household = Household.load()
         return TrainingStore(file: .applicationSupport(named: Household.fileName(for: household.active)),
-                             isPrimaryUser: household.active.isPrimary)
+                             isPrimaryUser: household.active.isPrimary, savedPlansOnly: true)
     }()
 
     /// The primary person's file (their Apple Health, Watch and iCloud).
@@ -23,6 +23,7 @@ final class TrainingStore: ObservableObject {
     }
 
     private let ownerFile: JSONFileStore<TrainingData>
+    private let savedPlansOnly: Bool
     private let generator = ProgramGenerator()
     private var pendingWatchWorkouts: [UUID: CompletedWorkout] = [:]
 
@@ -44,8 +45,9 @@ final class TrainingStore: ObservableObject {
     }
 
     init(file: JSONFileStore<TrainingData> = TrainingStore.primaryFile, isPrimaryUser: Bool = true,
-         ownerFile: JSONFileStore<TrainingData>? = nil) {
+         ownerFile: JSONFileStore<TrainingData>? = nil, savedPlansOnly: Bool = false) {
         self.file = file
+        self.savedPlansOnly = savedPlansOnly
         self.ownerFile = ownerFile ?? (isPrimaryUser ? file : TrainingStore.primaryFile)
         self.isPrimaryUser = isPrimaryUser
         self.data = TrainingData()
@@ -66,6 +68,16 @@ final class TrainingStore: ObservableObject {
             data = TrainingData()
             loadError = error.localizedDescription
             canRestoreBackup = !(error is TrainingSchemaError)
+        }
+        if savedPlansOnly {
+            let now = Date()
+            var next = data
+            let assignedLocations = next.assignDefaultLocationsToLegacyWorkouts()
+            next.useSavedPlans(now: now, calendar: .current, preserving: startedProgramSessionID)
+            if assignedLocations {
+                next.rebuildSavedPlanSchedule(now: now, calendar: .current, preserving: startedProgramSessionID)
+            }
+            if next != data { update { $0 = next } }
         }
         retryWatchWorkouts()
         onProfileLoad?()
@@ -129,7 +141,14 @@ final class TrainingStore: ObservableObject {
     /// The device owner's data, whoever is active (for the watch).
     func primaryData() -> TrainingData? {
         if isPrimaryUser { return allowsOwnerServices ? data : nil }
-        return try? ownerFile.loadTraining()
+        guard var owner = try? ownerFile.loadTraining() else { return nil }
+        if savedPlansOnly {
+            let now = Date()
+            let assignedLocations = owner.assignDefaultLocationsToLegacyWorkouts()
+            owner.useSavedPlans(now: now, calendar: .current)
+            if assignedLocations { owner.rebuildSavedPlanSchedule(now: now, calendar: .current) }
+        }
+        return owner
     }
 
     /// Records a workout for the device owner, whoever is active (a workout from their watch).
@@ -167,7 +186,7 @@ final class TrainingStore: ObservableObject {
     }
     var profile: TrainingProfile { data.profile }
     var hasBenchmark: Bool { data.latestBenchmark != nil }
-    var canSetBenchmarkEstimate: Bool { data.programBenchmark == nil && data.program == nil && !loadFailed }
+    var canSetBenchmarkEstimate: Bool { !data.usesSavedPlans && data.programBenchmark == nil && data.program == nil && !loadFailed }
 
     @discardableResult
     func setBenchmarkEstimate(pushUps: Int, plankSeconds: Int, squatsIn60: Int, runWalkMeters: Double,
@@ -202,11 +221,21 @@ final class TrainingStore: ObservableObject {
         }
     }
 
+    func isEquipmentLocationUsedByWorkouts(_ id: String) -> Bool {
+        data.customWorkouts.contains { $0.equipmentLocationID == id }
+    }
+
+    @discardableResult
+    func deleteEquipmentLocation(_ id: String) -> Bool {
+        guard profile.equipmentLocation(id)?.isCustom == true, !isEquipmentLocationUsedByWorkouts(id) else { return false }
+        return updateProfile { $0.removeEquipmentLocation(id) }
+    }
+
     /// Saves a benchmark and starts a block from it. A re-test at the end of a finished block
     /// moves up a level (Foundations → Build → Peak); otherwise the current level restarts.
     @discardableResult
     func recordBenchmark(_ result: BenchmarkResult, goalMinutes: Int, scheduledWorkoutID: UUID? = nil) -> Bool {
-        guard result.isMeasured else { return false }
+        guard result.isMeasured, !data.usesSavedPlans else { return false }
         var completingSessionID: UUID?
         if let scheduledWorkoutID {
             completingSessionID = data.workouts.first { $0.id == scheduledWorkoutID && $0.kind == .benchmark }?.programSessionID
@@ -318,7 +347,7 @@ final class TrainingStore: ObservableObject {
     /// `advance` moves to the next level (used when a block is complete).
     /// Workouts already done stay in history; the new block starts at week 1.
     func rebuildProgram(goalMinutes: Int, advance: Bool = false, now: Date = Date()) {
-        guard let latest = data.programBenchmark, !data.planHasEnded(on: now) else { return }
+        guard !data.usesSavedPlans, data.activeCustomPlan == nil, let latest = data.programBenchmark, !data.planHasEnded(on: now) else { return }
         let level = advance ? currentLevel.next : currentLevel
         update {
             startProgram(level, from: latest, goalMinutes: goalMinutes, now: now, data: &$0)
@@ -331,13 +360,31 @@ final class TrainingStore: ObservableObject {
             $0.program = next.program
             $0.programStartedAt = next.programStartedAt
             $0.trainingSchedule = next.trainingSchedule
+            $0.savedPlanCalendarThrough = next.savedPlanCalendarThrough
         }
     }
 
     /// Preview the same rollover that will run on that day, without saving a new block.
     func calendarBlockPreview(goalMinutes: Int, startingOn now: Date, calendar: Calendar = .current) -> TrainingData? {
-        guard !loadFailed, profile.planDuration != nil, !data.planHasEnded(on: now, calendar: calendar),
-              let program = data.program, let schedule = data.activeSchedule, let benchmark = data.programBenchmark else { return nil }
+        guard !loadFailed else { return nil }
+        if data.usesSavedPlans {
+            let today = TrainingDay(now, calendar: calendar)
+            guard data.customTrainingPlans.contains(where: { data.isPlanRunning($0, on: now, calendar: calendar) }),
+                  data.savedPlanCalendarThrough.map({ $0 < today.adding(28, calendar: calendar) }) ?? true else { return nil }
+            var next = data
+            next.rebuildSavedPlanSchedule(now: now, calendar: calendar, preserving: startedProgramSessionID)
+            return next == data ? nil : next
+        }
+        guard profile.planDuration != nil, !data.planHasEnded(on: now, calendar: calendar) else { return nil }
+        if let custom = data.activeCustomPlan, let rotation = data.program?.customRotation {
+            let today = TrainingDay(now, calendar: calendar)
+            if let end = custom.duration.endDay, rotation.scheduledThrough >= end { return nil }
+            guard rotation.scheduledThrough < today.adding(28, calendar: calendar) else { return nil }
+            var next = data
+            next.refreshCustomPlan(custom, now: now, calendar: calendar, preserving: startedProgramSessionID)
+            return next == data ? nil : next
+        }
+        guard let program = data.program, let schedule = data.activeSchedule, let benchmark = data.programBenchmark else { return nil }
         let today = TrainingDay(now, calendar: calendar)
         let sessionIDs = Set(program.weeks.flatMap(\.sessions).map(\.id))
         let lastDay = schedule.entries.filter { sessionIDs.contains($0.id) }.map(\.day).max()
@@ -374,20 +421,112 @@ final class TrainingStore: ObservableObject {
         return data.activeSchedule?.entries.contains { ids.contains($0.id) } == true
     }
 
+    // MARK: Custom training plans
+
+    private var startedProgramSessionID: UUID? {
+        guard let checkpoint = try? workoutCheckpointFile.load(), checkpoint.engine.startedAt != nil else { return nil }
+        return checkpoint.request.programSessionID
+    }
+
+    @discardableResult
+    func saveCustomTrainingPlan(_ draft: CustomTrainingPlan, replacing original: CustomTrainingPlan?,
+                                activate: Bool, stop: Bool = false, now: Date = Date(), calendar: Calendar = .current) -> Bool {
+        let current = data.customTrainingPlans.first { $0.id == draft.id }
+        guard current == original, !data.deletedCustomPlanIDs.contains(draft.id) else { return false }
+        var plan = draft
+        plan.name = plan.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !plan.name.isEmpty, !plan.trainingDays.isEmpty,
+              plan.duration.dayCount.map({ $0 > 0 }) ?? true else { return false }
+        if data.usesSavedPlans {
+            let start = data.savedPlanRuns?[plan.id]?.startedOn ?? TrainingDay(now, calendar: calendar)
+            plan.duration = plan.duration.dayBased(startingOn: start, calendar: calendar)
+        }
+        plan.updatedAt = now
+        var next = data
+        next.customTrainingPlans.removeAll { $0.id == plan.id }
+        next.customTrainingPlans.append(plan)
+        if next.usesSavedPlans {
+            let started = startedProgramSessionID
+            if stop {
+                next.stopSavedPlan(plan, now: now, calendar: calendar, preserving: started)
+            }
+            if activate && !data.isPlanRunning(plan, on: now, calendar: calendar) {
+                next.startSavedPlan(plan, now: now, calendar: calendar, preserving: started)
+            }
+            next.rebuildSavedPlanSchedule(now: now, calendar: calendar, preserving: started)
+            if activate {
+                let today = TrainingDay(now, calendar: calendar)
+                let completed = log.completedSessionIDs
+                guard next.activeSchedule?.entries.contains(where: {
+                    $0.planID == plan.id && $0.day >= today && !completed.contains($0.id)
+                }) == true else { return false }
+            }
+            return update(now: now) { $0 = next }
+        }
+        let wasActive = data.program?.customRotation?.planID == plan.id
+        if activate || wasActive {
+            let today = TrainingDay(now, calendar: calendar)
+            if activate && !wasActive, let end = plan.duration.endDay, end < today { return false }
+            next.refreshCustomPlan(plan, now: now, calendar: calendar, activating: !wasActive, preserving: startedProgramSessionID)
+            if activate && !wasActive {
+                let activeIDs = Set(next.program?.weeks.flatMap(\.sessions).map(\.id) ?? [])
+                guard next.activeSchedule?.entries.contains(where: { $0.day >= today && activeIDs.contains($0.id) }) == true else {
+                    return false
+                }
+            }
+        }
+        return update(now: now) { $0 = next }
+    }
+
+    func deleteCustomTrainingPlan(_ plan: CustomTrainingPlan, now: Date = Date(), calendar: Calendar = .current) -> Bool {
+        guard data.usesSavedPlans, data.customTrainingPlans.contains(plan) else { return false }
+        let started = startedProgramSessionID
+        return update(now: now) {
+            $0.customTrainingPlans.removeAll { $0.id == plan.id }
+            $0.deletedCustomPlanIDs.insert(plan.id)
+            $0.savedPlanRuns?[plan.id] = nil
+            $0.rebuildSavedPlanSchedule(now: now, calendar: calendar, preserving: started)
+        }
+    }
+
+    func extendCustomCalendar(through day: TrainingDay, now: Date = Date(), calendar: Calendar = .current) {
+        if data.usesSavedPlans {
+            guard data.savedPlanCalendarThrough.map({ $0 < day }) ?? true,
+                  data.customTrainingPlans.contains(where: {
+                      guard data.isPlanRunning($0, on: now, calendar: calendar) else { return false }
+                      guard let end = data.planEndDay($0, calendar: calendar) else { return true }
+                      return data.savedPlanCalendarThrough.map { $0 < end } ?? true
+                  }) else { return }
+            update(now: now) { $0.rebuildSavedPlanSchedule(now: now, calendar: calendar, through: day, preserving: startedProgramSessionID) }
+            return
+        }
+        guard let plan = data.activeCustomPlan, let rotation = data.program?.customRotation,
+              rotation.scheduledThrough < day, plan.duration.endDay.map({ rotation.scheduledThrough < $0 }) ?? true
+        else { return }
+        update(now: now) { $0.refreshCustomPlan(plan, now: now, calendar: calendar, through: day, preserving: startedProgramSessionID) }
+    }
+
     // MARK: Training calendar
 
     func saveSchedule(_ proposed: TrainingSchedule, replacing original: TrainingSchedule?,
                       completed: Set<UUID>, now: Date = Date()) -> Bool {
         guard data.trainingSchedule == original, data.program?.id == proposed.programID,
-              proposed.endDay == profile.planDuration?.endDay,
-              log.completedSessionIDs == completed, (3...6).contains(proposed.weekdays.count),
+              proposed.endDay == (data.usesSavedPlans ? nil : profile.planDuration?.endDay),
+              log.completedSessionIDs == completed,
+              data.usesSavedPlans ? proposed.weekdays == original?.weekdays
+                  : (data.activeCustomPlan.map({ proposed.weekdays == $0.trainingDays }) ?? (3...6).contains(proposed.weekdays.count)),
               proposed.weekdays.isSubset(of: Set(1...7)) else { return false }
         var schedule = proposed
         schedule.updatedAt = now
         schedule.revision = UUID()
         return update {
             $0.trainingSchedule = schedule
-            if $0.profile.daysPerWeek != schedule.weekdays.count {
+            if $0.usesSavedPlans {
+                $0.rebuildSavedPlanSchedule(now: now, calendar: .current, through: schedule.entries.map(\.day).max(),
+                                            preserving: startedProgramSessionID)
+            } else if let custom = $0.activeCustomPlan {
+                $0.refreshCustomPlan(custom, now: now, calendar: .current, preserving: startedProgramSessionID)
+            } else if $0.profile.daysPerWeek != schedule.weekdays.count {
                 $0.profile.daysPerWeek = schedule.weekdays.count
                 $0.profileUpdatedAt = now
             }
@@ -550,24 +689,81 @@ final class TrainingStore: ObservableObject {
     @discardableResult
     func saveCustom(_ workout: CustomWorkout, now: Date = Date()) -> Bool {
         var workout = workout
+        let existing = data.customWorkouts.first { $0.id == workout.id }
+        workout.equipmentLocationID = workout.equipmentLocationID ?? existing?.equipmentLocationID ?? profile.defaultEquipmentLocation.id
+        guard profile.workoutEquipmentLocation(workout.equipmentLocationID) != nil else { return false }
         workout.name = workout.name.trimmingCharacters(in: .whitespacesAndNewlines)
         workout.items = workout.items.map(\.clamped)
         workout.updatedAt = now
-        return update {
+        return update(now: now) {
             if let index = $0.customWorkouts.firstIndex(where: { $0.id == workout.id }) {
                 $0.customWorkouts[index] = workout
             } else {
                 $0.customWorkouts.append(workout)
             }
             $0.customWorkouts.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            if $0.usesSavedPlans {
+                $0.rebuildSavedPlanSchedule(now: now, calendar: .current, preserving: startedProgramSessionID)
+            } else if let custom = $0.activeCustomPlan {
+                $0.refreshCustomPlan(custom, now: now, calendar: .current, preserving: startedProgramSessionID)
+            }
+        }
+    }
+
+    /// Save the approved workouts and their optional, inactive plan as a single change.
+    func saveAIDraft(_ draft: AITrainingDraft, for generation: UUID, now: Date = Date()) -> Bool {
+        let ids = Set(draft.workouts.map(\.id))
+        guard generation == self.generation, !ids.isEmpty, ids.count == draft.workouts.count,
+              ids.isDisjoint(with: data.customWorkouts.map(\.id)),
+              ids.isDisjoint(with: data.deletedCustomWorkoutIDs) else { return false }
+        let library = ExerciseLibrary.bundled
+        guard draft.workouts.allSatisfy({ workout in
+            guard workout.isValid, !workout.items(in: .main).isEmpty, let locationID = workout.equipmentLocationID,
+                  let location = profile.equipmentLocation(locationID) else { return false }
+            return workout.items.allSatisfy { item in
+                guard let exercise = library.exercises.first(where: { $0.id == item.exerciseID }) else { return false }
+                return AITrainingDraft.allows(exercise, at: location)
+            }
+        }) else { return false }
+        if let plan = draft.plan {
+            guard !plan.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !plan.trainingDays.isEmpty,
+                  plan.duration.dayCount.map({ $0 > 0 }) ?? true, plan.duration.endDay == nil,
+                  !data.customTrainingPlans.contains(where: { $0.id == plan.id }),
+                  !data.deletedCustomPlanIDs.contains(plan.id),
+                  plan.weekdays.values.joined().allSatisfy({ assignment in
+                      guard case .customWorkout(let id) = assignment.source else { return false }
+                      return ids.contains(id)
+                  }) else { return false }
+        }
+
+        return update(now: now) { data in
+            data.customWorkouts.append(contentsOf: draft.workouts.map { original in
+                var workout = original
+                workout.name = workout.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                workout.items = workout.items.map(\.clamped)
+                workout.updatedAt = now
+                return workout
+            })
+            data.customWorkouts.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            if var plan = draft.plan {
+                plan.name = plan.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                plan.updatedAt = now
+                data.customTrainingPlans.append(plan)
+            }
         }
     }
 
     func deleteCustom(id: UUID) {
-        update {
+        let now = Date()
+        update(now: now) {
             $0.customWorkouts.removeAll { $0.id == id }
             $0.deletedCustomWorkoutIDs.insert(id)
             $0.workoutFavorites.removeAll { $0.id == .custom(id) }
+            if $0.usesSavedPlans {
+                $0.rebuildSavedPlanSchedule(now: now, calendar: .current, preserving: startedProgramSessionID)
+            } else if let custom = $0.activeCustomPlan {
+                $0.refreshCustomPlan(custom, now: now, calendar: .current, preserving: startedProgramSessionID)
+            }
         }
     }
 
@@ -593,7 +789,17 @@ final class TrainingStore: ObservableObject {
     func replaceAll(with merged: TrainingData) -> Bool {
         guard !loadFailed else { return false }
         if merged == data { return true }
-        guard update(notify: false, { $0 = merged }) else { return false }
+        guard update(notify: false, {
+            $0 = merged
+            if savedPlansOnly || $0.usesSavedPlans {
+                let now = Date()
+                $0.assignDefaultLocationsToLegacyWorkouts()
+                $0.useSavedPlans(now: now, calendar: .current, preserving: startedProgramSessionID)
+                $0.rebuildSavedPlanSchedule(now: now, calendar: .current, preserving: startedProgramSessionID)
+            } else if let custom = $0.activeCustomPlan {
+                $0.refreshCustomPlan(custom, now: Date(), calendar: .current, preserving: startedProgramSessionID)
+            }
+        }) else { return false }
         onRemoteChange?()
         return true
     }

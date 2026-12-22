@@ -124,7 +124,8 @@ struct WatchWorkoutView: View {
 
     private func working(_ position: WorkoutPosition, now: Date) -> some View {
         let block = engine.plan.blocks[position.block]
-        let target = block.sets[position.set].target
+        let planned = block.sets[position.set]
+        let target = planned.target
         return ScrollView {
             VStack(spacing: 6) {
                 Text(name(block.exerciseID)).font(.headline).multilineTextAlignment(.center)
@@ -150,6 +151,9 @@ struct WatchWorkoutView: View {
                 if target.timeLimitSeconds != nil || target == .maxDuration {
                     Text(Self.clock(engine.remainingSeconds(at: now) ?? engine.elapsedSeconds(at: now) ?? 0))
                         .font(.system(.title, design: .rounded).monospacedDigit())
+                }
+                if let targetRPE = planned.targetRPE {
+                    Text("Target RPE \(targetRPE)/10").font(.footnote).foregroundStyle(.secondary)
                 }
                 if needsReps(target) {
                     Text("\(Int(reps)) reps")

@@ -54,6 +54,11 @@ struct TrainingProfile: Codable, Hashable, Sendable {
         equipmentLocations.first { $0.id == id }
     }
 
+    func workoutEquipmentLocation(_ savedID: String?) -> EquipmentLocation? {
+        guard let savedID else { return defaultEquipmentLocation }
+        return equipmentLocation(savedID)
+    }
+
     mutating func setDefaultEquipmentLocation(_ id: String) {
         if equipmentLocation(id) != nil { defaultEquipmentLocationID = id }
     }
@@ -233,21 +238,32 @@ struct TrainingData: Codable, Hashable, Sendable {
     }
 
     func scheduledSession(on now: Date, calendar: Calendar = .current) -> (week: Int, session: ProgramSession)? {
-        guard let program, !planHasEnded(on: now, calendar: calendar) else { return nil }
+        scheduledSessions(on: now, calendar: calendar).first
+    }
+
+    func scheduledSessions(on now: Date, calendar: Calendar = .current) -> [(week: Int, session: ProgramSession)] {
+        guard let program, !planHasEnded(on: now, calendar: calendar) else { return [] }
         let log = TrainingLog(workouts: workouts, importedCredits: importedSessionCredits, calendar: calendar)
-        guard let schedule = activeSchedule else { return log.nextSession(in: program) }
-        let today = TrainingDay(now, calendar: calendar)
-        guard !schedule.isPaused(today),
-              let entry = schedule.entries.first(where: { $0.day == today }),
-              !log.programStatus(for: entry.id).isComplete else { return nil }
-        for week in program.weeks {
-            if let session = week.sessions.first(where: { $0.id == entry.id }) { return (week.number, session) }
+        guard let schedule = activeSchedule else {
+            return log.nextSession(in: program).map { [$0] } ?? []
         }
-        return nil
+        let day = TrainingDay(now, calendar: calendar)
+        guard !schedule.isPaused(day) else { return [] }
+        let sessions = Dictionary(program.weeks.flatMap { week in
+            week.sessions.map { ($0.id, (week.number, $0)) }
+        }, uniquingKeysWith: { first, _ in first })
+        let running = usesSavedPlans ? Set(customTrainingPlans.filter { isPlanRunning($0, on: now, calendar: calendar) }.map(\.id)) : []
+        return schedule.entries.filter {
+            guard $0.day == day, !log.programStatus(for: $0.id).isComplete else { return false }
+            if !usesSavedPlans { return true }
+            guard let planID = $0.planID, running.contains(planID),
+                  let start = savedPlanRuns?[planID]?.startedOn else { return false }
+            return ($0.rotationDay ?? $0.day) >= start
+        }.compactMap { sessions[$0.id] }
     }
 
     func planHasEnded(on date: Date, calendar: Calendar = .current) -> Bool {
-        profile.planDuration?.endDay.map { $0 < TrainingDay(date, calendar: calendar) } ?? false
+        !usesSavedPlans && (profile.planDuration?.endDay.map { $0 < TrainingDay(date, calendar: calendar) } ?? false)
     }
 
     mutating func arrangeScheduleForNewProgram(now: Date, calendar: Calendar = .current) {
@@ -272,12 +288,27 @@ struct TrainingData: Codable, Hashable, Sendable {
     var profileUpdatedAt: Date?
     var challengesUpdatedAt: Date?
     /// Workouts the person built themselves, and ones they deleted (for sync).
+    var customTrainingPlans: [CustomTrainingPlan] = []
+    var deletedCustomPlanIDs: Set<UUID> = []
+    var savedPlanRuns: [UUID: SavedPlanRun]?
+    var savedPlanCalendarThrough: TrainingDay?
+    var removedBuiltInPlanIDs: Set<UUID>?
     var customWorkouts: [CustomWorkout] = []
     var deletedCustomWorkoutIDs: Set<UUID> = []
     var workoutFavorites: [WorkoutFavorite] = []
     var milestones: [UUID: PersonalMilestone] = [:]
     var milestoneAwards: [UUID: MilestoneAward] = [:]
     var deletedMilestoneIDs: Set<UUID> = []
+
+    /// Older workouts inherit the current default once, then keep their assigned location.
+    @discardableResult
+    mutating func assignDefaultLocationsToLegacyWorkouts() -> Bool {
+        let legacy = customWorkouts.indices.filter { customWorkouts[$0].equipmentLocationID == nil }
+        for index in legacy {
+            customWorkouts[index].equipmentLocationID = profile.defaultEquipmentLocation.id
+        }
+        return !legacy.isEmpty
+    }
 
     var favoriteWorkoutIDs: Set<WorkoutCatalogID> {
         Set(workoutFavorites.filter(\.isFavorite).map(\.id))
@@ -307,6 +338,11 @@ struct TrainingData: Codable, Hashable, Sendable {
         deletedWorkoutIDs = try c.decodeIfPresent(Set<UUID>.self, forKey: .deletedWorkoutIDs) ?? []
         profileUpdatedAt = try c.decodeIfPresent(Date.self, forKey: .profileUpdatedAt)
         challengesUpdatedAt = try c.decodeIfPresent(Date.self, forKey: .challengesUpdatedAt)
+        customTrainingPlans = try c.decodeIfPresent([CustomTrainingPlan].self, forKey: .customTrainingPlans) ?? []
+        deletedCustomPlanIDs = try c.decodeIfPresent(Set<UUID>.self, forKey: .deletedCustomPlanIDs) ?? []
+        savedPlanRuns = try c.decodeIfPresent([UUID: SavedPlanRun].self, forKey: .savedPlanRuns)
+        savedPlanCalendarThrough = try c.decodeIfPresent(TrainingDay.self, forKey: .savedPlanCalendarThrough)
+        removedBuiltInPlanIDs = try c.decodeIfPresent(Set<UUID>.self, forKey: .removedBuiltInPlanIDs)
         customWorkouts = try c.decodeIfPresent([CustomWorkout].self, forKey: .customWorkouts) ?? []
         deletedCustomWorkoutIDs = try c.decodeIfPresent(Set<UUID>.self, forKey: .deletedCustomWorkoutIDs) ?? []
         workoutFavorites = try c.decodeIfPresent([WorkoutFavorite].self, forKey: .workoutFavorites) ?? []

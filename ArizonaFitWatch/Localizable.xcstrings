@@ -3606,6 +3606,9 @@
         }
       }
     },
+    "Target RPE %@/10" : {
+
+    },
     "Test connection" : {
       "extractionState" : "stale",
       "localizations" : {

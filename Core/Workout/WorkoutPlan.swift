@@ -39,6 +39,10 @@ struct PlannedSet: Codable, Hashable, Sendable {
     var recovery: Recovery
     /// EMOM: the set and the rest after it fill this many seconds together (finish early, rest longer).
     var windowSeconds: Int?
+    /// Planned effort on a 1–10 scale, independent of what the person logs afterward.
+    var targetRPE: Int?
+
+    static let rpeRange = 1...10
 
     init(_ target: SetTarget, weight: Double? = nil, recovery: Recovery = .none) {
         self.target = target

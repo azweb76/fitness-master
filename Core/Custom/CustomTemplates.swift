@@ -10,6 +10,8 @@ struct CustomTemplate: Identifiable, Hashable, Sendable {
         var seconds: Int? = nil
         var section: WorkoutSection = .main
         var supersetWithNext = false
+        var restSeconds: Int?
+
     }
 
     var id: String
@@ -17,22 +19,38 @@ struct CustomTemplate: Identifiable, Hashable, Sendable {
     var symbol: String
     var summary: String
     var slots: [Slot]
+    var kind: SessionKind?
+
+    func workout(at location: EquipmentLocation, workingWeights: [String: Double] = [:],
+                 library: ExerciseLibrary = .bundled) -> CustomWorkout {
+        var workout = workout(equipment: location.equipment, workingWeights: workingWeights, library: library)
+        workout.equipmentLocationID = location.id
+        return workout
+    }
 
     /// A new workout from the template, with weights from the weight finder where known.
     func workout(equipment: Set<Equipment>, workingWeights: [String: Double] = [:],
                  library: ExerciseLibrary = .bundled) -> CustomWorkout {
-        let items = slots.compactMap { slot -> CustomItem? in
+        let candidates = slots.map { slot -> CustomItem? in
             guard let exercise = slot.choices.lazy.compactMap({ library.exercise(id: $0) })
                 .first(where: { $0.isAvailable(with: equipment) }) else { return nil }
             var item = CustomItem(exercise: exercise)
             item.sets = slot.sets
             if let seconds = slot.seconds { item.goal = .seconds(seconds) } else if let reps = slot.reps, exercise.metric == .reps { item.goal = .reps(reps) }
             item.section = slot.section
-            item.supersetWithNext = slot.supersetWithNext ? true : nil
+            if let rest = slot.restSeconds { item.restSeconds = rest }
             if exercise.isWeighted { item.weight = workingWeights[exercise.id] }
             return item
         }
-        var workout = CustomWorkout(name: name, items: items)
+        let items = candidates.indices.compactMap { index -> CustomItem? in
+            guard var item = candidates[index] else { return nil }
+            if slots[index].supersetWithNext, candidates.indices.contains(index + 1),
+               candidates[index + 1]?.resolvedSection == item.resolvedSection {
+                item.supersetWithNext = true
+            }
+            return item
+        }
+        var workout = CustomWorkout(name: name, items: items, kind: kind)
         workout.normalize()
         return workout
     }
@@ -68,7 +86,7 @@ enum CustomTemplates {
                            .init(choices: ["db-bicep-curl", "cable-curl", "band-curl"], supersetWithNext: true),
                            .init(choices: ["db-overhead-triceps", "cable-triceps-pushdown", "bench-dip"]),
                        ] + coolDown),
-        CustomTemplate(id: "lower", name: "Lower body", symbol: "figure.step.training",
+        CustomTemplate(id: "lower", name: "Legs", symbol: "figure.step.training",
                        summary: "Legs and glutes",
                        slots: warmUp + [
                            .init(choices: ["barbell-back-squat", "goblet-squat", "air-squat"]),
@@ -103,6 +121,12 @@ enum CustomTemplates {
                            .init(choices: ["db-hammer-curl", "cable-curl", "band-curl"], supersetWithNext: true),
                            .init(choices: ["db-triceps-kickback", "band-triceps-pushdown", "diamond-push-up"]),
                        ]),
+        CustomTemplate(id: "hiit", name: "HIIT", symbol: "figure.highintensity.intervaltraining",
+                       summary: "Timed cardio intervals",
+                       slots: warmUp + [
+                           .init(choices: ["air-bike", "rowing-machine", "ski-trainer", "stationary-bike", "elliptical",
+                                           "treadmill-run", "high-knees", "step-jacks"], sets: 6, seconds: 30, restSeconds: 60)
+                       ] + coolDown, kind: .hiit),
         CustomTemplate(id: "core", name: "Core", symbol: "figure.core.training",
                        summary: "Abs, obliques and low back",
                        slots: [

@@ -30,7 +30,14 @@ struct WorkoutHeartRateSection: View {
                     .chartYScale(domain: max(40, stats.min - 10)...(stats.max + 10))
                     .chartXAxis {
                         AxisMarks(values: .automatic(desiredCount: 4)) { _ in
-                            AxisValueLabel(format: .dateTime.hour().minute())
+                            AxisValueLabel(format: .dateTime.hour().minute(), anchor: .top, orientation: .horizontal)
+                        }
+                    }
+                    .chartYAxis {
+                        AxisMarks(position: .trailing) {
+                            AxisGridLine()
+                            AxisTick()
+                            AxisValueLabel(anchor: .leading, orientation: .horizontal)
                         }
                     }
                     .frame(height: 160)

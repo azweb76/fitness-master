@@ -9,6 +9,7 @@ final class IntentRouter: ObservableObject {
     enum Request: Equatable, Sendable {
         case startTodaysWorkout
         case openTrainingReminder(sessionID: UUID?)
+        case showToday
     }
 
     @Published var pending: Request?
