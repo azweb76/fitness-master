@@ -1,5 +1,4 @@
 import SwiftUI
-import AppIntents
 
 struct SettingsView: View {
     @State private var showingFeedback = false
@@ -54,7 +53,9 @@ struct SettingsView: View {
                         LabeledContent("Equipment", value: training.profile.defaultEquipmentLocation.displayName)
                     }
                     Picker("Units", selection: Binding(get: { training.profile.units },
-                                                       set: { value in training.updateProfile { $0.units = value } })) {
+                                                       set: { value in
+                        Task { await training.updateProfileInBackground { $0.units = value } }
+                    })) {
                         Text("lb · mi").tag(UnitSystem.imperial)
                         Text("kg · km").tag(UnitSystem.metric)
                     }
@@ -67,7 +68,9 @@ struct SettingsView: View {
                     }
                     LowImpactToggle()
                     Toggle("Low spinal load", isOn: Binding(get: { training.profile.lowSpinalLoad },
-                                                           set: { on in training.updateProfile { $0.lowSpinalLoad = on } }))
+                                                           set: { on in
+                        Task { await training.updateProfileInBackground { $0.lowSpinalLoad = on } }
+                    }))
                 } header: {
                     Text("Equipment and movement")
                 } footer: {
@@ -99,16 +102,6 @@ struct SettingsView: View {
 
                     HeartRateSettingsSection(heartRate: app.heartRate, health: health)
                     MaxHeartRateSection(health: health)
-                }
-
-                Section {
-                    SiriTipView(intent: LogExerciseIntent())
-                    SiriTipView(intent: StartWorkoutIntent())
-                    Text("Try “Start today's workout in Arizona Fit” to jump into your next session, or “Log push-ups in Arizona Fit” and “Log a plank in Arizona Fit” to log without opening the app. Logs count toward your goal and streak.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                } header: {
-                    Text("Siri")
                 }
 
                 HeatSettingsSection(heat: app.heat)
@@ -225,11 +218,13 @@ extension SettingsView {
             },
             set: { date in
                 let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
-                training.updateProfile {
-                    $0.reminder.hour = parts.hour ?? 7
-                    $0.reminder.minute = parts.minute ?? 0
+                Task {
+                    let saved = await training.updateProfileInBackground {
+                        $0.reminder.hour = parts.hour ?? 7
+                        $0.reminder.minute = parts.minute ?? 0
+                    }
+                    if saved { await app.refreshReminder() }
                 }
-                Task { await app.refreshReminder() }
             })
     }
 
@@ -240,8 +235,8 @@ extension SettingsView {
                 notificationsDenied = !allowed
                 guard allowed else { return }
             }
-            training.updateProfile { $0.reminder.isEnabled = on }
-            await app.refreshReminder()
+            let saved = await training.updateProfileInBackground { $0.reminder.isEnabled = on }
+            if saved { await app.refreshReminder() }
         }
     }
 }

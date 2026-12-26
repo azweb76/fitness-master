@@ -34,7 +34,7 @@ struct BenchmarkFlowView: View {
             ActiveWorkoutView(plan: prepared.plan, units: training.profile.units,
                               soreSpotChanges: prepared.soreSpotChanges, lowImpactChanges: prepared.lowImpactChanges,
                               spinalLoadChanges: prepared.spinalLoadChanges, isBenchmark: true,
-                              saveFinished: { app.saveBenchmarkWorkout($0, request: request) }, onClose: { finished in
+                              saveFinished: { await app.saveBenchmarkWorkout($0, request: request) }, onClose: { finished in
                 guard let finished else {
                     onClose()
                     return

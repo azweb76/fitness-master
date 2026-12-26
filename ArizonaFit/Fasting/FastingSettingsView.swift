@@ -19,6 +19,7 @@ struct FastingSettingsView: View {
                     Stepper(value: $store.state.weeklyGoal, in: 1...7) {
                         LabeledContent("Weekly goal", value: FastingText.fasts(store.state.weeklyGoal))
                     }
+                    TextField("Why I fast (optional)", text: reason)
                 }
             } footer: {
                 if store.state.active != nil {
@@ -80,6 +81,10 @@ struct FastingSettingsView: View {
                     }
                 } header: {
                     Text("Reminders")
+                } footer: {
+                    if !selectedWeekdays.isEmpty {
+                        Text("Get a “Ready to start your fast?” reminder at your planned start time on fasting days.")
+                    }
                 }
                 .disabled(checkingPermission)
             }
@@ -99,6 +104,10 @@ struct FastingSettingsView: View {
 
     private var selectedWeekdays: [Int] {
         weekdays.filter { store.state.plannedWeekdays.contains($0) }
+    }
+
+    private var reason: Binding<String> {
+        Binding(get: { store.state.reason ?? "" }, set: { store.state.reason = $0.isEmpty ? nil : $0 })
     }
 
     private var plannedDays: String {

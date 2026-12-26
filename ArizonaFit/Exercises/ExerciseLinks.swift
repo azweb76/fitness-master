@@ -72,6 +72,7 @@ struct ExerciseDetailSheet: View {
 struct WorkoutLogDetailView: View {
     @EnvironmentObject private var training: TrainingStore
     @State private var reviewingWeight = false
+    @State private var editingSet: LoggedSetEditor.Selection?
     let workout: CompletedWorkout
     let units: UnitSystem
 
@@ -81,7 +82,7 @@ struct WorkoutLogDetailView: View {
 
     private var exerciseOrder: [String] {
         var seen = Set<String>()
-        return workout.log.map(\.exerciseID).filter { seen.insert($0).inserted }
+        return currentWorkout.log.map(\.exerciseID).filter { seen.insert($0).inserted }
     }
 
     var body: some View {
@@ -111,11 +112,28 @@ struct WorkoutLogDetailView: View {
                     Button("Review weight units") { reviewingWeight = true }
                 }
             }
+            if let changes = currentWorkout.targetChanges, !changes.isEmpty {
+                Section {
+                    WorkoutTargetReviewButton(changes: changes, units: currentWorkout.replay?.units ?? units,
+                                              sourceWorkoutID: currentWorkout.targetSourceWorkoutID)
+                }
+            }
             if workout.kind != .benchmark { SavedWorkoutFeedbackSection(workoutID: workout.id) }
+            if let summary = currentWorkout.indoorBikeSummary {
+                Section("Air bike") { FitnessMachineSummaryRows(summary: summary, units: units) }
+            }
+            ForEach(RogueEchoMachine.allCases) { machine in
+                if let summary = currentWorkout.rogueMachineSummaries?[machine] {
+                    Section(LocalizedStringKey(machine.equipment.displayName)) {
+                        FitnessMachineSummaryRows(summary: summary, units: units)
+                    }
+                }
+            }
             if let route = workout.route, !route.isEmpty {
                 WorkoutRouteSection(workout: workout, route: route, units: units)
             }
-            WorkoutHeartRateSection(start: workout.summary.startedAt, end: workout.summary.endedAt, saved: workout.heartRate)
+            WorkoutHeartRateSection(start: workout.summary.startedAt, end: workout.summary.endedAt, saved: workout.heartRate,
+                                    echoTrace: currentWorkout.echoTrace)
             if let zones = workout.heartRateSummary { WorkoutZonesSection(summary: zones) }
             ForEach(exerciseOrder, id: \.self) { id in
                 let exercise = ExerciseLibrary.bundled.exercise(id: id)
@@ -125,9 +143,30 @@ struct WorkoutLogDetailView: View {
                             .symbolRenderingMode(.hierarchical)
                             .font(.headline)
                     }
-                    ForEach(Array(workout.log.filter { $0.exerciseID == id }.enumerated()), id: \.offset) { index, set in
-                        LabeledContent("Set \(index + 1)", value: Self.describe(set, units: units, workout: currentWorkout))
-                            .foregroundStyle(set.skipped ? .secondary : .primary)
+                    let entries = currentWorkout.log.indices.filter { currentWorkout.log[$0].exerciseID == id }
+                    ForEach(Array(entries.enumerated()), id: \.element) { ordinal, index in
+                        let set = currentWorkout.log[index]
+                        if currentWorkout.kind != .benchmark, set.canCorrectReps || set.canCorrectWeight {
+                            Button {
+                                editingSet = .init(index: index, setNumber: ordinal + 1, set: set,
+                                                   units: currentWorkout.replay?.units ?? currentWorkout.loggedWeightUnits ?? training.profile.units,
+                                                   generation: training.generation)
+                            } label: {
+                                VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                                    Text("Set \(ordinal + 1)").foregroundStyle(.primary)
+                                    Text(Self.describe(set, units: units, workout: currentWorkout))
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                }
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Edit this set")
+                        } else {
+                            LabeledContent("Set \(ordinal + 1)", value: Self.describe(set, units: units, workout: currentWorkout))
+                                .foregroundStyle(set.skipped ? .secondary : .primary)
+                        }
                         if let quality = set.result?.repTimes.flatMap(RepQuality.init(repTimes:)) {
                             RepQualityRow(quality: quality, speeds: set.result?.repSpeeds)
                         }
@@ -139,6 +178,9 @@ struct WorkoutLogDetailView: View {
         .navigationTitle(workout.title)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $reviewingWeight) { WorkoutWeightReview(workout: currentWorkout) }
+        .sheet(item: $editingSet) { selection in
+            LoggedSetEditor(workoutID: workout.id, selection: selection)
+        }
     }
 
     static func describe(_ set: LoggedSet, units: UnitSystem, workout: CompletedWorkout? = nil) -> String {

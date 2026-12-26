@@ -16,9 +16,11 @@ extension AppModel {
 
     func previewPrescription(for plan: WorkoutPlan, indoors: Bool = false,
                              equipmentLocationID: String? = nil) -> EquipmentPrescription {
-        EquipmentPrescription(plan: plan, targets: nil, profile: training.profile,
-                              equipment: training.profile.workoutEquipmentLocation(equipmentLocationID)?.equipment ?? [], indoors: indoors,
-                              familiar: familiarExercises)
+        var prescription = EquipmentPrescription(plan: plan, targets: nil, profile: training.profile,
+                                                 equipment: training.profile.workoutEquipmentLocation(equipmentLocationID)?.equipment ?? [], indoors: indoors,
+                                                 familiar: familiarExercises)
+        prescription.plan = prescription.plan.applyingExerciseDefaults(training.profile)
+        return prescription
     }
 
     func benchmarkPreparation(for original: WorkoutPlan) -> EquipmentPrescription {
@@ -82,7 +84,8 @@ extension AppModel {
         }
         let adapted = EquipmentPrescription(plan: source.plan, targets: source.targets, profile: profile,
                                             equipment: location.equipment, indoors: source.indoors, familiar: familiarExercises)
-        request.plan = adapted.plan
+        request.plan = request.kind == .benchmark || request.prefersSavedInputs == true
+            ? adapted.plan : adapted.plan.applyingExerciseDefaults(profile)
         request.programTargets = adapted.targets
         request.equipmentLocationID = location.id
         request.equipmentChanges = adapted.changes
@@ -94,7 +97,7 @@ extension AppModel {
         request.durationSelection = nil
         request.unavailableDurationMinutes = nil
         request.waterEveryMinutes = source.indoors ? nil : waterReminderMinutes(for: adapted.plan)
-        request.skipPreview = request.skipPreview && adapted.canStart && adapted.changes.isEmpty
+        request.skipPreview = request.skipPreview && adapted.canStart && adapted.plan.totalSets > 0 && adapted.changes.isEmpty
             && adapted.soreSpotChanges.isEmpty && adapted.lowImpactChanges.isEmpty && adapted.spinalLoadChanges.isEmpty
     }
 }

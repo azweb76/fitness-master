@@ -37,6 +37,7 @@ extension AppModel {
 
     /// Used only after the user confirms discard, or cancels a preview before starting.
     func discardWorkout() {
+        checkpointWriteID = nil
         do {
             try training.workoutCheckpointFile.delete()
             if activeWorkout != nil { activeWorkout = nil }
@@ -49,16 +50,55 @@ extension AppModel {
     /// Returns a displayable error so a temporary checkpoint failure stays visible in the workout.
     func checkpointWorkout(_ engine: WorkoutEngine, request: ActiveWorkoutRequest, at date: Date) -> String? {
         guard activeWorkout?.id == request.id, !training.loadFailed, engine.startedAt != nil else { return nil }
+        checkpointWriteID = nil
         do {
             try training.workoutCheckpointFile.save(makeCheckpoint(engine, request: request, at: date))
             return nil
         } catch { return error.localizedDescription }
     }
 
-    func saveFinishedWorkout(_ engine: WorkoutEngine, request: ActiveWorkoutRequest, at date: Date = Date()) -> WorkoutSaveResult {
+    func checkpointWorkoutInBackground(_ engine: WorkoutEngine, request: ActiveWorkoutRequest, at date: Date) async -> String? {
+        guard activeWorkout?.id == request.id, finishingCheckpointRequestID != request.id,
+              !training.loadFailed, engine.startedAt != nil else { return nil }
+        let ticket = UUID()
+        checkpointWriteID = ticket
+        let generation = training.generation
+        let checkpoint = makeCheckpoint(engine, request: request, at: date)
+        let file = training.workoutCheckpointFile
+        let worker = Task.detached(priority: .userInitiated) {
+            let folder = file.url.deletingLastPathComponent().appendingPathComponent(".checkpoint-\(ticket)", isDirectory: true)
+            let temporary = JSONFileStore<WorkoutCheckpoint>(url: folder.appendingPathComponent(file.url.lastPathComponent))
+            do {
+                try temporary.save(checkpoint)
+                return StagedTrainingSave(folder: folder, replacements: [(temporary.url, file.url)])
+            } catch {
+                try? FileManager.default.removeItem(at: folder)
+                throw error
+            }
+        }
+        let result = await worker.result
+        if case .success(let staged) = result {
+            defer { staged.discard() }
+            guard checkpointWriteID == ticket, generation == training.generation,
+                  activeWorkout?.id == request.id else { return nil }
+            do {
+                try staged.commit()
+                return nil
+            } catch {
+                return error.localizedDescription
+            }
+        }
+        guard checkpointWriteID == ticket, generation == training.generation,
+              activeWorkout?.id == request.id, case .failure(let error) = result else { return nil }
+        return error.localizedDescription
+    }
+
+    func saveFinishedWorkout(_ engine: WorkoutEngine, request: ActiveWorkoutRequest, at date: Date = Date()) async -> WorkoutSaveResult {
         guard engine.isFinished, activeWorkout?.id == request.id, !training.loadFailed else {
             return .failed(String(localized: "Open the workout on its original profile to save it."))
         }
+        checkpointWriteID = nil
+        finishingCheckpointRequestID = request.id
         if hasRecordedWorkout(request.id) {
             try? training.workoutCheckpointFile.delete()
             return .saved(nil)
@@ -82,7 +122,13 @@ extension AppModel {
         resumedWorkout = checkpoint
         heartRate.stop()
         let log = training.log(including: health.externalWorkouts)
-        guard training.record(workout) else {
+        let generation = training.generation
+        let recorded = await training.recordInBackground(workout)
+        guard generation == training.generation, activeWorkout?.id == request.id else {
+            return .failed(String(localized: "Open the workout on its original profile to save it."))
+        }
+        guard recorded else {
+            if hasRecordedWorkout(request.id) { return .saved(nil) }
             let error = training.saveError ?? String(localized: "Couldn’t save training data.")
             training.saveError = nil
             return .failed(error)
@@ -97,14 +143,20 @@ extension AppModel {
             }
         }
         let now = max(date, workout.summary.endedAt)
-        let before = MotivationStatus.compute(log: log, goalMinutes: dailyGoalMinutes, now: now)
-        let after = motivation(now: now)
-        return .saved(Celebration(before: before, after: after, workoutID: workout.id))
+        let updatedLog = training.log(including: health.externalWorkouts)
+        let goal = dailyGoalMinutes
+        let decayStartedAt = training.data.xpDecayStartedAt
+        let celebration = await Task.detached(priority: .userInitiated) {
+            let before = MotivationStatus.compute(log: log, goalMinutes: goal, now: now, xpDecayStartedAt: decayStartedAt)
+            let after = MotivationStatus.compute(log: updatedLog, goalMinutes: goal, now: now, xpDecayStartedAt: decayStartedAt)
+            return Celebration(before: before, after: after, workoutID: workout.id)
+        }.value
+        return .saved(celebration)
     }
 
     // The benchmark has a separate distance and results flow. Preserve its activity log
     // without treating the test as a resumable guided session.
-    func saveBenchmarkWorkout(_ engine: WorkoutEngine, request: BenchmarkRequest) -> WorkoutSaveResult {
+    func saveBenchmarkWorkout(_ engine: WorkoutEngine, request: BenchmarkRequest) async -> WorkoutSaveResult {
         guard benchmark?.id == request.id else {
             return .failed(String(localized: "Benchmark details were unavailable."))
         }
@@ -117,7 +169,13 @@ extension AppModel {
                                                                 creditedPositions: [], adapted: false,
                                                                 attemptWasPartial: summary.endedEarly || summary.skippedSets > 0)
                                        })
-        guard training.record(workout) else {
+        let generation = training.generation
+        let recorded = await training.recordInBackground(workout)
+        guard generation == training.generation, benchmark?.id == request.id else {
+            return .failed(String(localized: "Benchmark details were unavailable."))
+        }
+        guard recorded else {
+            if hasRecordedWorkout(request.id) { return .saved(nil) }
             let error = training.saveError ?? String(localized: "Couldn’t save training data.")
             training.saveError = nil
             return .failed(error)

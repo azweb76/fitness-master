@@ -42,6 +42,12 @@ struct TodayScheduledWorkout: View {
             }
             if showsTimeMenu { timeMenu }
             primaryAction
+            if let short = shortWorkout(prescription: prepared) {
+                Button("Preview \(short.minutes.formatted()) min version", systemImage: "timer") {
+                    takeAction(short.action)
+                }
+                .font(.subheadline)
+            }
             if let session = scheduledSession, session.partial {
                 MarkProgramCompleteButton(sessionID: session.scheduled.id)
                     .font(.subheadline)
@@ -170,6 +176,26 @@ struct TodayScheduledWorkout: View {
         case .indoors, .shortened, .routine, .browse: true
         default: false
         }
+    }
+
+    private func shortWorkout(prescription: EquipmentPrescription?) -> (minutes: Int, action: DailyCoach.Action)? {
+        let session: DailyCoach.Session
+        let indoors: Bool
+        switch action {
+        case .session(let scheduled) where scheduled.scheduled.kind != .benchmark:
+            session = scheduled
+            indoors = false
+        case .indoors(let scheduled):
+            session = scheduled
+            indoors = true
+        default:
+            return nil
+        }
+        guard let prescription, prescription.canStart, app.workoutReadiness != .low,
+              let minutes = WorkoutDurationAdapter.minutes.first(where: {
+                  WorkoutDurationAdapter.option(for: prescription.plan, minutes: $0)?.selection.reason.isShortened == true
+              }) else { return nil }
+        return (minutes, .shortened(session, indoors: indoors, minutes: minutes))
     }
 
     private var prescription: EquipmentPrescription? {

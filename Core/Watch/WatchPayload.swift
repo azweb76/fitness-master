@@ -65,6 +65,8 @@ struct WatchContext: Codable, Hashable, Sendable {
     var exerciseIDs: [String] = []
     /// The coming week, so an offline Watch can select the right session after midnight.
     var datedWorkouts: [DatedWatchWorkout]?
+    var fasting: WatchFastingSnapshot?
+    var maxHeartRate: Double?
 
     func programWorkout(on date: Date, calendar: Calendar = .current) -> WatchWorkoutOption? {
         programWorkouts(on: date, calendar: calendar).first
@@ -145,6 +147,7 @@ struct WatchContext: Codable, Hashable, Sendable {
                                                      equipment: profile.equipment)
                 guard adjusted.canStart else { return nil }
                 apply(adjusted, to: &option)
+                option.plan = option.plan.applyingExerciseDefaults(profile)
                 return option
             }
         }
@@ -160,6 +163,7 @@ struct WatchContext: Codable, Hashable, Sendable {
                 guard prepared.canStart else { return nil }
                 apply(prepared, to: &option)
             }
+            option.plan = option.plan.applyingExerciseDefaults(profile)
             return WorkoutRequirements(plan: option.plan, profile: profile).fitsEquipment ? option : nil
         }
         var context = WatchContext(next: adjustedOptions(on: now).first, quick: offered, units: data.profile.units)
@@ -194,6 +198,7 @@ struct WatchContext: Codable, Hashable, Sendable {
         units = try c.decodeIfPresent(UnitSystem.self, forKey: .units) ?? .imperial
         today = try c.decodeIfPresent(WatchToday.self, forKey: .today)
         exerciseIDs = try c.decodeIfPresent([String].self, forKey: .exerciseIDs) ?? []
+        maxHeartRate = try c.decodeIfPresent(Double.self, forKey: .maxHeartRate)
     }
 
     init?(message: [String: Any]) {
@@ -245,7 +250,7 @@ enum WatchTapRelay {
         case .finished: return .finish
         case .zone(.pickUp): return .up
         case .zone(.easeOff): return .down
-        case .halfway, .repsLeft, .water, .station, .zone(.backInZone): return nil
+        case .halfway, .water, .station, .zone(.backInZone): return nil
         }
     }
 }

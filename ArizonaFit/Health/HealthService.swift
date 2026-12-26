@@ -407,21 +407,22 @@ extension HealthService {
         nutritionSnapshot = NutritionSnapshot(now: now, calendar: calendar, readings: readings)
     }
 
-    func logWater(milliliters: Double, authorized: () -> Bool) async {
+    @discardableResult
+    func logWater(milliliters: Double, requestAccessIfNeeded: Bool = true, authorized: () -> Bool) async -> Bool {
         guard isAvailable, !nutritionActionInProgress, authorized(),
-              milliliters.isFinite, milliliters > 0 else { return }
+              milliliters.isFinite, milliliters > 0 else { return false }
         nutritionActionInProgress = true
         defer { nutritionActionInProgress = false }
         let type = NutritionMetric.water.quantityType
         let date = Date()
         do {
-            if store.authorizationStatus(for: type) == .notDetermined {
+            if requestAccessIfNeeded, store.authorizationStatus(for: type) == .notDetermined {
                 try await store.requestAuthorization(toShare: [type], read: [])
             }
-            guard authorized() else { return }
+            guard authorized() else { return false }
             guard store.authorizationStatus(for: type) == .sharingAuthorized else {
                 nutritionError = String(localized: "To log water here, open Health, tap your profile, then go to Apps → Arizona Fit and turn on Water under Allow Arizona Fit to Write.")
-                return
+                return false
             }
             let sample = HKQuantitySample(type: type,
                 quantity: HKQuantity(unit: NutritionMetric.water.unit, doubleValue: milliliters),
@@ -429,8 +430,10 @@ extension HealthService {
             try await store.save(sample)
             lastWaterEntry = sample
             await refreshNutrition()
+            return true
         } catch {
             nutritionError = String(localized: "Couldn’t save water to Apple Health.")
+            return false
         }
     }
 

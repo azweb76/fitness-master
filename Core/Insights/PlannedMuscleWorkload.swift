@@ -64,10 +64,11 @@ enum DeltoidRegion {
     /// Rear lateral raise: ACE Dynamite Delts EMG study.
     static func emphasis(for exerciseID: String) -> [Self] {
         switch exerciseID {
-        case "db-front-raise": [.front]
+        case "db-front-raise", "barbell-bench-press", "db-bench-press", "db-incline-press",
+             "db-floor-press", "machine-chest-press", "band-chest-press", "push-up", "pike-push-up": [.front]
         case "db-lateral-raise": [.side]
-        case "db-rear-delt-fly": [.rear]
-        case "db-shoulder-press": [.front, .side]
+        case "db-rear-delt-fly", "cable-face-pull", "band-face-pull": [.rear]
+        case "db-shoulder-press", "machine-shoulder-press": [.front, .side]
         default: []
         }
     }

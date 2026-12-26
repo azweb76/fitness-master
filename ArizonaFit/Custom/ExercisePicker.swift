@@ -41,7 +41,7 @@ struct ExercisePicker: View {
     private var matches: [Exercise] {
         var searchFilter = filter
         if equipmentLocationID != nil { searchFilter.myEquipmentOnly = true }
-        return searchFilter.results(in: library, equipment: equipment)
+        return searchFilter.results(in: library, equipment: equipment).filter { $0.id != replacing?.exerciseID }
     }
 
     var body: some View {
@@ -80,10 +80,10 @@ struct ExercisePicker: View {
                 }
             }
             .navigationDestination(item: $showingDetails) { exercise in
-                AddExerciseDetail(exercise: exercise, initialItem: startingItem(exercise), replacing: replacing != nil,
-                                  usesSupersetRounds: replacingInSuperset, isFavorite: favorites.contains(exercise.id),
-                                  toggleFavorite: { toggleFavorite(exercise.id) }) { item in
-                    add(item, name: exercise.name)
+                ExerciseSetupView(exercise: exercise, ownedEquipment: equipment, initialItem: startingItem(exercise),
+                                  action: replacing == nil ? .add : .replace, usesSupersetRounds: replacingInSuperset,
+                                  isFavorite: favorites.contains(exercise.id), toggleFavorite: { toggleFavorite(exercise.id) }) { item in
+                    add(item, name: exercise.displayName(with: equipment))
                 }
             }
             .safeAreaInset(edge: .bottom) {
@@ -110,7 +110,7 @@ struct ExercisePicker: View {
     private var searchBar: some View {
         HStack(spacing: DesignTokens.spaceSM) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
-            TextField("Exercise or muscle", text: $filter.search)
+            TextField("Exercise, equipment, or muscle", text: $filter.search)
                 .focused($searchFocused)
                 .textInputAutocapitalization(.never)
                 .submitLabel(.search)
@@ -215,12 +215,13 @@ struct ExercisePicker: View {
     // MARK: Rows
 
     private func row(_ exercise: Exercise) -> some View {
-        HStack(spacing: DesignTokens.spaceSM) {
+        let name = exercise.displayName(with: equipment)
+        return HStack(spacing: DesignTokens.spaceSM) {
             Button {
-                add(startingItem(exercise), name: exercise.name)
+                add(startingItem(exercise), name: name)
             } label: {
                 HStack {
-                    ExerciseRow(exercise: exercise)
+                    ExerciseRow(exercise: exercise, ownedEquipment: equipment)
                         .labeledForMovement(training.profile.movementFlags(forExercise: exercise.id))
                     Spacer()
                     if favorites.contains(exercise.id) {
@@ -233,8 +234,8 @@ struct ExercisePicker: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(replacing == nil ? Text("Add \(exercise.name)") : Text("Replace with \(exercise.name)"))
-            Button("Details for \(exercise.name)", systemImage: "info.circle") {
+            .accessibilityLabel(replacing == nil ? Text("Add \(name)") : Text("Replace with \(name)"))
+            Button("Details for \(name)", systemImage: "info.circle") {
                 searchFocused = false
                 showingDetails = exercise
             }
@@ -262,10 +263,7 @@ struct ExercisePicker: View {
 
     private func add(_ item: CustomItem, name: String) {
         onAdd(item)
-        if replacing != nil {
-            dismiss()
-            return
-        }
+        if replacing != nil { return }
         addedCount += 1
         withAnimation { lastAdded = name }
     }
@@ -279,14 +277,27 @@ struct ExercisePicker: View {
 
 /// Preview an exercise and set it up before adding: sets, reps or time, weight (with the weight
 /// finder), rest, and its form notes.
-private struct AddExerciseDetail: View {
+struct ExerciseSetupView: View {
+    enum Action: Equatable {
+        case add, replace, previewWorkout
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .add: "Add to workout"
+            case .replace: "Replace exercise"
+            case .previewWorkout: "Preview workout"
+            }
+        }
+    }
+
     let exercise: Exercise
+    let ownedEquipment: Set<Equipment>
     let initialItem: CustomItem
-    let replacing: Bool
-    let usesSupersetRounds: Bool
-    let isFavorite: Bool
-    let toggleFavorite: () -> Void
-    let onAdd: (CustomItem) -> Void
+    let action: Action
+    var usesSupersetRounds = false
+    var isFavorite = false
+    var toggleFavorite: (() -> Void)?
+    let onConfirm: (CustomItem) -> Void
 
     @EnvironmentObject private var training: TrainingStore
     @Environment(\.dismiss) private var dismiss
@@ -346,7 +357,8 @@ private struct AddExerciseDetail: View {
             }
 
             if let binding = Binding($item) {
-                CustomItemEffortSection(item: binding)
+                CustomItemSetTargets(item: binding, exercise: exercise, units: units)
+                if exercise.kind == .cardio { CustomItemEffortSection(item: binding) }
             }
 
             if let demonstration = ExerciseDemonstration.demo(for: exercise.id) {
@@ -380,25 +392,28 @@ private struct AddExerciseDetail: View {
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle(exercise.name)
+        .navigationTitle(exercise.displayName(with: ownedEquipment))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button {
-                    toggleFavorite()
-                    favorite.toggle()
-                } label: {
-                    Image(systemName: favorite ? "star.fill" : "star")
+                if let toggleFavorite {
+                    Button {
+                        toggleFavorite()
+                        favorite.toggle()
+                    } label: {
+                        Image(systemName: favorite ? "star.fill" : "star")
+                    }
+                    .accessibilityLabel(favorite ? "Unfavorite" : "Favorite")
                 }
-                .accessibilityLabel(favorite ? "Unfavorite" : "Favorite")
             }
         }
         .safeAreaInset(edge: .bottom) {
             Button {
-                if let item { onAdd(item.clamped) }
-                if !replacing { dismiss() }
+                guard let item else { return }
+                onConfirm(item.clamped)
+                if action == .add { dismiss() }
             } label: {
-                Text(replacing ? "Replace exercise" : "Add to workout").font(.headline).frame(maxWidth: .infinity)
+                Text(action.title).font(.headline).frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)

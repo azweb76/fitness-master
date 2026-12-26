@@ -36,13 +36,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arizona Fit connects to your Bluetooth heart-rate sensor to show your heart rate during workouts."
+            "value" : "Arizona Fit uses Bluetooth to show live readings from your heart-rate sensor or fitness machine and save workout metrics."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arizona Fit se conecta a tu sensor Bluetooth de frecuencia cardiaca para mostrarla durante los entrenamientos."
+            "value" : "Arizona Fit usa Bluetooth para mostrar en directo los datos de tu sensor de frecuencia cardiaca o máquina de ejercicio y guardar los datos del entrenamiento."
           }
         }
       }

@@ -41,6 +41,25 @@ final class WorkoutWeightReviewTests: XCTestCase {
         XCTAssertTrue(TrainingMerge.merge(local: newer, remote: original).workouts.isEmpty)
     }
 
+    func testLoggedRepsAndWeightCorrectionsMergeWithoutOverwritingEachOther() throws {
+        let original = try makeWorkout()
+        var repsDevice = TrainingData()
+        var weightDevice = TrainingData()
+        repsDevice.workouts = [original]
+        weightDevice.workouts = [original]
+        XCTAssertTrue(repsDevice.workouts[0].correctSet(at: 0, reps: 8, weight: 50, units: .imperial, now: original.date + 100))
+        XCTAssertTrue(weightDevice.workouts[0].correctSet(at: 0, reps: 10, weight: 45, units: .imperial, now: original.date + 200))
+        let merged = TrainingMerge.merge(local: repsDevice, remote: weightDevice)
+        let saved = try XCTUnwrap(merged.workouts.first)
+        XCTAssertEqual(saved.log.first?.result?.reps, 8)
+        XCTAssertEqual(saved.log.first?.result?.weight, 45)
+        XCTAssertEqual(saved.summary.volume, 360)
+        XCTAssertEqual(saved.summary.completedSets, original.summary.completedSets)
+        XCTAssertEqual(saved.date, original.date)
+        XCTAssertEqual(TrainingMerge.merge(local: weightDevice, remote: repsDevice).workouts, merged.workouts)
+        XCTAssertFalse(weightDevice.workouts[0].correctSet(at: 0, reps: -1, weight: 45, units: .imperial, now: original.date + 300))
+    }
+
     private func makeWorkout() throws -> CompletedWorkout {
         let plan = WorkoutPlan(title: "Lift", blocks: [
             .straightSets("goblet-squat", count: 1, target: .reps(10), recovery: .none)

@@ -34,16 +34,22 @@ struct XPBar: View {
     }
 }
 
-// MARK: - Level, badges and trek
+// MARK: - Level and badges
 
-/// Everything that rewards showing up: level and XP, streak shields, the Arizona trek and badges.
+/// Everything that rewards showing up: level and XP, streak shields and badges.
 struct MotivationView: View {
     @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var training: TrainingStore
     @EnvironmentObject private var health: HealthService
 
     var body: some View {
-        let status = app.motivation()
+        TimelineView(.periodic(from: .now, by: 60)) { context in
+            details(status: app.motivation(now: max(context.date, .now)))
+        }
+        .navigationTitle("Level & badges")
+    }
+
+    private func details(status: MotivationStatus) -> some View {
         List {
             Section {
                 HStack(spacing: DesignTokens.spaceMD) {
@@ -57,8 +63,14 @@ struct MotivationView: View {
                     }
                 }
                 .padding(.vertical, DesignTokens.spaceXXS)
+                if let loss = status.nextXPLoss {
+                    XPInactivityWarning(loss: loss)
+                }
             } footer: {
-                Text("Every workout earns XP: 10 plus 2 a minute. Hitting your daily goal adds 25, a personal record 30, a challenge day 20 and each badge 100.")
+                VStack(alignment: .leading, spacing: DesignTokens.spaceXS) {
+                    Text("Every workout earns XP: 10 plus 2 a minute. Hitting your daily goal adds 25, a personal record 30, a challenge day 20 and each badge 100.")
+                    Text("After 3 full days without a workout, you lose 10 XP. The daily loss increases by 5 XP until you log another workout or reach zero XP.")
+                }
             }
 
             Section {
@@ -79,18 +91,6 @@ struct MotivationView: View {
                 Text("Work out on 3 days in a week to earn a shield (you can keep 2). One rest day between workouts is always free; after that, each missed day uses a shield instead of ending your streak.")
             }
 
-            Section {
-                NavigationLink {
-                    TrekView(position: status.trek)
-                } label: {
-                    TrekSummaryRow(position: status.trek)
-                }
-            } header: {
-                Text("Arizona trek")
-            } footer: {
-                Text("Every workout minute, from any app, moves you a tenth of a mile from Tucson toward the Grand Canyon.")
-            }
-
             Section("Badges · \(status.badges.count) of \(Badge.allCases.count)") {
                 BadgeGrid(earned: status.badges)
                     .listRowInsets(EdgeInsets(top: DesignTokens.spaceSM, leading: DesignTokens.spaceSM,
@@ -98,7 +98,20 @@ struct MotivationView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle("Level & badges")
+    }
+}
+
+struct XPInactivityWarning: View {
+    let loss: XPRules.InactivityLoss
+
+    var body: some View {
+        Label {
+            Text("Log a workout before \(loss.date, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()) to avoid losing \(loss.points) XP.")
+                .font(.subheadline.weight(.medium))
+        } icon: {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(DesignTokens.partial)
+        }
     }
 }
 
@@ -174,95 +187,10 @@ struct BadgeTile: View {
     }
 }
 
-// MARK: - Trek
-
-struct TrekSummaryRow: View {
-    @EnvironmentObject private var training: TrainingStore
-    let position: TrekPosition
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: DesignTokens.spaceXS) {
-            HStack {
-                Label(position.current.name, systemImage: position.current.symbol)
-                    .font(.headline)
-                Spacer()
-                Text("\(training.profile.units.trekDistance(position.miles)) of \(training.profile.units.trekDistance(ArizonaTrek.length))")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-            }
-            XPBar(progress: position.progress)
-            Text("\(training.profile.units.trekDistance(position.milesToNext, rounding: .up)) to \(position.next.name)")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-    }
-}
-
-/// The trail from Tucson to the Grand Canyon: stops reached, where you are, and what's next.
-struct TrekView: View {
-    let position: TrekPosition
-
-    var body: some View {
-        List {
-            Section {
-                TrekSummaryRow(position: position)
-                if position.completedTreks > 0 {
-                    Label("Treks finished: \(position.completedTreks)", systemImage: "flag.checkered")
-                }
-            }
-            Section("The trail") {
-                ForEach(ArizonaTrek.stops) { stop in
-                    TrekStopRow(stop: stop, reached: position.miles >= stop.mile,
-                                isNext: stop.id == position.next.id && position.miles < stop.mile,
-                                milesAway: stop.mile - position.miles)
-                }
-            }
-        }
-        .listStyle(.insetGrouped)
-        .navigationTitle("Arizona trek")
-    }
-}
-
-struct TrekStopRow: View {
-    @EnvironmentObject private var training: TrainingStore
-    let stop: TrekStop
-    let reached: Bool
-    let isNext: Bool
-    let milesAway: Double
-
-    var body: some View {
-        HStack(alignment: .top, spacing: DesignTokens.spaceSM) {
-            Image(systemName: reached ? stop.symbol : "mappin")
-                .font(.headline)
-                .foregroundStyle(reached ? Color.white : Color.secondary)
-                .frame(width: 36, height: 36)
-                .background(Circle().fill(reached ? DesignTokens.partial : Color.secondary.opacity(0.15)))
-            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
-                HStack {
-                    Text(stop.name).font(.headline)
-                    Spacer()
-                    Text(training.profile.units.trekDistance(stop.mile)).font(.caption).foregroundStyle(.secondary).monospacedDigit()
-                }
-                if reached {
-                    Text(LocalizedStringKey(stop.fact)).font(.subheadline).foregroundStyle(.secondary)
-                } else if isNext {
-                    Text("Next stop · \(training.profile.units.trekDistance(milesAway, rounding: .up)) to go").font(.subheadline).foregroundStyle(DesignTokens.accent)
-                } else {
-                    Text("Locked").font(.subheadline).foregroundStyle(.tertiary)
-                }
-            }
-        }
-        .padding(.vertical, DesignTokens.spaceXXS)
-        .accessibilityElement(children: .combine)
-    }
-}
-
 // MARK: - Finish screen
 
-/// What the workout earned: XP and level, new badges, trek stops, records and the streak.
+/// What the workout earned: XP and level, new badges, records and the streak.
 struct CelebrationCard: View {
-    @EnvironmentObject private var training: TrainingStore
     let celebration: Celebration
     @State private var shownProgress: Double = 0
 
@@ -309,18 +237,6 @@ struct CelebrationCard: View {
                       systemImage: "trophy.fill")
                     .font(.subheadline)
             }
-            if let stop = celebration.newStops.last {
-                VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
-                    Label("You reached \(stop.name)!", systemImage: stop.symbol)
-                        .font(.subheadline.weight(.semibold))
-                    Text(LocalizedStringKey(stop.fact)).font(.caption).foregroundStyle(.secondary)
-                }
-            } else {
-                Label("\(training.profile.units.trekDistance(celebration.trek.milesToNext, rounding: .up)) to \(celebration.trek.next.name) on your Arizona trek",
-                      systemImage: "map.fill")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
         }
         .fmCard()
         .onAppear {
@@ -335,9 +251,9 @@ struct CelebrationCard: View {
         return Double(celebration.xpGained) / Double(celebration.level.xpForLevel)
     }
 
-    /// Something worth confetti: a level, a badge, a stop or a record.
+    /// Something worth confetti: a level, a badge or a record.
     static func isBig(_ celebration: Celebration) -> Bool {
-        celebration.leveledUp || !celebration.newBadges.isEmpty || !celebration.newStops.isEmpty || !celebration.newRecords.isEmpty
+        celebration.leveledUp || !celebration.newBadges.isEmpty || !celebration.newRecords.isEmpty
     }
 }
 
@@ -395,12 +311,5 @@ struct ConfettiView: View {
                 done = true
             }
         }
-    }
-}
-
-private extension UnitSystem {
-    func trekDistance(_ miles: Double, rounding: FloatingPointRoundingRule = .down) -> String {
-        let distance = displayDistance(meters: miles * Self.metersPerMile)
-        return "\(Int(distance.rounded(rounding)).formatted()) \(distanceUnit)"
     }
 }

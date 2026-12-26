@@ -1,18 +1,35 @@
 import SwiftUI
 
 struct PlansView: View {
+    @EnvironmentObject private var training: TrainingStore
+    @Environment(\.calendar) private var calendar
     @State private var creatingAIDraft = false
+    @State private var pendingDeletion: ListDeletion<CustomTrainingPlan>?
+    @State private var deleteFailed = false
 
     var body: some View {
-        List { CustomTrainingPlansSection() }
-            .navigationTitle("Plans")
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button("Create with AI", systemImage: "sparkles") { creatingAIDraft = true }
-                        .labelStyle(.iconOnly)
-                }
+        List {
+            CustomTrainingPlansSection { plan in
+                pendingDeletion = .init(item: plan, name: plan.name, generation: training.generation)
             }
-            .sheet(isPresented: $creatingAIDraft) { AITrainingDraftView(mode: .plan) }
+        }
+        .navigationTitle("Plans")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button("Create with AI", systemImage: "sparkles") { creatingAIDraft = true }
+                    .labelStyle(.iconOnly)
+            }
+        }
+        .sheet(isPresented: $creatingAIDraft) { AITrainingDraftView(mode: .plan) }
+        .confirmListDeletion($pendingDeletion, training: training,
+                             message: "Upcoming workouts from this plan will leave the calendar. Your saved workouts and training history are kept.") { plan in
+            if !training.deleteCustomTrainingPlan(plan, calendar: calendar) { deleteFailed = true }
+        }
+        .alert("Couldn’t delete the plan", isPresented: $deleteFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(training.saveError ?? String(localized: "Reopen the plan and try again."))
+        }
     }
 }
 

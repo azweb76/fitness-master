@@ -12,8 +12,6 @@ enum CoachCue: Hashable, Sendable {
     case countdown(Int)
     /// Half of a long timed set is done.
     case halfway
-    /// Reps left in the set, from the watch's count: 3, 2, 1.
-    case repsLeft(Int)
     case water
     /// Heart rate drifted out of the target zone, or came back.
     case zone(ZoneNudge)
@@ -25,7 +23,7 @@ enum CoachDetail: String, CaseIterable {
 
     func includes(_ cue: CoachCue) -> Bool {
         switch (self, cue) {
-        case (.minimal, .halfway), (.minimal, .repsLeft), (.minimal, .station):
+        case (.minimal, .halfway), (.minimal, .station):
             return false
         default:
             return true
@@ -53,7 +51,6 @@ struct CoachTracker: Sendable {
     private var phaseLength = 0
     private var spokenCountdowns: Set<Int> = []
     private var spokeHalfway = false
-    private var spokenRepsLeft: Set<Int> = []
 
     /// Timed sets and rests at least this long get "10 seconds".
     static let tenSecondWarningMin = 20
@@ -62,14 +59,13 @@ struct CoachTracker: Sendable {
 
     init() {}
 
-    mutating func cues(engine: WorkoutEngine, now: Date, countedReps: Int? = nil) -> [CoachCue] {
+    mutating func cues(engine: WorkoutEngine, now: Date) -> [CoachCue] {
         let key = Self.key(engine)
         var cues: [CoachCue] = []
         if key != phaseKey {
             phaseKey = key
             spokenCountdowns = []
             spokeHalfway = false
-            spokenRepsLeft = []
             phaseLength = Int((engine.remainingSeconds(at: now) ?? 0).rounded(.up))
             if let station = Self.newStation(engine) { cues.append(.station(station)) }
             if let opening = Self.opening(engine, now: now) { cues.append(opening) }
@@ -84,13 +80,6 @@ struct CoachTracker: Sendable {
                     cues.append(.halfway)
                 }
                 cues += countdown(remaining: remaining)
-            }
-            if case .reps(let target) = planned.target, let counted = countedReps, counted > 0 {
-                let left = target - counted
-                if (1...3).contains(left), !spokenRepsLeft.contains(left) {
-                    spokenRepsLeft.insert(left)
-                    cues.append(.repsLeft(left))
-                }
             }
         case .resting:
             if let remaining = engine.remainingSeconds(at: now) {

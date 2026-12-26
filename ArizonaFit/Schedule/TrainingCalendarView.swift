@@ -349,7 +349,9 @@ struct CalendarSessionView: View {
                                        ?? String(localized: "Unavailable"))
                     }
                     if canStart {
-                        Button(entry.day > today ? "Do workout early" : "Preview workout") { app.start(session) }
+                        Button(entry.day > today ? "Do workout early" : "Start") {
+                            app.start(session, skipPreview: entry.day <= today)
+                        }
                     }
                 }
                 if canStart {

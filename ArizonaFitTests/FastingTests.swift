@@ -88,8 +88,13 @@ final class FastingTests: XCTestCase {
         XCTAssertEqual(state.active?.goalHours, 12)
         XCTAssertEqual(state.active?.progress(at: tuesday + 6 * 3600), 0.5)
         XCTAssertEqual(state.completedThisWeek(at: tuesday + 12 * 3600, calendar: calendar), 0)
-        state.end(at: tuesday + 12 * 3600)
-        XCTAssertEqual(state.completedThisWeek(at: tuesday + 12 * 3600, calendar: calendar), 1)
+        let later = tuesday + 13 * 3600
+        XCTAssertEqual(state.active?.progress(at: later), 1)
+        XCTAssertEqual(state.active?.elapsed(at: later), 13 * 3600)
+        XCTAssertEqual(state.completedThisWeek(at: later, calendar: calendar), 0)
+        state.end(at: later)
+        XCTAssertEqual(state.history.last?.endedAt, later)
+        XCTAssertEqual(state.completedThisWeek(at: later, calendar: calendar), 1)
         XCTAssertNil(state.active)
     }
 
@@ -119,6 +124,141 @@ final class FastingTests: XCTestCase {
         XCTAssertEqual(ReminderScheduler.fastingRequests(for: state, now: now + 3600).count, 2)
         state.isEnabled = false
         XCTAssertTrue(ReminderScheduler.fastingRequests(for: state, now: now + 3600).isEmpty)
+    }
+
+    func testDiscardingAnActiveFastPreservesHistoryAndClearsItsGoalReminder() throws {
+        let start = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 21, hour: 19)))
+        var state = FastingState()
+        state.isEnabled = true
+        state.remindAtGoal = true
+        state.start(at: start, calendar: calendar)
+        state.end(at: start + 12 * 3600)
+        let history = state.history
+        let nextStart = start + 24 * 3600
+        state.start(at: nextStart, calendar: calendar)
+        let active = try XCTUnwrap(state.active)
+        state.cancel(try XCTUnwrap(history.last).fast)
+        XCTAssertEqual(state.active, active)
+        XCTAssertNotNil(state.goalReminderDate(after: nextStart))
+
+        state.cancel(active)
+
+        XCTAssertNil(state.active)
+        XCTAssertNil(state.goalReminderDate(after: nextStart))
+        XCTAssertEqual(state.history, history)
+        XCTAssertEqual(state.completedThisWeek(at: nextStart + 12 * 3600, calendar: calendar), 1)
+    }
+
+    func testManualTimesUseActualWeekdayAndUpdateGoalAndWeeklyCount() throws {
+        let monday = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 21, hour: 20)))
+        let goal = monday + 10 * 3600
+        var state = FastingState()
+        state.isEnabled = true
+        state.remindAtGoal = true
+        state.plannedWeekdays = [2]
+        state.setDuration(10, on: 2)
+
+        XCTAssertTrue(state.log(.start(monday), now: monday + 5 * 3600, calendar: calendar))
+        let active = try XCTUnwrap(state.active)
+        XCTAssertEqual(active.goalHours, 10)
+        XCTAssertEqual(state.goalReminderDate(after: monday + 5 * 3600), goal)
+        XCTAssertTrue(state.log(.end(active, goal), now: goal + 2 * 3600, calendar: calendar))
+        XCTAssertEqual(state.history.last?.endedAt, goal)
+        XCTAssertNil(state.goalReminderDate(after: monday))
+        XCTAssertEqual(state.completedThisWeek(at: goal + 2 * 3600, calendar: calendar), 1)
+    }
+
+    func testManualHistoryStaysOrderedAndRejectsInvalidOrOverlappingTimes() throws {
+        let now = Date(timeIntervalSince1970: 1_792_000_000)
+        let recentStart = now - 14 * 3600
+        let recentEnd = now - 3600
+        let earlierStart = now - 30 * 3600
+        let earlierEnd = now - 18 * 3600
+        var state = FastingState()
+        state.isEnabled = true
+
+        XCTAssertTrue(state.log(.completed(start: recentStart, end: recentEnd), now: now))
+        XCTAssertTrue(state.log(.completed(start: earlierStart, end: earlierEnd), now: now))
+        XCTAssertEqual(state.history.map(\.endedAt), [earlierEnd, recentEnd])
+        XCTAssertTrue(state.history.allSatisfy(\.metGoal))
+        XCTAssertFalse(state.log(.completed(start: earlierStart, end: recentEnd), now: now))
+        XCTAssertFalse(state.log(.completed(start: recentEnd, end: recentStart), now: now))
+        XCTAssertFalse(state.log(.completed(start: recentEnd, end: now + 1), now: now))
+        XCTAssertFalse(state.log(.start(earlierStart), now: now))
+        XCTAssertFalse(state.log(.start(now + 1), now: now))
+
+        XCTAssertTrue(state.log(.start(recentEnd), now: now))
+        let firstFast = try XCTUnwrap(state.active)
+        XCTAssertFalse(state.log(.end(firstFast, recentEnd - 1), now: now))
+        XCTAssertFalse(state.log(.end(firstFast, now + 1), now: now))
+        XCTAssertTrue(state.log(.end(firstFast, now - 60), now: now))
+        XCTAssertTrue(state.log(.start(now - 30), now: now))
+        XCTAssertFalse(state.log(.end(firstFast, now), now: now))
+        XCTAssertEqual(state.active?.startedAt, now - 30)
+    }
+
+    @MainActor
+    func testWatchCommandsUseSharedTimerAndRejectStaleRevisions() throws {
+        let suite = "FastingWatchTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let monday = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 21, hour: 19)))
+        let store = FastingStore(defaults: defaults)
+        store.state.isEnabled = true
+        store.state.plannedWeekdays = [2]
+        store.state.setDuration(10, on: 2)
+        let before = store.watchSnapshot(at: monday, calendar: calendar)
+        let start = WatchFastingCommand(action: .start, revision: before.revision)
+        XCTAssertTrue(store.apply(start, at: monday, calendar: calendar))
+        XCTAssertFalse(store.apply(start, at: monday + 60, calendar: calendar))
+
+        let reopened = FastingStore(defaults: defaults)
+        let active = reopened.watchSnapshot(at: monday, calendar: calendar)
+        XCTAssertEqual(active.startedAt, monday)
+        XCTAssertEqual(active.goalDate, monday + 10 * 3600)
+        XCTAssertEqual(active.activeProgress(at: monday + 5 * 3600), 0.5)
+        let end = WatchFastingCommand(action: .end, revision: active.revision)
+        XCTAssertTrue(reopened.apply(end, at: monday + 10 * 3600, calendar: calendar))
+        XCTAssertFalse(reopened.apply(end, at: monday + 10 * 3600 + 60, calendar: calendar))
+        let after = reopened.watchSnapshot(at: monday + 10 * 3600, calendar: calendar)
+        XCTAssertNil(after.startedAt)
+        XCTAssertEqual(after.completedCount(at: monday + 10 * 3600), 1)
+        XCTAssertEqual(after.completedCount(at: monday + 7 * 24 * 3600), 0)
+
+        let tuesday = monday + 24 * 3600
+        XCTAssertTrue(reopened.apply(WatchFastingCommand(action: .start, revision: after.revision), at: tuesday, calendar: calendar))
+        let stale = WatchFastingCommand(action: .cancel, revision: active.revision)
+        XCTAssertFalse(reopened.apply(stale, at: tuesday, calendar: calendar))
+        let current = reopened.watchSnapshot(at: tuesday, calendar: calendar)
+        let cancel = WatchFastingCommand(action: .cancel, revision: current.revision)
+        let decoded = try XCTUnwrap(WatchFastingCommand(message: cancel.message))
+        XCTAssertTrue(reopened.apply(decoded, at: tuesday + 13 * 3600, calendar: calendar))
+        XCTAssertFalse(reopened.apply(decoded, at: tuesday + 13 * 3600, calendar: calendar))
+        let restored = FastingStore(defaults: defaults)
+        XCTAssertNil(restored.state.active)
+        XCTAssertEqual(restored.state.history.count, 1)
+        XCTAssertEqual(restored.watchSnapshot(at: tuesday + 13 * 3600, calendar: calendar).completedThisWeek, 1)
+    }
+
+    func testWatchComplicationKeepsGoalAndWeekBoundaryInTimeline() throws {
+        let now = Date(timeIntervalSince1970: 1_792_000_000)
+        let start = now - 4 * 3600
+        let goal = now + 4 * 3600
+        let weekEnd = now + 3600
+        let snapshot = WatchFastingSnapshot(revision: 1, isEnabled: true, startedAt: start, goalDate: goal,
+                                            weeklyGoal: 2, completedThisWeek: 1,
+                                            week: DateInterval(start: start, end: weekEnd))
+        let suite = "FastingComplicationTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        snapshot.save(to: defaults)
+        let restored = try XCTUnwrap(WatchFastingSnapshot.load(from: defaults))
+
+        XCTAssertEqual(restored.complicationDates(startingAt: now),
+                       [now, weekEnd, now + 2 * 3600, now + 3 * 3600, goal])
+        XCTAssertEqual(restored.completedCount(at: weekEnd), 0)
+        XCTAssertEqual(restored.activeProgress(at: goal), 1)
+        XCTAssertEqual(restored.complicationDates(startingAt: goal), [goal])
     }
 
     @MainActor

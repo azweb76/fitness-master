@@ -7,41 +7,32 @@ struct WorkoutHeartRateSection: View {
     let start: Date
     let end: Date
     var saved: HeartRateStats?
+    var echoTrace: EchoWorkoutTrace?
     @EnvironmentObject private var health: HealthService
-    @State private var samples: [HeartRateSample] = []
+    @State private var healthSamples: [HeartRateSample] = []
     @State private var loaded = false
 
+    private var samples: [HeartRateSample] {
+        healthSamples.isEmpty ? echoTrace?.heartRate ?? [] : healthSamples
+    }
     private var stats: HeartRateStats? { HeartRateStats(samples: samples) ?? saved }
+    private var powerSamples: [EchoPowerSample] { echoTrace?.power ?? [] }
+    private var showsPower: Bool { !powerSamples.isEmpty }
+    private var timeline: ClosedRange<Date> { start...max(end, start.addingTimeInterval(1)) }
 
     var body: some View {
         Section {
+            if showsPower, stats != nil { Text("Heart rate (bpm)").font(.subheadline.weight(.semibold)) }
             if let stats {
                 HStack {
                     stat("Average", stats.average)
                     stat("Max", stats.max)
                     stat("Min", stats.min)
                 }
-                if samples.count > 1 {
-                    Chart(samples, id: \.date) { sample in
-                        LineMark(x: .value("Time", sample.date), y: .value("BPM", sample.bpm))
-                            .foregroundStyle(.red)
-                            .interpolationMethod(.monotone)
-                    }
-                    .chartYScale(domain: max(40, stats.min - 10)...(stats.max + 10))
-                    .chartXAxis {
-                        AxisMarks(values: .automatic(desiredCount: 4)) { _ in
-                            AxisValueLabel(format: .dateTime.hour().minute(), anchor: .top, orientation: .horizontal)
-                        }
-                    }
-                    .chartYAxis {
-                        AxisMarks(position: .trailing) {
-                            AxisGridLine()
-                            AxisTick()
-                            AxisValueLabel(anchor: .leading, orientation: .horizontal)
-                        }
-                    }
-                    .frame(height: 160)
-                    .accessibilityLabel("Heart rate chart, average \(Int(stats.average)) beats per minute")
+                if showsPower, !samples.isEmpty {
+                    heartRateChart(stats).chartXScale(domain: timeline)
+                } else if samples.count > 1 {
+                    heartRateChart(stats)
                 }
             } else if loaded {
                 Text(health.hasRequestedAccess
@@ -52,12 +43,89 @@ struct WorkoutHeartRateSection: View {
             } else {
                 ProgressView()
             }
+            if showsPower {
+                VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
+                    Text("Echo power (watts)").font(.subheadline.weight(.semibold))
+                    powerChart
+                }
+            }
         } header: {
-            Label("Heart rate", systemImage: "heart.fill")
+            Label(showsPower ? "Heart rate and power" : "Heart rate", systemImage: "heart.fill")
         }
         .task {
-            samples = await health.heartRateSamples(from: start, to: end)
+            healthSamples = await health.heartRateSamples(from: start, to: end)
             loaded = true
+        }
+    }
+
+    private func heartRateChart(_ stats: HeartRateStats) -> some View {
+        Chart(samples, id: \.date) { sample in
+            if samples.count == 1 {
+                PointMark(x: .value("Time", sample.date), y: .value("BPM", sample.bpm))
+                    .foregroundStyle(.red)
+            } else {
+                LineMark(x: .value("Time", sample.date), y: .value("BPM", sample.bpm))
+                    .foregroundStyle(.red)
+                    .interpolationMethod(.monotone)
+            }
+        }
+        .chartYScale(domain: max(showsPower ? 30 : 40, stats.min - 10)...(stats.max + 10))
+        .chartXAxis { timeAxis }
+        .chartYAxis {
+            AxisMarks(position: .trailing) { mark in
+                AxisGridLine()
+                AxisTick()
+                AxisValueLabel(anchor: .leading, orientation: .horizontal) {
+                    if let value = mark.as(Double.self) {
+                        Text(value.formatted()).frame(width: showsPower ? 38 : nil, alignment: .leading)
+                    }
+                }
+            }
+        }
+        .frame(height: 160)
+        .accessibilityLabel("Heart rate chart, average \(Int(stats.average)) beats per minute")
+    }
+
+    private var powerChart: some View {
+        let segmentCounts = Dictionary(grouping: powerSamples, by: \.segment).mapValues(\.count)
+        let machines = Set(powerSamples.map(\.machine))
+        return Chart(powerSamples, id: \.date) { sample in
+            if segmentCounts[sample.segment] == 1 {
+                PointMark(x: .value("Time", sample.date), y: .value("Watts", sample.watts))
+                    .foregroundStyle(by: .value("Echo machine", sample.machine.equipment.displayName))
+            } else {
+                LineMark(x: .value("Time", sample.date), y: .value("Watts", sample.watts),
+                         series: .value("Interval", sample.segment))
+                    .foregroundStyle(by: .value("Echo machine", sample.machine.equipment.displayName))
+            }
+        }
+        .chartXScale(domain: timeline)
+        .chartYScale(domain: 0...max(10, powerSamples.map(\.watts).max() ?? 0))
+        .chartLegend(machines.count > 1 ? .visible : .hidden)
+        .chartXAxis { timeAxis }
+        .chartYAxis {
+            AxisMarks(position: .trailing) { mark in
+                AxisGridLine()
+                AxisTick()
+                AxisValueLabel(anchor: .leading, orientation: .horizontal) {
+                    if let value = mark.as(Int.self) { Text(value.formatted()).frame(width: 38, alignment: .leading) }
+                }
+            }
+        }
+        .frame(height: 160)
+        .accessibilityLabel("Echo power chart in watts")
+    }
+
+    @AxisContentBuilder
+    private var timeAxis: some AxisContent {
+        AxisMarks(values: .automatic(desiredCount: 4)) { mark in
+            if showsPower, let date = mark.as(Date.self) {
+                AxisValueLabel(anchor: .top, orientation: .horizontal) {
+                    Text(ActiveWorkoutView.clock(date.timeIntervalSince(start)))
+                }
+            } else {
+                AxisValueLabel(format: .dateTime.hour().minute(), anchor: .top, orientation: .horizontal)
+            }
         }
     }
 

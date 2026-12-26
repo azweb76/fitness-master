@@ -23,12 +23,6 @@ final class CoachCuesTests: XCTestCase {
                        [.startSet(exerciseID: "goblet-squat", set: 1, of: 2, target: .reps(10), weight: 25)])
         XCTAssertEqual(coach.cues(engine: engine, now: at(1)), [])
 
-        // The watch counts: 3 more, 2 more, last one, each once.
-        XCTAssertEqual(coach.cues(engine: engine, now: at(10), countedReps: 7), [.repsLeft(3)])
-        XCTAssertEqual(coach.cues(engine: engine, now: at(11), countedReps: 8), [.repsLeft(2)])
-        XCTAssertEqual(coach.cues(engine: engine, now: at(12), countedReps: 9), [.repsLeft(1)])
-        XCTAssertEqual(coach.cues(engine: engine, now: at(13), countedReps: 9), [])
-
         // Rest: announced once, then 10 seconds and 3, 2, 1.
         engine.completeSet(SetResult(reps: 10, weight: 25), at: at(20))
         XCTAssertEqual(coach.cues(engine: engine, now: at(20)),
@@ -86,9 +80,7 @@ final class CoachCuesTests: XCTestCase {
         XCTAssertTrue(CoachDetail.minimal.includes(.water))
         XCTAssertTrue(CoachDetail.minimal.includes(.zone(.easeOff)))
         XCTAssertFalse(CoachDetail.minimal.includes(.halfway))
-        XCTAssertFalse(CoachDetail.minimal.includes(.repsLeft(2)))
         XCTAssertTrue(CoachDetail.standard.includes(.halfway))
-        XCTAssertTrue(CoachDetail.detailed.includes(.repsLeft(2)))
         XCTAssertEqual([10, 3, 2, 1].filter(CoachCountdown.off.includes), [])
         XCTAssertEqual([10, 3, 2, 1].filter(CoachCountdown.finalSeconds.includes), [3, 2, 1])
         XCTAssertEqual([10, 3, 2, 1].filter(CoachCountdown.tenAndFinal.includes), [10, 3, 2, 1])

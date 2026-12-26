@@ -16,7 +16,8 @@ struct ExerciseFilter: Hashable, Sendable {
         if let muscle, !ExerciseFilter.primaryMuscles(of: exercise).contains(muscle) { return false }
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
         if !query.isEmpty {
-            let haystack = [exercise.name, String(localized: String.LocalizationValue(exercise.name)),
+            let haystack = [exercise.name, exercise.displayName(with: equipment),
+                            String(localized: String.LocalizationValue(exercise.name)),
                             FormGuides.guide(for: exercise.id)?.works ?? ""].joined(separator: " ")
             return query.split(separator: " ").allSatisfy { haystack.localizedCaseInsensitiveContains($0) }
         }
@@ -29,7 +30,7 @@ struct ExerciseFilter: Hashable, Sendable {
         filtersOnly.search = ""
         let eligible = library.exercises.filter { filtersOnly.matches($0, equipment: equipment) }
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
-        let named = ExerciseMatcher.matches(query, in: library)
+        let named = ExerciseMatcher.matches(query, in: library, equipment: equipment)
         let eligibleIDs = Set(eligible.map(\.id))
         let namedMatches = named.filter { eligibleIDs.contains($0.id) }
         let namedIDs = Set(namedMatches.map(\.id))

@@ -124,6 +124,37 @@ final class ZoneTwoTests: XCTestCase {
         XCTAssertFalse(ZoneTwo.isSteady(other))
     }
 
+    func testCardioTargetsFollowTheActiveExerciseAndSurviveSync() throws {
+        var walk = CustomItem(exerciseID: ExerciseLibrary.ID.briskWalk, sets: 1,
+                              goal: .seconds(60), restSeconds: 30)
+        walk.targetHeartRateZone = 2
+        var bike = CustomItem(exerciseID: "stationary-bike", sets: 1, goal: .seconds(60), restSeconds: 0)
+        bike.targetHeartRateZone = 4
+        let pushUp = CustomItem(exerciseID: "push-up", sets: 1, goal: .reps(10), restSeconds: 0)
+        let workout = CustomWorkout(name: "Cardio and strength", items: [walk, bike, pushUp])
+        let option = WatchWorkoutOption(title: workout.name, detail: "", plan: workout.plan)
+        var context = WatchContext(next: option, quick: [], units: .imperial)
+        context.maxHeartRate = 180
+        let synced = try XCTUnwrap(WatchContext(message: context.message()))
+        XCTAssertEqual(synced.maxHeartRate, 180)
+        var engine = WorkoutEngine(plan: try XCTUnwrap(synced.next?.plan))
+        engine.start(at: t0)
+        XCTAssertEqual(engine.activeHeartRateZone, 2)
+        engine.selectHeartRateZone(nil, forBlock: 0)
+        XCTAssertNil(engine.activeHeartRateZone)
+        engine.selectHeartRateZone(3, forBlock: 0)
+        XCTAssertEqual(engine.activeHeartRateZone, 3)
+        engine.completeSet(SetResult(durationSeconds: 40), at: at(40))
+        XCTAssertNil(engine.activeHeartRateZone)
+        engine.skipRest(at: at(50))
+        XCTAssertEqual(engine.activeHeartRateZone, 4)
+        engine.selectHeartRateZone(5, forBlock: 0)
+        XCTAssertEqual(engine.activeHeartRateZone, 4)
+        engine.completeSet(SetResult(durationSeconds: 60), at: at(110))
+        engine.selectHeartRateZone(5, forBlock: 2)
+        XCTAssertNil(engine.activeHeartRateZone)
+    }
+
     func testMinutesThisWeekCountZoneTwoOnly() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "America/Phoenix")!

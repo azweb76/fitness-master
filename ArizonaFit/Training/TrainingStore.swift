@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import Darwin
 
 /// Owns `TrainingData` and saves it to disk after every change.
 @MainActor
@@ -26,6 +27,8 @@ final class TrainingStore: ObservableObject {
     private let savedPlansOnly: Bool
     private let generator = ProgramGenerator()
     private var pendingWatchWorkouts: [UUID: CompletedWorkout] = [:]
+    private var saveRevision = UUID()
+    private var pendingBackgroundSave: (id: UUID, task: Task<BackgroundUpdateResult, Never>)?
 
     // A load invalidates operations started under the previous profile.
     private(set) var generation = UUID()
@@ -82,6 +85,11 @@ final class TrainingStore: ObservableObject {
         retryWatchWorkouts()
         onProfileLoad?()
         refreshMilestoneAwards()
+    }
+
+    func startXPDecayIfNeeded(now: Date = Date()) {
+        guard data.hasCompletedOnboarding, data.xpDecayStartedAt == nil else { return }
+        update { $0.xpDecayStartedAt = now }
     }
 
     func retryLoad() { load(file: file, isPrimaryUser: isPrimaryUser) }
@@ -219,6 +227,16 @@ final class TrainingStore: ObservableObject {
             change(&$0.profile)
             $0.profileUpdatedAt = Date()
         }
+    }
+
+    @discardableResult
+    func updateProfileInBackground(_ change: @escaping @Sendable (inout TrainingProfile) -> Void) async -> Bool {
+        let now = Date()
+        return await updateInBackground(now: now) {
+            change(&$0.profile)
+            $0.profileUpdatedAt = now
+            return true
+        } != .failed
     }
 
     func isEquipmentLocationUsedByWorkouts(_ id: String) -> Bool {
@@ -586,6 +604,14 @@ final class TrainingStore: ObservableObject {
         return update { $0.workouts.append(workout) }
     }
 
+    func recordInBackground(_ workout: CompletedWorkout) async -> Bool {
+        await updateInBackground {
+            guard !$0.hasHandled(workout) else { return false }
+            $0.workouts.append(workout)
+            return true
+        } == .saved
+    }
+
     @discardableResult
     func markProgramSessionComplete(_ id: UUID, now: Date = Date()) -> Bool {
         guard log.programStatus(for: id) == .partial,
@@ -606,13 +632,34 @@ final class TrainingStore: ObservableObject {
         }
     }
 
+    func correctLoggedSet(in id: UUID, at index: Int, expected: LoggedSet, generation: UUID,
+                          reps: Int?, weight: Double?, units: UnitSystem, now: Date = Date()) -> Bool {
+        guard generation == self.generation,
+              let workoutIndex = data.workouts.firstIndex(where: { $0.id == id }) else { return false }
+        var workout = data.workouts[workoutIndex]
+        guard workout.log.indices.contains(index), workout.log[index] == expected,
+              (workout.replay?.units ?? workout.loggedWeightUnits ?? profile.units) == units,
+              workout.correctSet(at: index, reps: reps, weight: weight, units: units, now: now) else { return false }
+        return update(now: now) { $0.workouts[workoutIndex] = workout }
+    }
+
     func deleteWorkout(id: UUID) {
-        update {
-            $0.workouts.removeAll { $0.id == id }
-            $0.deletedWorkoutIDs.insert(id)   // so iCloud sync doesn't bring it back
-            $0.workoutFeedback.removeValue(forKey: id)
-            $0.savedRoutes.removeValue(forKey: id)
+        update { Self.removeWorkout(id, from: &$0) }
+    }
+
+    func deleteWorkoutInBackground(id: UUID) async {
+        _ = await updateInBackground { data in
+            guard !data.deletedWorkoutIDs.contains(id) else { return false }
+            Self.removeWorkout(id, from: &data)
+            return true
         }
+    }
+
+    private nonisolated static func removeWorkout(_ id: UUID, from data: inout TrainingData) {
+        data.workouts.removeAll { $0.id == id }
+        data.deletedWorkoutIDs.insert(id)   // so iCloud sync doesn't bring it back
+        data.workoutFeedback.removeValue(forKey: id)
+        data.savedRoutes.removeValue(forKey: id)
     }
 
     @discardableResult
@@ -688,25 +735,47 @@ final class TrainingStore: ObservableObject {
     /// Adds or updates a workout the person built.
     @discardableResult
     func saveCustom(_ workout: CustomWorkout, now: Date = Date()) -> Bool {
-        var workout = workout
+        guard let workout = Self.configuredWorkout(workout, in: data, now: now) else { return false }
+        let preserving = startedProgramSessionID
+        return update(now: now) {
+            Self.putCustomWorkout(workout, in: &$0, now: now, preserving: preserving)
+        }
+    }
+
+    @discardableResult
+    func saveCustomInBackground(_ workout: CustomWorkout, now: Date = Date()) async -> Bool {
+        let preserving = startedProgramSessionID
+        return await updateInBackground(now: now) { data in
+            guard let workout = Self.configuredWorkout(workout, in: data, now: now) else { return false }
+            Self.putCustomWorkout(workout, in: &data, now: now, preserving: preserving)
+            return true
+        } == .saved
+    }
+
+    private nonisolated static func configuredWorkout(_ original: CustomWorkout, in data: TrainingData,
+                                                      now: Date) -> CustomWorkout? {
+        var workout = original
         let existing = data.customWorkouts.first { $0.id == workout.id }
-        workout.equipmentLocationID = workout.equipmentLocationID ?? existing?.equipmentLocationID ?? profile.defaultEquipmentLocation.id
-        guard profile.workoutEquipmentLocation(workout.equipmentLocationID) != nil else { return false }
+        workout.equipmentLocationID = workout.equipmentLocationID ?? existing?.equipmentLocationID ?? data.profile.defaultEquipmentLocation.id
+        guard data.profile.workoutEquipmentLocation(workout.equipmentLocationID) != nil else { return nil }
         workout.name = workout.name.trimmingCharacters(in: .whitespacesAndNewlines)
         workout.items = workout.items.map(\.clamped)
         workout.updatedAt = now
-        return update(now: now) {
-            if let index = $0.customWorkouts.firstIndex(where: { $0.id == workout.id }) {
-                $0.customWorkouts[index] = workout
-            } else {
-                $0.customWorkouts.append(workout)
-            }
-            $0.customWorkouts.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-            if $0.usesSavedPlans {
-                $0.rebuildSavedPlanSchedule(now: now, calendar: .current, preserving: startedProgramSessionID)
-            } else if let custom = $0.activeCustomPlan {
-                $0.refreshCustomPlan(custom, now: now, calendar: .current, preserving: startedProgramSessionID)
-            }
+        return workout
+    }
+
+    private nonisolated static func putCustomWorkout(_ workout: CustomWorkout, in data: inout TrainingData,
+                                                    now: Date, preserving: UUID?) {
+        if let index = data.customWorkouts.firstIndex(where: { $0.id == workout.id }) {
+            data.customWorkouts[index] = workout
+        } else {
+            data.customWorkouts.append(workout)
+        }
+        data.customWorkouts.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        if data.usesSavedPlans {
+            data.rebuildSavedPlanSchedule(now: now, calendar: .current, preserving: preserving)
+        } else if let custom = data.activeCustomPlan {
+            data.refreshCustomPlan(custom, now: now, calendar: .current, preserving: preserving)
         }
     }
 
@@ -771,11 +840,25 @@ final class TrainingStore: ObservableObject {
     func setWorkoutFavorite(_ id: WorkoutCatalogID, isFavorite: Bool, now: Date = Date()) -> Bool {
         guard id.canFavorite else { return false }
         if let custom = id.customID, !data.customWorkouts.contains(where: { $0.id == custom }) { return false }
-        return update {
-            $0.workoutFavorites.removeAll { $0.id == id }
-            $0.workoutFavorites.append(WorkoutFavorite(id: id, isFavorite: isFavorite, updatedAt: now))
-            $0.workoutFavorites.sort { $0.id.sortKey < $1.id.sortKey }
+        return update { Self.putFavorite(id, isFavorite: isFavorite, now: now, in: &$0) }
+    }
+
+    func setWorkoutFavoriteInBackground(_ id: WorkoutCatalogID, isFavorite: Bool) async {
+        guard id.canFavorite else { return }
+        let now = Date()
+        _ = await updateInBackground(now: now) { data in
+            if let custom = id.customID, !data.customWorkouts.contains(where: { $0.id == custom }) { return false }
+            guard data.favoriteWorkoutIDs.contains(id) != isFavorite else { return false }
+            Self.putFavorite(id, isFavorite: isFavorite, now: now, in: &data)
+            return true
         }
+    }
+
+    private nonisolated static func putFavorite(_ id: WorkoutCatalogID, isFavorite: Bool, now: Date,
+                                                in data: inout TrainingData) {
+        data.workoutFavorites.removeAll { $0.id == id }
+        data.workoutFavorites.append(WorkoutFavorite(id: id, isFavorite: isFavorite, updatedAt: now))
+        data.workoutFavorites.sort { $0.id.sortKey < $1.id.sortKey }
     }
 
     // MARK: Sync
@@ -789,19 +872,40 @@ final class TrainingStore: ObservableObject {
     func replaceAll(with merged: TrainingData) -> Bool {
         guard !loadFailed else { return false }
         if merged == data { return true }
+        let preserving = startedProgramSessionID
         guard update(notify: false, {
             $0 = merged
-            if savedPlansOnly || $0.usesSavedPlans {
-                let now = Date()
-                $0.assignDefaultLocationsToLegacyWorkouts()
-                $0.useSavedPlans(now: now, calendar: .current, preserving: startedProgramSessionID)
-                $0.rebuildSavedPlanSchedule(now: now, calendar: .current, preserving: startedProgramSessionID)
-            } else if let custom = $0.activeCustomPlan {
-                $0.refreshCustomPlan(custom, now: Date(), calendar: .current, preserving: startedProgramSessionID)
-            }
+            Self.normalizeMergedData(&$0, savedPlansOnly: savedPlansOnly, preserving: preserving)
         }) else { return false }
         onRemoteChange?()
         return true
+    }
+
+    func mergeFromCloud(_ remote: TrainingData) async -> Bool {
+        let savedPlansOnly = savedPlansOnly
+        let preserving = startedProgramSessionID
+        let result = await updateInBackground(notify: false) { data in
+            let merged = TrainingMerge.merge(local: data, remote: remote)
+            guard merged != data else { return false }
+            data = merged
+            Self.normalizeMergedData(&data, savedPlansOnly: savedPlansOnly, preserving: preserving)
+            return true
+        }
+        if result == .saved { onRemoteChange?() }
+        return result != .failed
+    }
+
+    private nonisolated static func normalizeMergedData(_ data: inout TrainingData, savedPlansOnly: Bool,
+                                                        preserving: UUID?) {
+        let now = Date()
+        let calendar = Calendar.current
+        if savedPlansOnly || data.usesSavedPlans {
+            data.assignDefaultLocationsToLegacyWorkouts()
+            data.useSavedPlans(now: now, calendar: calendar, preserving: preserving)
+            data.rebuildSavedPlanSchedule(now: now, calendar: calendar, preserving: preserving)
+        } else if let custom = data.activeCustomPlan {
+            data.refreshCustomPlan(custom, now: now, calendar: calendar, preserving: preserving)
+        }
     }
 
     func resetAll() {
@@ -831,20 +935,116 @@ final class TrainingStore: ObservableObject {
         }
         do {
             try file.saveTraining(next)
-            saveError = nil
-            data = next
-            if notify { onChange?() }
+            publishSaved(next, notify: notify)
             return true
         } catch {
             saveError = error.localizedDescription
             return false
         }
     }
+
+    private func publishSaved(_ result: TrainingData, notify: Bool) {
+        saveRevision = UUID()
+        saveError = nil
+        data = result
+        if notify { onChange?() }
+    }
+
+    private enum BackgroundUpdateResult { case saved, unchanged, failed }
+
+    /// Stage the write off the main actor. Rebase if another action commits while it is being prepared.
+    private func updateInBackground(notify: Bool = true, now: Date = Date(),
+                                    _ change: @escaping @Sendable (inout TrainingData) -> Bool) async -> BackgroundUpdateResult {
+        let predecessor = pendingBackgroundSave?.task
+        let generation = generation
+        let id = UUID()
+        let task = Task {
+            _ = await predecessor?.value
+            guard !Task.isCancelled, generation == self.generation else { return BackgroundUpdateResult.failed }
+            return await performBackgroundUpdate(notify: notify, now: now, change)
+        }
+        pendingBackgroundSave = (id, task)
+        let result = await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
+        if pendingBackgroundSave?.id == id { pendingBackgroundSave = nil }
+        return result
+    }
+
+    private func performBackgroundUpdate(notify: Bool, now: Date,
+                                         _ change: @escaping @Sendable (inout TrainingData) -> Bool) async -> BackgroundUpdateResult {
+        let profileGeneration = generation
+        let destination = file
+        while !Task.isCancelled, generation == profileGeneration, !loadFailed {
+            let revision = saveRevision
+            let current = data
+            let external = scopedMilestoneWorkouts(nil)
+            let worker = Task.detached(priority: .userInitiated) { () throws -> (TrainingData, StagedTrainingSave)? in
+                var next = current
+                guard change(&next) else { return nil }
+                if notify, next.profile.units != current.profile.units {
+                    next.preserveLoggedWeightUnits(current.profile.units)
+                }
+                if !next.milestones.isEmpty,
+                   next.workouts != current.workouts || next.benchmarks != current.benchmarks ||
+                   next.milestones != current.milestones || next.profile.units != current.profile.units {
+                    next.awardMilestones(external: external, now: now)
+                }
+                return (next, try destination.stageTrainingSave(next))
+            }
+            let result = await worker.result
+            if case .success(.some((let next, let staged))) = result {
+                defer { staged.discard() }
+                guard !Task.isCancelled, generation == profileGeneration else { return .failed }
+                if revision != saveRevision { continue }
+                do {
+                    try staged.commit()
+                    publishSaved(next, notify: notify)
+                    return .saved
+                } catch {
+                    saveError = error.localizedDescription
+                    return .failed
+                }
+            }
+            guard !Task.isCancelled, generation == profileGeneration else { return .failed }
+            if revision != saveRevision { continue }
+            if case .failure(let error) = result {
+                saveError = error.localizedDescription
+                return .failed
+            }
+            return .unchanged
+        }
+        return .failed
+    }
 }
 
 private extension TrainingData {
     func hasHandled(_ workout: CompletedWorkout) -> Bool {
         deletedWorkoutIDs.contains(workout.id) || workouts.contains { $0.id == workout.id }
+    }
+}
+
+struct StagedTrainingSave: Sendable {
+    let folder: URL
+    let replacements: [(source: URL, destination: URL)]
+
+    func commit() throws {
+        for (source, destination) in replacements {
+            try source.withUnsafeFileSystemRepresentation { from in
+                try destination.withUnsafeFileSystemRepresentation { to in
+                    guard let from, let to else { throw CocoaError(.fileWriteInvalidFileName) }
+                    if rename(from, to) != 0 {
+                        throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+                    }
+                }
+            }
+        }
+    }
+
+    func discard() {
+        try? FileManager.default.removeItem(at: folder)
     }
 }
 
@@ -871,6 +1071,12 @@ extension JSONFileStore where Value == TrainingData {
     }
 
     func saveTraining(_ value: TrainingData) throws {
+        let staged = try stageTrainingSave(value)
+        defer { staged.discard() }
+        try staged.commit()
+    }
+
+    func stageTrainingSave(_ value: TrainingData) throws -> StagedTrainingSave {
         let next = try Self.encode(value)
         let previous: Data?
         do {
@@ -881,23 +1087,31 @@ extension JSONFileStore where Value == TrainingData {
             _ = try loadTraining()
             previous = nil
         }
-        if let previous {
-            // Each replacement is atomic. If rotation or the final write fails, the
-            // primary stays at the last successful save.
-            if let backup = lastGoodBackup, backup.bytes != previous {
-                try writeBackup(backup.bytes, to: backups[1], dated: backup.date)
+        let folder = url.deletingLastPathComponent().appendingPathComponent(".save-\(UUID())", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var replacements: [(source: URL, destination: URL)] = []
+        func stage(_ bytes: Data, for destination: URL, dated date: Date? = nil) throws {
+            let source = folder.appendingPathComponent(destination.lastPathComponent)
+            try bytes.write(to: source)
+            if let date {
+                try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: source.path)
             }
-            let date = try url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
-            try writeBackup(previous, to: backups[0], dated: date)
+            replacements.append((source, destination))
         }
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try next.write(to: url, options: .atomic)
-    }
-
-    private func writeBackup(_ bytes: Data, to destination: URL, dated date: Date?) throws {
-        try bytes.write(to: destination, options: .atomic)
-        if let date {
-            try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: destination.path)
+        do {
+            if let previous {
+                if let backup = lastGoodBackup, backup.bytes != previous {
+                    try stage(backup.bytes, for: backups[1], dated: backup.date)
+                }
+                let date = try url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+                try stage(previous, for: backups[0], dated: date)
+            }
+            // Replace history last so an interrupted save keeps the last committed history.
+            try stage(next, for: url)
+            return StagedTrainingSave(folder: folder, replacements: replacements)
+        } catch {
+            try? FileManager.default.removeItem(at: folder)
+            throw error
         }
     }
 

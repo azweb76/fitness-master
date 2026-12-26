@@ -62,7 +62,7 @@ struct ExerciseLibraryView: View {
 
         }
         .listStyle(.insetGrouped)
-        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Exercise or muscle")
+        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Exercise, equipment, or muscle")
         .navigationTitle("Exercises")
     }
 
@@ -70,9 +70,10 @@ struct ExerciseLibraryView: View {
     // view-destination link) reset the stack and showed this list again.
     private func row(_ exercise: Exercise) -> some View {
         NavigationLink {
-            ExerciseDetailView(exercise: exercise, showsWeightFinder: true, showsReplacementSettings: true)
+            ExerciseDetailView(exercise: exercise, showsWeightFinder: true, showsReplacementSettings: true,
+                               ownedEquipment: training.profile.equipment, showsWorkoutCreation: true)
         } label: {
-            ExerciseRow(exercise: exercise)
+            ExerciseRow(exercise: exercise, ownedEquipment: training.profile.equipment)
                 .labeledForMovement(training.profile.movementFlags(forExercise: exercise.id))
         }
     }
@@ -80,11 +81,12 @@ struct ExerciseLibraryView: View {
 
 struct ExerciseRow: View {
     let exercise: Exercise
+    var ownedEquipment: Set<Equipment> = []
 
     var body: some View {
         Label {
             VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
-                Text(exercise.name)
+                Text(exercise.displayName(with: ownedEquipment))
                 Text(exercise.subtitle)
                     .font(DesignTokens.TypeStyle.caption)
                     .foregroundStyle(.secondary)
@@ -102,19 +104,23 @@ struct ExerciseDetailView: View {
     /// Off in sheets shown during a workout, which don't carry the training store.
     var showsWeightFinder = false
     var showsReplacementSettings = false
+    var ownedEquipment: Set<Equipment> = []
+    var showsWorkoutCreation = false
 
     var body: some View {
         let demonstration = ExerciseDemonstration.demo(for: exercise.id)
         let guide = FormGuides.guide(for: exercise.id)
         let breathing = guide?.breathing ?? demonstration?.breathing
         List {
+            if showsWorkoutCreation { ExerciseWorkoutCreationLink(exercise: exercise) }
             if let demonstration {
                 Section("Demonstration") {
                     ExerciseDemonstrationView(demonstration: demonstration)
                 }
             }
             Section("Exercise details") {
-                LabeledContent("Equipment", value: exercise.equipmentDescription)
+                let machine = RogueEchoMachine.required(for: exercise.id, equipment: ownedEquipment)
+                LabeledContent("Equipment", value: machine?.equipment.displayName ?? exercise.equipmentDescription)
                 LabeledContent("Tracked by") {
                     Text(exercise.metric == .reps ? "Reps" : "Time")
                 }
@@ -124,6 +130,7 @@ struct ExerciseDetailView: View {
             }
             if showsReplacementSettings {
                 ExerciseReplacementSettings(exercise: exercise)
+                ExerciseWorkoutDefaultsSection(exerciseID: exercise.id)
             }
             if showsWeightFinder, exercise.isWeighted {
                 Section {
@@ -179,8 +186,60 @@ struct ExerciseDetailView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle(exercise.name)
+        .navigationTitle(exercise.displayName(with: ownedEquipment))
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct ExerciseWorkoutCreationLink: View {
+    @EnvironmentObject private var app: AppModel
+    @EnvironmentObject private var training: TrainingStore
+    let exercise: Exercise
+
+    var body: some View {
+        let profile = training.profile
+        let location = profile.defaultEquipmentLocation
+        Section {
+            NavigationLink {
+                ExerciseSetupView(exercise: exercise, ownedEquipment: location.equipment, initialItem: startingItem(profile: profile),
+                                  action: .previewWorkout) { configured in
+                    app.start(oneOff: configured, at: location.id)
+                }
+            } label: {
+                Label("Create workout", systemImage: "plus.circle")
+            }
+            .disabled(!exercise.isAvailable(with: location.equipment))
+        }
+    }
+
+    private func startingItem(profile: TrainingProfile) -> CustomItem {
+        let defaults = profile.exerciseTargetDefaults[exercise.id]
+        let weight = defaults?.weight(in: profile.units) ?? profile.workingWeights[exercise.id]
+        let lastWeight = training.log.lastSets(of: exercise.id).compactMap { $0.result?.weight }.max()
+        var item = ExerciseFilter.startingItem(for: exercise, workingWeight: weight, lastWeight: lastWeight)
+        if exercise.metric == .reps, let reps = defaults?.reps { item.goal = .reps(reps) }
+        return item.clamped
+    }
+}
+
+private struct ExerciseWorkoutDefaultsSection: View {
+    @EnvironmentObject private var training: TrainingStore
+    let exerciseID: String
+
+    var body: some View {
+        if let defaults = training.profile.exerciseTargetDefaults[exerciseID] {
+            Section("Workout defaults") {
+                if let reps = defaults.reps {
+                    LabeledContent("Reps", value: reps.formatted())
+                }
+                if let weight = defaults.weight(in: training.profile.units) {
+                    LabeledContent("Weight", value: "\(ActiveWorkoutView.number(weight)) \(training.profile.units.weightUnit)")
+                }
+                Button("Clear workout defaults") {
+                    training.updateProfile { $0.exerciseTargetDefaults[exerciseID] = nil }
+                }
+            }
+        }
     }
 }
 
@@ -199,7 +258,7 @@ private struct ExerciseReplacementSettings: View {
         let selectedEquipment = modes.compactMap { mode in
             mode.selection(for: exercise.id, in: training.profile).flatMap { ExerciseLibrary.bundled.exercise(id: $0) }
         }.flatMap(\.equipment)
-        let missingEquipment = Set(selectedEquipment).subtracting(location.equipment)
+        let missingEquipment = Equipment.missing(Set(selectedEquipment), from: location.equipment)
         if !modes.isEmpty {
             Section {
                 ForEach(modes, id: \.self) { mode in

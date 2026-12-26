@@ -2,6 +2,34 @@ import XCTest
 @testable import ArizonaFit
 
 final class EquipmentLocationTests: XCTestCase {
+    func testRogueEquipmentEnablesItsExerciseAndRequiresItsMonitorOnlyAtThatLocation() throws {
+        for machine in RogueEchoMachine.allCases {
+            let exercise = try XCTUnwrap(ExerciseLibrary.bundled.exercise(id: machine.exerciseID))
+            let location = EquipmentLocation(id: "gym", name: "", equipment: [machine.equipment])
+            XCTAssertTrue(exercise.isAvailable(with: location.equipment))
+            XCTAssertTrue(AITrainingDraft.allows(exercise, at: location))
+            XCTAssertEqual(RogueEchoMachine.required(for: exercise.id, equipment: location.equipment), machine)
+            XCTAssertNil(RogueEchoMachine.required(for: exercise.id, equipment: [machine.genericEquipment]))
+        }
+    }
+
+    func testExercisesListFindsRogueEchoModelsByNameAtHome() throws {
+        let equipment = Set(RogueEchoMachine.allCases.map(\.equipment))
+        let profile = TrainingProfile(equipment: equipment)
+        let filter = ExerciseFilter(search: "Rogue Echo", myEquipmentOnly: true)
+        XCTAssertEqual(Set(filter.results(equipment: profile.equipment).map(\.id)),
+                       Set(RogueEchoMachine.allCases.map(\.exerciseID)))
+
+        for machine in RogueEchoMachine.allCases {
+            let exercise = try XCTUnwrap(ExerciseLibrary.bundled.exercise(id: machine.exerciseID))
+            let name = machine.equipment.displayName
+            XCTAssertEqual(exercise.displayName(with: profile.equipment), name)
+            XCTAssertEqual(exercise.displayName(with: [machine.genericEquipment]), exercise.name)
+            XCTAssertEqual(ExerciseFilter(search: name, myEquipmentOnly: true).results(equipment: profile.equipment).first?.id,
+                           machine.exerciseID)
+        }
+    }
+
     func testLegacyEquipmentMigratesToHomeAndSurvivesRoundTrip() throws {
         let legacy = Data(#"{"equipment":["barbell","bench"],"lowImpact":true}"#.utf8)
         let profile = try JSONDecoder().decode(TrainingProfile.self, from: legacy)

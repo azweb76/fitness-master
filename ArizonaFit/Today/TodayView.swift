@@ -12,7 +12,15 @@ struct TodayView: View {
             ScrollView {
                 VStack(spacing: DesignTokens.spaceMD) {
                     TodayProgressHeader(log: log, now: now, goal: app.dailyGoalMinutes)
-                    upcomingWorkouts(now: now, calendar: log.calendar)
+                    TimelineView(.periodic(from: .now, by: 60)) { context in
+                        if let loss = app.motivation(now: max(context.date, .now)).nextXPLoss,
+                           loss.date.timeIntervalSince(context.date) <= XPRules.inactivityDay {
+                            XPInactivityWarning(loss: loss)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .fmCard()
+                        }
+                    }
+                    upcomingWorkouts(log: log, now: now)
                     activityActions(log: log, now: now)
                 }
                 .padding(DesignTokens.spaceMD)
@@ -32,23 +40,56 @@ struct TodayView: View {
         }
     }
 
-    private func upcomingWorkouts(now: Date, calendar: Calendar) -> some View {
+    private func upcomingWorkouts(log: TrainingLog, now: Date) -> some View {
+        let calendar = log.calendar
         let recommendation = app.dailyRecommendation(now: now)
         let day = TrainingDay(now, calendar: calendar)
+        let week = TodayWeekProgress(log: log, now: now, goal: training.profile.daysPerWeek)
+        let unfinished = unfinishedWorkoutYesterday(now: now, calendar: calendar)
         let choices = training.data.usesSavedPlans ? training.data.activeSchedule?.entries.filter {
             $0.day == day && $0.planID != nil && $0.id != recommendation.primary.presentedSessionID
         } ?? [] : []
         return VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
             Text("Upcoming workouts").font(.headline).accessibilityAddTraits(.isHeader)
+            Text("\(week.days.formatted()) of \(week.goal.formatted()) workout days this week")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            if unfinished != nil, recommendation.primary.presentedSessionID != nil {
+                Text("Ready to pick up with today’s workout?")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
             TodayScheduledWorkout(recommendation: recommendation,
-                                  scheduled: training.data.scheduledSession(on: now)?.session)
+                                  scheduled: training.data.scheduledSession(on: now, calendar: calendar)?.session)
             if !choices.isEmpty {
                 ScheduledWorkoutsSection(title: "Also scheduled today", entries: choices)
+            }
+            if let unfinished, recommendation.primary == .calendar(.rest) {
+                NavigationLink {
+                    CalendarSessionView(entryID: unfinished.id)
+                } label: {
+                    VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                        TodayLinkRow(title: "Pick up yesterday’s workout", symbol: "arrow.turn.up.right")
+                        Text(unfinished.displayTitle(lowImpact: training.profile.lowImpact))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .buttonStyle(.plain)
             }
             Divider()
             TomorrowWorkoutSection(now: now)
         }
         .fmCard()
+    }
+
+    private func unfinishedWorkoutYesterday(now: Date, calendar: Calendar) -> ProgramSession? {
+        guard let schedule = training.data.activeSchedule,
+              schedule.allows(TrainingDay(now, calendar: calendar)),
+              let yesterday = calendar.date(byAdding: .day, value: -1, to: now) else { return nil }
+        return training.data.scheduledSessions(on: yesterday, calendar: calendar).map(\.session).first {
+            $0.kind != .benchmark && app.canStartPlanSession($0)
+        }
     }
 
     private func activityActions(log: TrainingLog, now: Date) -> some View {
@@ -176,18 +217,45 @@ struct TodayLinkRow: View {
 }
 
 struct TodayWorkoutHistory: View {
+    @EnvironmentObject private var training: TrainingStore
+    @State private var pendingDeletion: ListDeletion<UUID>?
     let entries: [HistoryEntry]
     let units: UnitSystem
 
     var body: some View {
-        List(entries) { entry in
-            NavigationLink {
-                switch entry {
-                case .app(let workout): WorkoutLogDetailView(workout: workout, units: units)
-                case .health(let workout): HealthWorkoutDetailView(workout: workout, units: units)
+        let savedIDs = Set(training.data.workouts.map(\.id))
+        let visibleEntries = entries.filter { entry in
+            if case .app(let workout) = entry { return savedIDs.contains(workout.id) }
+            return true
+        }
+        List {
+            ForEach(visibleEntries) { entry in
+                NavigationLink {
+                    switch entry {
+                    case .app(let workout): WorkoutLogDetailView(workout: workout, units: units)
+                    case .health(let workout): HealthWorkoutDetailView(workout: workout, units: units)
+                    }
+                } label: {
+                    HistoryRow(entry: entry, units: units)
                 }
-            } label: {
-                HistoryRow(entry: entry, units: units)
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    if case .app(let workout) = entry {
+                        Button("Delete", role: .destructive) {
+                            pendingDeletion = .init(item: workout.id, name: workout.title, generation: training.generation)
+                        }
+                    }
+                }
+            }
+            if visibleEntries.isEmpty {
+                ContentUnavailableView("No workouts today", systemImage: "clock")
+            }
+        }
+        .confirmListDeletion($pendingDeletion, training: training,
+                             message: "This workout and its Arizona Fit details will be removed from your training history.") { id in
+            let generation = training.generation
+            Task {
+                guard generation == training.generation else { return }
+                await training.deleteWorkoutInBackground(id: id)
             }
         }
         .navigationTitle("Today's workouts")

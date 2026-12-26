@@ -21,7 +21,7 @@ struct WakingHoursEditor: View {
                 if hours == nil {
                     Text("Choose different wake and bed times.")
                 } else {
-                    Text("The expected water goal rises from wake time to bedtime. Water logged after midnight stays with the previous waking day until your next wake time.")
+                    Text("Water counts toward your daily goal from midnight to midnight. Expected progress rises during your waking hours.")
                 }
             }
             if savedHours != 0 {

@@ -10,6 +10,13 @@ import WidgetKit
 final class WatchModel: NSObject, ObservableObject {
     @Published private(set) var context: WatchContext?
     @Published var active: WatchWorkoutOption?
+    @Published private(set) var fasting: WatchFastingSnapshot?
+    @Published private(set) var phoneReachable = false
+    @Published private(set) var phoneWorkout: WatchPhoneWorkout?
+    @Published private(set) var phoneWorkoutCommandPending = false
+    @Published private(set) var phoneWorkoutCommandFailed = false
+    @Published private(set) var fastingRequestPending = false
+    @Published private(set) var fastingRequestError: String?
     /// Workouts finished on the watch since the phone's last update (shown on the goal ring right away).
     @Published private var localWorkouts: [CompletedWorkout] = []
 
@@ -22,6 +29,10 @@ final class WatchModel: NSObject, ObservableObject {
         super.init()
         if let saved = UserDefaults.standard.data(forKey: Self.contextKey) {
             context = try? JSONFileStore<WatchContext>.decode(saved)
+        }
+        fasting = WatchFastingSnapshot.load(from: .standard)
+        if let fasting {
+            updateFastingComplication(fasting)
         }
         activateIfNeeded()
     }
@@ -71,12 +82,95 @@ final class WatchModel: NSObject, ObservableObject {
     func updateComplication() {
         WatchWidgetSnapshot(today: today(), nextTitle: todaysProgramWorkouts.first?.title)
             .save(to: UserDefaults(suiteName: WatchWidgetSnapshot.appGroup))
-        WidgetCenter.shared.reloadAllTimelines()
+        WidgetCenter.shared.reloadTimelines(ofKind: WatchWidgetSnapshot.complicationKind)
+    }
+
+    func changeFast(_ action: WatchFastingCommand.Action, revision: Int) {
+        guard phoneReachable, !fastingRequestPending else { return }
+        fastingRequestError = nil
+        fastingRequestPending = true
+        let command = WatchFastingCommand(action: action, revision: revision)
+        WCSession.default.sendMessage(command.message) { [weak self] reply in
+            let accepted = reply[WatchFastingCommand.acceptedKey] as? Bool ?? false
+            let data = reply[WatchFastingCommand.snapshotKey] as? Data
+            Task { @MainActor in
+                guard let self else { return }
+                if let data, let snapshot = try? JSONDecoder().decode(WatchFastingSnapshot.self, from: data) {
+                    self.receiveFasting(snapshot)
+                }
+                if !accepted {
+                    self.fastingRequestError = String(localized: "Fasting changed on iPhone. Check the timer and try again.")
+                }
+                self.fastingRequestPending = false
+            }
+        } errorHandler: { [weak self] _ in
+            Task { @MainActor in
+                self?.fastingRequestError = String(localized: "Couldn’t confirm with iPhone. Check the timer before trying again.")
+                self?.fastingRequestPending = false
+            }
+        }
+    }
+
+    func refreshPhoneWorkout() {
+        guard phoneReachable else { return }
+        WCSession.default.sendMessage([WatchPhoneWorkout.requestKey: true]) { [weak self] message in
+            Task { @MainActor in self?.receivePhoneWorkout(message) }
+        } errorHandler: { _ in }
+    }
+
+    func performPhoneWorkoutCommand(_ command: WatchPhoneWorkout.Command) {
+        guard phoneReachable, !phoneWorkoutCommandPending, phoneWorkout?.command == command,
+              let data = try? JSONEncoder().encode(command) else { return }
+        phoneWorkoutCommandFailed = false
+        phoneWorkoutCommandPending = true
+        WCSession.default.sendMessage([WatchPhoneWorkout.commandKey: data]) { [weak self] reply in
+            let accepted = reply[WatchPhoneWorkout.acceptedKey] as? Bool == true
+            Task { @MainActor in
+                guard let self else { return }
+                if accepted {
+                    if self.phoneWorkout?.command == command { self.phoneWorkout?.command = nil }
+                    WKInterfaceDevice.current().play(.click)
+                }
+                self.phoneWorkoutCommandFailed = !accepted
+                self.phoneWorkoutCommandPending = false
+                self.refreshPhoneWorkout()
+            }
+        } errorHandler: { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                self.phoneWorkoutCommandFailed = true
+                self.phoneWorkoutCommandPending = false
+                self.refreshPhoneWorkout()
+            }
+        }
+    }
+
+    private func receivePhoneWorkout(_ message: [String: Any]) {
+        guard message[WatchPhoneWorkout.statusKey] != nil else { return }
+        let updated = (message[WatchPhoneWorkout.statusKey] as? Data)
+            .flatMap { try? JSONDecoder().decode(WatchPhoneWorkout.self, from: $0) }
+        if updated?.command != phoneWorkout?.command { phoneWorkoutCommandFailed = false }
+        phoneWorkout = updated
+    }
+
+    private func receiveFasting(_ snapshot: WatchFastingSnapshot) {
+        guard snapshot.revision >= (fasting?.revision ?? 0), snapshot != fasting else { return }
+        fasting = snapshot
+        snapshot.save(to: .standard)
+        updateFastingComplication(snapshot)
+    }
+
+    private func updateFastingComplication(_ snapshot: WatchFastingSnapshot) {
+        let shared = UserDefaults(suiteName: WatchWidgetSnapshot.appGroup)
+        guard WatchFastingSnapshot.load(from: shared) != snapshot else { return }
+        snapshot.save(to: shared)
+        WidgetCenter.shared.reloadTimelines(ofKind: WatchFastingSnapshot.complicationKind)
     }
 
     fileprivate func receive(_ message: [String: Any]) {
         guard let context = WatchContext(message: message) else { return }
         self.context = context
+        if let fasting = context.fasting { receiveFasting(fasting) }
         // Rebuild pending workout credit from the system queue, including after relaunch.
         let pending = WCSession.isSupported() ? WCSession.default.outstandingUserInfoTransfers : []
         localWorkouts = pending.compactMap { WatchWorkoutTransfer.workout(from: $0.userInfo) }
@@ -90,19 +184,29 @@ final class WatchModel: NSObject, ObservableObject {
 extension WatchModel: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
         let message = session.receivedApplicationContext
-        Task { @MainActor in self.receive(message) }
+        let reachable = state == .activated && session.isReachable
+        Task { @MainActor in
+            self.phoneReachable = reachable
+            self.receive(message)
+            self.refreshPhoneWorkout()
+        }
+    }
+
+    nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+        let reachable = session.isReachable
+        Task { @MainActor in
+            self.phoneReachable = reachable
+            self.refreshPhoneWorkout()
+        }
     }
 
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        if message[WatchPhoneWorkout.statusKey] != nil {
+            Task { @MainActor in self.receivePhoneWorkout(message) }
+        }
         if let activity = message[HeartRateRelay.startKey] as? UInt {
             let location = message[HeartRateRelay.locationKey] as? Int ?? HKWorkoutSessionLocationType.indoor.rawValue
             Task { @MainActor in HeartRateRelaySession.shared.start(activityType: activity, locationType: location) }
-        }
-        if let exerciseID = message[RepCountRelay.startKey] as? String {
-            Task { @MainActor in HeartRateRelaySession.shared.startCounting(exerciseID: exerciseID) }
-        }
-        if message[RepCountRelay.stopKey] != nil {
-            Task { @MainActor in HeartRateRelaySession.shared.stopCounting() }
         }
         if let raw = message[WatchTapRelay.key] as? String, let kind = WatchTapRelay.Kind(rawValue: raw) {
             Task { @MainActor in WKInterfaceDevice.current().play(kind.haptic) }

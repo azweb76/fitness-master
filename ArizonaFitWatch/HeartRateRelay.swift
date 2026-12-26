@@ -15,31 +15,7 @@ final class HeartRateRelaySession: ObservableObject {
 
     @Published private(set) var isActive = false
     let health = WatchHealthSession()
-    /// Counts reps for the phone's current set (the phone says when a set starts and ends).
-    let reps = MotionRepTracker()
     private var cancellable: AnyCancellable?
-
-    init() {
-        reps.onRep = { count, times, speeds in
-            Self.send([RepCountRelay.repsKey: count, RepCountRelay.repTimesKey: times, RepCountRelay.repSpeedsKey: speeds])
-        }
-        reps.onStatus = { status in Self.send([RepCountRelay.statusKey: status]) }
-    }
-
-    /// The phone started a rep set: count it (only while the workout session runs, so the app stays awake).
-    func startCounting(exerciseID: String) {
-        guard isActive else {
-            Self.send([RepCountRelay.statusKey: "the watch isn't in a workout yet; open Arizona Fit on the watch"])
-            DiagnosticLog.shared.record("watch reps: start ignored, no relay session")
-            return
-        }
-        reps.start(exerciseID: exerciseID)
-    }
-
-    func stopCounting() {
-        reps.stop()
-    }
-
     func start(configuration: HKWorkoutConfiguration) {
         guard !isActive else { return }
         isActive = true
@@ -72,7 +48,6 @@ final class HeartRateRelaySession: ObservableObject {
         guard isActive else { return }
         isActive = false
         cancellable = nil
-        reps.stop()
         Task { await health.end(at: Date(), save: false) }
         WKInterfaceDevice.current().play(.stop)
     }
@@ -91,40 +66,66 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate {
     }
 }
 
-/// Shown while heart rate is being sent to the phone.
+/// Controls the workout on iPhone and shows heart rate when streaming is enabled.
 struct HeartRateRelayView: View {
+    @EnvironmentObject private var model: WatchModel
     @ObservedObject var relay: HeartRateRelaySession
     @ObservedObject var health: WatchHealthSession
-    @ObservedObject var reps: MotionRepTracker
 
     init(relay: HeartRateRelaySession) {
         self.relay = relay
         self.health = relay.health
-        self.reps = relay.reps
     }
 
     var body: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "heart.fill")
-                .font(.largeTitle)
-                .foregroundStyle(.red)
-                .symbolEffect(.pulse, isActive: health.heartRate != nil)
-            Text(health.heartRate.map { "\(Int($0)) bpm" } ?? "Measuring…")
-                .font(.system(.title, design: .rounded).monospacedDigit())
-            if let count = reps.count {
-                Label(Plural.count(count, "rep"), systemImage: "waveform.path")
-                    .font(.headline.monospacedDigit())
+        ScrollView {
+            VStack(spacing: 8) {
+                if let workout = model.phoneWorkout {
+                    Text("Workout on iPhone").font(.footnote).foregroundStyle(.secondary)
+                    Text(workout.exercise).font(.headline)
+                    if let seconds = workout.preparingSeconds {
+                        Text("Get ready")
+                        Text(seconds, format: .number)
+                            .font(.system(.title, design: .rounded).monospacedDigit())
+                    } else if workout.isPaused {
+                        Text("Paused").foregroundStyle(.secondary)
+                    } else if let command = workout.command {
+                        if let reps = workout.reps {
+                            Text(Plural.count(reps, "rep")).font(.subheadline)
+                        }
+                        if let weight = workout.weight { Text(weight).font(.subheadline) }
+                        Button(label(command.action)) { model.performPhoneWorkoutCommand(command) }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(!model.phoneReachable || model.phoneWorkoutCommandPending)
+                    }
+                    if !model.phoneReachable {
+                        Text("iPhone unavailable").font(.footnote).foregroundStyle(.secondary)
+                    } else if model.phoneWorkoutCommandFailed {
+                        Text("Check the current set before trying again.").font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                if relay.isActive {
+                    if let error = health.startError {
+                        Text("Couldn't measure: \(error)").font(.footnote).foregroundStyle(.secondary)
+                    } else {
+                        Label(health.heartRate.map { "\(Int($0)) bpm" } ?? "Measuring…", systemImage: "heart.fill")
+                            .foregroundStyle(.red)
+                            .monospacedDigit()
+                    }
+                    Button("Stop heart rate") { relay.stop() }.font(.footnote)
+                }
             }
-            if reps.count == 0, let status = reps.status {
-                Text(status).font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            }
-            if let error = health.startError {
-                Text("Couldn't measure: \(error)").font(.footnote).foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            } else {
-                Text("Sending to iPhone").font(.footnote).foregroundStyle(.secondary)
-            }
-            Button("Stop") { relay.stop() }
+            .multilineTextAlignment(.center)
+        }
+    }
+
+    private func label(_ action: WatchPhoneWorkout.Command.Action) -> LocalizedStringKey {
+        switch action {
+        case .completeSet: "Done set"
+        case .saveReps: "Save reps"
+        case .endEarly: "End early"
+        case .stopHold: "Stop"
+        case .skipRest: "Start next set"
         }
     }
 }

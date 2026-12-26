@@ -41,6 +41,7 @@ struct CustomWorkoutEditor: View {
     @State private var editingSuperset: EditingID?
     @State private var editMode = EditMode.inactive
     @State private var selecting = false
+    @State private var saving = false
     @State private var selectedBlocks: Set<UUID> = []
     @GestureState private var draggedExercise: UUID?
     @State private var dropPlacement: ExerciseDropPlacement?
@@ -117,24 +118,36 @@ struct CustomWorkoutEditor: View {
                     }
                 }
             }
+            .disabled(saving)
             .scrollDismissesKeyboard(.interactively)
             .trainingSaveAlert(training)
             .navigationTitle(isNew ? "New workout" : "Edit workout")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }.disabled(saving)
+                }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        var saved = workout
-                        saved.equipmentLocationID = locationID.wrappedValue
-                        if let onSaveDraft {
-                            onSaveDraft(saved)
-                            dismiss()
-                        } else if training.saveCustom(saved) {
-                            dismiss()
+                    if saving {
+                        ProgressView().accessibilityLabel("Saving workout")
+                    } else {
+                        Button("Save") {
+                            var saved = workout
+                            saved.equipmentLocationID = locationID.wrappedValue
+                            if let onSaveDraft {
+                                onSaveDraft(saved)
+                                dismiss()
+                            } else {
+                                saving = true
+                                Task {
+                                    let didSave = await training.saveCustomInBackground(saved)
+                                    saving = false
+                                    if didSave { dismiss() }
+                                }
+                            }
                         }
+                        .disabled(!workout.isValid || location == nil)
                     }
-                    .disabled(!workout.isValid || location == nil)
                 }
                 if !workout.items.isEmpty {
                     ToolbarItemGroup(placement: .bottomBar) {
@@ -182,7 +195,7 @@ struct CustomWorkoutEditor: View {
                 if let original = workout.items.first(where: { $0.id == editing.id }) {
                     ExercisePicker(equipmentLocationID: locationID.wrappedValue, replacing: original,
                                    replacingInSuperset: workout.superset(containing: original.id) != nil) { updated in
-                        $workout.itemBinding(for: original).wrappedValue = updated
+                        if workout.replaceExercise(original.id, with: updated) { replacingItem = nil }
                     }
                 }
             }
@@ -190,6 +203,7 @@ struct CustomWorkoutEditor: View {
                 SupersetEditor(workout: $workout, groupID: editing.id)
             }
         }
+        .interactiveDismissDisabled(saving)
     }
 
     private var canAddFromMap: Bool { location != nil && !selecting && !editMode.isEditing }
@@ -271,6 +285,7 @@ struct CustomWorkoutEditor: View {
                             supersetHeading(group).disabled(true)
                             ForEach(block.items) { exerciseRow($0, grouped: true) }
                         }
+                        .supersetRowBackground(start: true, end: true)
                     } else if let item = block.items.first {
                         exerciseRow(item)
                     }
@@ -373,17 +388,17 @@ struct CustomWorkoutEditor: View {
     @ViewBuilder
     private func supersetRows(_ block: CustomWorkoutBlock, group: CustomSuperset) -> some View {
         dropZone(.supersetHeader(group.id)) { supersetHeading(group) }
-            .listRowBackground(Color.secondary.opacity(0.08))
+            .supersetRowBackground(start: true)
         ForEach(block.items) { item in
             dropZone(.exercise(item.id)) { exerciseRow(item, grouped: true) }
-                .listRowBackground(Color.secondary.opacity(0.08))
+                .supersetRowBackground(end: block.items.count > 1 && item.id == block.items.last?.id)
         }
         if block.items.count == 1 {
             dropZone(.supersetEnd(group.id)) {
                 Text("Drag another exercise here to add it to this superset.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            .listRowBackground(Color.secondary.opacity(0.08))
+            .supersetRowBackground(end: true)
         }
     }
 
@@ -476,7 +491,7 @@ struct CustomWorkoutEditor: View {
     @ViewBuilder
     private func exerciseRow(_ item: CustomItem, grouped: Bool = false) -> some View {
         let row = CustomItemRow(item: item, exercise: library.exercise(id: item.exerciseID),
-                                units: training.profile.units, grouped: grouped)
+                                units: training.profile.units, grouped: grouped, equipment: location?.equipment ?? [])
         if editMode.isEditing {
             row
         } else {
@@ -581,6 +596,7 @@ private struct CustomItemRow: View {
     let exercise: Exercise?
     let units: UnitSystem
     let grouped: Bool
+    let equipment: Set<Equipment>
     var showsDisclosureIndicator = true
 
     var body: some View {
@@ -590,7 +606,7 @@ private struct CustomItemRow: View {
                 .foregroundStyle(DesignTokens.accent)
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
-                Text(exercise?.name ?? item.exerciseID).font(.body.weight(.medium))
+                Text(exercise?.displayName(with: equipment) ?? item.exerciseID).font(.body.weight(.medium))
                 Text(detail).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
@@ -604,10 +620,28 @@ private struct CustomItemRow: View {
     private var detail: String {
         var parts: [String] = []
         switch item.goal {
-        case .reps(let reps): parts.append("\(item.sets) × \(reps)")
+        case .reps(let reps):
+            if let overrides = item.repsBySet, !overrides.isEmpty {
+                let sequence = ListFormatter.localizedString(byJoining: (0..<item.sets).map {
+                    (overrides[$0] ?? reps).formatted()
+                })
+                parts.append(String(localized: "Reps by set: \(sequence)"))
+            } else {
+                parts.append("\(item.sets) × \(reps)")
+            }
         case .seconds(let seconds): parts.append("\(item.sets) × \(ActiveWorkoutView.clock(TimeInterval(seconds)))")
         }
-        if let weight = item.weight { parts.append("\(WeightFinder.number(weight)) \(units.weightUnit)") }
+        if let overrides = item.weightBySet, !overrides.isEmpty {
+            let sequence = ListFormatter.localizedString(byJoining: (0..<item.sets).map {
+                (overrides[$0] ?? item.weight).map(WeightFinder.number) ?? "—"
+            })
+            parts.append(String(localized: "Weight by set: \(sequence) \(units.weightUnit)"))
+        } else if let weight = item.weight {
+            parts.append("\(WeightFinder.number(weight)) \(units.weightUnit)")
+        }
+        if exercise?.kind == .cardio, let zone = item.targetHeartRateZone {
+            parts.append(String(localized: "Zone \(zone)"))
+        }
         if !grouped && item.restSeconds > 0 {
             parts.append(String(localized: "\(item.restSeconds) s rest"))
         }
@@ -630,6 +664,7 @@ private struct CustomItemSheet: View {
 
     private var item: Binding<CustomItem> { $workout.itemBinding(for: originalItem) }
     private var exercise: Exercise? { library.exercise(id: item.wrappedValue.exerciseID) }
+    private var equipment: Set<Equipment> { training.profile.equipmentLocation(locationID)?.equipment ?? [] }
     private var inSuperset: Bool {
         workout.superset(containing: originalItem.id) != nil
     }
@@ -666,7 +701,8 @@ private struct CustomItemSheet: View {
                                 in: CustomItem.restRange, step: 15)
                     }
                 }
-                CustomItemEffortSection(item: item)
+                CustomItemSetTargets(item: item, exercise: exercise, units: units)
+                if exercise?.kind == .cardio { CustomItemEffortSection(item: item) }
                 Section {
                     Button("Replace exercise", systemImage: "arrow.left.arrow.right") { replacing = true }
                         .disabled(training.profile.equipmentLocation(locationID) == nil)
@@ -682,7 +718,7 @@ private struct CustomItemSheet: View {
                 if let exercise {
                     Section {
                         NavigationLink {
-                            ExerciseDetailView(exercise: exercise)
+                            ExerciseDetailView(exercise: exercise, ownedEquipment: equipment)
                         } label: {
                             Label("How to do it", systemImage: "info.circle")
                         }
@@ -695,15 +731,15 @@ private struct CustomItemSheet: View {
                     }
                 }
             }
-            .navigationTitle(exercise?.name ?? "")
+            .navigationTitle(exercise?.displayName(with: equipment) ?? "")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
             .sheet(isPresented: $replacing) {
                 ExercisePicker(equipmentLocationID: locationID, replacing: item.wrappedValue,
-                               replacingInSuperset: inSuperset) {
-                    item.wrappedValue = $0
+                               replacingInSuperset: inSuperset) { updated in
+                    if workout.replaceExercise(originalItem.id, with: updated) { replacing = false }
                 }
             }
             // A weight saved in the weight finder fills in here.
@@ -765,13 +801,15 @@ struct CustomWorkoutDetailView: View {
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                                 .accessibilityElement(children: .combine)
+                                .accessibilityAddTraits(.isHeader)
+                                .supersetRowBackground(start: true, end: block.items.isEmpty)
                             }
                             ForEach(block.items) { item in
-                                ExerciseLink(exerciseID: item.exerciseID) {
-                                    CustomItemRow(item: item, exercise: ExerciseLibrary.bundled.exercise(id: item.exerciseID),
-                                                  units: training.profile.units, grouped: block.superset != nil,
-                                                  showsDisclosureIndicator: false)
-                                        .padding(.leading, block.superset == nil ? 0 : DesignTokens.spaceSM)
+                                if block.superset != nil {
+                                    detailExerciseRow(item, grouped: true)
+                                        .supersetRowBackground(end: item.id == block.items.last?.id)
+                                } else {
+                                    detailExerciseRow(item, grouped: false)
                                 }
                             }
                         }
@@ -789,9 +827,9 @@ struct CustomWorkoutDetailView: View {
                 Label(location?.displayName ?? String(localized: "Location unavailable"), systemImage: "mappin")
                     .font(.caption).foregroundStyle(.secondary)
                 Button {
-                    app.start(quick: current.plan, source: .custom(current.id))
+                    app.start(quick: current.plan, skipPreview: true, source: .custom(current.id))
                 } label: {
-                    Text("Preview workout").font(.headline).frame(maxWidth: .infinity)
+                    Text("Start").font(.headline).frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
@@ -810,8 +848,8 @@ struct CustomWorkoutDetailView: View {
                 Menu {
                     Button("Edit", systemImage: "pencil") { openEditor() }
                     Button("Duplicate", systemImage: "plus.square.on.square") {
-                        training.saveCustom(current.duplicated(name: String(localized: "\(current.name) copy")))
-                        dismiss()
+                        let copy = current.duplicated(name: String(localized: "\(current.name) copy"))
+                        Task { if await training.saveCustomInBackground(copy) { dismiss() } }
                     }
                     Button("Delete", systemImage: "trash", role: .destructive) { confirmDelete = true }
                 } label: {
@@ -827,6 +865,16 @@ struct CustomWorkoutDetailView: View {
             }
         } message: {
             Text("Workouts you already did with it stay in your history.")
+        }
+    }
+
+    private func detailExerciseRow(_ item: CustomItem, grouped: Bool) -> some View {
+        ExerciseLink(exerciseID: item.exerciseID) {
+            CustomItemRow(item: item, exercise: ExerciseLibrary.bundled.exercise(id: item.exerciseID),
+                          units: training.profile.units, grouped: grouped,
+                          equipment: training.profile.workoutEquipmentLocation(current.equipmentLocationID)?.equipment ?? [],
+                          showsDisclosureIndicator: false)
+                .padding(.leading, grouped ? DesignTokens.spaceSM : 0)
         }
     }
 
@@ -846,6 +894,7 @@ struct CustomItemEffortSection: View {
 
     var body: some View {
         Section("Target effort") {
+            HeartRateZonePicker(zone: $item.targetHeartRateZone)
             ForEach(0..<item.sets, id: \.self) { set in
                 TargetRPEPicker(title: "Set \(set + 1) RPE", value: Binding(
                     get: { item.targetRPEBySet?[set] },
@@ -855,6 +904,40 @@ struct CustomItemEffortSection: View {
                         item.targetRPEBySet = targets.isEmpty ? nil : targets
                     }
                 ))
+            }
+        }
+    }
+}
+
+struct CustomItemSetTargets: View {
+    @Binding var item: CustomItem
+    let exercise: Exercise?
+    let units: UnitSystem
+
+    var body: some View {
+        if item.sets > 1 || item.weightBySet?.isEmpty == false || item.repsBySet?.isEmpty == false,
+           item.target.prescribedReps != nil || exercise?.isWeighted == true {
+            DisclosureGroup("Set-by-set targets") {
+                ForEach(0..<item.sets, id: \.self) { index in
+                    Text("Set \(index + 1)").font(.subheadline.weight(.semibold))
+                    if let reps = item.target.prescribedReps {
+                        let value = Binding(get: { item.repsBySet?[index] ?? reps },
+                                            set: { item.repsBySet = (item.repsBySet ?? [:]).merging([index: $0]) { _, new in new } })
+                        Stepper("Reps: \(value.wrappedValue)", value: value, in: CustomItem.repRange)
+                    }
+                    if exercise?.isWeighted == true {
+                        let value = Binding(get: { item.weightBySet?[index] ?? item.weight ?? 0 },
+                                            set: { item.weightBySet = (item.weightBySet ?? [:]).merging([index: $0]) { _, new in new } })
+                        Stepper("Weight: \(WeightFinder.number(value.wrappedValue)) \(units.weightUnit)",
+                                value: value, in: 0...1000, step: units.weightIncrement)
+                    }
+                    if item.repsBySet?[index] != nil || item.weightBySet?[index] != nil {
+                        Button("Use default targets for set \(index + 1)") {
+                            item.repsBySet?[index] = nil
+                            item.weightBySet?[index] = nil
+                        }
+                    }
+                }
             }
         }
     }

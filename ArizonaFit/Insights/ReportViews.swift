@@ -113,34 +113,66 @@ struct WeeklyReportView: View {
 
 /// The last 8 weekly reports.
 struct WeeklyReportsList: View {
+    private struct Input: Equatable, Sendable {
+        let profile: UUID
+        let data: TrainingData
+        let external: [ExternalWorkout]
+        let previewsSampleData: Bool
+        let currentWeek: Date
+    }
+
     @EnvironmentObject private var training: TrainingStore
     @EnvironmentObject private var health: HealthService
+    @State private var loaded: (input: Input, reports: [WeeklyReport])?
 
     var body: some View {
         let calendar = Calendar.current
-        let reports = (1...8).compactMap { offset in
-            calendar.date(byAdding: .weekOfYear, value: -offset, to: Date()).flatMap {
-                WeeklyReport.make(weekOf: $0, data: training.insightData, external: training.allowsOwnerServices ? health.externalWorkouts : [])
-            }
-        }
+        let now = Date()
+        let input = Input(profile: training.generation, data: training.data,
+                          external: training.allowsOwnerServices ? health.externalWorkouts : [],
+                          previewsSampleData: training.isShowingSampleData,
+                          currentWeek: calendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now)
         List {
-            if training.isShowingSampleData {
+            if input.previewsSampleData {
                 Section { Label("Sample data preview", systemImage: "eye").foregroundStyle(.secondary) }
             }
-            if reports.isEmpty {
-                Text("Your first report appears the Monday after your first week of training.").foregroundStyle(.secondary)
-            }
-            ForEach(reports, id: \.weekStart) { report in
-                NavigationLink {
-                    WeeklyReportView(report: report, showsSampleData: training.isShowingSampleData, units: training.profile.units)
-                } label: {
-                    LabeledContent("Week of \(report.weekStart.formatted(date: .abbreviated, time: .omitted))",
-                                   value: "\(Plural.count(report.workouts, "workout"))")
+            if let loaded, loaded.input == input {
+                if loaded.reports.isEmpty {
+                    Text("Your first report appears the Monday after your first week of training.").foregroundStyle(.secondary)
                 }
+                ForEach(loaded.reports, id: \.weekStart) { report in
+                    NavigationLink {
+                        WeeklyReportView(report: report, showsSampleData: input.previewsSampleData, units: input.data.profile.units)
+                    } label: {
+                        LabeledContent("Week of \(report.weekStart.formatted(date: .abbreviated, time: .omitted))",
+                                       value: "\(Plural.count(report.workouts, "workout"))")
+                    }
+                }
+            } else {
+                ProgressView("Loading weekly reports…")
             }
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Weekly reports")
+        .task(id: input) {
+            let worker = Task.detached(priority: .userInitiated) {
+                var data = input.data
+                if input.previewsSampleData { data.workouts = SampleData.workouts(now: now, calendar: calendar) }
+                return (1...8).compactMap { offset -> WeeklyReport? in
+                    guard !Task.isCancelled,
+                          let week = calendar.date(byAdding: .weekOfYear, value: -offset, to: input.currentWeek)
+                    else { return nil }
+                    return WeeklyReport.make(weekOf: week, data: data, external: input.external, calendar: calendar)
+                }
+            }
+            let reports = await withTaskCancellationHandler {
+                await worker.value
+            } onCancel: {
+                worker.cancel()
+            }
+            guard !Task.isCancelled, input.profile == training.generation else { return }
+            loaded = (input, reports)
+        }
     }
 }
 
@@ -149,11 +181,17 @@ struct DataExportSection: View {
     @EnvironmentObject private var training: TrainingStore
     @State private var files: [URL] = []
     @State private var error: String?
+    @State private var preparing = false
 
     var body: some View {
         Section {
-            if files.isEmpty {
-                Button("Prepare export") { prepare() }
+            if preparing {
+                ProgressView("Preparing export…")
+            } else if files.isEmpty {
+                Button("Prepare export") {
+                    error = nil
+                    preparing = true
+                }
             } else {
                 ShareLink(items: files) {
                     Label("Share export (\(files.count) files)", systemImage: "square.and.arrow.up")
@@ -165,23 +203,65 @@ struct DataExportSection: View {
         } footer: {
             Text("All your workouts, sets, benchmarks and settings as JSON, plus CSV files of sets and workouts for a spreadsheet.")
         }
+        .task(id: preparing) {
+            if preparing { await prepare() }
+        }
+        .onChange(of: training.generation) { _, _ in
+            preparing = false
+            files = []
+            error = nil
+        }
     }
 
-    private func prepare() {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("ArizonaFitExport", isDirectory: true)
+    private func prepare() async {
+        let snapshot = training.data
+        let generation = training.generation
+        let worker = Task.detached(priority: .userInitiated) {
+            try Self.makeExport(from: snapshot)
+        }
+        defer {
+            if !Task.isCancelled, training.generation == generation { preparing = false }
+        }
+        do {
+            let output = try await withTaskCancellationHandler {
+                try await worker.value
+            } onCancel: {
+                worker.cancel()
+            }
+            guard !Task.isCancelled, training.generation == generation else {
+                if let folder = output.first?.deletingLastPathComponent() {
+                    _ = await Task.detached { try? FileManager.default.removeItem(at: folder) }.value
+                }
+                return
+            }
+            files = output
+        } catch {
+            guard !Task.isCancelled, training.generation == generation else { return }
+            self.error = String(localized: "Couldn't prepare the export: \(error.localizedDescription)")
+        }
+    }
+
+    private nonisolated static func makeExport(from data: TrainingData) throws -> [URL] {
+        try Task.checkCancellation()
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ArizonaFitExport", isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
         let stamp = Date().formatted(.iso8601.year().month().day())
+        let json = folder.appendingPathComponent("arizona-fit-\(stamp).json")
+        let sets = folder.appendingPathComponent("arizona-fit-sets-\(stamp).csv")
+        let workouts = folder.appendingPathComponent("arizona-fit-workouts-\(stamp).csv")
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let json = folder.appendingPathComponent("arizona-fit-\(stamp).json")
-            let sets = folder.appendingPathComponent("arizona-fit-sets-\(stamp).csv")
-            let workouts = folder.appendingPathComponent("arizona-fit-workouts-\(stamp).csv")
-            try DataExport.json(training.data).write(to: json)
-            try DataExport.setsCSV(training.data).write(to: sets, atomically: true, encoding: .utf8)
-            try DataExport.workoutsCSV(training.data).write(to: workouts, atomically: true, encoding: .utf8)
-            files = [json, sets, workouts]
-            error = nil
+            try DataExport.json(data).write(to: json)
+            try Task.checkCancellation()
+            try DataExport.setsCSV(data).write(to: sets, atomically: true, encoding: .utf8)
+            try Task.checkCancellation()
+            try DataExport.workoutsCSV(data).write(to: workouts, atomically: true, encoding: .utf8)
+            try Task.checkCancellation()
+            return [json, sets, workouts]
         } catch {
-            self.error = "Couldn't prepare the export: \(error.localizedDescription)"
+            try? FileManager.default.removeItem(at: folder)
+            throw error
         }
     }
 }

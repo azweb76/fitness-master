@@ -10,20 +10,35 @@ struct AITrainingDraft {
     var workouts: [CustomWorkout]
     var plan: CustomTrainingPlan?
 
-    private struct Reply: Decodable {
+    struct Reply: Codable {
         let version: Int
         let workouts: [Workout]
         let plan: Plan?
     }
 
-    private struct Workout: Decodable {
+    struct Workout: Codable {
         let key: String
         let name: String
         let locationID: String
         let blocks: [Block]
+        var zoneTwo: ZoneTwoWorkout?
+
+        var mainExerciseIDs: Set<String> {
+            if let zoneTwo { return [zoneTwo.exerciseID] }
+            return Set(blocks.filter { $0.section == .main }.flatMap { $0.exercises.map(\.id) })
+        }
     }
 
-    private struct Block: Decodable {
+    struct ZoneTwoWorkout: Codable, Equatable {
+        let exerciseID: String
+        let minutes: Int
+        let rpe: Int?
+
+        private static let preparationSeconds = ZoneTwo.warmUpSeconds + ZoneTwo.coolDownSeconds
+        static let minutesRange = (preparationSeconds / 60 + 1)...((CustomItem.secondsRange.upperBound + preparationSeconds) / 60)
+    }
+
+    struct Block: Codable, Equatable {
         let section: WorkoutSection
         let rounds: Int
         let restSeconds: Int
@@ -31,35 +46,70 @@ struct AITrainingDraft {
         let exercises: [Movement]
     }
 
-    private struct Movement: Decodable {
+    struct Movement: Codable, Equatable {
         let id: String
         let reps: Int?
         let seconds: Int?
         let rpe: [Int?]?
+        var heartRateZone: Int?
     }
 
-    private struct Plan: Decodable {
+    struct Plan: Codable {
         let name: String
         let days: Int?
         let weekdays: [String: [String]]
     }
 
-    private struct DraftError: LocalizedError {
+    struct DraftError: LocalizedError {
         let message: String
         var errorDescription: String? { message }
     }
 
     static let weekdays = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
 
-    static func allows(_ exercise: Exercise, at location: EquipmentLocation) -> Bool {
-        guard exercise.isAvailable(with: location.equipment) else { return false }
+    static func requiredEquipment(for exercise: Exercise) -> Set<Equipment> {
         // Keep equipment-free indoor stand-ins available outside the AI draft flow.
         switch exercise.id {
         case OutdoorCardio.indoorWalk, OutdoorCardio.jogInPlace:
-            return location.equipment.contains(.treadmill)
+            return exercise.equipment.union([.treadmill])
         default:
-            return true
+            return exercise.equipment
         }
+    }
+
+    static func allows(_ exercise: Exercise, at location: EquipmentLocation) -> Bool {
+        Equipment.missing(requiredEquipment(for: exercise), from: location.equipment).isEmpty
+    }
+
+    static func equipmentDescription(_ inventory: Set<Equipment>) -> String {
+        let equipment = Equipment.inventoryOptions.filter { inventory.contains($0) }
+        return equipment.isEmpty ? "none (bodyweight only)" : equipment.map(\.displayName).joined(separator: ", ")
+    }
+
+    static let supersetGuidance = """
+    Use two complementary exercises for a typical superset, preferably with a shared setup.
+    One round is one set of each exercise in order, with no scheduled rest between exercises and rest after the last one.
+    Keep heavy primary lifts standalone unless the request specifically asks to pair them.
+    """
+
+    static var cardioGuidance: String {
+        """
+        For cardio, suggest a heart-rate zone or RPE from 1–10 for the main work. Include both if requested and honor the person’s specified effort. Use RPE for short intervals or when the person prefers training without heart rate.
+        Prefer Arizona Fit’s built-in Zone 2 workout for steady, easy aerobic sessions when it matches the activity, effort, and time. Choose an exercise marked Zone 2 eligible and set the total minutes (\(ZoneTwoWorkout.minutesRange.lowerBound)–\(ZoneTwoWorkout.minutesRange.upperBound)), including the \(ZoneTwo.warmUpSeconds / 60)-minute warm-up and \(ZoneTwo.coolDownSeconds / 60)-minute cool-down.
+        Use exercise blocks for intervals or sessions that mix cardio and strength.
+        """
+    }
+
+    static let rotationGuidance = """
+    Give the plan variety across training days. When a workout repeats over multiple weeks, provide two distinct options for that weekday when equipment and goals allow, unless the person asks to repeat the same workout. Change an exercise, movement angle, or cardio format while keeping the day’s training goal, equipment location, and time limit. Keep key exercises consistent where useful for tracking progress. Schedule one option per occurrence and cycle through the options in order.
+    """
+
+    static func exerciseContext(_ exercise: Exercise) -> String {
+        let equipment = equipmentDescription(requiredEquipment(for: exercise))
+        let muscles = MuscleMap.muscles(for: exercise).filter { $0.value >= 1 }.keys.map(\.title).sorted()
+        let work = muscles.isEmpty ? exercise.pattern.rawValue : "\(exercise.pattern.rawValue), \(muscles.joined(separator: ", "))"
+        let zoneTwo = ZoneTwo.candidates.contains(exercise.id) ? "; Zone 2 eligible" : ""
+        return "gear: \(equipment); movement: \(work)\(zoneTwo)"
     }
 
     static func prompt(for request: String, mode: Mode, locations: [EquipmentLocation],
@@ -70,9 +120,10 @@ struct AITrainingDraft {
         let catalog = catalogs.map { location, exercises in
             let movements = exercises.map { exercise in
                 let name = OutdoorCardio.outdoorIDs.contains(exercise.id) ? "\(exercise.name) (outdoor)" : exercise.name
-                return "\(exercise.id) | \(name) | \(exercise.metric == .reps ? "reps" : "seconds")"
+                return "\(exercise.id) | \(name) | \(exercise.metric == .reps ? "reps" : "seconds") | \(exercise.kind.rawValue) | \(exerciseContext(exercise))"
             }
-            return "Location ID: \(location.id) (\(location.displayName))\n" + movements.joined(separator: "\n")
+            return "Location ID: \(location.id) (\(location.displayName))\nAvailable equipment: \(equipmentDescription(location.equipment))\n" +
+                movements.joined(separator: "\n")
         }.joined(separator: "\n\n")
         let resultPlan = mode == .plan
             ? #"{"name":"Example plan","days":null,"weekdays":{"monday":["a"]}}"#
@@ -90,7 +141,10 @@ struct AITrainingDraft {
             example = ""
         }
         let scope = mode == .plan
-            ? "Return a plan and the new workouts it uses. Use lowercase weekday names. Each weekday array lists workout keys in rotation order; one workout is scheduled per occurrence of that weekday. Omit rest days. Set days to null for an ongoing plan or a positive number of calendar days for a fixed plan."
+            ? """
+              Return a plan and the new workouts it uses. Use lowercase weekday names. Each weekday array lists workout keys in rotation order, for example ["upper-a","upper-b"]. Omit rest days. Set days to null for an ongoing plan or a positive number of calendar days for a fixed plan.
+              \(rotationGuidance)
+              """
             : "Return exactly one workout and set plan to null."
         return """
         Create a draft for Arizona Fit. Reply with one JSON object and no extra text.
@@ -98,11 +152,15 @@ struct AITrainingDraft {
         \(scope)
         Preferences: low impact \(profile.lowImpact ? "on" : "off"), low spinal load \(profile.lowSpinalLoad ? "on" : "off").
         Use only the locations listed below. For each workout, use only the exact exercise IDs listed under that workout's location. Use unique workout keys.
-        Each list reflects the equipment at that location. Exercises marked outdoor are done outdoors. If a requested exercise is unavailable, pick a suitable exercise from the same location's list.
-        Section must be warmUp, main, or coolDown. Include a main block. Each block has 1–10 rounds and 0–600 restSeconds. A standalone block has one exercise; a superset block can contain multiple exercises and rests after each round.
-        Use exactly one target per exercise, reps (1–100) or seconds (5–3600), matching the catalog. Optional rpe is an array of one integer from 1–10 or null per round. Omit rpe when unspecified.
+        Each list reflects the equipment at that location. Exercises marked outdoor are done outdoors. If a requested exercise is unavailable, replace it with a suitable option with a similar training purpose from the same location's list. Keep the planned workout and training day in place.
+        For workouts using exercise blocks, section must be warmUp, main, or coolDown. Include a main block. Each block has 1–10 rounds and 0–600 restSeconds. A standalone block has one exercise; a superset block can contain multiple exercises and rests after each round.
+        \(supersetGuidance)
+        \(cardioGuidance)
+        For a built-in Zone 2 workout, use "blocks":[] and "zoneTwo":{"exerciseID":"approved-id","minutes":30} on the workout. Optional rpe inside zoneTwo is one integer from 1–10 for the steady part.
+        Otherwise, use exactly one target per exercise, reps (1–100) or seconds (5–3600), matching the catalog. For cardio exercises only, optional rpe is an array of one integer from 1–10 or null per round.
+        Use heartRateZone (1–5) on cardio exercises only.
         \(example)
-        Available exercises by location (ID | name | target):
+        Available exercises by location (ID | name | target | kind | details):
         \(catalog)
         """
     }
@@ -133,6 +191,11 @@ struct AITrainingDraft {
                 ? String(localized: "The reply isn’t valid workout JSON. Paste the whole reply or ask the AI to return only the JSON.")
                 : String(localized: "Check the field \(path) in the AI reply."))
         }
+        return try validate(reply, mode: mode, profile: profile, allowedLocationIDs: allowedLocationIDs, library: library)
+    }
+
+    static func validate(_ reply: Reply, mode: Mode, profile: TrainingProfile,
+                         allowedLocationIDs: Set<String>, library: ExerciseLibrary = .bundled) throws -> Self {
         guard reply.version == 1 else {
             throw DraftError(message: String(localized: "This draft version isn’t supported. Generate a new prompt and try again."))
         }
@@ -156,6 +219,29 @@ struct AITrainingDraft {
             guard allowedLocationIDs.contains(definition.locationID),
                   let location = profile.equipmentLocation(definition.locationID) else {
                 throw DraftError(message: String(localized: "\(name) uses a location that wasn’t selected."))
+            }
+            if let recipe = definition.zoneTwo {
+                guard definition.blocks.isEmpty, ZoneTwoWorkout.minutesRange.contains(recipe.minutes),
+                      ZoneTwo.candidates.contains(recipe.exerciseID),
+                      let exercise = library.exercise(id: recipe.exerciseID), allows(exercise, at: location),
+                      recipe.rpe.map(PlannedSet.rpeRange.contains) ?? true else {
+                    throw DraftError(message: String(localized: "Check the activity, duration, and effort for \(name)’s Zone 2 workout."))
+                }
+                let plan = ZoneTwo.make(exerciseID: recipe.exerciseID, minutes: recipe.minutes,
+                                        library: library, exactDuration: true)
+                let items = plan.blocks.compactMap { block -> CustomItem? in
+                    guard let set = block.sets.first, case .duration(let seconds) = set.target else { return nil }
+                    var item = CustomItem(exerciseID: block.exerciseID, sets: 1, goal: .seconds(seconds),
+                                          restSeconds: 0, section: block.section)
+                    if block.section == .main {
+                        item.targetHeartRateZone = plan.targetZone
+                        item.targetRPEBySet = recipe.rpe.map { [0: $0] }
+                    }
+                    return item
+                }
+                let workout = CustomWorkout(name: name, items: items, equipmentLocationID: location.id, kind: .zoneTwo)
+                workoutsByKey[definition.key] = workout
+                return workout
             }
             guard definition.blocks.contains(where: { $0.section == .main }) else {
                 throw DraftError(message: String(localized: "\(name) needs a main exercise block."))
@@ -186,7 +272,13 @@ struct AITrainingDraft {
                     }
                     var item = CustomItem(exerciseID: exercise.id, sets: block.rounds, goal: goal,
                                           restSeconds: block.restSeconds, section: block.section)
-                    if let rpe = movement.rpe {
+                    if let zone = movement.heartRateZone {
+                        guard exercise.kind == .cardio, HeartRateRange.zones.contains(zone) else {
+                            throw DraftError(message: String(localized: "Check the heart-rate target for \(exercise.name)."))
+                        }
+                        item.targetHeartRateZone = zone
+                    }
+                    if let rpe = movement.rpe, exercise.kind == .cardio {
                         guard rpe.count == block.rounds,
                               rpe.allSatisfy({ $0.map(PlannedSet.rpeRange.contains) ?? true }) else {
                             throw DraftError(message: String(localized: "Check the RPE targets for \(exercise.name)."))

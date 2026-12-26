@@ -5,13 +5,12 @@ import Foundation
 struct CustomTemplate: Identifiable, Hashable, Sendable {
     struct Slot: Hashable, Sendable {
         var choices: [String]
-        var sets: Int = 3
+        var sets: Int = 2
         var reps: Int? = 10
         var seconds: Int? = nil
         var section: WorkoutSection = .main
         var supersetWithNext = false
         var restSeconds: Int?
-
     }
 
     var id: String
@@ -70,56 +69,59 @@ enum CustomTemplates {
         CustomTemplate(id: "full-body", name: "Full body", symbol: "figure.strengthtraining.traditional",
                        summary: "Squat, push, hinge, pull and core",
                        slots: warmUp + [
-                           .init(choices: ["barbell-back-squat", "goblet-squat", "air-squat"]),
-                           .init(choices: ["barbell-bench-press", "db-bench-press", "db-floor-press", "push-up"]),
-                           .init(choices: ["barbell-rdl", "db-rdl", "glute-bridge"]),
-                           .init(choices: ["seated-cable-row", "db-row", "band-row", "inverted-row"]),
-                           .init(choices: ["plank"], sets: 2, seconds: 45),
+                           .init(choices: ["barbell-back-squat", "goblet-squat", "air-squat"], restSeconds: 120),
+                           .init(choices: ["barbell-bench-press", "db-bench-press", "db-floor-press", "machine-chest-press", "band-chest-press", "push-up"],
+                                 restSeconds: 120),
+                           .init(choices: ["barbell-rdl", "db-rdl", "single-leg-glute-bridge"], restSeconds: 120),
+                           .init(choices: ["seated-cable-row", "db-row", "band-row", "inverted-row"], restSeconds: 90),
+                           .init(choices: ["plank"], seconds: 30),
                        ] + coolDown),
         CustomTemplate(id: "upper", name: "Upper body", symbol: "figure.arms.open",
                        summary: "Chest, back, shoulders and arms",
                        slots: warmUp + [
-                           .init(choices: ["db-bench-press", "barbell-bench-press", "db-floor-press", "push-up"]),
-                           .init(choices: ["db-row", "seated-cable-row", "band-row", "inverted-row"]),
-                           .init(choices: ["db-shoulder-press", "machine-shoulder-press", "pike-push-up"]),
-                           .init(choices: ["lat-pulldown", "pull-up", "band-pull-apart", "superman"]),
-                           .init(choices: ["db-bicep-curl", "cable-curl", "band-curl"], supersetWithNext: true),
-                           .init(choices: ["db-overhead-triceps", "cable-triceps-pushdown", "bench-dip"]),
+                           .init(choices: ["db-bench-press", "barbell-bench-press", "db-floor-press", "machine-chest-press", "band-chest-press", "push-up"],
+                                 restSeconds: 120),
+                           .init(choices: ["db-row", "seated-cable-row", "band-row", "inverted-row"], restSeconds: 90),
+                           .init(choices: ["lat-pulldown", "assisted-pull-up", "pull-up", "db-pullover"], reps: 8),
+                           .init(choices: ["db-lateral-raise"], reps: 12),
+                           .init(choices: ["db-rear-delt-fly", "cable-face-pull", "band-face-pull"], sets: 1, reps: 12),
                        ] + coolDown),
         CustomTemplate(id: "lower", name: "Legs", symbol: "figure.step.training",
                        summary: "Legs and glutes",
                        slots: warmUp + [
-                           .init(choices: ["barbell-back-squat", "goblet-squat", "air-squat"]),
-                           .init(choices: ["barbell-rdl", "db-rdl", "single-leg-glute-bridge"]),
-                           .init(choices: ["db-bulgarian-split-squat", "db-split-squat", "reverse-lunge"]),
-                           .init(choices: ["db-hip-thrust", "glute-bridge"]),
-                           .init(choices: ["db-calf-raise", "calf-raise"], reps: 15),
+                           .init(choices: ["barbell-back-squat", "leg-press", "goblet-squat", "air-squat"], restSeconds: 120),
+                           .init(choices: ["barbell-rdl", "db-rdl", "single-leg-glute-bridge"], restSeconds: 120),
+                           .init(choices: ["leg-curl"], reps: 12),
+                           .init(choices: ["leg-extension"], reps: 12),
+                           .init(choices: ["machine-calf-raise", "db-calf-raise", "calf-raise"], reps: 15),
                        ] + coolDown),
         CustomTemplate(id: "push", name: "Push", symbol: "figure.strengthtraining.functional",
                        summary: "Chest, shoulders and triceps",
                        slots: warmUp + [
-                           .init(choices: ["barbell-bench-press", "db-bench-press", "db-floor-press", "push-up"]),
-                           .init(choices: ["db-incline-press", "incline-push-up"]),
-                           .init(choices: ["db-shoulder-press", "pike-push-up"]),
-                           .init(choices: ["db-lateral-raise", "band-pull-apart"], reps: 12, supersetWithNext: true),
-                           .init(choices: ["db-overhead-triceps", "cable-triceps-pushdown", "diamond-push-up"]),
+                           .init(choices: ["barbell-bench-press", "db-incline-press", "db-floor-press", "machine-chest-press", "band-chest-press", "push-up"],
+                                 restSeconds: 120),
+                           .init(choices: ["db-lateral-raise", "machine-shoulder-press", "pike-push-up"], reps: 8),
+                           .init(choices: ["db-overhead-triceps", "cable-triceps-pushdown", "band-triceps-pushdown"], reps: 12),
                        ] + coolDown),
         CustomTemplate(id: "pull", name: "Pull", symbol: "figure.rower",
                        summary: "Back and biceps",
                        slots: warmUp + [
-                           .init(choices: ["pull-up", "lat-pulldown", "band-row", "inverted-row"]),
-                           .init(choices: ["db-row", "seated-cable-row", "band-row", "superman"]),
+                           .init(choices: ["seated-cable-row", "db-row", "band-row", "inverted-row"], restSeconds: 90),
+                           .init(choices: ["lat-pulldown", "assisted-pull-up", "pull-up", "db-pullover"], reps: 8),
                            .init(choices: ["db-rear-delt-fly", "cable-face-pull", "band-face-pull", "band-pull-apart"], reps: 12),
-                           .init(choices: ["db-bicep-curl", "cable-curl", "band-curl"], supersetWithNext: true),
-                           .init(choices: ["db-hammer-curl", "band-curl"]),
+                           .init(choices: ["db-incline-curl", "db-bicep-curl", "cable-curl", "barbell-curl", "band-curl"], reps: 10),
+                           .init(choices: ["preacher-curl", "db-hammer-curl"], sets: 1, reps: 12),
                        ] + coolDown),
         CustomTemplate(id: "arms", name: "Arms", symbol: "dumbbell.fill",
                        summary: "Biceps and triceps supersets",
                        slots: [
-                           .init(choices: ["db-bicep-curl", "barbell-curl", "band-curl"], supersetWithNext: true),
-                           .init(choices: ["db-overhead-triceps", "cable-triceps-pushdown", "bench-dip"]),
-                           .init(choices: ["db-hammer-curl", "cable-curl", "band-curl"], supersetWithNext: true),
-                           .init(choices: ["db-triceps-kickback", "band-triceps-pushdown", "diamond-push-up"]),
+                           .init(choices: ["db-incline-curl", "db-bicep-curl", "cable-curl", "barbell-curl", "band-curl", "chin-up", "inverted-row"],
+                                 supersetWithNext: true),
+                           .init(choices: ["db-overhead-triceps", "diamond-push-up"],
+                                 restSeconds: 90),
+                           .init(choices: ["preacher-curl", "db-hammer-curl"], sets: 1, reps: 12, supersetWithNext: true),
+                           .init(choices: ["cable-triceps-pushdown", "band-triceps-pushdown", "db-triceps-kickback"],
+                                 sets: 1, reps: 12, restSeconds: 90),
                        ]),
         CustomTemplate(id: "hiit", name: "HIIT", symbol: "figure.highintensity.intervaltraining",
                        summary: "Timed cardio intervals",
@@ -130,11 +132,9 @@ enum CustomTemplates {
         CustomTemplate(id: "core", name: "Core", symbol: "figure.core.training",
                        summary: "Abs, obliques and low back",
                        slots: [
-                           .init(choices: ["plank"], sets: 3, seconds: 45),
-                           .init(choices: ["dead-bug"]),
-                           .init(choices: ["side-plank"], sets: 2, seconds: 30),
-                           .init(choices: ["bicycle-crunch"], reps: 20),
-                           .init(choices: ["bird-dog"]),
+                           .init(choices: ["dead-bug"], reps: 8),
+                           .init(choices: ["side-plank"], seconds: 30),
+                           .init(choices: ["bird-dog"], reps: 8),
                        ]),
     ]
 }

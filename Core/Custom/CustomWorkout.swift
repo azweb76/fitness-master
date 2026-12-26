@@ -19,6 +19,9 @@ struct CustomItem: Codable, Hashable, Identifiable, Sendable {
     var section: WorkoutSection?
     /// Targets by set index. Missing entries leave effort open.
     var targetRPEBySet: [Int: Int]?
+    var targetHeartRateZone: Int?
+    var weightBySet: [Int: Double]?
+    var repsBySet: [Int: Int]?
 
     var isSupersetWithNext: Bool { supersetWithNext ?? false }
     var resolvedSection: WorkoutSection { section ?? .main }
@@ -61,6 +64,10 @@ struct CustomItem: Codable, Hashable, Identifiable, Sendable {
         item.restSeconds = restSeconds.clamped(to: Self.restRange)
         if let weight { item.weight = weight > 0 ? weight : nil }
         item.targetRPEBySet = targetRPEBySet?.filter { (0..<item.sets).contains($0.key) && PlannedSet.rpeRange.contains($0.value) }
+        item.targetHeartRateZone = targetHeartRateZone.flatMap { HeartRateRange.zones.contains($0) ? $0 : nil }
+        item.weightBySet = weightBySet?.filter { item.sets > $0.key && $0.key >= 0 && (0...1000).contains($0.value) }
+        item.repsBySet = target.prescribedReps == nil ? nil
+            : repsBySet?.filter { item.sets > $0.key && $0.key >= 0 && Self.repRange.contains($0.value) }
         return item
     }
 
@@ -142,8 +149,20 @@ struct CustomWorkout: Codable, Hashable, Identifiable, Sendable {
                                                   weight: item.weight, recovery: .rest(item.restSeconds),
                                                   section: item.resolvedSection)
             block.supersetGroup = groups[index]
+            block.customItemID = item.id
+            let isCardio = ExerciseLibrary.bundled.exercise(id: item.exerciseID)?.kind == .cardio
+            if isCardio { block.heartRateTarget = item.targetHeartRateZone.map(PlannedBlock.HeartRateTarget.zone) }
             for index in block.sets.indices {
-                block.sets[index].targetRPE = item.targetRPEBySet?[index]
+                if isCardio { block.sets[index].targetRPE = item.targetRPEBySet?[index] }
+                block.sets[index].customSetIndex = index
+                if let weight = item.weightBySet?[index] {
+                    block.sets[index].weight = weight
+                    block.sets[index].usesSetWeight = true
+                }
+                if let reps = item.repsBySet?[index] {
+                    block.sets[index].target = .reps(reps)
+                    block.sets[index].usesSetReps = true
+                }
             }
             if index == items.count - 1, !block.sets.isEmpty {
                 block.sets[block.sets.count - 1].recovery = .none

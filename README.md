@@ -2,7 +2,7 @@
 
 Personal fitness coach for iPhone. The body is the instrument; the phone is the coach, plan, and progress log. Native SwiftUI iOS app (iPhone + iPad), sibling to [PianoMaster](https://github.com/azweb76/piano-master) with the same Apple-HIG design system.
 
-**Status:** Phases 1–8 built. Phase 1: onboarding, fitness benchmark, 4-week plan, guided workouts with set logging, streak + daily goal, Progress, Apple Health (including Workout-app workouts), local storage. Phase 2: Build/Peak blocks and gym variant, weak-area focus sessions, re-test reminders, 30-day challenges, Siri "Log exercise", daily reminder, Live Activity, richer Progress (balance, pace, heart-rate zones). Phase 3: Apple Watch app (run sessions with heart rate and rest haptics, synced with the phone), opt-in iCloud sync between iPhone and iPad (needs a paid developer team), iPad sidebar layout. Phase 4: custom workouts, household profiles, form notes for every exercise, Siri "Start today's workout", App Store packaging ([docs/app-store](docs/app-store/)). Phase 5: richer Apple Watch workouts (pause, haptics, pace, quick log, goal ring), desk-reset and flexibility routines with desk-break reminders, exercises grouped by equipment, supersets. Phases 6 and 7: insights, widgets, smart progression, Spanish (see the [plan](plans/fitness-master.plan.md)). Phase 8: heat-smart cardio (Apple Weather heat check, cooler hours, indoor swap, water reminders), spoken coach, historical GPS route maps and splits (record new routes in Apple Workout), EMOM / AMRAP / Tabata interval timers, sore-spot swaps, class-style HIIT at home, Zone 2 cardio with live zone nudges. Next: dogfood on device.
+**Status:** Phases 1–8 built. Phase 1: onboarding, fitness benchmark, 4-week plan, guided workouts with set logging, streak + daily goal, Progress, Apple Health (including Workout-app workouts), local storage. Phase 2: Build/Peak blocks and gym variant, weak-area focus sessions, re-test reminders, 30-day challenges, daily reminder, Live Activity, richer Progress (balance, pace, heart-rate zones). Phase 3: Apple Watch app (run sessions with heart rate and rest haptics, synced with the phone), opt-in iCloud sync between iPhone and iPad (needs a paid developer team), iPad sidebar layout. Phase 4: custom workouts, household profiles, form notes for every exercise, App Store packaging ([docs/app-store](docs/app-store/)). Phase 5: richer Apple Watch workouts (pause, haptics, pace, quick log, goal ring), desk-reset and flexibility routines with desk-break reminders, exercises grouped by equipment, supersets. Phases 6 and 7: insights, widgets, smart progression, Spanish (see the [plan](plans/fitness-master.plan.md)). Phase 8: heat-smart cardio (Apple Weather heat check, cooler hours, indoor swap, water reminders), spoken coach, historical GPS route maps and splits (record new routes in Apple Workout), EMOM / AMRAP / Tabata interval timers, sore-spot swaps, class-style HIIT at home, Zone 2 cardio with live zone nudges. Next: dogfood on device.
 
 ## Open in Xcode
 
@@ -29,6 +29,14 @@ TestFlight: run `scripts/testflight.sh` (see [docs/app-store/release-checklist.m
 
 The Apple Watch app is the `ArizonaFitWatch` target (watchOS 10+). It is embedded in the iPhone app and shares the `Core/` folder (pure logic: engine, programs, training log). Run the `ArizonaFitWatch` scheme on a paired watch simulator; open the iPhone app once so it sends the plan to the watch. The `ArizonaFitWatchWidgets` extension (embedded in the watch app) adds watch-face complications and a Smart Stack widget: goal ring, streak and next workout.
 
+## Siri AI Developer Preview
+
+Build with Xcode 27.3 or later. Test the custom tools in a development build or internal TestFlight on a supported iPhone running iOS 27.3 or later. Include “in Arizona Fit” in test requests. [Apple’s preview requirements](https://developer.apple.com/documentation/appintents/siri-ai-developer-preview?changes=_5)
+
+1. **Daily tools and plan drafting.** Today briefing, fasting status, water logging, workout search, and equipment-aware drafts that open for review.
+2. **Training and nutrition actions.** Today's workout preview, exercise logging, fasting start and end, hydration pace, a scheduled-day query, weekly training totals, and exercise form.
+3. **Next phases.** Live workout controls, plan and calendar changes, custom workout and superset edits, training-history details, benchmarks and insights, challenges and reminders, and Watch or sync actions. Test the day-to-day tools on internal TestFlight before relying on multi-action requests.
+
 ## Tests
 
 `ArizonaFitTests` covers the engine, benchmark, program generator, training log and persistence (⌘U). The pure-Swift parts also run on Linux in a Swift 6 container.
@@ -39,10 +47,10 @@ The Apple Watch app is the `ArizonaFitWatch` target (watchOS 10+). It is embedde
 | --- | --- |
 | 0 | Scaffold (done), design decisions, HealthKit spike |
 | 1 | MVP — built; dogfood pending. See [design](docs/fitness-master-design.md) §6 |
-| 2 | Depth — built: programs, focus, challenges, Siri, reminder, Live Activity, richer Progress |
+| 2 | Depth — built: programs, focus, challenges, reminder, Live Activity, richer Progress |
 | 3 | Apple Watch app, iCloud sync, iPad layout — built; dogfood pending |
-| 4 | Custom workouts, household profiles, form notes, Siri start, App Store packaging — built |
-| 5 | Watch improvements, desk reset & flexibility, equipment grouping, supersets, heart rate (Watch / Bluetooth strap), Apple Watch rep counting — built |
+| 4 | Custom workouts, household profiles, form notes, App Store packaging — built |
+| 5 | Watch improvements, desk reset & flexibility, equipment grouping, supersets, heart rate (Watch / Bluetooth strap) — built |
 | 6 | Data and insights: strength trends, muscle map, readiness, heart-rate zones and recovery, rep quality, cardio fitness, body composition, patterns, export, weekly report — built |
 | 7 | First-run tour, feedback, widgets, Live Activity controls, smart progression, bar speed, share cards, accessibility and Spanish — built |
 | 8 | Heat-smart cardio, spoken coach, historical walk and run routes, interval timers, sore-spot swaps, class-style HIIT, Zone 2 cardio — built; needs a first Xcode build and dogfood |

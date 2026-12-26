@@ -11,26 +11,37 @@ final class WatchConnector: NSObject {
     /// The owner's daily goal and Apple Health workouts, for the watch's goal ring and streak (set by AppModel).
     var ownerGoalMinutes: () -> Int = { 30 }
     var ownerExternalWorkouts: () -> [ExternalWorkout] = { [] }
+    var ownerMaxHeartRate: () -> Double? = { nil }
+    var fastingSnapshot: () -> WatchFastingSnapshot? = { nil }
+    var applyFastingCommand: (WatchFastingCommand) -> Bool = { _ in false }
     /// Live heart rate streamed from the watch during a phone workout.
     var onHeartRate: (Double) -> Void = { _ in }
     /// The watch app started measuring heart rate.
     var onHeartRateRelayStarted: () -> Void = {}
-    /// Reps the watch has counted in the current set.
-    var onRepCount: (Int, [Double], [Double]) -> Void = { _, _, _ in }
-    var onRepStatus: (String) -> Void = { _ in }
+    private var workoutID: UUID?
+    private var phoneWorkout: WatchPhoneWorkout?
+    private var handleWorkoutCommand: ((WatchPhoneWorkout.Command) -> Bool)?
 
+    func updatePhoneWorkout(_ workout: WatchPhoneWorkout?, id: UUID,
+                            command: @escaping (WatchPhoneWorkout.Command) -> Bool) {
+        workoutID = id
+        handleWorkoutCommand = command
+        guard phoneWorkout != workout else { return }
+        phoneWorkout = workout
+        sendLive(WatchPhoneWorkout.statusMessage(workout))
+    }
+
+    func clearPhoneWorkout(id: UUID) {
+        guard workoutID == id else { return }
+        workoutID = nil
+        handleWorkoutCommand = nil
+        phoneWorkout = nil
+        sendLive(WatchPhoneWorkout.statusMessage(nil))
+    }
     /// A live message for the open watch app (dropped if the watch isn't reachable).
     func sendLive(_ message: [String: Any]) {
-        let isRepStart = message[RepCountRelay.startKey] != nil
-        guard WCSession.isSupported(), WCSession.default.activationState == .activated, WCSession.default.isReachable else {
-            if isRepStart { onRepStatus("not reachable from the phone (is Arizona Fit open on the watch?)") }
-            return
-        }
-        WCSession.default.sendMessage(message, replyHandler: nil) { [weak self] error in
-            guard isRepStart else { return }
-            let text = error.localizedDescription
-            Task { @MainActor in self?.onRepStatus("message failed: \(text)") }
-        }
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated, WCSession.default.isReachable else { return }
+        WCSession.default.sendMessage(message, replyHandler: nil, errorHandler: nil)
     }
 
     /// The watch app became reachable (for example, it was just opened).
@@ -66,11 +77,13 @@ final class WatchConnector: NSObject {
         guard WCSession.isSupported() else { return }
         let session = WCSession.default
         guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
-              let owner = store.primaryData(),
-              let message = try? WatchContext.make(from: owner, goalMinutes: ownerGoalMinutes(),
-                                                 external: ownerExternalWorkouts(), includesBuiltInWorkouts: false).message() else { return }
+              let owner = store.primaryData() else { return }
         do {
-            try session.updateApplicationContext(message)
+            var context = WatchContext.make(from: owner, goalMinutes: ownerGoalMinutes(),
+                                            external: ownerExternalWorkouts(), includesBuiltInWorkouts: false)
+            context.fasting = fastingSnapshot()
+            context.maxHeartRate = ownerMaxHeartRate()
+            try session.updateApplicationContext(context.message())
         } catch {
             let failure = error as NSError
             Self.logger.error("Could not update Watch application context (\(failure.domain, privacy: .public) \(failure.code)).")
@@ -117,14 +130,6 @@ extension WatchConnector: WCSessionDelegate {
     }
 
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
-        if let reps = message[RepCountRelay.repsKey] as? Int {
-            let times = message[RepCountRelay.repTimesKey] as? [Double] ?? []
-            let speeds = message[RepCountRelay.repSpeedsKey] as? [Double] ?? []
-            Task { @MainActor in self.onRepCount(reps, times, speeds) }
-        }
-        if let status = message[RepCountRelay.statusKey] as? String {
-            Task { @MainActor in self.onRepStatus(status) }
-        }
         if message[HeartRateRelay.startedKey] != nil {
             Task { @MainActor in self.onHeartRateRelayStarted() }
         }
@@ -139,5 +144,33 @@ extension WatchConnector: WCSessionDelegate {
 
     nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
         Task { @MainActor in self.receive(userInfo) }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any],
+                             replyHandler: @escaping ([String: Any]) -> Void) {
+        if message[WatchPhoneWorkout.requestKey] != nil {
+            Task { @MainActor in replyHandler(WatchPhoneWorkout.statusMessage(self.phoneWorkout)) }
+            return
+        }
+        if let data = message[WatchPhoneWorkout.commandKey] as? Data,
+           let command = try? JSONDecoder().decode(WatchPhoneWorkout.Command.self, from: data) {
+            Task { @MainActor in
+                let accepted = self.handleWorkoutCommand?(command) == true
+                replyHandler([WatchPhoneWorkout.acceptedKey: accepted])
+            }
+            return
+        }
+        guard let command = WatchFastingCommand(message: message) else {
+            replyHandler([:])
+            return
+        }
+        Task { @MainActor in
+            let accepted = self.applyFastingCommand(command)
+            var reply: [String: Any] = [WatchFastingCommand.acceptedKey: accepted]
+            if let snapshot = self.fastingSnapshot(), let data = try? JSONEncoder().encode(snapshot) {
+                reply[WatchFastingCommand.snapshotKey] = data
+            }
+            replyHandler(reply)
+        }
     }
 }

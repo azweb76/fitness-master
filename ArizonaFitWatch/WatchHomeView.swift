@@ -11,6 +11,9 @@ struct WatchHomeView: View {
                 if let today = model.today() {
                     TodayRingRow(today: today)
                 }
+                if let fasting = model.fasting, fasting.isEnabled {
+                    Section("Fasting") { WatchFastingRow(snapshot: fasting) }
+                }
                 if model.context == nil {
                     Text("Open Arizona Fit on your iPhone to send your plan here.")
                         .font(.footnote)
@@ -36,7 +39,7 @@ struct WatchHomeView: View {
             .navigationTitle("Arizona Fit")
         }
         .fullScreenCover(item: $model.active) { option in
-            WatchWorkoutView(option: option, units: model.units) { workout in
+            WatchWorkoutView(option: option, units: model.units, maxHeartRate: model.context?.maxHeartRate) { workout in
                 if let workout { model.send(workout) }
                 model.active = nil
             }

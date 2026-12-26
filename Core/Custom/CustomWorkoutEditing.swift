@@ -22,7 +22,14 @@ extension CustomItem {
     func replacingExercise(with starter: Self) -> Self {
         var replacement = self
         replacement.exerciseID = starter.exerciseID
-        if starter.exerciseID != exerciseID { replacement.weight = starter.weight }
+        if starter.exerciseID != exerciseID {
+            replacement.weight = starter.weight
+            replacement.weightBySet = nil
+            replacement.repsBySet = nil
+            if ExerciseLibrary.bundled.exercise(id: starter.exerciseID)?.kind != .cardio {
+                replacement.targetHeartRateZone = nil
+            }
+        }
         switch (goal, starter.goal) {
         case (.reps, .seconds), (.seconds, .reps):
             replacement.goal = starter.goal
@@ -33,6 +40,16 @@ extension CustomItem {
 }
 
 extension CustomWorkout {
+    @discardableResult
+    mutating func replaceExercise(_ id: UUID, with replacement: CustomItem) -> Bool {
+        guard let index = items.firstIndex(where: { $0.id == id }),
+              items[index].exerciseID != replacement.exerciseID else { return false }
+        var replacement = replacement
+        replacement.id = id
+        items[index] = replacement
+        return true
+    }
+
     var exerciseBlocks: [CustomWorkoutBlock] {
         let groups = supersetGroups
         let configured = configuredSupersetsByExercise

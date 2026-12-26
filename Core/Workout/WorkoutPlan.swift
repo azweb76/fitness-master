@@ -11,6 +11,11 @@ enum SetTarget: Codable, Hashable, Sendable {
     /// As many reps as possible inside a time cap (squats in 60 s).
     case repsInTime(seconds: Int)
 
+    var prescribedReps: Int? {
+        guard case .reps(let count) = self else { return nil }
+        return count
+    }
+
     /// Timed targets end themselves when the clock runs out.
     var timeLimitSeconds: Int? {
         switch self {
@@ -41,6 +46,9 @@ struct PlannedSet: Codable, Hashable, Sendable {
     var windowSeconds: Int?
     /// Planned effort on a 1–10 scale, independent of what the person logs afterward.
     var targetRPE: Int?
+    var customSetIndex: Int?
+    var usesSetWeight: Bool?
+    var usesSetReps: Bool?
 
     static let rpeRange = 1...10
 
@@ -57,6 +65,11 @@ enum WorkoutSection: String, Codable, Hashable, Sendable {
 
 /// One exercise with its sets, in order.
 struct PlannedBlock: Codable, Hashable, Sendable {
+    enum HeartRateTarget: Codable, Hashable, Sendable {
+        case off
+        case zone(Int)
+    }
+
     var exerciseID: String
     /// The movement before a stored plan applied its default exercise substitutions.
     var movementSourceID: String?
@@ -67,6 +80,9 @@ struct PlannedBlock: Codable, Hashable, Sendable {
     var supersetGroup: Int?
     /// A class station this block belongs to ("Cardio 1", "Floor 2", "Finisher"), shown in place of the section.
     var label: String?
+    /// Nil inherits the workout's target for main cardio blocks.
+    var heartRateTarget: HeartRateTarget?
+    var customItemID: UUID?
 
     init(_ exerciseID: String, section: WorkoutSection = .main, sets: [PlannedSet]) {
         self.exerciseID = exerciseID
@@ -92,6 +108,19 @@ struct WorkoutPlan: Identifiable, Codable, Hashable, Sendable {
     var interval: IntervalSpec?
     /// Heart-rate zone to stay in during the main part (2 for a Zone 2 workout); nil for none.
     var targetZone: Int?
+
+    func heartRateZone(at blockIndex: Int, library: ExerciseLibrary = .bundled) -> Int? {
+        guard blocks.indices.contains(blockIndex) else { return nil }
+        let block = blocks[blockIndex]
+        guard library.exercise(id: block.exerciseID)?.kind == .cardio else { return nil }
+        switch block.heartRateTarget {
+        case .off: return nil
+        case .zone(let zone): return HeartRateRange.zones.contains(zone) ? zone : nil
+        case nil: return block.section == .main ? targetZone.flatMap {
+            HeartRateRange.zones.contains($0) ? $0 : nil
+        } : nil
+        }
+    }
 
     var totalSets: Int { blocks.reduce(0) { $0 + $1.sets.count } }
 

@@ -123,6 +123,63 @@ final class TrainingPersistenceTests: XCTestCase {
         }
     }
 
+    func testConcurrentBackgroundWorkoutSavesKeepBothWorkouts() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = JSONFileStore<TrainingData>(url: folder.appendingPathComponent("training.json"))
+        let store = TrainingStore(file: file)
+        let exercise = try XCTUnwrap(ExerciseLibrary.bundled.exercise(id: "push-up"))
+        let first = QuickLog.workout(exercise: exercise, sets: 1, reps: 8, seconds: nil, weight: nil, endingAt: .now)
+        let second = QuickLog.workout(exercise: exercise, sets: 1, reps: 12, seconds: nil, weight: nil, endingAt: .now)
+        async let firstSaved = store.recordInBackground(first)
+        async let secondSaved = store.recordInBackground(second)
+        let results = await (firstSaved, secondSaved)
+
+        XCTAssertTrue(results.0)
+        XCTAssertTrue(results.1)
+        XCTAssertEqual(Set(store.data.workouts.map(\.id)), [first.id, second.id])
+        XCTAssertEqual(Set(try XCTUnwrap(file.loadTraining()).workouts.map(\.id)), [first.id, second.id])
+        let backup = JSONFileStore<TrainingData>(url: file.url.appendingPathExtension("previous"))
+        XCTAssertEqual(try backup.load()?.workouts.count, 1)
+    }
+
+    func testBackgroundCustomWorkoutSaveNormalizesAndPersists() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = JSONFileStore<TrainingData>(url: folder.appendingPathComponent("training.json"))
+        let store = TrainingStore(file: file)
+        let item = CustomItem(exerciseID: "push-up", sets: 3, goal: .reps(10), restSeconds: 30)
+        let workout = CustomWorkout(name: "  Push day  ", items: [item])
+        let saved = await store.saveCustomInBackground(workout)
+
+        XCTAssertTrue(saved)
+        let written = try XCTUnwrap(file.loadTraining().customWorkouts.first)
+        XCTAssertEqual(written.id, workout.id)
+        XCTAssertEqual(written.name, "Push day")
+        XCTAssertEqual(written.equipmentLocationID, store.profile.defaultEquipmentLocation.id)
+        XCTAssertEqual(written.items.map(\.id), [item.id])
+    }
+
+    func testReplacingAnExercisePersistsTheNewMovementInTheSameWorkoutSlot() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = JSONFileStore<TrainingData>(url: folder.appendingPathComponent("training.json"))
+        let store = TrainingStore(file: file)
+        let original = CustomItem(exerciseID: "push-up", sets: 3, goal: .reps(10), restSeconds: 30)
+        var workout = CustomWorkout(name: "At home", items: [original])
+        XCTAssertTrue(store.saveCustom(workout))
+        let bike = try XCTUnwrap(ExerciseLibrary.bundled.exercise(id: "air-bike"))
+        XCTAssertTrue(workout.replaceExercise(original.id, with: original.replacingExercise(with: CustomItem(exercise: bike))))
+
+        let saved = await store.saveCustomInBackground(workout)
+
+        XCTAssertTrue(saved)
+        let written = try XCTUnwrap(file.loadTraining().customWorkouts.first)
+        XCTAssertEqual(written.id, workout.id)
+        XCTAssertEqual(written.items.map(\.id), [original.id])
+        XCTAssertEqual(written.plan.blocks.map(\.exerciseID), [bike.id])
+    }
+
     func testFailedWritePreservesPublishedAndSavedDataWithoutNotification() throws {
         try withFolder { folder in
             let file = JSONFileStore<TrainingData>(url: folder.appendingPathComponent("training.json"))

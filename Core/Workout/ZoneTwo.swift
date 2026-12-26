@@ -74,6 +74,7 @@ enum ZoneTwo {
 
 /// The heart rates of one zone for a given max heart rate, in whole beats per minute.
 struct HeartRateRange: Codable, Hashable, Sendable {
+    static let zones = 1...5
     var low: Int
     var high: Int
 
@@ -87,7 +88,7 @@ struct HeartRateRange: Codable, Hashable, Sendable {
 
     /// Nil when there's no max heart rate to work from.
     init?(zone: Int, maxHeartRate: Double?) {
-        guard let max = maxHeartRate, max > 0, (1...5).contains(zone) else { return nil }
+        guard let max = maxHeartRate, max.isFinite, max > 0, Self.zones.contains(zone) else { return nil }
         low = Int((max * Self.edges[zone - 1] + 1e-9).rounded())
         high = Int((max * Self.edges[zone] + 1e-9).rounded())
     }
@@ -122,6 +123,7 @@ struct ZoneCoach: Sendable {
     private var outSince: Date?
     private var lastNudge: Date?
     private var nudged = false
+    private var targetRange: HeartRateRange?
 
     init() {}
 
@@ -131,6 +133,10 @@ struct ZoneCoach: Sendable {
         guard active else {
             self = ZoneCoach()
             return nil
+        }
+        if targetRange != range {
+            self = ZoneCoach()
+            targetRange = range
         }
         guard let bpm else { return nil }   // no reading yet, or a gap: keep waiting
         let status = range.status(bpm, margin: Self.margin)

@@ -26,9 +26,9 @@ Arizona Fit no longer records GPS routes. Routes saved by older versions remain 
 
 The iPhone and Apple Watch apps exchange your plan and finished workouts directly with each other.
 
-## Siri
+## Siri AI Developer Preview
 
-Siri requests are handled by Apple. Arizona Fit receives only the exercise and numbers needed to log it.
+Apple handles Siri AI requests. Internal TestFlight builds can provide the selected Arizona Fit action with information needed to respond, such as a workout request, exercise, or amount of water. Actions that read personal progress or change training data require device authentication. Plan drafting uses Apple Intelligence and opens a draft for review before anything is saved.
 
 ## Children
 

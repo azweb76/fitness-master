@@ -53,7 +53,6 @@ STAY ON TRACK
 • Daily goal ring, streak and weekly minutes
 • Workouts from Apple Health count toward your streak
 • Focus sessions for your weakest area
-• Siri: "Start today's workout in Arizona Fit" or "Log 20 push-ups in Arizona Fit"
 • A gentle daily reminder with your next workout
 
 FOR THE WHOLE HOUSEHOLD
@@ -91,4 +90,3 @@ Answer **Data Not Collected**. The app has no server, no analytics and no third-
 - No sign-in needed. On first launch: onboarding, then the benchmark (you can tap "Later").
 - HealthKit: reads steps, resting heart rate, workouts from other apps and date of birth (for heart-rate zones); writes workouts. Each use is explained in the permission text.
 - Apple Watch: open the iPhone app once so it sends the plan to the watch.
-- Siri: "Start today's workout in Arizona Fit", "Log push-ups in Arizona Fit".

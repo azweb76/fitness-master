@@ -4,6 +4,7 @@ struct EquipmentSettingsView: View {
     @EnvironmentObject private var training: TrainingStore
     @State private var addingLocation = false
     @State private var name = ""
+    @State private var pendingDeletion: ListDeletion<String>?
 
     var body: some View {
         List {
@@ -35,6 +36,13 @@ struct EquipmentSettingsView: View {
                             }
                         }
                     }
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        if location.isCustom && !training.isEquipmentLocationUsedByWorkouts(location.id) {
+                            Button("Delete", role: .destructive) {
+                                pendingDeletion = .init(item: location.id, name: location.displayName, generation: training.generation)
+                            }
+                        }
+                    }
                 }
                 Button("Add location", systemImage: "plus") {
                     name = ""
@@ -43,6 +51,9 @@ struct EquipmentSettingsView: View {
             }
         }
         .navigationTitle("Equipment")
+        .confirmListDeletion($pendingDeletion, training: training, message: "If this is your default location, Home will become your default.") { id in
+            _ = training.deleteEquipmentLocation(id)
+        }
         .alert("Add equipment location", isPresented: $addingLocation) {
             TextField("Name", text: $name)
             Button("Cancel", role: .cancel) {}
@@ -54,12 +65,14 @@ struct EquipmentSettingsView: View {
 
 private struct EquipmentLocationEditor: View {
     @EnvironmentObject private var training: TrainingStore
+    @EnvironmentObject private var household: HouseholdStore
     @Environment(\.dismiss) private var dismiss
     let id: String
     @State private var addingEquipment = false
     @State private var confirmingDelete = false
     @State private var renaming = false
     @State private var name = ""
+    @State private var pairingMachine: RogueEchoMachine?
 
     var body: some View {
         if let location = training.profile.equipmentLocation(id) {
@@ -88,6 +101,16 @@ private struct EquipmentLocationEditor: View {
                 Section {
                     Button("Add equipment", systemImage: "plus") { addingEquipment = true }
                         .disabled(inventory.count == Equipment.inventoryOptions.count)
+                }
+                let machines = RogueEchoMachine.allCases.filter { location.equipment.contains($0.equipment) }
+                if !machines.isEmpty {
+                    Section("Bluetooth monitors") {
+                        ForEach(machines) { machine in
+                            Button(LocalizedStringKey(machine.equipment.displayName), systemImage: "antenna.radiowaves.left.and.right") {
+                                pairingMachine = machine
+                            }
+                        }
+                    }
                 }
                 if location.isCustom {
                     let usedByWorkouts = training.isEquipmentLocationUsedByWorkouts(id)
@@ -119,6 +142,9 @@ private struct EquipmentLocationEditor: View {
                     }
                 }
                 .trainingSaveAlert(training)
+            }
+            .sheet(item: $pairingMachine) { machine in
+                RogueEchoPairingSettings(pairing: RogueEchoPairing(profileID: household.active.id, locationID: id, machine: machine))
             }
             .alert("Rename equipment location", isPresented: $renaming) {
                 TextField("Name", text: $name)

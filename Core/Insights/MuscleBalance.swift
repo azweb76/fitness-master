@@ -104,8 +104,12 @@ struct MuscleBalance: Sendable {
 
     /// Average weekly sets per muscle over the last `weeks` weeks.
     func weeklyAverage(weeks: Int = 4, now: Date) -> [Muscle: Double] {
-        let start = now.addingTimeInterval(-Double(weeks) * 7 * 86_400)
+        let start = Self.windowStart(weeks: weeks, now: now)
         return sets(from: start, to: now.addingTimeInterval(1)).mapValues { $0 / Double(weeks) }
+    }
+
+    static func windowStart(weeks: Int, now: Date) -> Date {
+        now.addingTimeInterval(-Double(weeks) * 7 * 86_400)
     }
 
     /// Muscles under the weekly target, least trained first (only when there's training to compare).

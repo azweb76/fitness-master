@@ -91,12 +91,32 @@
         }
       }
     },
+    "%@ of %@ this week" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@ this week"
+          }
+        }
+      }
+    },
     "%@ reps" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ reps"
+          }
+        }
+      }
+    },
+    "%@–%@ bpm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@–%2$@ bpm"
           }
         }
       }
@@ -196,6 +216,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld repeticiones"
+          }
+        }
+      }
+    },
+    "%lld seconds until the workout starts" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld segundos para que empiece el entrenamiento"
           }
         }
       }
@@ -508,17 +539,6 @@
         }
       }
     },
-    "Apple Watch is counting · adjust if it's off" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El Apple Watch está contando · ajústalo si falla"
-          }
-        }
-      }
-    },
     "Arizona Fit" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -794,6 +814,16 @@
         }
       }
     },
+    "Check the current set before trying again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa la serie actual antes de volver a intentarlo."
+          }
+        }
+      }
+    },
     "Close" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -848,6 +878,9 @@
           }
         }
       }
+    },
+    "Connect to iPhone to start or end a fast." : {
+
     },
     "Connected" : {
       "extractionState" : "stale",
@@ -925,17 +958,6 @@
         }
       }
     },
-    "Count reps with Apple Watch" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contar repeticiones con el Apple Watch"
-          }
-        }
-      }
-    },
     "count your reps" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -943,17 +965,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "cuenta tus repeticiones"
-          }
-        }
-      }
-    },
-    "Counting reps · Crown to fix" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contando · corrige con la Corona"
           }
         }
       }
@@ -1134,6 +1145,17 @@
         }
       }
     },
+    "Discard fast" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descartar ayuno"
+          }
+        }
+      }
+    },
     "Discard workout" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1211,6 +1233,19 @@
         }
       }
     },
+    "Duration goal reached" : {
+
+    },
+    "Ease off" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baja el ritmo"
+          }
+        }
+      }
+    },
     "Easier" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1284,6 +1319,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Esfuerzo · últimas 4 semanas"
+          }
+        }
+      }
+    },
+    "Elapsed" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiempo transcurrido"
           }
         }
       }
@@ -1596,6 +1642,16 @@
         }
       }
     },
+    "Get ready" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prepárate"
+          }
+        }
+      }
+    },
     "Get started" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1617,6 +1673,9 @@
           }
         }
       }
+    },
+    "Goal at %@" : {
+
     },
     "Group by" : {
       "extractionState" : "stale",
@@ -1816,6 +1875,16 @@
         }
       }
     },
+    "In zone" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la zona"
+          }
+        }
+      }
+    },
     "Include recent activity" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1838,6 +1907,16 @@
         }
       }
     },
+    "iPhone unavailable" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone no disponible"
+          }
+        }
+      }
+    },
     "It's been four weeks since your last benchmark." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1856,6 +1935,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Solo tú"
+          }
+        }
+      }
+    },
+    "Keep fasting" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seguir ayunando"
           }
         }
       }
@@ -2074,6 +2164,26 @@
     },
     "Low-impact substitutions" : {
 
+    },
+    "Max hold" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiempo máximo"
+          }
+        }
+      }
+    },
+    "Max reps" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máximo de repeticiones"
+          }
+        }
+      }
     },
     "Measurement" : {
       "extractionState" : "stale",
@@ -2304,6 +2414,16 @@
         }
       }
     },
+    "No target" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin objetivo"
+          }
+        }
+      }
+    },
     "Not enough data for patterns yet. After about 10 strength workouts (and nights of sleep tracked in Apple Health), patterns show up here." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2518,6 +2638,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Récords personales"
+          }
+        }
+      }
+    },
+    "Pick it up" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sube el ritmo"
           }
         }
       }
@@ -2786,17 +2916,6 @@
         }
       }
     },
-    "Recent app events: workouts started and finished, watch rep counts and heart-rate connection. No health readings, names or locations." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventos recientes de la app: entrenamientos iniciados y terminados, repeticiones contadas por el reloj y conexión de frecuencia cardiaca. Sin lecturas de salud, nombres ni ubicaciones."
-          }
-        }
-      }
-    },
     "Recent workouts" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2929,6 +3048,16 @@
         }
       }
     },
+    "Reps in %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repeticiones en %@"
+          }
+        }
+      }
+    },
     "Reset all data" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2991,6 +3120,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Repetir la evaluación"
+          }
+        }
+      }
+    },
+    "Review target changes in iPhone workout history." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa los cambios de objetivos en el historial de entrenamientos del iPhone."
           }
         }
       }
@@ -3130,6 +3269,7 @@
       }
     },
     "Sending to iPhone" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3485,6 +3625,17 @@
         }
       }
     },
+    "Stop heart rate" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dejar de medir la frecuencia cardíaca"
+          }
+        }
+      }
+    },
     "Strength · 90 days" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3606,8 +3757,30 @@
         }
       }
     },
+    "Target heart-rate zone" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zona de frecuencia cardíaca objetivo"
+          }
+        }
+      }
+    },
     "Target RPE %@/10" : {
 
+    },
+    "Target RPE %lld/10" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RPE objetivo %lld/10"
+          }
+        }
+      }
     },
     "Test connection" : {
       "extractionState" : "stale",
@@ -3686,17 +3859,6 @@
         }
       }
     },
-    "Tip: mention the exercise and how many reps you did if rep counting was off." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Consejo: si el conteo de repeticiones falló, indica el ejercicio y cuántas hiciste."
-          }
-        }
-      }
-    },
     "Today" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3748,17 +3910,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Entrenar"
-          }
-        }
-      }
-    },
-    "Train from your wrist, stream heart rate to your iPhone and let the watch count reps. Check the count before you finish each set." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrena desde la muñeca, envía tu frecuencia cardiaca al iPhone y deja que el reloj cuente las repeticiones. Revisa el número antes de terminar cada serie."
           }
         }
       }
@@ -4006,7 +4157,6 @@
       }
     },
     "Weight" : {
-      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -4034,17 +4184,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "¿Qué pasó? ¿Qué esperabas?"
-          }
-        }
-      }
-    },
-    "When a workout starts on your iPhone, Arizona Fit opens on your Apple Watch and sends your heart rate to the phone. Keep the watch app open. Rep counting uses the watch's motion sensors for exercises that move your wrist (squats, curls, presses, rows) and push-ups; check the count before you finish each set." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Al empezar un entrenamiento en el iPhone, Arizona Fit se abre en el Apple Watch y envía tu frecuencia cardiaca al teléfono. Mantén abierta la app del reloj. El conteo de repeticiones usa los sensores de movimiento del reloj en ejercicios que mueven la muñeca (sentadillas, curls, presses, remos) y en flexiones; revisa el número antes de terminar cada serie."
           }
         }
       }
@@ -4089,6 +4228,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nombre del entrenamiento"
+          }
+        }
+      }
+    },
+    "Workout on iPhone" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenamiento en el iPhone"
           }
         }
       }
@@ -4188,17 +4337,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu número"
-          }
-        }
-      }
-    },
-    "Your count (Apple Watch counting paused)" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu número (el Apple Watch dejó de contar)"
           }
         }
       }
@@ -4331,6 +4469,20 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tus entrenamientos siguen en tu historial."
+          }
+        }
+      }
+    },
+    "Zone %@" : {
+
+    },
+    "Zone %lld" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zona %lld"
           }
         }
       }

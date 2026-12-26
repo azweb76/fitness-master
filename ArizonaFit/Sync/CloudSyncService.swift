@@ -164,9 +164,15 @@ final class CloudSyncService: ObservableObject {
         try validate(token, scope)
         var merged = store.data
         if let existing {
-            let remote = try Self.data(in: existing)
-            merged = TrainingMerge.merge(local: store.data, remote: remote)
-            guard store.replaceAll(with: merged) else { throw CocoaError(.fileWriteUnknown) }
+            guard let asset = existing["data"] as? CKAsset, let url = asset.fileURL else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            let remote = try await Task.detached(priority: .utility) {
+                try JSONFileStore<TrainingData>.decode(Data(contentsOf: url))
+            }.value
+            try validate(token, scope)
+            guard await store.mergeFromCloud(remote) else { throw CocoaError(.fileWriteUnknown) }
+            try validate(token, scope)
             merged = store.data
             if merged == remote { return }
         }
@@ -179,7 +185,10 @@ final class CloudSyncService: ObservableObject {
     private func upload(_ record: CKRecord, data: TrainingData) async throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("training-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
-        try JSONFileStore<TrainingData>.encode(data).write(to: url)
+        try await Task.detached(priority: .utility) {
+            try JSONFileStore<TrainingData>.encode(data).write(to: url)
+        }.value
+        try Task.checkCancellation()
         record["data"] = CKAsset(fileURL: url)
         record["updatedAt"] = Date() as NSDate
         let result = try await database.modifyRecords(saving: [record], deleting: [], savePolicy: .ifServerRecordUnchanged)
@@ -193,12 +202,5 @@ final class CloudSyncService: ObservableObject {
         } catch let error as CKError where error.code == .unknownItem {
             return nil
         }
-    }
-
-    private static func data(in record: CKRecord) throws -> TrainingData {
-        guard let asset = record["data"] as? CKAsset, let url = asset.fileURL else {
-            throw CocoaError(.fileReadCorruptFile)
-        }
-        return try JSONFileStore<TrainingData>.decode(Data(contentsOf: url))
     }
 }

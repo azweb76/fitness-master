@@ -4,7 +4,7 @@ import UserNotifications
 @main
 struct ArizonaFitApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @StateObject private var appModel = AppModel()
+    @StateObject private var appModel = AppModel.shared
 
     var body: some Scene {
         WindowGroup {

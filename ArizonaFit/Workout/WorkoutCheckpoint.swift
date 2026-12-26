@@ -38,6 +38,12 @@ struct WorkoutCheckpoint: Codable, Equatable {
         let shortened = request.durationSelection?.reason.isShortened == true
         let duration = request.durationSelection?.record(for: engine, prescription: request.plan)
         let challenge = !shortened && summary.skippedSets == 0 && !summary.endedEarly ? request.challengeDay : nil
+        let changes = WorkoutTargetChange.changes(in: engine)
+        let power = (engine.echoPowerSamples ?? []).filter { sample in
+            sample.date >= summary.startedAt && sample.date <= summary.endedAt
+                && !engine.completedPauses.contains { pause in sample.date > pause.start && sample.date < pause.end }
+        }
+        let echoTrace = power.isEmpty ? nil : EchoWorkoutTrace(power: power, heartRate: heartRate)
         return CompletedWorkout(
             id: request.id, programSessionID: request.programSessionID, kind: request.kind,
             title: engine.plan.title, summary: summary, log: engine.log, challengeDay: challenge,
@@ -53,7 +59,12 @@ struct WorkoutCheckpoint: Codable, Equatable {
                                 duration?.completion == .completed)
             },
             replay: WorkoutReplay(plan: engine.plan, log: engine.log, source: request.workoutSource, units: units),
-            durationRecord: duration)
+            durationRecord: duration,
+            targetChanges: changes.isEmpty ? nil : changes,
+            targetSourceWorkoutID: changes.isEmpty ? nil : request.workoutSource?.customID ?? request.equipmentSource?.plan.id,
+            indoorBikeSummary: engine.indoorBikeSummary,
+            rogueMachineSummaries: engine.rogueMachineSummaries,
+            echoTrace: echoTrace)
     }
 
     func validate(for profile: Profile) throws {

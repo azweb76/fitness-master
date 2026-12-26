@@ -51,14 +51,16 @@ struct TodayGoalTile<Detail: View>: View {
 
     let title: LocalizedStringKey
     let progress: Double?
-    var expectedProgress: Double? = nil
+    var innerProgress: Double? = nil
     var progressColor: Color? = nil
+    var innerProgressColor: Color? = nil
     @ViewBuilder let detail: Detail
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
             HStack(spacing: DesignTokens.spaceXS) {
-                GoalRing(progress: progress, expectedProgress: expectedProgress, progressColor: progressColor)
+                GoalRing(progress: progress, innerProgress: innerProgress,
+                         progressColor: progressColor, innerProgressColor: innerProgressColor)
                     .frame(width: ringSize, height: ringSize)
                     .accessibilityHidden(true)
                 Text(title)
@@ -74,16 +76,23 @@ struct TodayGoalTile<Detail: View>: View {
 
 private struct GoalRing: View {
     let progress: Double?
-    let expectedProgress: Double?
+    let innerProgress: Double?
     let progressColor: Color?
+    let innerProgressColor: Color?
 
     var body: some View {
         ZStack {
             Circle().stroke(Color.secondary.opacity(0.2), lineWidth: 4)
-            if let expectedProgress, expectedProgress > 0 {
+            if innerProgressColor != nil {
                 Circle()
-                    .trim(from: 0, to: expectedProgress)
-                    .stroke(Color.gray.opacity(0.4), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .stroke(Color.secondary.opacity(0.2), lineWidth: 2)
+                    .padding(5)
+            }
+            if let innerProgress, innerProgress > 0 {
+                Circle()
+                    .trim(from: 0, to: min(innerProgress, 1))
+                    .stroke(innerProgressColor ?? Color.gray.opacity(0.4),
+                            style: StrokeStyle(lineWidth: 2, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .padding(5)
             }

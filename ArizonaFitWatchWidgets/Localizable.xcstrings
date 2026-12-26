@@ -12,6 +12,16 @@
         }
       }
     },
+    "%@ · Goal reached" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Meta alcanzada"
+          }
+        }
+      }
+    },
     "%@ · set %lld of %lld" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -23,12 +33,45 @@
         }
       }
     },
+    "%@ left" : {
+
+    },
+    "%@ of %@ fasts" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@ fasts"
+          }
+        }
+      }
+    },
+    "%@ of %@ this week" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@ this week"
+          }
+        }
+      }
+    },
     "%@-day streak" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Racha de %@ días"
+          }
+        }
+      }
+    },
+    "%@/%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@/%2$@"
           }
         }
       }
@@ -1385,6 +1428,9 @@
           }
         }
       }
+    },
+    "Fasting" : {
+
     },
     "Find your starting point" : {
       "extractionState" : "stale",

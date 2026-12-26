@@ -66,6 +66,8 @@ struct BenchmarkRequest: Identifiable, Hashable {
 /// Central app composition root. Feature stores live here so tabs share one source of truth.
 @MainActor
 final class AppModel: ObservableObject {
+    static let shared = AppModel()
+
     let training: TrainingStore
     let health: HealthService
     let cloud: CloudSyncService
@@ -113,6 +115,8 @@ final class AppModel: ObservableObject {
         workoutPresenter = scene
     }
     var resumedWorkout: WorkoutCheckpoint?
+    var checkpointWriteID: UUID?
+    var finishingCheckpointRequestID: UUID?
 
     private var canStartWorkout: Bool {
         !training.loadFailed && workoutRecovery == .none && activeWorkout == nil && benchmark == nil
@@ -150,6 +154,11 @@ final class AppModel: ObservableObject {
             return stored > 0 ? stored : AppModel.defaultDailyGoalMinutes
         }
         self.watch.ownerExternalWorkouts = { health.externalWorkouts }
+        self.watch.ownerMaxHeartRate = { health.maxHeartRate }
+        let fasting = self.fasting
+        self.watch.fastingSnapshot = { [weak fasting] in fasting?.watchSnapshot() }
+        self.watch.applyFastingCommand = { [weak fasting] command in fasting?.apply(command) == true }
+        fasting.onChange = { [weak watch = self.watch] in watch?.pushContext() }
         let liveHeartRate = self.heartRate
         self.watch.onHeartRate = { liveHeartRate.receive($0) }
         let relayWatch = self.watch
@@ -157,9 +166,10 @@ final class AppModel: ObservableObject {
         self.heartRate.watchRelayProblem = { relayWatch.heartRateRelayProblem }
         self.heartRate.requestWatchRelay = { relayWatch.requestHeartRateRelay(activityType: $0, locationType: $1) }
         self.watch.onHeartRateRelayStarted = { liveHeartRate.watchDidStart() }
-        self.watch.onReachable = { liveHeartRate.watchBecameReachable() }
-        self.watch.onRepCount = { liveHeartRate.receiveRepCount($0, times: $1, speeds: $2) }
-        self.watch.onRepStatus = { liveHeartRate.receiveRepStatus($0) }
+        self.watch.onReachable = { [weak watch = self.watch] in
+            liveHeartRate.watchBecameReachable()
+            watch?.pushContext()
+        }
         self.heartRate.sendToWatch = { relayWatch.sendLive($0) }
         let cloud = self.cloud, watch = self.watch
         self.training.onRemoteChange = { [weak self] in
@@ -198,12 +208,12 @@ final class AppModel: ObservableObject {
     static let defaultDailyGoalMinutes = 30
     static let goalOptions = [15, 20, 30, 45, 60]
 
-    func start(_ session: ProgramSession) {
+    func start(_ session: ProgramSession, skipPreview: Bool = false) {
         guard canStartWorkout, canStartPlanSession(session) else { return }
         if session.kind == .benchmark {
             benchmark = BenchmarkRequest(programSessionID: session.id)
         } else {
-            startProgramWorkout(session, indoors: false)
+            startProgramWorkout(session, indoors: false, skipPreview: skipPreview)
         }
     }
 
@@ -213,9 +223,10 @@ final class AppModel: ObservableObject {
         startProgramWorkout(session, indoors: true)
     }
 
-    private func startProgramWorkout(_ session: ProgramSession, indoors: Bool, minutes: Int? = nil) {
+    private func startProgramWorkout(_ session: ProgramSession, indoors: Bool, minutes: Int? = nil, skipPreview: Bool = false) {
         let prescription = training.log.prescription(for: session)
         let request = ActiveWorkoutRequest(plan: displayProgramPlan(prescription.plan, session: session), programSessionID: session.id, kind: session.kind,
+                                           skipPreview: skipPreview,
                                            zoneRange: prescription.plan.targetZone.flatMap {
                                                HeartRateRange(zone: $0, maxHeartRate: workoutMaxHeartRate)
                                            }, programTargets: prescription.targets,
@@ -325,6 +336,15 @@ final class AppModel: ObservableObject {
             .flatMap { try? JSONDecoder().decode(CoachSessionDeferral.self, from: $0) }
     }
 
+    func start(oneOff item: CustomItem, at locationID: String) {
+        guard canStartWorkout, let location = training.profile.equipmentLocation(locationID),
+              let exercise = ExerciseLibrary.bundled.exercise(id: item.exerciseID),
+              exercise.isAvailable(with: location.equipment) else { return }
+        let plan = CustomWorkout(name: exercise.displayName(with: location.equipment), items: [item]).plan
+        presentEquipmentWorkout(ActiveWorkoutRequest(plan: plan, kind: exercise.kind == .cardio ? .cardio : nil,
+                                                     prefersSavedInputs: true, equipmentLocationID: locationID))
+    }
+
     func start(quick plan: WorkoutPlan, skipPreview: Bool = false, source: WorkoutCatalogID? = nil) {
         guard canStartWorkout else { return }
         let saved = source?.customID.flatMap { id in training.data.customWorkouts.first { $0.id == id } }
@@ -389,10 +409,11 @@ final class AppModel: ObservableObject {
 
     // MARK: Motivation
 
-    /// XP, level, badges, trek and streak shields, from every workout (Apple Health ones included).
+    /// XP, level, badges and streak shields, from every workout (Apple Health ones included).
     func motivation(now: Date = Date()) -> MotivationStatus {
         MotivationStatus.compute(log: training.log(including: health.externalWorkouts),
-                                 goalMinutes: dailyGoalMinutes, now: now)
+                                 goalMinutes: dailyGoalMinutes, now: now,
+                                 xpDecayStartedAt: training.data.xpDecayStartedAt)
     }
 
     /// The five-minute workout for low-energy days.

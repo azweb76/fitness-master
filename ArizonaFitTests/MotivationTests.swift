@@ -93,6 +93,54 @@ final class MotivationTests: XCTestCase {
         XCTAssertEqual(Set(status.badges.keys), [.firstWorkout])
     }
 
+    func testInactivityWarnsBeforeIncreasingDailyLosses() throws {
+        let started = day(7)
+        let training = log([7])
+        func status(at now: Date) -> MotivationStatus {
+            MotivationStatus.compute(log: training, goalMinutes: 30, now: now, xpDecayStartedAt: started)
+        }
+
+        let beforeLoss = status(at: day(10).addingTimeInterval(-1))
+        XCTAssertEqual(beforeLoss.xp, 195)
+        XCTAssertEqual(try XCTUnwrap(beforeLoss.nextXPLoss), .init(date: day(10), points: 10))
+        XCTAssertEqual(status(at: day(10)).xp, 185)
+        XCTAssertEqual(status(at: day(11)).xp, 170)
+        let fifthDay = status(at: day(12))
+        XCTAssertEqual(fifthDay.xp, 150)
+        XCTAssertEqual(fifthDay.nextXPLoss, .init(date: day(13), points: 25))
+    }
+
+    func testHealthWorkoutResetsInactivityWithoutRestoringLostXP() {
+        let imported = ExternalWorkout(id: UUID(), activityName: "Walk", symbol: "figure.walk",
+                                       sourceName: "Workout", startDate: day(11, hour: 10),
+                                       endDate: day(11, hour: 11), durationSeconds: 1800,
+                                       distanceMeters: nil, activeCalories: nil)
+        let training = TrainingLog(workouts: log([7]).workouts, external: [imported], calendar: calendar)
+        let status = MotivationStatus.compute(log: training, goalMinutes: 30, now: day(12),
+                                              xpDecayStartedAt: day(7))
+        XCTAssertEqual(status.xp, 170 + 70 + 25)
+        XCTAssertEqual(status.nextXPLoss, .init(date: day(14, hour: 10), points: 10))
+    }
+
+    func testInactivityStartsProspectivelyAndLossStopsAtZero() {
+        let started = day(15)
+        let training = log([7])
+        let activated = MotivationStatus.compute(log: training, goalMinutes: 30, now: started,
+                                                 xpDecayStartedAt: started)
+        XCTAssertEqual(activated.xp, 195)
+        XCTAssertEqual(activated.nextXPLoss, .init(date: day(18), points: 10))
+
+        let empty = MotivationStatus.compute(log: training, goalMinutes: 30, now: day(30),
+                                             xpDecayStartedAt: started)
+        XCTAssertEqual(empty.xp, 0)
+        XCTAssertNil(empty.nextXPLoss)
+
+        let returned = MotivationStatus.compute(log: log([7, 30]), goalMinutes: 30, now: day(30),
+                                                xpDecayStartedAt: started)
+        XCTAssertEqual(returned.xp, 95)
+        XCTAssertEqual(returned.nextXPLoss, .init(date: day(30).addingTimeInterval(3 * XPRules.inactivityDay), points: 10))
+    }
+
     // MARK: Badges
 
     func testTimeOfDayAndWeekendBadges() {
@@ -146,22 +194,6 @@ final class MotivationTests: XCTestCase {
                                                  goalMinutes: 30, now: day(2)).badges[.challengeChampion])
     }
 
-    // MARK: Trek
-
-    func testTrekPosition() {
-        let start = ArizonaTrek.position(minutes: 0)
-        XCTAssertEqual(start.current.id, "tucson")
-        XCTAssertEqual(start.next.id, "picacho")
-        let phoenix = ArizonaTrek.position(minutes: 1200)   // 120 miles
-        XCTAssertEqual(phoenix.current.id, "phoenix")
-        XCTAssertEqual(phoenix.milesToNext, 85, accuracy: 0.001)
-        let lap = ArizonaTrek.position(minutes: 3500)       // 350 miles: one trek done, 10 into the next
-        XCTAssertEqual(lap.completedTreks, 1)
-        XCTAssertEqual(lap.miles, 10, accuracy: 0.001)
-        XCTAssertEqual(ArizonaTrek.stopsPassed(fromMinutes: 1100, toMinutes: 1200).map(\.id), ["phoenix"])
-        XCTAssertEqual(ArizonaTrek.stopsPassed(fromMinutes: 3350, toMinutes: 3900).map(\.id), ["grand-canyon", "picacho"])
-    }
-
     // MARK: Celebration
 
     func testCelebrationDiff() {
@@ -171,8 +203,6 @@ final class MotivationTests: XCTestCase {
         let after = MotivationStatus.compute(log: TrainingLog(workouts: earlier + [new], calendar: calendar),
                                              goalMinutes: 30, now: day(10, hour: 12))
         let celebration = Celebration(before: before, after: after, workoutID: new.id)
-        XCTAssertEqual(celebration.newStops.map(\.id), ["phoenix"])
-        XCTAssertTrue(celebration.newBadges.contains(.phoenix))
         XCTAssertEqual(celebration.xpGained, 70 + 25 + 100 * celebration.newBadges.count)
     }
 

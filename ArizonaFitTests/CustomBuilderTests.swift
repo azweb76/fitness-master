@@ -24,6 +24,37 @@ final class CustomBuilderTests: XCTestCase {
         XCTAssertEqual(plan.blocks.map(\.section), [.warmUp, .main, .coolDown])
     }
 
+    func testSetSpecificTargetsOverrideExerciseDefaultsAndSurviveCoding() throws {
+        var exercise = item("goblet-squat", sets: 3)
+        exercise.weightBySet = [1: 30, 2: 0]
+        exercise.repsBySet = [1: 8, 2: 6]
+        exercise.targetRPEBySet = [1: 9]
+        let workout = CustomWorkout(name: "Squats", items: [exercise])
+        let saved = try JSONDecoder().decode(CustomWorkout.self, from: JSONEncoder().encode(workout))
+        var profile = TrainingProfile()
+        var defaults = ExerciseTargetDefaults(reps: 12)
+        defaults.setWeight(20, in: .imperial)
+        profile.exerciseTargetDefaults[exercise.exerciseID] = defaults
+        let plan = saved.plan.applyingExerciseDefaults(profile)
+        XCTAssertEqual(plan.blocks[0].sets.map(\.target), [.reps(12), .reps(8), .reps(6)])
+        XCTAssertEqual(plan.blocks[0].sets.map(\.weight), [20, 30, 0])
+        XCTAssertTrue(plan.blocks[0].sets.allSatisfy { $0.targetRPE == nil })
+
+        let start = Date(timeIntervalSinceReferenceDate: 100)
+        var engine = WorkoutEngine(plan: plan)
+        engine.start(at: start)
+        engine.completeSet(SetResult(reps: 11, weight: 25), at: start + 20)
+        engine.skipRest(at: start + 60)
+        engine.skipSet(at: start + 70)
+        engine.end(at: start + 80)
+        let changes = WorkoutTargetChange.changes(in: engine)
+        XCTAssertEqual(changes.count, 1)
+        XCTAssertEqual(changes.first?.itemIndex(in: saved), 0)
+        XCTAssertEqual(changes.first?.setIndex, 0)
+        XCTAssertEqual(changes.first?.weight, 25)
+        XCTAssertEqual(changes.first?.reps, 11)
+    }
+
     @MainActor
     func testExerciseSheetBindingFollowsTheItemAndToleratesDeletion() {
         let first = item("push-up")
@@ -100,7 +131,14 @@ final class CustomBuilderTests: XCTestCase {
         ])
 
         let duplicate = workout.duplicated(name: "Copy")
-        XCTAssertEqual(duplicate.plan.blocks, plan.blocks)
+        XCTAssertEqual(duplicate.items.count, workout.items.count)
+        XCTAssertTrue(Set(duplicate.items.map(\.id)).isDisjoint(with: workout.items.map(\.id)))
+        let expectedBlocks = zip(plan.blocks, duplicate.items).map { block, item in
+            var expected = block
+            expected.customItemID = item.id
+            return expected
+        }
+        XCTAssertEqual(duplicate.plan.blocks, expectedBlocks)
         XCTAssertNotEqual(duplicate.supersets?.first?.exerciseIDs, workout.supersets?.first?.exerciseIDs)
         workout.ungroupSuperset(group.id)
         XCTAssertTrue(workout.supersetGroups.allSatisfy { $0 == nil })
@@ -121,7 +159,10 @@ final class CustomBuilderTests: XCTestCase {
 
         let starter = item("plank", section: .warmUp)
         let replacement = workout.items[0].replacingExercise(with: starter)
-        workout.items[0] = replacement
+        XCTAssertTrue(workout.replaceExercise(weighted.id, with: replacement))
+        XCTAssertEqual(workout.items.map(\.exerciseID), ["plank", "air-squat", "push-up"])
+        XCTAssertFalse(workout.replaceExercise(weighted.id, with: replacement))
+        XCTAssertFalse(workout.replaceExercise(UUID(), with: replacement))
         XCTAssertEqual(replacement.id, weighted.id)
         XCTAssertEqual(replacement.resolvedSection, .main)
         XCTAssertEqual(replacement.sets, weighted.sets)
@@ -251,6 +292,19 @@ final class CustomBuilderTests: XCTestCase {
             }
             XCTAssertFalse(template.workout(equipment: []).items.isEmpty, template.id)
         }
+    }
+
+    func testPullTemplateVariesCurlPositionsWithoutRepeatingBandExercises() throws {
+        let pull = try XCTUnwrap(CustomTemplates.all.first { $0.id == "pull" })
+        let gym = pull.workout(equipment: [.cableMachine, .dumbbells, .bench, .preacherCurlStation])
+        let gymItems = gym.items(in: .main)
+        XCTAssertEqual(gymItems.suffix(2).map(\.exerciseID), ["db-incline-curl", "preacher-curl"])
+        XCTAssertEqual(gymItems.suffix(2).map(\.sets), [2, 1])
+        XCTAssertNil(gym.plan.blocks.last(where: { $0.section == .main })?.sets.first?.targetRPE)
+
+        let bands = pull.workout(equipment: [.bands]).items(in: .main)
+        XCTAssertEqual(bands.map(\.exerciseID), ["band-row", "band-face-pull", "band-curl"])
+        XCTAssertEqual(bands.map(\.sets), [2, 2, 2])
     }
 
     func testMuscleSummaryAndDuplicate() {

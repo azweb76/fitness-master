@@ -27,17 +27,12 @@ struct TodayHydrationProgress: View {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: now)
         let readsWater = health.isAvailable && health.nutritionReads.contains(.water)
-        let window = readsWater ? hours?.window(at: now, calendar: calendar) : nil
-        let expected = window.map { WakingHours.expectedProgress(at: now, in: $0) }
-        let total = if let window {
-            snapshot?.waterTotal(since: window.start, through: now)
-        } else {
-            readsWater && snapshot?.today == today ? snapshot?.total(.water, day: today) : nil
-        }
+        let expected = readsWater ? hours?.expectedProgressToday(at: now, calendar: calendar) : nil
+        let total = readsWater ? snapshot?.total(.water, day: today) : nil
         let units = training.profile.units
         return TodayGoalTile(title: compact ? "Water" : "Water today",
                              progress: goal > 0 ? total.map { $0 / Double(goal) } : nil,
-                             expectedProgress: expected, progressColor: .blue) {
+                             innerProgress: expected, progressColor: .blue) {
             Text(NutritionText.water(total, units: units))
                 .font(.subheadline.weight(.semibold))
                 .monospacedDigit()
@@ -64,6 +59,16 @@ struct TodayHydrationLogView: View {
     @EnvironmentObject private var health: HealthService
     @AppStorage("nutrition.waterGoalML") private var goal = 0
     @State private var editingGoal = false
+    @State private var ouncesText = "4"
+    @FocusState private var isEditingAmount: Bool
+
+    private var customMilliliters: Double? {
+        let text = ouncesText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let ounces = try? Double(text, format: .number, lenient: false),
+              ounces.isFinite, ounces > 0 else { return nil }
+        let milliliters = UnitSystem.imperial.waterMilliliters(fromDisplay: ounces)
+        return milliliters.isFinite && milliliters > 0 ? milliliters : nil
+    }
 
     var body: some View {
         let units = training.profile.units
@@ -78,11 +83,24 @@ struct TodayHydrationLogView: View {
                             }
                             .disabled(health.nutritionActionInProgress)
                         }
+                        LabeledContent("Amount (US fl oz)") {
+                            TextField("Amount (US fl oz)", text: $ouncesText)
+                                .labelsHidden()
+                                .multilineTextAlignment(.trailing)
+                                .keyboardType(.decimalPad)
+                                .focused($isEditingAmount)
+                                .disabled(health.nutritionActionInProgress)
+                        }
+                        Button("Add water") {
+                            guard let customMilliliters else { return }
+                            isEditingAmount = false
+                            logWater(milliliters: customMilliliters)
+                        }
+                        .disabled(customMilliliters == nil || health.nutritionActionInProgress)
                         ForEach(units.waterPresets, id: \.self) { amount in
                             Button {
-                                let authorized = ownerCheck()
-                                let milliliters = units.waterMilliliters(fromDisplay: amount)
-                                Task { await health.logWater(milliliters: milliliters, authorized: authorized) }
+                                isEditingAmount = false
+                                logWater(milliliters: units.waterMilliliters(fromDisplay: amount))
                             } label: {
                                 Text("Add \(NutritionText.amount(amount, unit: units.waterVolumeUnit))")
                             }
@@ -115,6 +133,11 @@ struct TodayHydrationLogView: View {
             .sheet(isPresented: $editingGoal) { WaterGoalEditor(goal: $goal, units: units) }
             .nutritionErrorAlert(health)
         }
+    }
+
+    private func logWater(milliliters: Double) {
+        let authorized = ownerCheck()
+        Task { await health.logWater(milliliters: milliliters, authorized: authorized) }
     }
 
     private func ownerCheck() -> () -> Bool {

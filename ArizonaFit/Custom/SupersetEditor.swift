@@ -28,6 +28,12 @@ struct SupersetEditor: View {
                     Section("Exercises") {
                         ForEach(block.items) { item in
                             Text(ExerciseLibrary.bundled.exercise(id: item.exerciseID)?.name ?? item.exerciseID)
+                                .swipeActions(edge: .trailing) {
+                                    Button("Delete", role: .destructive) {
+                                        workout.removeExercises([item.id])
+                                        if self.block == nil { dismiss() }
+                                    }
+                                }
                         }
                         .onMove { offsets, destination in
                             var ids = block.items.map(\.id)

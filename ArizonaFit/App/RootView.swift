@@ -8,6 +8,7 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var intents = IntentRouter.shared
     @State private var showingFeedback = false
+    @State private var siriPlanRequest: SiriPlanRequest?
     @State private var sceneID = UUID()
     @AppStorage("hasSeenTour") private var hasSeenTour = false
 
@@ -35,6 +36,9 @@ struct RootView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .deviceDidShake)) { _ in showingFeedback = true }
         .sheet(isPresented: $showingFeedback) { FeedbackView() }
+        .sheet(item: $siriPlanRequest) { request in
+            AITrainingDraftView(mode: .plan, siriRequest: request)
+        }
         .fullScreenCover(isPresented: Binding(
             get: { training.data.hasCompletedOnboarding && !hasSeenTour && app.workoutRecovery == .none &&
                    app.activeWorkout == nil && app.benchmark == nil },
@@ -53,6 +57,7 @@ struct RootView: View {
                 units: training.profile.units,
                 startImmediately: request.skipPreview,
                 heartRate: training.allowsOwnerServices ? app.heartRate : nil,
+                watchControls: training.allowsOwnerServices ? .init(connector: app.watch, workoutID: request.id) : nil,
                 readiness: app.workoutReadiness,
                 history: { training.log.lastSets(of: $0) },
                 historyFeedback: { exerciseID in
@@ -60,11 +65,13 @@ struct RootView: View {
                     return training.data.workoutFeedback[workout.id]?.feedback
                 },
                 feedbackWorkoutID: request.id,
+                sourceWorkoutID: request.workoutSource?.customID ?? request.equipmentSource?.plan.id ?? request.plan.id,
                 workingWeights: training.profile.workingWeights,
                 prefersSavedInputs: request.prefersSavedInputs ?? false,
                 waterEveryMinutes: request.waterEveryMinutes,
                 equipmentLocations: training.profile.equipmentLocations,
                 equipmentLocationID: request.equipmentLocationID,
+                equipmentProfileID: household.active.id,
                 equipmentCanStart: request.equipmentCanStart ?? true,
                 equipmentChanges: request.equipmentChanges ?? [],
                 selectEquipmentLocation: { id in app.selectWorkoutEquipment(id, requestID: request.id) },
@@ -77,6 +84,7 @@ struct RootView: View {
                 spinalLoadChanges: request.spinalLoadChanges ?? [],
                 isBenchmark: request.kind == .benchmark,
                 zoneRange: request.zoneRange,
+                maxHeartRate: app.workoutMaxHeartRate,
                 initialUnavailableDuration: request.unavailableDurationMinutes,
                 initialDuration: request.durationSelection,
                 isChallenge: request.challengeDay != nil,
@@ -86,12 +94,16 @@ struct RootView: View {
                     guard current.id == request.id else { return nil }
                     return app.checkpointWorkout(engine, request: current, at: date)
                 },
+                checkpointInBackground: { engine, date in
+                    guard let current = app.activeWorkout, current.id == request.id else { return nil }
+                    return await app.checkpointWorkoutInBackground(engine, request: current, at: date)
+                },
                 saveFinished: { engine in
                     let current = app.activeWorkout ?? request
                     guard current.id == request.id else {
                         return .failed(String(localized: "Workout details were unavailable."))
                     }
-                    return app.saveFinishedWorkout(engine, request: current)
+                    return await app.saveFinishedWorkout(engine, request: current)
                 },
                 remainingSession: { app.remainingSession(after: request) },
                 onClose: { engine in
@@ -119,6 +131,8 @@ struct RootView: View {
             advancePlanIfReady()
         }
         .onChange(of: app.workoutRecovery) { _, _ in app.refreshWidgets() }
+        .onChange(of: health.maxHeartRate) { _, _ in app.watch.pushContext() }
+        .onChange(of: training.profile.exerciseTargetDefaults) { _, _ in app.watch.pushContext() }
         .onChange(of: app.activeWorkout == nil && app.benchmark == nil && app.workoutRecovery == .none) { _, ready in
             if ready { advancePlanIfReady() }
         }
@@ -154,6 +168,8 @@ struct RootView: View {
                 await app.refreshReminder()
             }
         }
+        .task(id: training.generation) { training.startXPDecayIfNeeded() }
+        .onChange(of: training.data.hasCompletedOnboarding) { _, _ in training.startXPDecayIfNeeded() }
         .task { await SiriIndexing.indexExercises() }
         .onChange(of: intents.pending, initial: true) { _, request in
             guard let request else { return }
@@ -162,6 +178,7 @@ struct RootView: View {
             case .startTodaysWorkout: app.startTodaysWorkout()
             case .openTrainingReminder(let sessionID): app.startTodaysWorkout(matching: sessionID)
             case .showToday: app.selectedTab = .today
+            case .draftPlan(let request): siriPlanRequest = request
             }
         }
     }

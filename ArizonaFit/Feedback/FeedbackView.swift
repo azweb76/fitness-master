@@ -55,13 +55,11 @@ struct FeedbackView: View {
                 Section {
                     TextField("What happened? What did you expect?", text: $note, axis: .vertical)
                         .lineLimit(4...10)
-                } footer: {
-                    Text("Tip: mention the exercise and how many reps you did if rep counting was off.")
                 }
                 Section {
                     Toggle("Include recent activity", isOn: $includeEvents)
                 } footer: {
-                    Text("Recent app events: workouts started and finished, watch rep counts and heart-rate connection. No health readings, names or locations.")
+                    Text("Recent app events: workouts started and finished, and heart-rate connection. No health readings, names or locations.")
                 }
                 Section {
                     #if canImport(MessageUI)

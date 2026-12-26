@@ -62,20 +62,14 @@ struct WeightFinderView: View {
     let exercise: Exercise
 
     @EnvironmentObject private var training: TrainingStore
-    @EnvironmentObject private var app: AppModel
-    @Environment(\.dismiss) private var dismiss
 
     @State private var weight: Double = 0
-    /// Rep times and speeds from the watch for the set being entered.
-    @State private var watchTimes: [Double]?
-    @State private var watchSpeeds: [Double]?
-    /// True when this screen started the watch session (so it stops it on the way out).
-    @State private var startedWatch = false
     @State private var reps = 10
     @State private var repsInReserve = 0
     @State private var sets: [WeightFinder.CalibrationSet] = []
     @State private var restEndsAt: Date?
     @State private var saved = false
+    @State private var saving = false
 
     static let maxSets = 3
     static let restSeconds: TimeInterval = 90
@@ -102,15 +96,8 @@ struct WeightFinderView: View {
             if !sets.isEmpty {
                 Section("Your sets") {
                     ForEach(Array(sets.enumerated()), id: \.offset) { index, set in
-                        VStack(alignment: .leading, spacing: 2) {
-                            LabeledContent("Set \(index + 1)",
-                                           value: "\(set.reps) reps · \(Self.reserveText(set.repsInReserve ?? 0))")
-                            if let timing = Self.timingText(set) {
-                                Label(timing, systemImage: "applewatch")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
+                        LabeledContent("Set \(index + 1)",
+                                       value: "\(set.reps) reps · \(Self.reserveText(set.repsInReserve ?? 0))")
                     }
                 }
             }
@@ -126,12 +113,6 @@ struct WeightFinderView: View {
                                 Label("Ready for the next set", systemImage: "checkmark.circle")
                             }
                         }
-                    }
-                    WatchRepCounter(heartRate: app.heartRate, exerciseID: exercise.id,
-                                    usesWatch: training.allowsOwnerServices && app.activeWorkout == nil) { count, times, speeds in
-                        reps = count
-                        watchTimes = times
-                        watchSpeeds = speeds
                     }
                     Stepper(value: $reps, in: 0...30) {
                         LabeledContent("Reps", value: "\(reps)")
@@ -163,12 +144,24 @@ struct WeightFinderView: View {
                     Text(result.explanation)
                         .font(.callout)
                         .foregroundStyle(.secondary)
-                    if saved {
+                    if saving {
+                        ProgressView("Saving weight…")
+                    } else if saved {
                         Label("Saved", systemImage: "checkmark.circle.fill")
                             .foregroundStyle(DesignTokens.complete)
                     } else {
                         Button("Train at \(WeightFinder.number(result.hypertrophy)) \(units.weightUnit)") {
-                            saved = training.updateProfile { $0.workingWeights[exercise.id] = result.hypertrophy }
+                            let exerciseID = exercise.id
+                            var target = ExerciseTargetDefaults()
+                            target.setWeight(result.hypertrophy, in: units)
+                            let recommendation = target
+                            saving = true
+                            Task {
+                                saved = await training.updateProfileInBackground {
+                                    $0.workingWeights[exerciseID] = recommendation.weight(in: $0.units)
+                                }
+                                saving = false
+                            }
                         }
                     }
                 } header: {
@@ -189,19 +182,10 @@ struct WeightFinderView: View {
                 }
             }
         }
+        .disabled(saving)
         .navigationTitle(exercise.name)
         .navigationBarTitleDisplayMode(.inline)
-        .onDisappear {
-            if startedWatch { app.heartRate.stop() }
-        }
         .onAppear {
-            // Count reps with the watch: open its session unless a workout already has one.
-            if training.allowsOwnerServices, app.activeWorkout == nil, !app.heartRate.isRunning, app.heartRate.source == .appleWatch,
-               app.heartRate.countRepsWithWatch,
-               RepCountProfile.forExercise(exercise) != nil {
-                app.heartRate.start(kind: nil)
-                startedWatch = true
-            }
             if weight == 0 {
                 weight = training.profile.workingWeights[exercise.id]
                     ?? training.log.lastSets(of: exercise.id).compactMap { $0.result?.weight }.max()
@@ -211,13 +195,7 @@ struct WeightFinderView: View {
     }
 
     private func logSet() {
-        app.heartRate.endRepSet()
-        let speeds = watchSpeeds ?? []
-        sets.append(.init(reps: reps, repsInReserve: repsInReserve,
-                          velocityLoss: BarSpeed.velocityLoss(speeds),
-                          repTimes: (watchTimes?.isEmpty ?? true) ? nil : watchTimes))
-        watchTimes = nil
-        watchSpeeds = nil
+        sets.append(.init(reps: reps, repsInReserve: repsInReserve))
         saved = false
         restEndsAt = sets.count < Self.maxSets ? Date().addingTimeInterval(Self.restSeconds) : nil
     }
@@ -228,68 +206,7 @@ struct WeightFinderView: View {
         saved = false
     }
 
-    /// "2.3 s per rep · slowed 33%" from the watch.
-    static func timingText(_ set: WeightFinder.CalibrationSet) -> String? {
-        guard let perRep = set.secondsPerRep else { return nil }
-        let pace = String(localized: "\(String(format: "%.1f", perRep)) s per rep")
-        guard let slowdown = set.slowdown else { return pace }
-        return pace + " · " + String(localized: "slowed \(Int((slowdown * 100).rounded()))%")
-    }
-
     static func reserveText(_ value: Int) -> String {
         value >= 3 ? String(localized: "3+ left") : String(localized: "\(value) left")
-    }
-}
-
-/// Start / finish a set with the watch counting reps live. Hidden when the watch can't count
-/// this exercise; shows how to turn it on when Live heart rate isn't set to Apple Watch.
-private struct WatchRepCounter: View {
-    @ObservedObject var heartRate: LiveHeartRate
-    let exerciseID: String
-    /// False while a workout is open (it owns the watch session).
-    let usesWatch: Bool
-    let onFinish: (Int, [Double], [Double]) -> Void
-
-    private var supported: Bool {
-        ExerciseLibrary.bundled.exercise(id: exerciseID).map { RepCountProfile.forExercise($0) != nil } ?? false
-    }
-
-    var body: some View {
-        if usesWatch, supported {
-            if heartRate.source != .appleWatch || !heartRate.countRepsWithWatch {
-                Label("To count reps and time each one with Apple Watch, set Live heart rate to Apple Watch and turn on rep counting in Settings.",
-                      systemImage: "applewatch")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            } else if let counted = heartRate.watchReps {
-                HStack {
-                    Label("\(counted)", systemImage: "applewatch.radiowaves.left.and.right")
-                        .font(.title.monospacedDigit().weight(.semibold))
-                        .contentTransition(.numericText())
-                    Spacer()
-                    Button("Finish set") {
-                        onFinish(counted, heartRate.watchRepTimes, heartRate.watchRepSpeeds)
-                        heartRate.endRepSet()
-                    }
-                    .buttonStyle(.borderedProminent)
-                }
-                if counted == 0 {
-                    Text(heartRate.watchRepStatus.map { String(localized: "Watch: \($0)") }
-                         ?? String(localized: "Waiting for the watch…"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            } else if heartRate.canCountReps(exerciseID: exerciseID) {
-                Button {
-                    heartRate.beginRepSet(exerciseID: exerciseID)
-                } label: {
-                    Label("Start set (watch counts reps)", systemImage: "applewatch")
-                }
-            } else {
-                Label(heartRate.status ?? String(localized: "Connecting to Apple Watch…"), systemImage: "applewatch")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-        }
     }
 }

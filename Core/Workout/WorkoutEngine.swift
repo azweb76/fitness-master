@@ -34,6 +34,8 @@ struct LoggedSet: Codable, Hashable, Sendable {
     var skipped: Bool
     var startedAt: Date
     var endedAt: Date
+    var repsCorrection: WorkoutSetCorrection?
+    var weightCorrection: WorkoutSetCorrection?
 }
 
 struct WorkoutSummary: Codable, Hashable, Sendable {
@@ -66,6 +68,11 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
     private(set) var pausedSeconds: TimeInterval = 0
     private(set) var completedPauses: [DateInterval] = []
     private(set) var startedAt: Date?
+    /// Set on snapshots written to recovery and history.
+    var indoorBikeSummary: FitnessMachineSummary?
+    var rogueMachineSummaries: [RogueEchoMachine: FitnessMachineSummary]?
+    var echoPowerSamples: [EchoPowerSample]?
+    private(set) var waitingForEquipment: Bool?
 
     init(plan: WorkoutPlan) {
         self.plan = plan
@@ -98,6 +105,18 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
     var currentBlock: PlannedBlock? { currentPosition.map { plan.blocks[$0.block] } }
 
     var currentSet: PlannedSet? { currentPosition.map { plan.blocks[$0.block].sets[$0.set] } }
+
+    var activeHeartRateZone: Int? {
+        guard !isPaused, case .working(let position, _) = phase else { return nil }
+        return plan.heartRateZone(at: position.block)
+    }
+
+    mutating func selectHeartRateZone(_ zone: Int?, forBlock index: Int, library: ExerciseLibrary = .bundled) {
+        guard !isPaused, case .working(let position, _) = phase, position.block == index,
+              library.exercise(id: plan.blocks[index].exerciseID)?.kind == .cardio,
+              zone.map(HeartRateRange.zones.contains) ?? true else { return }
+        plan.blocks[index].heartRateTarget = zone.map(PlannedBlock.HeartRateTarget.zone) ?? .off
+    }
 
     /// The set after the current one, for "Next up".
     var upNext: WorkoutPosition? {
@@ -214,11 +233,12 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
         guard let range = currentBlockRange else { return }
         for index in range {
             let count = plan.blocks[index].sets.count
-            guard let last = plan.blocks[index].sets.last else { continue }
+            guard var last = plan.blocks[index].sets.last else { continue }
             // The final set may have had its rest removed (end of workout); give it the round's rest back.
             if last.recovery == .none, count >= 2 {
                 plan.blocks[index].sets[count - 1].recovery = plan.blocks[index].sets[count - 2].recovery
             }
+            last.customSetIndex = nil
             plan.blocks[index].sets.append(last)
         }
     }
@@ -251,6 +271,7 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
         pausedSeconds += delta
         if delta > 0 { completedPauses.append(DateInterval(start: pausedAt, end: now)) }
         self.pausedAt = nil
+        waitingForEquipment = nil
         switch phase {
         case .working(let position, let since):
             phase = .working(position, since: since.addingTimeInterval(delta))
@@ -263,7 +284,17 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
 
     /// Advance time: ends a timed set when its clock runs out (logging the full time) and ends rests.
     /// An AMRAP ends when its time cap is reached.
-    mutating func tick(now: Date) {
+    mutating func tick(now: Date, equipmentReady: (WorkoutPosition) -> Bool = { _ in true }) {
+        if case .working(let position, let since) = phase {
+            if !equipmentReady(position) {
+                if !isPaused {
+                    pause(at: since)
+                    waitingForEquipment = true
+                }
+                return
+            }
+            if waitingForEquipment == true { resume(at: now) }
+        }
         guard !isPaused else { return }
         if let cap = plan.interval?.capSeconds, let startedAt, !isFinished, activeSeconds(at: now) >= TimeInterval(cap) {
             let end = startedAt.addingTimeInterval(TimeInterval(cap) + pausedSeconds)
@@ -282,11 +313,11 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
             }
             record(position, result: SetResult(durationSeconds: limit), skipped: false, from: since, to: end)
             advance(after: position, at: end, recovery: recovery(after: position, since: since, end: end))
-            tick(now: now)
+            tick(now: now, equipmentReady: equipmentReady)
         case .resting(let next, let until, _):
             guard now >= until else { return }
             phase = .working(next, since: until)
-            tick(now: now)
+            tick(now: now, equipmentReady: equipmentReady)
         case .notStarted, .finished:
             return
         }

@@ -6,16 +6,24 @@ import UIKit
 
 /// Full-screen guided workout: one exercise, one big number, one primary action.
 struct ActiveWorkoutView: View {
+    struct WatchControls {
+        let connector: WatchConnector
+        let workoutID: UUID
+    }
+
     let library: ExerciseLibrary
     let units: UnitSystem
-    /// Last logged sets for an exercise, for prefilling reps and weight.
+    /// Last logged sets for an exercise, for progression suggestions.
     let history: (String) -> [LoggedSet]
     private let historyFeedback: (String) -> WorkoutFeedback?
     private let feedbackWorkoutID: UUID?
+    private let sourceWorkoutID: UUID?
     /// Called with the finished engine after the summary, or nil when discarded.
     let onClose: (WorkoutEngine?) -> Void
 
     @State private var engine: WorkoutEngine
+    @State private var leadIn: WorkoutLeadIn?
+    @State private var leadInSeconds = WorkoutLeadIn.seconds
     @State private var now = Date()
     @State private var reps = 0
     @State private var weight: Double = 0
@@ -26,8 +34,6 @@ struct ActiveWorkoutView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var infoExercise: Exercise?
-    /// True once the stepper changed reps in this set: the watch's count stops overwriting it.
-    @State private var repsAdjusted = false
     /// Why the weight or reps were suggested ("+5 lb: you hit every set last time").
     @State private var suggestionReason: String?
     /// Today's readiness, for smart progression (nil without Health data).
@@ -36,6 +42,13 @@ struct ActiveWorkoutView: View {
     private let prefersSavedInputs: Bool
     /// Live heart rate from the watch or a Bluetooth strap (nil in the benchmark).
     private let heartRate: LiveHeartRate?
+    private let watchControls: WatchControls?
+    @StateObject private var bike = BluetoothFitnessMachine()
+    @State private var bikeRecorder: FitnessMachineRecorder
+    @State private var otherMachineRecorders: [RogueEchoMachine: FitnessMachineRecorder]
+    @State private var echoPowerRecorder: EchoPowerRecorder
+    @State private var startedEquipmentPosition: WorkoutPosition?
+    @State private var showingBikeConnection = false
 
     /// Skip the preview when the person already saw the exercises and pressed Start.
     private let startImmediately: Bool
@@ -49,6 +62,7 @@ struct ActiveWorkoutView: View {
     @AppStorage(SpokenCoach.hapticsKey) private var workoutHaptics = true
     private let equipmentLocations: [EquipmentLocation]
     private let initialEquipmentLocationID: String?
+    private let equipmentProfileID: UUID?
     private let initialEquipmentCanStart: Bool
     private let initialEquipmentChanges: [EquipmentPrescription.Change]
     private let selectEquipmentLocation: ((String) -> ActiveWorkoutRequest?)?
@@ -65,12 +79,14 @@ struct ActiveWorkoutView: View {
     private let isBenchmark: Bool
     /// Interval workouts tap the wrist at each change when the watch app is open.
     @State private var tapTracker = CoachTracker()
-    /// Zone 2: the heart rates to stay between, and when to nudge.
+    /// The saved range for an existing workout-level target.
     private let zoneRange: HeartRateRange?
+    private let maxHeartRate: Double?
     @State private var zoneCoach = ZoneCoach()
     @State private var zoneNudges = 0
     private let checkpoint: ((WorkoutEngine, Date) -> String?)?
-    private let saveFinished: ((WorkoutEngine) -> WorkoutSaveResult)?
+    private let checkpointInBackground: ((WorkoutEngine, Date) async -> String?)?
+    private let saveFinished: ((WorkoutEngine) async -> WorkoutSaveResult)?
     private let remainingSession: (() -> ProgramSession?)?
     private let isChallenge: Bool
     private let selectDuration: ((Int?) -> ActiveWorkoutRequest?)?
@@ -81,6 +97,7 @@ struct ActiveWorkoutView: View {
     @State private var lastCheckpointAt = Date.distantPast
     @State private var checkpointError: String?
     @State private var completion: WorkoutSaveResult?
+    @State private var savingWorkout = false
     @State private var confirmDiscardAfterFailure = false
     private let timer = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
 
@@ -90,15 +107,18 @@ struct ActiveWorkoutView: View {
          units: UnitSystem,
          startImmediately: Bool = false,
          heartRate: LiveHeartRate? = nil,
+         watchControls: WatchControls? = nil,
          readiness: Readiness.Level? = nil,
          history: @escaping (String) -> [LoggedSet] = { _ in [] },
          historyFeedback: @escaping (String) -> WorkoutFeedback? = { _ in nil },
          feedbackWorkoutID: UUID? = nil,
+         sourceWorkoutID: UUID? = nil,
          workingWeights: [String: Double] = [:],
          prefersSavedInputs: Bool = false,
          waterEveryMinutes: Int? = nil,
          equipmentLocations: [EquipmentLocation] = [],
          equipmentLocationID: String? = nil,
+         equipmentProfileID: UUID? = nil,
          equipmentCanStart: Bool = true,
          equipmentChanges: [EquipmentPrescription.Change] = [],
          selectEquipmentLocation: ((String) -> ActiveWorkoutRequest?)? = nil,
@@ -111,6 +131,7 @@ struct ActiveWorkoutView: View {
          spinalLoadChanges: [EquipmentPrescription.Change] = [],
          isBenchmark: Bool = false,
          zoneRange: HeartRateRange? = nil,
+         maxHeartRate: Double? = nil,
          initialUnavailableDuration: Int? = nil,
          initialDuration: WorkoutDurationSelection? = nil,
          isChallenge: Bool = false,
@@ -118,15 +139,19 @@ struct ActiveWorkoutView: View {
          durationFallback: ((Int) -> DailyCoach.Routine?)? = nil,
          startDurationFallback: ((DailyCoach.Routine) -> Void)? = nil,
          checkpoint: ((WorkoutEngine, Date) -> String?)? = nil,
-         saveFinished: ((WorkoutEngine) -> WorkoutSaveResult)? = nil,
+         checkpointInBackground: ((WorkoutEngine, Date) async -> String?)? = nil,
+         saveFinished: ((WorkoutEngine) async -> WorkoutSaveResult)? = nil,
          remainingSession: (() -> ProgramSession?)? = nil,
          onClose: @escaping (WorkoutEngine?) -> Void) {
         self.checkpoint = checkpoint
+        self.checkpointInBackground = checkpointInBackground
         self.saveFinished = saveFinished
         self.remainingSession = remainingSession
         self.zoneRange = zoneRange
+        self.maxHeartRate = maxHeartRate
         self.equipmentLocations = equipmentLocations
         initialEquipmentLocationID = equipmentLocationID
+        self.equipmentProfileID = equipmentProfileID
         initialEquipmentChanges = equipmentChanges
         initialEquipmentCanStart = equipmentCanStart
         self.selectEquipmentLocation = selectEquipmentLocation
@@ -149,14 +174,21 @@ struct ActiveWorkoutView: View {
         self.waterEveryMinutes = waterEveryMinutes
         self.startImmediately = startImmediately
         self.heartRate = heartRate
+        self.watchControls = watchControls
         self.readiness = readiness
         self.library = library
         self.units = units
         self.history = history
         self.historyFeedback = historyFeedback
         self.feedbackWorkoutID = feedbackWorkoutID
+        self.sourceWorkoutID = sourceWorkoutID
         self.onClose = onClose
         _engine = State(initialValue: initialEngine ?? WorkoutEngine(plan: plan))
+        _bikeRecorder = State(initialValue: FitnessMachineRecorder(summary: initialEngine?.indoorBikeSummary))
+        _otherMachineRecorders = State(initialValue: initialEngine?.rogueMachineSummaries?.mapValues {
+            FitnessMachineRecorder(summary: $0)
+        } ?? [:])
+        _echoPowerRecorder = State(initialValue: EchoPowerRecorder(samples: initialEngine?.echoPowerSamples ?? []))
     }
 
     var body: some View {
@@ -164,23 +196,32 @@ struct ActiveWorkoutView: View {
             Group {
                 switch engine.phase {
                 case .notStarted:
-                    WorkoutPreview(plan: engine.plan, library: library,
-                                   soreSpotChanges: previewRequest?.soreSpotChanges ?? soreSpotChanges,
-                                   lowImpactChanges: previewRequest?.lowImpactChanges ?? lowImpactChanges,
-                                   spinalLoadChanges: previewRequest?.spinalLoadChanges ?? spinalLoadChanges,
-                                   equipmentLocations: equipmentLocations,
-                                   equipmentLocation: equipmentLocationBinding,
-                                   equipmentChanges: previewRequest?.equipmentChanges ?? initialEquipmentChanges,
-                                   equipmentCanStart: previewRequest?.equipmentCanStart ?? initialEquipmentCanStart,
-                                   durationPicker: durationPicker,
-                                   movementFlags: movementFlags, originalMovements: originalMovementsBinding) {
-                        let start = Date()
-                        engine.start(at: start)
-                        now = start
-                        prepareInputs()
+                    if leadIn != nil {
+                        gettingReady
+                    } else {
+                        WorkoutPreview(plan: engine.plan, library: library,
+                                       soreSpotChanges: previewRequest?.soreSpotChanges ?? soreSpotChanges,
+                                       lowImpactChanges: previewRequest?.lowImpactChanges ?? lowImpactChanges,
+                                       spinalLoadChanges: previewRequest?.spinalLoadChanges ?? spinalLoadChanges,
+                                       equipmentLocations: equipmentLocations,
+                                       equipmentLocation: equipmentLocationBinding,
+                                       equipmentChanges: previewRequest?.equipmentChanges ?? initialEquipmentChanges,
+                                       equipmentCanStart: previewRequest?.equipmentCanStart ?? initialEquipmentCanStart,
+                                       durationPicker: durationPicker,
+                                       movementFlags: movementFlags, originalMovements: originalMovementsBinding) {
+                            beginLeadIn()
+                        }
                     }
                 case .working(let position, _):
-                    workingView(position)
+                    if let pairing = currentEchoPairing, waitingForEcho {
+                        VStack(spacing: DesignTokens.spaceMD) {
+                            Text(LocalizedStringKey(pairing.machine.equipment.displayName)).font(.title2.bold())
+                            echoConnectionPrompt
+                        }
+                        .padding()
+                    } else {
+                        workingView(position)
+                    }
                 case .resting(let next, _, let kind):
                     restingView(next: next, kind: kind)
                 case .finished(let summary):
@@ -196,6 +237,13 @@ struct ActiveWorkoutView: View {
                 if isRunning { progressBar }
             }
             .safeAreaInset(edge: .top) {
+                if case .notStarted = engine.phase, waitingForEcho { echoConnectionPrompt }
+                if coachOn, coach.playbackUnavailable, isRunning {
+                    Label("Spoken cues couldn’t play.", systemImage: "speaker.slash")
+                        .font(.footnote)
+                        .padding(DesignTokens.spaceSM)
+                        .background(.regularMaterial)
+                }
                 if showingWater, isRunning { waterBanner }
                 if checkpointError != nil, isRunning {
                     Label("Workout recovery couldn’t be updated. The app will try again.", systemImage: "exclamationmark.triangle")
@@ -208,18 +256,31 @@ struct ActiveWorkoutView: View {
         }
         .onReceive(timer) { date in
             now = date
-            engine.tick(now: date)
+            if let leadIn, scenePhase == .active {
+                let remaining = leadIn.remaining()
+                if remaining == 0 {
+                    self.leadIn = nil
+                    startWorkout()
+                    return
+                }
+                leadInSeconds = remaining
+            }
+            tickWorkout(at: date)
             liveActivity.update(engine: engine, heartRate: heartRate?.bpm, now: date)
             checkWaterReminder(at: date)
             if isRunning, date.timeIntervalSince(lastCheckpointAt) >= 15 { writeCheckpoint(at: date) }
             sendWatchTaps(at: date)
             checkZone(at: date)
             if coachOn {
-                coach.update(engine: engine, now: date, countedReps: heartRate?.watchReps, units: units)
+                coach.update(engine: engine, now: date, units: units)
             }
         }
         .onChange(of: coachOn) { _, on in
             if !on { coach.stop() }
+            else if isRunning {
+                coach.resumePlayback()
+                coach.update(engine: engine, now: Date(), units: units)
+            }
         }
         .onChange(of: previewProfile) { _, _ in
             guard case .notStarted = engine.phase,
@@ -230,12 +291,55 @@ struct ActiveWorkoutView: View {
         .sensoryFeedback(.warning, trigger: waterRemindersShown) { _, _ in workoutHaptics }
         .sensoryFeedback(.impact(weight: .medium), trigger: zoneNudges) { _, _ in workoutHaptics }
         .onChange(of: engine.currentPosition) { _, _ in prepareInputs() }
-        .onChange(of: engine, initial: true) { _, current in
-            if current.isFinished { finishIfNeeded() }
-            else { writeCheckpoint(at: Date()) }
+        .onChange(of: watchWorkout, initial: true) { _, workout in
+            guard let watchControls else { return }
+            watchControls.connector.updatePhoneWorkout(workout, id: watchControls.workoutID, command: handleWatchCommand)
         }
+        .onChange(of: engine, initial: true) { _, current in
+            if current.isFinished {
+                bike.disconnect()
+                finishIfNeeded()
+            } else {
+                writeCheckpoint(at: Date())
+            }
+        }
+        .onReceive(bike.$reading) { reading in
+            guard let reading, recordingMachine == bike.machine,
+                  currentEchoPairing.map(isEchoConnected) ?? true else {
+                breakMachineContinuity()
+                return
+            }
+            if bike.machine == .bike { bikeRecorder.record(reading) }
+            else { otherMachineRecorders[bike.machine, default: FitnessMachineRecorder()].record(reading) }
+            if let pairing = currentEchoPairing, let watts = reading.metrics.powerWatts,
+               case .working(let position, let since) = engine.phase, reading.date >= since {
+                echoPowerRecorder.record(watts: watts, machine: pairing.machine, position: position, at: reading.date)
+            }
+        }
+        .onChange(of: currentEchoPairing, initial: true) { previous, current in
+            if previous != current, previous != nil {
+                showingBikeConnection = false
+                bike.disconnect()
+            }
+            if scenePhase != .background, let current { bike.reconnect(current) }
+        }
+        .onChange(of: hasAirBike) { _, available in
+            if !available, currentEchoPairing == nil, bike.machine == .bike {
+                showingBikeConnection = false
+                bike.disconnect()
+            }
+        }
+        .onChange(of: recordingMachine) { _, _ in breakMachineContinuity() }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background { writeCheckpoint(at: Date()) }
+            if phase == .background {
+                writeCheckpoint(at: Date(), beforeSuspension: true)
+                bike.disconnect()
+            }
+            if phase == .active {
+                if let currentEchoPairing { bike.reconnect(currentEchoPairing) }
+                if leadIn != nil { beginLeadIn() }
+                if coachOn { coach.resumePlayback() }
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: WorkoutCommand.notification)) { note in
             guard let raw = note.userInfo?["command"] as? String, let command = WorkoutCommand(rawValue: raw) else { return }
@@ -244,15 +348,15 @@ struct ActiveWorkoutView: View {
             case .skipRest: engine.skipRest(at: at)
             case .addRest: engine.adjustRest(by: 30, at: at)
             case .pause: engine.pause(at: at)
-            case .resume: engine.resume(at: at)
+            case .resume:
+                if !waitingForEcho { engine.resume(at: at) }
             }
             liveActivity.update(engine: engine, heartRate: heartRate?.bpm, now: at)
         }
-        .onChange(of: countingKey) { _, key in updateWatchCounting(key) }
-        .onReceive(heartRate?.$watchReps.eraseToAnyPublisher() ?? Empty().eraseToAnyPublisher()) { counted in
-            if let counted, counted > 0, !repsAdjusted { reps = counted }
-        }
         .sensoryFeedback(.success, trigger: engine.finishedSetCount) { _, _ in workoutHaptics }
+        .sensoryFeedback(.selection, trigger: leadInSeconds) { _, remaining in
+            workoutHaptics && (1...3).contains(remaining)
+        }
         .confirmationDialog("End workout?", isPresented: $confirmEnd, titleVisibility: .visible) {
             Button("End and save") { engine.end(at: Date()) }
             Button("Discard workout", role: .destructive) { onClose(nil) }
@@ -267,20 +371,112 @@ struct ActiveWorkoutView: View {
         }
         .onAppear {
             setIdleTimerDisabled(true)
-            if startImmediately, case .notStarted = engine.phase {
-                let start = Date()
-                engine.start(at: start)
-                now = start
+            if startImmediately, leadIn == nil, case .notStarted = engine.phase {
+                if !waitingForEcho { beginLeadIn() }
+            } else if isRunning {
+                prepareInputs()
             }
-            if isRunning { prepareInputs() }
         }
         .onDisappear {
+            if let watchControls { watchControls.connector.clearPhoneWorkout(id: watchControls.workoutID) }
             setIdleTimerDisabled(false)
             liveActivity.end()
             coach.stop()
+            bike.disconnect()
         }
         .interactiveDismissDisabled()
         .sheet(item: $infoExercise) { ExerciseDetailSheet(exercise: $0, workoutStatus: formWorkoutStatus) }
+        .sheet(isPresented: $showingBikeConnection) {
+            FitnessMachineConnectionView(bike: bike, machine: currentEchoPairing?.machine ?? .bike,
+                                         pairing: currentEchoPairing)
+        }
+    }
+
+    private var hasAirBike: Bool {
+        saveFinished != nil && !isBenchmark && engine.plan.blocks.contains { $0.exerciseID == "air-bike" }
+    }
+
+    private var workoutEquipmentLocation: EquipmentLocation? {
+        let locationID = previewRequest?.equipmentLocationID ?? initialEquipmentLocationID
+        return equipmentLocations.first { $0.id == locationID }
+    }
+
+    private func echoMachine(for exerciseID: String) -> RogueEchoMachine? {
+        guard saveFinished != nil, !isBenchmark, equipmentProfileID != nil,
+              let location = workoutEquipmentLocation else { return nil }
+        return RogueEchoMachine.required(for: exerciseID, equipment: location.equipment)
+    }
+
+    private var currentEchoPairing: RogueEchoPairing? {
+        guard let equipmentProfileID, let location = workoutEquipmentLocation,
+              let block = engine.currentBlock, let machine = echoMachine(for: block.exerciseID) else { return nil }
+        return RogueEchoPairing(profileID: equipmentProfileID, locationID: location.id, machine: machine)
+    }
+
+    private func isEchoConnected(_ pairing: RogueEchoPairing) -> Bool {
+        guard let saved = pairing.device(), let connected = bike.connectedDeviceID else { return false }
+        return bike.machine == pairing.machine && connected == saved.id
+    }
+
+    private var waitingForEcho: Bool {
+        guard let pairing = currentEchoPairing, !isEchoConnected(pairing) else { return false }
+        if case .working(let position, _) = engine.phase { return position != startedEquipmentPosition }
+        if case .notStarted = engine.phase { return true }
+        return false
+    }
+
+    private var recordingMachine: RogueEchoMachine? {
+        guard scenePhase == .active, !engine.isPaused, case .working = engine.phase else { return nil }
+        if let currentEchoPairing { return currentEchoPairing.machine }
+        return engine.currentBlock?.exerciseID == "air-bike" ? .bike : nil
+    }
+
+    private var echoConnectionPrompt: some View {
+        VStack(spacing: DesignTokens.spaceXS) {
+            if bike.state == .connecting || bike.state == .scanning {
+                ProgressView("Connecting to monitor…")
+            } else {
+                Text("Connect the monitor to start the timer.").foregroundStyle(.secondary)
+            }
+            Button("Bluetooth connection", systemImage: "antenna.radiowaves.left.and.right") {
+                showingBikeConnection = true
+            }
+        }
+        .font(.subheadline)
+        .padding(DesignTokens.spaceSM)
+    }
+
+    private func breakMachineContinuity() {
+        bikeRecorder.breakContinuity()
+        for machine in RogueEchoMachine.allCases { otherMachineRecorders[machine]?.breakContinuity() }
+        echoPowerRecorder.breakContinuity()
+    }
+
+    private func tickWorkout(at date: Date) {
+        let alreadyStarted = startedEquipmentPosition
+        let blocks = engine.plan.blocks
+        let connectedMachine = currentEchoPairing.flatMap { isEchoConnected($0) ? $0.machine : nil }
+        let equipment = workoutEquipmentLocation?.equipment ?? []
+        let usesEcho = saveFinished != nil && !isBenchmark && equipmentProfileID != nil
+        engine.tick(now: date) { position in
+            guard usesEcho, position != alreadyStarted,
+                  let machine = RogueEchoMachine.required(for: blocks[position.block].exerciseID, equipment: equipment)
+            else { return true }
+            return connectedMachine == machine
+        }
+        if case .working(let position, _) = engine.phase, let pairing = currentEchoPairing,
+           connectedMachine == pairing.machine, !engine.isPaused {
+            startedEquipmentPosition = position
+        }
+    }
+
+    private var snapshotWithMachineMetrics: WorkoutEngine {
+        var snapshot = engine
+        snapshot.indoorBikeSummary = bikeRecorder.summary
+        let summaries = otherMachineRecorders.compactMapValues(\.summary)
+        snapshot.rogueMachineSummaries = summaries.isEmpty ? nil : summaries
+        snapshot.echoPowerSamples = echoPowerRecorder.samples.isEmpty ? nil : echoPowerRecorder.samples
+        return snapshot
     }
 
     private var formWorkoutStatus: String? {
@@ -346,15 +542,29 @@ struct ActiveWorkoutView: View {
             }, onFallback: { routine in startDurationFallback?(routine) })
     }
 
-    private func writeCheckpoint(at date: Date) {
+    private func writeCheckpoint(at date: Date, beforeSuspension: Bool = false) {
         guard isRunning, let checkpoint else { return }
         lastCheckpointAt = date
-        checkpointError = checkpoint(engine, date)
+        let snapshot = snapshotWithMachineMetrics
+        if !beforeSuspension, let checkpointInBackground {
+            Task {
+                guard lastCheckpointAt == date, isRunning else { return }
+                let error = await checkpointInBackground(snapshot, date)
+                if lastCheckpointAt == date, isRunning { checkpointError = error }
+            }
+        } else {
+            checkpointError = checkpoint(snapshot, date)
+        }
     }
 
     private func finishIfNeeded() {
-        guard completion == nil, let saveFinished else { return }
-        completion = saveFinished(engine)
+        guard completion == nil, !savingWorkout, let saveFinished else { return }
+        savingWorkout = true
+        let finished = snapshotWithMachineMetrics
+        Task {
+            completion = await saveFinished(finished)
+            savingWorkout = false
+        }
     }
 
     @ViewBuilder
@@ -368,7 +578,11 @@ struct ActiveWorkoutView: View {
             case .saved(let celebration):
                 WorkoutSummaryView(summary: summary, title: engine.plan.title, units: units,
                                    amrap: engine.amrapResult, celebration: celebration,
-                                   partialSession: remainingSession?(), feedbackWorkoutID: feedbackWorkoutID) {
+                                   partialSession: remainingSession?(), feedbackWorkoutID: feedbackWorkoutID,
+                                   reviewTargets: WorkoutTargetReviewButton(changes: WorkoutTargetChange.changes(in: engine),
+                                                                           units: units, sourceWorkoutID: sourceWorkoutID),
+                                   indoorBikeSummary: bikeRecorder.summary,
+                                   rogueMachineSummaries: otherMachineRecorders.compactMapValues(\.summary)) {
                     onClose(engine)
                 }
             case .noSets:
@@ -382,7 +596,11 @@ struct ActiveWorkoutView: View {
                     VStack(spacing: DesignTokens.spaceMD) {
                         Text("Couldn’t save workout").font(.headline)
                         Text(error).foregroundStyle(.secondary)
-                        Button("Retry save") { completion = saveFinished?(engine) }.buttonStyle(.borderedProminent)
+                        Button("Retry save") {
+                            completion = nil
+                            finishIfNeeded()
+                        }
+                        .buttonStyle(.borderedProminent)
                         Button("Discard workout", role: .destructive) { confirmDiscardAfterFailure = true }
                     }
                     .multilineTextAlignment(.center)
@@ -415,7 +633,21 @@ struct ActiveWorkoutView: View {
                     .foregroundStyle(DesignTokens.accent)
             }
             targetDisplay(planned.target)
-            if let targetRPE = planned.targetRPE {
+            if !engine.isPaused, let recordingMachine {
+                if bike.state == .connected, bike.machine == recordingMachine {
+                    if let reading = bike.reading, now.timeIntervalSince(reading.date) <= 5 {
+                        FitnessMachineMetricsView(data: reading.metrics, units: units).fmCard()
+                    } else {
+                        Text("Waiting for workout data. Start moving on the machine.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                } else if case .failed = bike.state {
+                    Button("Reconnect monitor", systemImage: "antenna.radiowaves.left.and.right") { showingBikeConnection = true }
+                        .font(.subheadline)
+                }
+            }
+            if exercise?.kind == .cardio, let targetRPE = planned.targetRPE {
                 Text("Target RPE \(targetRPE) out of 10")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -512,10 +744,9 @@ struct ActiveWorkoutView: View {
     @ViewBuilder
     private func repEntry(exercise: Exercise?) -> some View {
         VStack(spacing: DesignTokens.spaceSM) {
-            Stepper(value: stepperReps, in: 0...500) {
+            Stepper(value: $reps, in: 0...500) {
                 LabeledContent("Reps done", value: "\(reps)")
             }
-            if let heartRate { WatchRepCountNote(heartRate: heartRate, adjusted: repsAdjusted) }
             if exercise?.isWeighted == true {
                 Stepper(value: $weight, in: 0...1000, step: units.weightIncrement) {
                     LabeledContent("Weight", value: "\(Self.number(weight)) \(units.weightUnit)")
@@ -547,46 +778,60 @@ struct ActiveWorkoutView: View {
     private func restingView(next: WorkoutPosition, kind: Recovery.Kind) -> some View {
         let block = engine.plan.blocks[next.block]
         let exercise = library.exercise(id: block.exerciseID)
-        VStack(spacing: DesignTokens.spaceLG) {
-            Spacer(minLength: DesignTokens.spaceMD)
-            if let left = engine.capRemainingSeconds(at: now) {
-                IntervalClock(seconds: left, caption: "left in the AMRAP")
-            }
-            if let progress = engine.intervalProgress {
-                Text(Self.progressText(progress)).font(.headline).foregroundStyle(.secondary)
-            }
-            Label(kind == .walk ? "Walk" : "Rest", systemImage: kind == .walk ? "figure.walk" : "pause.circle")
-                .font(.title2.weight(.semibold))
-                .symbolRenderingMode(.hierarchical)
-            BigNumber(text: Self.clock(engine.remainingSeconds(at: now) ?? 0))
-            HStack(spacing: DesignTokens.spaceMD) {
-                Button("−15 s") { engine.adjustRest(by: -15, at: Date()) }
-                    .buttonStyle(.bordered)
-                Button("+15 s") { engine.adjustRest(by: 15, at: Date()) }
-                    .buttonStyle(.bordered)
-            }
-            .disabled(engine.isPaused)
-            Button {
-                engine.skipRest(at: Date())
-            } label: {
-                Text("Start next set").font(.headline).frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .disabled(engine.isPaused)
-            .padding(.horizontal, DesignTokens.spaceMD)
+        let planned = block.sets[next.set]
+        ScrollView {
+            VStack(spacing: DesignTokens.spaceLG) {
+                if let left = engine.capRemainingSeconds(at: now) {
+                    IntervalClock(seconds: left, caption: "left in the AMRAP")
+                }
+                if let progress = engine.intervalProgress {
+                    Text(Self.progressText(progress)).font(.headline).foregroundStyle(.secondary)
+                }
+                Label(kind == .walk ? "Walk" : "Rest", systemImage: kind == .walk ? "figure.walk" : "pause.circle")
+                    .font(.title2.weight(.semibold))
+                    .symbolRenderingMode(.hierarchical)
+                BigNumber(text: Self.clock(engine.remainingSeconds(at: now) ?? 0))
+                HStack(spacing: DesignTokens.spaceMD) {
+                    Button("−15 s") { engine.adjustRest(by: -15, at: Date()) }
+                        .buttonStyle(.bordered)
+                    Button("+15 s") { engine.adjustRest(by: 15, at: Date()) }
+                        .buttonStyle(.bordered)
+                }
+                .disabled(engine.isPaused)
+                Button {
+                    engine.skipRest(at: Date())
+                } label: {
+                    Text("Start next set").font(.headline).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .disabled(engine.isPaused)
+                .padding(.horizontal, DesignTokens.spaceMD)
 
-            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
-                Text("Up next").font(.caption).foregroundStyle(.secondary)
-                Label("\(exercise?.name ?? block.exerciseID) · set \(next.set + 1) of \(block.sets.count)",
-                      systemImage: exercise?.symbol ?? "figure.mixed.cardio")
-                Text(Self.describe(block.sets[next.set].target)).font(.subheadline).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                    Text("Up next").font(.caption).foregroundStyle(.secondary)
+                    Label("\(exercise?.name ?? block.exerciseID) · set \(next.set + 1) of \(block.sets.count)",
+                          systemImage: exercise?.symbol ?? "figure.mixed.cardio")
+                    VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                        Text(Self.describe(planned.target))
+                        if exercise?.isWeighted == true {
+                            LabeledContent("Weight", value: "\(Self.number(weight)) \(units.weightUnit)")
+                        }
+                        if exercise?.kind == .cardio, let effort = planned.targetRPE {
+                            Text("Target RPE \(effort) out of 10")
+                        }
+                        if let zone = engine.plan.heartRateZone(at: next.block, library: library) {
+                            Text("Zone \(zone)")
+                        }
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                }
+                .fmCard()
+                .padding(.horizontal, DesignTokens.spaceMD)
             }
-            .fmCard()
-            .padding(.horizontal, DesignTokens.spaceMD)
-            Spacer()
+            .padding(DesignTokens.spaceMD)
         }
-        .padding(DesignTokens.spaceMD)
     }
 
     // MARK: Water
@@ -628,13 +873,21 @@ struct ActiveWorkoutView: View {
         }
     }
 
-    // MARK: Zone 2
+    // MARK: Heart-rate target
+
+    private func range(for zone: Int) -> HeartRateRange? {
+        HeartRateRange(zone: zone, maxHeartRate: maxHeartRate)
+            ?? (zone == engine.plan.targetZone ? zoneRange : nil)
+    }
 
     /// During the steady part: says, taps the phone and the watch when heart rate has drifted out of the zone,
     /// and says when it's back.
     private func checkZone(at date: Date) {
-        guard let zoneRange, let heartRate else { return }
-        let nudge = zoneCoach.update(bpm: heartRate.bpm, range: zoneRange, now: date, active: ZoneTwo.isSteady(engine))
+        guard let zone = engine.activeHeartRateZone, let range = range(for: zone), let heartRate else {
+            zoneCoach = ZoneCoach()
+            return
+        }
+        let nudge = zoneCoach.update(bpm: heartRate.bpm, range: range, now: date, active: heartRate.isRunning)
         guard let nudge else { return }
         if nudge != .backInZone {
             zoneNudges += 1
@@ -666,6 +919,17 @@ struct ActiveWorkoutView: View {
             }
         }
         ToolbarItem(placement: .topBarTrailing) {
+            if hasAirBike || currentEchoPairing != nil, !engine.isFinished {
+                Button {
+                    showingBikeConnection = true
+                } label: {
+                    Image(systemName: currentEchoPairing == nil ? "bicycle" : "antenna.radiowaves.left.and.right")
+                        .foregroundStyle(bike.state == .connected ? DesignTokens.accent : Color.primary)
+                }
+                .accessibilityLabel(bike.state == .connected ? "Monitor connected" : "Connect Bluetooth monitor")
+            }
+        }
+        ToolbarItem(placement: .topBarTrailing) {
             if isRunning, let block = engine.currentBlock {
                 Button("Form") { infoExercise = library.exercise(id: block.exerciseID) }
                     .accessibilityLabel("Exercise form and demonstration")
@@ -684,23 +948,46 @@ struct ActiveWorkoutView: View {
         ToolbarItem(placement: .topBarTrailing) {
             if isRunning {
                 Button {
-                    if engine.isPaused { engine.resume(at: Date()) } else { engine.pause(at: Date()) }
+                    if engine.isPaused {
+                        if !waitingForEcho { engine.resume(at: Date()) }
+                    } else { engine.pause(at: Date()) }
                 } label: {
                     Image(systemName: engine.isPaused ? "play.fill" : "pause.fill")
                 }
                 .accessibilityLabel(engine.isPaused ? "Resume" : "Pause")
+                .disabled(engine.waitingForEquipment == true)
             }
         }
     }
 
     private var progressBar: some View {
         VStack(spacing: DesignTokens.spaceXS) {
-            if engine.isPaused {
+            if engine.waitingForEquipment == true {
+                Text("Waiting for monitor").font(.subheadline.weight(.semibold)).foregroundStyle(DesignTokens.partial)
+            } else if engine.isPaused {
                 Text("Paused").font(.subheadline.weight(.semibold)).foregroundStyle(DesignTokens.partial)
             }
             if let heartRate { LiveHeartRateBadge(heartRate: heartRate) }
-            if let zoneRange, let heartRate, ZoneTwo.isSteady(engine) {
-                ZoneTargetBadge(range: zoneRange, heartRate: heartRate)
+            if !isBenchmark, !engine.isPaused, case .working(let position, _) = engine.phase,
+               let exercise = engine.currentBlock.flatMap({ library.exercise(id: $0.exerciseID) }),
+               exercise.kind == .cardio {
+                Menu {
+                    HeartRateZonePicker(zone: Binding(
+                        get: { engine.plan.heartRateZone(at: position.block, library: library) },
+                        set: { engine.selectHeartRateZone($0, forBlock: position.block, library: library) }
+                    ))
+                } label: {
+                    if let zone = engine.plan.heartRateZone(at: position.block, library: library) {
+                        if let range = range(for: zone), let heartRate {
+                            ZoneTargetBadge(zone: zone, range: range, heartRate: heartRate)
+                        } else {
+                            Label("Zone \(zone)", systemImage: "heart")
+                        }
+                    } else {
+                        Label("Target heart-rate zone", systemImage: "heart")
+                    }
+                }
+                .accessibilityHint("Choose a target for this cardio exercise")
             }
             if let cap = engine.plan.interval?.capSeconds {
                 ProgressView(value: min(engine.activeSeconds(at: now), Double(cap)), total: Double(max(cap, 1)))
@@ -729,6 +1016,44 @@ struct ActiveWorkoutView: View {
 
     // MARK: Actions
 
+    private var gettingReady: some View {
+        VStack(spacing: DesignTokens.spaceSM) {
+            Text("Get ready").font(.title2.bold())
+            BigNumber(text: leadInSeconds.formatted())
+                .accessibilityLabel("\(leadInSeconds) seconds until the workout starts")
+            if let first = engine.currentBlock {
+                Text(library.exercise(id: first.exerciseID)?.name ?? first.exerciseID)
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .padding(DesignTokens.spaceMD)
+    }
+
+    private func beginLeadIn() {
+        guard case .notStarted = engine.phase else { return }
+        if waitingForEcho {
+            leadIn = nil
+            showingBikeConnection = true
+            return
+        }
+        leadIn = WorkoutLeadIn()
+        leadInSeconds = WorkoutLeadIn.seconds
+    }
+
+    private func startWorkout() {
+        guard !waitingForEcho else {
+            showingBikeConnection = true
+            return
+        }
+        let start = Date()
+        engine.start(at: start)
+        tickWorkout(at: start)
+        now = start
+        prepareInputs()
+        if coachOn { coach.update(engine: engine, now: start, units: units) }
+    }
+
     private func needsRepEntry(_ target: SetTarget) -> Bool {
         switch target {
         case .reps, .maxReps, .repsInTime: return true
@@ -745,52 +1070,39 @@ struct ActiveWorkoutView: View {
         }
     }
 
-    /// The stepper's binding: any change means the person is setting the count themselves.
-    private var stepperReps: Binding<Int> {
-        Binding(get: { reps }, set: { value in
-            if value != reps { repsAdjusted = true }
-            reps = value
-        })
-    }
-
-    /// The rep set being worked on right now (nil while resting, paused or timing).
-    private var countingKey: String? {
-        guard !engine.isPaused, case .working(let position, _) = engine.phase else { return nil }
-        let block = engine.plan.blocks[position.block]
-        guard needsRepEntry(block.sets[position.set].target) else { return nil }
-        return "\(position.block).\(position.set).\(block.exerciseID)"
-    }
-
-    /// Asks the watch to count this set's reps (when Apple Watch is the heart-rate source).
-    private func updateWatchCounting(_ key: String?) {
-        guard let heartRate else { return }
-        repsAdjusted = false
-        guard let key, let exerciseID = key.split(separator: ".", maxSplits: 2).last.map(String.init) else {
-            heartRate.endRepSet()
-            return
-        }
-        heartRate.beginRepSet(exerciseID: exerciseID)
-        if heartRate.watchReps != nil { reps = 0 }   // counts up live
-    }
-
     private func completeSet(exercise: Exercise?, target: SetTarget) {
-        // Nothing counted and nothing entered: fall back to the target, as without counting.
-        if heartRate?.watchReps == 0, !repsAdjusted, case .reps(let planned) = target { reps = planned }
-        let counted = heartRate?.watchReps ?? 0
-        let times = heartRate?.watchRepTimes ?? []
-        let speeds = heartRate?.watchRepSpeeds ?? []
-        heartRate?.endRepSet()
         var result = SetResult(rpe: rpe)
-        if counted > 0, counted == reps, times.count == counted {
-            result.repTimes = times
-            if speeds.count == counted { result.repSpeeds = speeds }
-        }
-        if heartRate?.countRepsWithWatch == true, counted > 0 || repsAdjusted, let block = engine.currentBlock {
-            DiagnosticLog.shared.record("set \(block.exerciseID): watch counted \(counted), saved \(reps)\(repsAdjusted ? " (adjusted)" : "")")
-        }
         if needsRepEntry(target) { result.reps = reps }
         if exercise?.isWeighted == true { result.weight = weight }
         engine.completeSet(result, at: Date())
+    }
+
+    private var watchWorkout: WatchPhoneWorkout? {
+        guard let watchControls, isRunning || leadIn != nil, let block = engine.currentBlock else { return nil }
+        let exercise = library.exercise(id: block.exerciseID)
+        let command = WatchPhoneWorkout.Command.current(in: engine, workoutID: watchControls.workoutID)
+        let working: Bool
+        if case .working = engine.phase { working = true } else { working = false }
+        return WatchPhoneWorkout(exercise: exercise?.name ?? block.exerciseID,
+                                 preparingSeconds: leadIn == nil ? nil : leadInSeconds,
+                                 isPaused: engine.isPaused, command: command,
+                                 reps: working && engine.currentSet.map({ needsRepEntry($0.target) }) == true ? reps : nil,
+                                 weight: working && exercise?.isWeighted == true ? "\(Self.number(weight)) \(units.weightUnit)" : nil)
+    }
+
+    private func handleWatchCommand(_ command: WatchPhoneWorkout.Command) -> Bool {
+        guard let watchControls, command.workoutID == watchControls.workoutID, !confirmEnd else { return false }
+        let date = Date()
+        tickWorkout(at: date)
+        guard command == WatchPhoneWorkout.Command.current(in: engine, workoutID: watchControls.workoutID) else { return false }
+        if command.action == .skipRest {
+            engine.skipRest(at: date)
+        } else if let block = engine.currentBlock, let set = engine.currentSet {
+            completeSet(exercise: library.exercise(id: block.exerciseID), target: set.target)
+        }
+        if engine.currentPosition != command.position { prepareInputs() }
+        watchControls.connector.updatePhoneWorkout(watchWorkout, id: watchControls.workoutID, command: handleWatchCommand)
+        return true
     }
 
     /// Prefills reps from the target and weight from the plan or last time (with progression).
@@ -798,13 +1110,8 @@ struct ActiveWorkoutView: View {
         guard let position = engine.currentPosition else { return }
         let block = engine.plan.blocks[position.block]
         let planned = block.sets[position.set]
-        var plannedReps: Int?
-        switch planned.target {
-        case .reps(let count):
-            reps = count
-            plannedReps = count
-        default: reps = 0
-        }
+        let plannedReps = planned.target.prescribedReps
+        reps = plannedReps ?? 0
         rpe = nil
         suggestionReason = nil
         // Smart progression only on the first set of an exercise in this workout; later sets follow what you used.
@@ -816,10 +1123,7 @@ struct ActiveWorkoutView: View {
                                            calibrated: workingWeights[block.exerciseID], feedback: historyFeedback(block.exerciseID))
             }
             : nil
-        if let suggestedReps = suggestion?.reps {
-            reps = suggestedReps
-        }
-        if prefersSavedInputs, let saved = planned.weight {
+        if (prefersSavedInputs || planned.usesSetWeight == true), let saved = planned.weight {
             weight = saved
         } else if let earlier = earlierToday, let used = earlier.result?.weight {
             weight = used
@@ -1058,11 +1362,25 @@ struct WorkoutPreview: View {
             }
             Section { FuelingChecklist(timing: .before) }
             ForEach([WorkoutSection.warmUp, .main, .coolDown], id: \.self) { section in
-                let blocks = plan.blocks.filter { $0.section == section }
-                if !blocks.isEmpty {
+                let indices = plan.blocks.indices.filter { plan.blocks[$0].section == section }
+                if !indices.isEmpty {
                     Section(section.title) {
-                        ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
-                            exerciseRow(block)
+                        ForEach(indices, id: \.self) { index in
+                            let block = plan.blocks[index]
+                            if block.supersetGroup != nil {
+                                let range = plan.blockRange(containing: index)
+                                if index == range.lowerBound || plan.blocks[index - 1].section != section {
+                                    Label("Superset", systemImage: "rectangle.stack")
+                                        .font(.subheadline.weight(.semibold))
+                                        .accessibilityAddTraits(.isHeader)
+                                        .supersetRowBackground(start: true)
+                                }
+                                exerciseRow(at: index)
+                                    .supersetRowBackground(end: index == range.upperBound - 1 ||
+                                                           plan.blocks[index + 1].section != section)
+                            } else {
+                                exerciseRow(at: index)
+                            }
                         }
                     }
                 }
@@ -1081,7 +1399,8 @@ struct WorkoutPreview: View {
         }
     }
 
-    private func exerciseRow(_ block: PlannedBlock) -> some View {
+    private func exerciseRow(at index: Int) -> some View {
+        let block = plan.blocks[index]
         let exercise = library.exercise(id: block.exerciseID)
         return ExerciseLink(exerciseID: block.exerciseID) {
             Label {
@@ -1091,6 +1410,9 @@ struct WorkoutPreview: View {
                         .font(.caption).foregroundStyle(.secondary)
                     if let effort = PlanText.effort(block) {
                         Text(effort).font(.caption).foregroundStyle(.secondary)
+                    }
+                    if let zone = plan.heartRateZone(at: index, library: library) {
+                        Text("Zone \(zone)").font(.caption).foregroundStyle(.secondary)
                     }
                 }
             } icon: {
@@ -1105,6 +1427,7 @@ struct WorkoutPreview: View {
 
 enum PlanText {
     static func effort(_ block: PlannedBlock) -> String? {
+        guard ExerciseLibrary.bundled.exercise(id: block.exerciseID)?.kind == .cardio else { return nil }
         let targets = block.sets.map(\.targetRPE)
         guard let first = targets.first, targets.contains(where: { $0 != nil }) else { return nil }
         if let first, targets.allSatisfy({ $0 == first }) {
@@ -1138,10 +1461,13 @@ struct WorkoutSummaryView: View {
     let units: UnitSystem
     /// AMRAP result: full rounds and exercises into the next one.
     var amrap: (rounds: Int, extra: Int)? = nil
-    /// XP, level, badges and trek progress this workout earned.
+    /// XP, levels and badges earned in this workout.
     var celebration: Celebration? = nil
     var partialSession: ProgramSession?
     var feedbackWorkoutID: UUID?
+    var reviewTargets: WorkoutTargetReviewButton?
+    var indoorBikeSummary: FitnessMachineSummary?
+    var rogueMachineSummaries: [RogueEchoMachine: FitnessMachineSummary] = [:]
     let onDone: () -> Void
 
     var body: some View {
@@ -1161,6 +1487,9 @@ struct WorkoutSummaryView: View {
                 }
                 .font(.title.weight(.bold))
                 Text(title).foregroundStyle(.secondary)
+                if let reviewTargets {
+                    reviewTargets.padding(.horizontal, DesignTokens.spaceMD)
+                }
                 if let feedbackWorkoutID {
                     WorkoutFeedbackCheckIn(workoutID: feedbackWorkoutID)
                         .padding(.horizontal, DesignTokens.spaceMD)
@@ -1184,6 +1513,25 @@ struct WorkoutSummaryView: View {
                 }
                 .fmCard()
                 .padding(.horizontal, DesignTokens.spaceMD)
+                if let indoorBikeSummary {
+                    VStack(spacing: DesignTokens.spaceSM) {
+                        Text("Air bike").font(.headline).frame(maxWidth: .infinity, alignment: .leading)
+                        FitnessMachineSummaryRows(summary: indoorBikeSummary, units: units)
+                    }
+                    .fmCard()
+                    .padding(.horizontal, DesignTokens.spaceMD)
+                }
+                ForEach(RogueEchoMachine.allCases) { machine in
+                    if let summary = rogueMachineSummaries[machine] {
+                        VStack(spacing: DesignTokens.spaceSM) {
+                            Text(LocalizedStringKey(machine.equipment.displayName))
+                                .font(.headline).frame(maxWidth: .infinity, alignment: .leading)
+                            FitnessMachineSummaryRows(summary: summary, units: units)
+                        }
+                        .fmCard()
+                        .padding(.horizontal, DesignTokens.spaceMD)
+                    }
+                }
                 FuelingChecklist(timing: .after)
                     .fmCard()
                     .padding(.horizontal, DesignTokens.spaceMD)
@@ -1210,22 +1558,6 @@ struct WorkoutSummaryView: View {
             .controlSize(.large)
             .padding(DesignTokens.spaceMD)
             .background(DesignTokens.groupedBackground)
-        }
-    }
-}
-
-/// Under the reps stepper while the watch counts: "Apple Watch is counting".
-struct WatchRepCountNote: View {
-    @ObservedObject var heartRate: LiveHeartRate
-    let adjusted: Bool
-
-    var body: some View {
-        if heartRate.watchReps != nil {
-            Label(adjusted ? "Your count (Apple Watch counting paused)" : "Apple Watch is counting · adjust if it's off",
-                  systemImage: "applewatch.radiowaves.left.and.right")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

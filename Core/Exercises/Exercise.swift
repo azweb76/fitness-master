@@ -23,8 +23,11 @@ enum Equipment: String, Codable, CaseIterable, Hashable, Sendable {
     case treadmill
     case spinBike
     case airBike
+    case rogueEchoBike
     case rower
+    case rogueEchoRower
     case skiTrainer
+    case rogueEchoSki
     case elliptical
     case stairClimber
 
@@ -33,7 +36,10 @@ enum Equipment: String, Codable, CaseIterable, Hashable, Sendable {
         .legPress, .legExtensionMachine, .legCurlMachine, .chestPressMachine, .shoulderPressMachine,
         .hipAbductionMachine, .assistedPullUpMachine, .calfRaiseMachine, .preacherCurlStation,
     ]
-    static let cardioMachines: Set<Equipment> = [.treadmill, .spinBike, .airBike, .rower, .skiTrainer, .elliptical, .stairClimber]
+    static let cardioMachines: Set<Equipment> = [
+        .treadmill, .spinBike, .airBike, .rogueEchoBike, .rower, .rogueEchoRower,
+        .skiTrainer, .rogueEchoSki, .elliptical, .stairClimber,
+    ]
 
     var displayName: String {
         switch self {
@@ -58,11 +64,22 @@ enum Equipment: String, Codable, CaseIterable, Hashable, Sendable {
         case .treadmill: return "Treadmill"
         case .spinBike: return "Spin bike"
         case .airBike: return "Air bike"
+        case .rogueEchoBike: return "Rogue Echo Bike"
         case .rower: return "Rower"
+        case .rogueEchoRower: return "Rogue Echo Rower"
         case .skiTrainer: return "Ski trainer"
+        case .rogueEchoSki: return "Rogue Echo SKI"
         case .elliptical: return "Elliptical"
         case .stairClimber: return "Stair climber"
         }
+    }
+
+    static func missing(_ required: Set<Equipment>, from owned: Set<Equipment>) -> Set<Equipment> {
+        var missing = required.subtracting(owned)
+        for machine in RogueEchoMachine.allCases where owned.contains(machine.equipment) {
+            missing.remove(machine.genericEquipment)
+        }
+        return missing
     }
 }
 
@@ -111,8 +128,12 @@ struct Exercise: Identifiable, Codable, Hashable, Sendable {
 
     var isBodyweight: Bool { equipment.isEmpty }
 
+    func displayName(with owned: Set<Equipment>) -> String {
+        RogueEchoMachine.required(for: id, equipment: owned)?.equipment.displayName ?? name
+    }
+
     /// True when everything this exercise needs is in `owned`.
     func isAvailable(with owned: Set<Equipment>) -> Bool {
-        equipment.isSubset(of: owned)
+        Equipment.missing(equipment, from: owned).isEmpty
     }
 }

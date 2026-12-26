@@ -27,7 +27,6 @@ struct NutritionSnapshot {
     let calendar: Calendar
     let today: Date
     let reads: [NutritionMetric: Read]
-    private let waterReadings: [(date: Date, amount: Double)]
 
     init(now: Date, calendar: Calendar, readings: [NutritionMetric: [NutritionReading]]) {
         self.calendar = calendar
@@ -36,7 +35,6 @@ struct NutritionSnapshot {
             var seen = Set<UUID>()
             return readings.filter { $0.date <= now && seen.insert($0.id).inserted }
         }
-        waterReadings = (unique[.water] ?? []).map { ($0.date, $0.amount) }
         reads = unique.mapValues { readings in
             let days = Dictionary(grouping: readings) { calendar.startOfDay(for: $0.date) }
             return .loaded(days.mapValues { entries in
@@ -70,11 +68,6 @@ struct NutritionSnapshot {
 
     func total(_ metric: NutritionMetric, day: Date) -> Double? {
         let entries = sources(metric, day: day)
-        return entries.isEmpty ? nil : entries.reduce(0) { $0 + $1.amount }
-    }
-
-    func waterTotal(since start: Date, through end: Date) -> Double? {
-        let entries = waterReadings.filter { start <= $0.date && $0.date <= end }
         return entries.isEmpty ? nil : entries.reduce(0) { $0 + $1.amount }
     }
 

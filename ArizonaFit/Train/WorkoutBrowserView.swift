@@ -5,6 +5,7 @@ struct WorkoutBrowserView: View {
     @State private var creatingWorkout = false
     @State private var creatingAIDraft = false
     @State private var search = ""
+    @State private var pendingDeletion: ListDeletion<UUID>?
 
     var showsTrainingLinks = false
 
@@ -38,9 +39,10 @@ struct WorkoutBrowserView: View {
                 Section("Exercises") {
                     ForEach(exercises) { exercise in
                         NavigationLink {
-                            ExerciseDetailView(exercise: exercise, showsWeightFinder: true, showsReplacementSettings: true)
+                            ExerciseDetailView(exercise: exercise, showsWeightFinder: true, showsReplacementSettings: true,
+                                               ownedEquipment: training.profile.equipment, showsWorkoutCreation: true)
                         } label: {
-                            ExerciseRow(exercise: exercise)
+                            ExerciseRow(exercise: exercise, ownedEquipment: training.profile.equipment)
                                 .labeledForMovement(training.profile.movementFlags(forExercise: exercise.id))
                         }
                     }
@@ -70,6 +72,11 @@ struct WorkoutBrowserView: View {
                                 }
                             }
                         }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            Button("Delete", role: .destructive) {
+                                pendingDeletion = .init(item: workout.id, name: workout.name, generation: training.generation)
+                            }
+                        }
                     }
                 }
             }
@@ -87,6 +94,10 @@ struct WorkoutBrowserView: View {
         }
         .sheet(isPresented: $creatingWorkout) { CustomWorkoutEditor() }
         .sheet(isPresented: $creatingAIDraft) { AITrainingDraftView(mode: .workout) }
+        .confirmListDeletion($pendingDeletion, training: training,
+                             message: "This can change upcoming plan workouts. Workouts you already did stay in your history.") { id in
+            training.deleteCustom(id: id)
+        }
     }
 }
 
@@ -97,7 +108,7 @@ struct WorkoutFavoriteButton: View {
     var body: some View {
         let favorite = training.data.favoriteWorkoutIDs.contains(id)
         Button(favorite ? "Remove favorite" : "Add favorite", systemImage: favorite ? "star.fill" : "star") {
-            training.setWorkoutFavorite(id, isFavorite: !favorite)
+            Task { await training.setWorkoutFavoriteInBackground(id, isFavorite: !favorite) }
         }
         .labelStyle(.iconOnly)
     }

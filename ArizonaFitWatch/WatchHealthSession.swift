@@ -34,6 +34,7 @@ final class WatchHealthSession: NSObject, ObservableObject {
 
     func start(configuration: HKWorkoutConfiguration, at date: Date) async {
         await requestAuthorization()
+        guard !Task.isCancelled else { return }
         do {
             let session = try HKWorkoutSession(healthStore: store, configuration: configuration)
             let builder = session.associatedWorkoutBuilder()

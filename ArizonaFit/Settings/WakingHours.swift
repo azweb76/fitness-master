@@ -23,20 +23,27 @@ struct WakingHours: RawRepresentable, Equatable {
 
     var rawValue: Int { wakeMinute * Self.minutesPerDay + bedMinute }
 
-    func window(at now: Date, calendar: Calendar) -> DateInterval? {
-        let today = calendar.startOfDay(for: now)
-        guard let wakeToday = date(at: wakeMinute, on: today, calendar: calendar) else { return nil }
-        let dayOffset = now < wakeToday ? -1 : 0
-        let bedDayOffset = dayOffset + (bedMinute < wakeMinute ? 1 : 0)
-        guard let wakeDay = calendar.date(byAdding: .day, value: dayOffset, to: today),
-              let bedDay = calendar.date(byAdding: .day, value: bedDayOffset, to: today),
+    func expectedProgressToday(at now: Date, calendar: Calendar) -> Double? {
+        guard let day = calendar.dateInterval(of: .day, for: now),
+              let yesterday = calendar.date(byAdding: .day, value: -1, to: day.start) else { return nil }
+        // An overnight schedule can contribute awake time on both sides of today's sleep.
+        let awake = [yesterday, day.start].compactMap { wakeDay in
+            window(startingOn: wakeDay, calendar: calendar)?.intersection(with: day)
+        }
+        let total = awake.reduce(0) { $0 + $1.duration }
+        guard total > 0 else { return nil }
+        let elapsed = awake.reduce(0) { sum, interval in
+            sum + max(0, min(now, interval.end).timeIntervalSince(interval.start))
+        }
+        return elapsed / total
+    }
+
+    private func window(startingOn wakeDay: Date, calendar: Calendar) -> DateInterval? {
+        let bedDayOffset = bedMinute < wakeMinute ? 1 : 0
+        guard let bedDay = calendar.date(byAdding: .day, value: bedDayOffset, to: wakeDay),
               let wake = date(at: wakeMinute, on: wakeDay, calendar: calendar),
               let bed = date(at: bedMinute, on: bedDay, calendar: calendar), bed > wake else { return nil }
         return DateInterval(start: wake, end: bed)
-    }
-
-    static func expectedProgress(at now: Date, in window: DateInterval) -> Double {
-        min(1, max(0, now.timeIntervalSince(window.start) / window.duration))
     }
 
     private func date(at minute: Int, on day: Date, calendar: Calendar) -> Date? {

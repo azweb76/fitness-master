@@ -98,6 +98,7 @@ struct TrainingProfile: Codable, Hashable, Sendable {
     var deskBreaks = DeskBreakSettings()
     /// Working weights (8–12 reps) found with the weight finder, by exercise ID.
     var workingWeights: [String: Double] = [:]
+    var exerciseTargetDefaults: [String: ExerciseTargetDefaults] = [:]
     /// Sore spots to go easy on: workouts swap out exercises that load them, until cleared.
     var soreSpots: Set<SoreSpot> = []
     /// When the sore spots were last changed.
@@ -122,6 +123,7 @@ struct TrainingProfile: Codable, Hashable, Sendable {
         case deskBreaks, workingWeights, soreSpots, soreSpotsSince, lowImpact, lowSpinalLoad, goal
         case planDuration, planMinutes
         case lowImpactReplacements, lowSpinalLoadReplacements
+        case exerciseTargetDefaults
     }
 
     func encode(to encoder: Encoder) throws {
@@ -137,6 +139,7 @@ struct TrainingProfile: Codable, Hashable, Sendable {
         try c.encode(reminder, forKey: .reminder)
         try c.encode(deskBreaks, forKey: .deskBreaks)
         try c.encode(workingWeights, forKey: .workingWeights)
+        if !exerciseTargetDefaults.isEmpty { try c.encode(exerciseTargetDefaults, forKey: .exerciseTargetDefaults) }
         try c.encode(soreSpots, forKey: .soreSpots)
         try c.encodeIfPresent(soreSpotsSince, forKey: .soreSpotsSince)
         try c.encode(lowImpact, forKey: .lowImpact)
@@ -167,6 +170,7 @@ struct TrainingProfile: Codable, Hashable, Sendable {
         reminder = try c.decodeIfPresent(ReminderSettings.self, forKey: .reminder) ?? defaults.reminder
         deskBreaks = try c.decodeIfPresent(DeskBreakSettings.self, forKey: .deskBreaks) ?? defaults.deskBreaks
         workingWeights = try c.decodeIfPresent([String: Double].self, forKey: .workingWeights) ?? [:]
+        exerciseTargetDefaults = try c.decodeIfPresent([String: ExerciseTargetDefaults].self, forKey: .exerciseTargetDefaults) ?? [:]
         soreSpots = try c.decodeIfPresent(Set<SoreSpot>.self, forKey: .soreSpots) ?? []
         soreSpotsSince = try c.decodeIfPresent(Date.self, forKey: .soreSpotsSince)
         lowImpact = try c.decodeIfPresent(Bool.self, forKey: .lowImpact) ?? false
@@ -199,11 +203,18 @@ struct CompletedWorkout: Codable, Hashable, Identifiable, Sendable {
     /// Exact prescription for repeat, including format, exercise order, and set inputs.
     var replay: WorkoutReplay?
     var durationRecord: WorkoutDurationRecord?
+    /// Changes a person can review after closing the workout or syncing it from Watch.
+    var targetChanges: [WorkoutTargetChange]?
+    var targetSourceWorkoutID: UUID?
     /// Units entered when this workout was logged. Older workouts use their profile units.
     var loggedWeightUnits: UnitSystem?
 
     /// Date of an explicit review of a workout without recorded replay units.
     var weightUnitsReviewedAt: Date?
+
+    var indoorBikeSummary: FitnessMachineSummary?
+    var rogueMachineSummaries: [RogueEchoMachine: FitnessMachineSummary]?
+    var echoTrace: EchoWorkoutTrace?
 
     var canReviewWeightUnits: Bool {
         replay?.units == nil && log.contains { !$0.skipped && $0.result?.weight != nil }
@@ -286,6 +297,7 @@ struct TrainingData: Codable, Hashable, Sendable {
     /// Sync bookkeeping: deleted workouts (so another device doesn't bring them back) and edit times.
     var deletedWorkoutIDs: Set<UUID> = []
     var profileUpdatedAt: Date?
+    var xpDecayStartedAt: Date?
     var challengesUpdatedAt: Date?
     /// Workouts the person built themselves, and ones they deleted (for sync).
     var customTrainingPlans: [CustomTrainingPlan] = []
@@ -337,6 +349,7 @@ struct TrainingData: Codable, Hashable, Sendable {
         challenges = try c.decodeIfPresent([ChallengeEnrollment].self, forKey: .challenges) ?? []
         deletedWorkoutIDs = try c.decodeIfPresent(Set<UUID>.self, forKey: .deletedWorkoutIDs) ?? []
         profileUpdatedAt = try c.decodeIfPresent(Date.self, forKey: .profileUpdatedAt)
+        xpDecayStartedAt = try c.decodeIfPresent(Date.self, forKey: .xpDecayStartedAt)
         challengesUpdatedAt = try c.decodeIfPresent(Date.self, forKey: .challengesUpdatedAt)
         customTrainingPlans = try c.decodeIfPresent([CustomTrainingPlan].self, forKey: .customTrainingPlans) ?? []
         deletedCustomPlanIDs = try c.decodeIfPresent(Set<UUID>.self, forKey: .deletedCustomPlanIDs) ?? []

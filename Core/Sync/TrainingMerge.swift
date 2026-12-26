@@ -7,6 +7,7 @@ enum TrainingMerge {
     static func merge(local: TrainingData, remote: TrainingData) -> TrainingData {
         var merged = local
         merged.hasCompletedOnboarding = local.hasCompletedOnboarding || remote.hasCompletedOnboarding
+        merged.xpDecayStartedAt = [local.xpDecayStartedAt, remote.xpDecayStartedAt].compactMap { $0 }.min()
 
         if newer(remote.profileUpdatedAt, than: local.profileUpdatedAt) {
             merged.profile = remote.profile
@@ -35,6 +36,7 @@ enum TrainingMerge {
                     }
                 }
                 updated.mergeWeightReview(from: remoteWorkouts[workout.id])
+                updated.mergeSetCorrections(from: remoteWorkouts[workout.id])
                 if let remoteWorkout = remoteWorkouts[workout.id],
                    workout.programSessionID == remoteWorkout.programSessionID,
                    let marked = remoteWorkout.programCredit?.markedCompleteAt,

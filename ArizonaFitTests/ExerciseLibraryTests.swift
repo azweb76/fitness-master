@@ -20,6 +20,21 @@ final class ExerciseLibraryTests: XCTestCase {
         }
     }
 
+    func testSiriExerciseQueryPreservesIdentityAndExposesSetMetric() async throws {
+        let query = ExerciseEntity.defaultQuery
+        let matches = try await query.entities(matching: "pushups")
+        let pushUp = try XCTUnwrap(matches.first)
+        let exercise = try XCTUnwrap(library.exercise(id: ExerciseLibrary.ID.pushUp))
+        XCTAssertEqual(pushUp.id, exercise.id)
+        XCTAssertEqual(pushUp.name, exercise.name)
+        XCTAssertEqual(pushUp.symbol, exercise.symbol)
+        XCTAssertEqual(pushUp.setMeasurement, "repetitions")
+
+        let restored = try await query.entities(for: [pushUp.id, "plank"])
+        XCTAssertEqual(restored.map(\.id), [pushUp.id, "plank"])
+        XCTAssertEqual(restored.map(\.setMeasurement), ["repetitions", "seconds"])
+    }
+
     func testWeightedExercisesNeedEquipment() {
         for exercise in library.exercises where exercise.isWeighted {
             XCTAssertFalse(exercise.isBodyweight, exercise.id)

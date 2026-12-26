@@ -2,14 +2,29 @@ import SwiftUI
 import Charts
 
 struct ProgressRootView: View {
+    private struct WeeklyInput: Equatable, Sendable {
+        let profile: UUID
+        let data: TrainingData
+        let external: [ExternalWorkout]
+        let goal: Int
+        let day: Date
+    }
+
     @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var training: TrainingStore
     @EnvironmentObject private var health: HealthService
+    @ScaledMetric(relativeTo: .body) private var chartHeight = 180.0
+    @State private var weekly: (input: WeeklyInput, progress: WeeklyProgress)?
 
     var body: some View {
+        let now = Date()
+        let input = WeeklyInput(profile: training.generation, data: training.data,
+                                external: training.allowsOwnerServices ? health.externalWorkouts : [],
+                                goal: app.dailyGoalMinutes, day: Calendar.current.startOfDay(for: now))
         NavigationStack {
             List {
-                weeklySummarySection
+                weeklySummarySection(weekly?.input == input ? weekly?.progress : nil)
+                MuscleHeatMapSection()
                 progressToolsSection
                 levelSection
                 dailyContextSection
@@ -28,22 +43,28 @@ struct ProgressRootView: View {
                 if training.allowsOwnerServices { await app.insights.load(force: true) }
             }
         }
+        .task(id: input) {
+            let progress = await Task.detached(priority: .userInitiated) {
+                WeeklyProgress(data: input.data, external: input.external, dailyGoalMinutes: input.goal, now: now)
+            }.value
+            guard !Task.isCancelled, input.profile == training.generation else { return }
+            weekly = (input, progress)
+        }
     }
 
-    private var weeklySummarySection: some View {
-        let now = Date()
-        let progress = WeeklyProgress(data: training.data, external: training.allowsOwnerServices ? health.externalWorkouts : [],
-                                      dailyGoalMinutes: app.dailyGoalMinutes, now: now)
-        return Section {
-            if let report = progress.report, report.workoutDays > 0 || report.programSessionsCompleted > 0 {
+    private func weeklySummarySection(_ progress: WeeklyProgress?) -> some View {
+        Section {
+            if let progress, let report = progress.report, report.workoutDays > 0 || report.programSessionsCompleted > 0 {
                 LabeledContent("Training days", value: "\(report.workoutDays) of \(progress.targetDays)")
                 LabeledContent("Weekly activity minutes", value: "\(Int(report.minutes.rounded())) of \(progress.targetMinutes)")
                 LabeledContent("Daily goals met", value: progress.goalDays.formatted())
                 if report.scheduledSessions > 0 || report.programSessionsCompleted > 0 {
                     LabeledContent("Program sessions completed", value: report.programSessionsCompleted.formatted())
                 }
-            } else {
+            } else if progress != nil {
                 Text("Workouts you log this week will appear here.").foregroundStyle(.secondary)
+            } else {
+                ProgressView("Loading weekly progress…")
             }
             NavigationLink {
                 TrainingHistoryView()
@@ -57,10 +78,10 @@ struct ProgressRootView: View {
                 Label("Weekly reports", systemImage: "calendar")
             }
             .accessibilityIdentifier("progress.weeklyReports")
-            if let records = progress.report?.records, !records.isEmpty {
+            if let records = progress?.report?.records, !records.isEmpty {
                 ForEach(records, id: \.self) { Label($0, systemImage: "trophy") }
             }
-            if let trend = progress.strength, let change = trend.change,
+            if let trend = progress?.strength, let change = trend.change,
                let exercise = ExerciseLibrary.bundled.exercise(id: trend.exerciseID) {
                 NavigationLink {
                     ExerciseTrendView(trend: trend)
@@ -73,7 +94,7 @@ struct ProgressRootView: View {
                     }
                 }
             }
-            if let focus = progress.balanceFocus {
+            if let focus = progress?.balanceFocus {
                 NavigationLink {
                     MuscleMapView()
                 } label: {
@@ -125,11 +146,6 @@ struct ProgressRootView: View {
                     }
                 }
             }
-            NavigationLink {
-                TrekView(position: status.trek)
-            } label: {
-                TrekSummaryRow(position: status.trek)
-            }
         } header: {
             Text("Level & badges")
         }
@@ -153,18 +169,18 @@ struct ProgressRootView: View {
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
             }
             .chartXAxis {
-                AxisMarks(values: .stride(by: .weekOfYear, count: 2)) { _ in
-                    AxisValueLabel(format: .dateTime.month(.abbreviated).day(), anchor: .top, orientation: .horizontal)
+                AxisMarks(values: .stride(by: .weekOfYear, count: 2)) {
+                    AxisValueLabel(format: .dateTime.month(.abbreviated).day(),
+                                   collisionResolution: .greedy(minimumSpacing: 8), orientation: .horizontal)
                 }
             }
             .chartYAxis {
-                AxisMarks(position: .trailing) {
+                AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) {
                     AxisGridLine()
-                    AxisTick()
-                    AxisValueLabel(anchor: .leading, orientation: .horizontal)
+                    AxisValueLabel(collisionResolution: .greedy(minimumSpacing: 4))
                 }
             }
-            .frame(height: 180)
+            .frame(height: chartHeight)
             .padding(.vertical, DesignTokens.spaceXS)
             .accessibilityLabel("Training minutes per week, last 8 weeks")
         } header: {
@@ -185,15 +201,32 @@ struct ProgressRootView: View {
         let patterns = stats.setsByPattern(days: 28, now: Date())
         if !patterns.isEmpty {
             Section {
-                Chart {
+                let maximum = patterns.map(\.sets).max() ?? 1
+                VStack(spacing: DesignTokens.spaceMD) {
                     ForEach(patterns) { item in
-                        BarMark(x: .value("Sets", item.sets), y: .value("Movement", item.pattern.title))
-                            .foregroundStyle(DesignTokens.accent)
-                            .cornerRadius(4)
+                        VStack(alignment: .leading, spacing: DesignTokens.spaceXS) {
+                            LabeledContent {
+                                Text(item.sets, format: .number)
+                                    .foregroundStyle(.secondary)
+                                    .monospacedDigit()
+                            } label: {
+                                Text(LocalizedStringKey(item.pattern.title))
+                            }
+                            .font(.subheadline)
+                            .accessibilityElement(children: .combine)
+
+                            GeometryReader { geometry in
+                                Capsule()
+                                    .fill(DesignTokens.accent)
+                                    .frame(width: geometry.size.width * CGFloat(item.sets) / CGFloat(maximum))
+                            }
+                            .frame(height: 8)
+                            .background(.secondary.opacity(0.15), in: Capsule())
+                            .accessibilityHidden(true)
+                        }
                     }
                 }
-                .frame(height: CGFloat(patterns.count) * 32 + 24)
-                .accessibilityLabel("Sets per movement, last 4 weeks")
+                .padding(.vertical, DesignTokens.spaceXS)
             } header: {
                 Text("Balance · last 4 weeks")
             } footer: {
@@ -210,12 +243,29 @@ struct ProgressRootView: View {
             Section {
                 Chart {
                     ForEach(paces) { point in
-                        LineMark(x: .value("Date", point.date), y: .value("Pace", point.secondsPerKm / 60))
-                        PointMark(x: .value("Date", point.date), y: .value("Pace", point.secondsPerKm / 60))
+                        LineMark(x: .value("Date", point.date), y: .value("Pace", point.secondsPerKm))
+                        PointMark(x: .value("Date", point.date), y: .value("Pace", point.secondsPerKm))
+                            .accessibilityValue(Text(ProgressStats.pace(point.secondsPerKm, units: units)))
                     }
                 }
                 .chartYScale(domain: .automatic(includesZero: false, reversed: true))
-                .frame(height: 160)
+                .chartXAxis {
+                    AxisMarks(values: .automatic(desiredCount: 3)) {
+                        AxisValueLabel(format: .dateTime.month(.abbreviated).day(),
+                                       collisionResolution: .greedy(minimumSpacing: 8), orientation: .horizontal)
+                    }
+                }
+                .chartYAxis {
+                    AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { value in
+                        AxisGridLine()
+                        AxisValueLabel(collisionResolution: .greedy(minimumSpacing: 4)) {
+                            if let seconds = value.as(Double.self) {
+                                Text(ProgressStats.pace(seconds, units: units))
+                            }
+                        }
+                    }
+                }
+                .frame(height: chartHeight)
                 .accessibilityLabel("Run pace over the last 90 days")
                 if let latest = paces.last {
                     LabeledContent("Latest", value: ProgressStats.pace(latest.secondsPerKm, units: units))

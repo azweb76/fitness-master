@@ -82,28 +82,40 @@ private struct ZoneTwoHeartRateNote: View {
     }
 }
 
-/// On the workout screen during the steady part: the Zone 2 range and whether you're in it.
+struct HeartRateZonePicker: View {
+    @Binding var zone: Int?
+
+    var body: some View {
+        Picker("Target heart-rate zone", selection: $zone) {
+            Text("No target").tag(nil as Int?)
+            ForEach(HeartRateRange.zones, id: \.self) { number in
+                Text("Zone \(number)").tag(Optional(number))
+            }
+        }
+    }
+}
+
+/// The current heart-rate target and whether the live reading is in it.
 struct ZoneTargetBadge: View {
+    let zone: Int
     let range: HeartRateRange
     @ObservedObject var heartRate: LiveHeartRate
 
     var body: some View {
-        if heartRate.isRunning {
-            HStack(spacing: DesignTokens.spaceXS) {
-                Text("Zone 2 · \(range.low)–\(range.high) bpm").monospacedDigit()
-                if let bpm = heartRate.bpm {
-                    switch range.status(bpm, margin: ZoneCoach.margin) {
-                    case .inZone:
-                        Label("In zone", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                    case .above:
-                        Label("Ease off", systemImage: "arrow.down.circle.fill").foregroundStyle(.orange)
-                    case .below:
-                        Label("Pick it up", systemImage: "arrow.up.circle.fill").foregroundStyle(.blue)
-                    }
+        HStack(spacing: DesignTokens.spaceXS) {
+            Text("Zone \(zone) · \(range.low)–\(range.high) bpm").monospacedDigit()
+            if heartRate.isRunning, let bpm = heartRate.bpm {
+                switch range.status(bpm, margin: ZoneCoach.margin) {
+                case .inZone:
+                    Label("In zone", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                case .above:
+                    Label("Ease off", systemImage: "arrow.down.circle.fill").foregroundStyle(.orange)
+                case .below:
+                    Label("Pick it up", systemImage: "arrow.up.circle.fill").foregroundStyle(.blue)
                 }
             }
-            .font(.subheadline.weight(.semibold))
-            .accessibilityElement(children: .combine)
         }
+        .font(.subheadline.weight(.semibold))
+        .accessibilityElement(children: .combine)
     }
 }

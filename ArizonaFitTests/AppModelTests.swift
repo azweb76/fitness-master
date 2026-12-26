@@ -25,6 +25,28 @@ final class AppModelTests: XCTestCase {
         return AppModel(defaults: defaults, training: store, household: household)
     }
 
+    func testOneOffExerciseUsesItsConfiguredTargetsAndEquipmentLocation() throws {
+        let model = makeModel()
+        XCTAssertTrue(model.training.updateProfile { $0.setEquipment([.rogueEchoBike], at: "home") })
+        var item = CustomItem(exerciseID: "air-bike", sets: 2, goal: .seconds(90), restSeconds: 30)
+        item.targetHeartRateZone = 3
+        item.targetRPEBySet = [0: 6, 1: 8]
+
+        model.start(oneOff: item, at: "home")
+
+        let request = try XCTUnwrap(model.activeWorkout)
+        let block = try XCTUnwrap(request.plan.blocks.first)
+        XCTAssertEqual(request.plan.blocks.map(\.exerciseID), [item.exerciseID])
+        XCTAssertEqual(request.plan.title, "Rogue Echo Bike")
+        XCTAssertEqual(request.equipmentLocationID, "home")
+        XCTAssertTrue(request.equipmentCanStart == true)
+        XCTAssertEqual(block.sets.map(\.target), [.duration(seconds: 90), .duration(seconds: 90)])
+        XCTAssertEqual(block.sets.map(\.targetRPE), [6, 8])
+        XCTAssertEqual(request.plan.heartRateZone(at: 0), 3)
+        XCTAssertFalse(request.skipPreview)
+        XCTAssertTrue(model.training.data.customWorkouts.isEmpty)
+    }
+
     func testSavedWorkoutAndScheduledSessionPrepareWithTheirAssignedEquipment() throws {
         let model = makeModel()
         XCTAssertTrue(model.training.updateProfile {
@@ -254,7 +276,7 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(reloaded.data.program?.weeks.first?.sessions.count, 3)
     }
 
-    func testFinishRecordsOnlyWorkoutsWithCompletedSets() {
+    func testFinishRecordsOnlyWorkoutsWithCompletedSets() async {
         let model = makeModel()
         let plan = WorkoutPlan(title: "Test", blocks: [.straightSets("push-up", count: 2, target: .reps(5), recovery: .none)])
 
@@ -263,7 +285,7 @@ final class AppModelTests: XCTestCase {
         skipped.end(at: Date())
         model.start(quick: plan)
         guard let preview = model.activeWorkout else { return XCTFail("Expected workout") }
-        guard case .noSets = model.saveFinishedWorkout(skipped, request: preview) else {
+        guard case .noSets = await model.saveFinishedWorkout(skipped, request: preview) else {
             return XCTFail("Expected no sets")
         }
         model.activeWorkout = nil
@@ -277,7 +299,7 @@ final class AppModelTests: XCTestCase {
         let session = ProgramSession(kind: .strengthA, plan: plan)
         model.start(session)
         guard let workout = model.activeWorkout else { return XCTFail("Expected workout") }
-        guard case .saved = model.saveFinishedWorkout(done, request: workout) else {
+        guard case .saved = await model.saveFinishedWorkout(done, request: workout) else {
             return XCTFail("Expected saved workout")
         }
         XCTAssertEqual(model.training.data.workouts.count, 1)
@@ -300,7 +322,7 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(model.workoutMaxHeartRate, 190)
     }
 
-    func testFailedWorkoutWriteCanBeRetriedFromSummary() throws {
+    func testFailedWorkoutWriteCanBeRetriedFromSummary() async throws {
         let model = makeModel()
         XCTAssertTrue(model.training.completeOnboarding(profile: TrainingProfile()))
         let obstacle = folder.appendingPathComponent("training.json.previous")
@@ -313,7 +335,7 @@ final class AppModelTests: XCTestCase {
 
         model.start(quick: plan)
         let request = try XCTUnwrap(model.activeWorkout)
-        guard case .failed = model.saveFinishedWorkout(engine, request: request, at: start + 20) else {
+        guard case .failed = await model.saveFinishedWorkout(engine, request: request, at: start + 20) else {
             return XCTFail("Expected a storage failure")
         }
         XCTAssertTrue(model.training.data.workouts.isEmpty)
@@ -324,7 +346,7 @@ final class AppModelTests: XCTestCase {
         restarted.resumeWorkout()
         let checkpoint = try XCTUnwrap(restarted.resumedWorkout)
         XCTAssertTrue(checkpoint.engine.isFinished)
-        guard case .saved = restarted.saveFinishedWorkout(checkpoint.engine, request: checkpoint.request, at: start + 30) else {
+        guard case .saved = await restarted.saveFinishedWorkout(checkpoint.engine, request: checkpoint.request, at: start + 30) else {
             return XCTFail("Expected recovered workout to save")
         }
         XCTAssertEqual(makeModel().training.data.workouts.map(\.id), [request.id])
@@ -380,7 +402,7 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(restored.remainingSeconds(at: restartTime + 10), 30)
     }
 
-    func testRecoveryCanSaveCompletedSetsAndNeverReplaySavedCheckpoint() throws {
+    func testRecoveryCanSaveCompletedSetsAndNeverReplaySavedCheckpoint() async throws {
         let start = Date(timeIntervalSince1970: 1_800_000_000)
         let original = makeModel()
         let plan = WorkoutPlan(title: "Strength", blocks: [
@@ -393,19 +415,23 @@ final class AppModelTests: XCTestCase {
         engine.start(at: start)
         engine.completeSet(SetResult(reps: 5), at: start + 10)
         engine.pause(at: start + 15)
-        XCTAssertNil(original.checkpointWorkout(engine, request: request, at: start + 40))
+        let checkpointError = await original.checkpointWorkoutInBackground(engine, request: request, at: start + 40)
+        XCTAssertNil(checkpointError)
         let restarted = makeModel()
         restarted.resumeWorkout(saveCompletedSets: true)
         let checkpoint = try XCTUnwrap(restarted.resumedWorkout)
         XCTAssertEqual(checkpoint.engine.summary?.activeSeconds, 15)
         XCTAssertEqual(checkpoint.engine.summary?.completedSets, 1)
         XCTAssertEqual(checkpoint.engine.summary?.endedEarly, true)
-        guard case .saved = restarted.saveFinishedWorkout(checkpoint.engine, request: request, at: start + 600) else {
+        guard case .saved = await restarted.saveFinishedWorkout(checkpoint.engine, request: request, at: start + 600) else {
             return XCTFail("Expected completed sets to save")
         }
-        guard case .saved = restarted.saveFinishedWorkout(checkpoint.engine, request: request, at: start + 601) else {
+        guard case .saved = await restarted.saveFinishedWorkout(checkpoint.engine, request: request, at: start + 601) else {
             return XCTFail("Expected a duplicate save to succeed without replay")
         }
+        let lateCheckpointError = await restarted.checkpointWorkoutInBackground(engine, request: request, at: start + 602)
+        XCTAssertNil(lateCheckpointError)
+        XCTAssertNil(try restarted.training.workoutCheckpointFile.load())
         XCTAssertEqual(restarted.training.data.workouts.count, 1)
         XCTAssertEqual(restarted.training.data.workouts.first?.programSessionID, session.id)
         XCTAssertNil(try restarted.training.workoutCheckpointFile.load())
@@ -512,7 +538,7 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(restored.summary?.activeSeconds, 240)
     }
 
-    func testNewOutdoorWorkoutSavesWithoutRouteTracking() throws {
+    func testNewOutdoorWorkoutSavesWithoutRouteTracking() async throws {
         let model = makeModel()
         let start = Date(timeIntervalSince1970: 1_800_000_000)
         let plan = WorkoutPlan(title: "Walk", blocks: [
@@ -525,13 +551,13 @@ final class AppModelTests: XCTestCase {
         XCTAssertNil(model.checkpointWorkout(engine, request: request, at: start + 10))
         XCTAssertNil(try model.training.workoutCheckpointFile.load()?.route)
         engine.tick(now: start + 30)
-        guard case .saved = model.saveFinishedWorkout(engine, request: request, at: start + 30) else {
+        guard case .saved = await model.saveFinishedWorkout(engine, request: request, at: start + 30) else {
             return XCTFail("Expected the walk to save")
         }
         XCTAssertNil(try XCTUnwrap(model.training.data.workouts.first).route)
     }
 
-    func testRecoveredRouteAndHeartRateAreKeptWithFinishedWorkout() throws {
+    func testRecoveredRouteAndHeartRateAreKeptWithFinishedWorkout() async throws {
         let start = Date(timeIntervalSince1970: 1_800_000_000)
         let original = makeModel()
         let plan = WorkoutPlan(title: "Walk", blocks: [
@@ -558,7 +584,7 @@ final class AppModelTests: XCTestCase {
         var restored = try XCTUnwrap(restarted.resumedWorkout).pausedEngine()
         restored.resume(at: start + 620)
         restored.tick(now: start + 630)
-        guard case .saved = restarted.saveFinishedWorkout(restored, request: request, at: start + 630) else {
+        guard case .saved = await restarted.saveFinishedWorkout(restored, request: request, at: start + 630) else {
             return XCTFail("Expected the resumed walk to save")
         }
         let saved = try XCTUnwrap(restarted.training.data.workouts.first)
@@ -569,7 +595,37 @@ final class AppModelTests: XCTestCase {
     }
 
 
-    func testFinishingRemainingExercisesFromSummaryAdvancesProgramOnce() throws {
+    func testRecoveredEchoPowerAndHeartRateAreSavedTogether() async throws {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let original = makeModel()
+        let plan = WorkoutPlan(title: "Air bike", blocks: [
+            .straightSets("air-bike", count: 1, target: .duration(seconds: 30), recovery: .none)
+        ])
+        let request = ActiveWorkoutRequest(plan: plan, kind: .cardio)
+        let beforePause = EchoPowerSample(date: start + 4, machine: .bike, watts: 140, segment: 0)
+        let afterPause = EchoPowerSample(date: start + 64, machine: .bike, watts: 180, segment: 1)
+        let heartRate = [HeartRateSample(date: start + 4, bpm: 110)]
+        var engine = WorkoutEngine(plan: plan)
+        engine.start(at: start)
+        engine.echoPowerSamples = [beforePause]
+        try original.training.workoutCheckpointFile.save(WorkoutCheckpoint(
+            profile: .owner, request: request, engine: engine, savedAt: start + 10, heartRate: heartRate))
+
+        let restarted = makeModel()
+        restarted.resumeWorkout()
+        var restored = try XCTUnwrap(restarted.resumedWorkout).pausedEngine()
+        XCTAssertEqual(restored.echoPowerSamples, [beforePause])
+        restored.resume(at: start + 60)
+        restored.echoPowerSamples?.append(afterPause)
+        restored.tick(now: start + 80)
+        guard case .saved = await restarted.saveFinishedWorkout(restored, request: request, at: start + 80) else {
+            return XCTFail("Expected the resumed session to save")
+        }
+        let saved = try XCTUnwrap(makeModel().training.data.workouts.first)
+        XCTAssertEqual(saved.echoTrace, EchoWorkoutTrace(power: [beforePause, afterPause], heartRate: heartRate))
+    }
+
+    func testFinishingRemainingExercisesFromSummaryAdvancesProgramOnce() async throws {
         let plan = WorkoutPlan(title: "Test", blocks: [
             .straightSets("push-up", count: 2, target: .reps(5), recovery: .none)
         ])
@@ -586,7 +642,7 @@ final class AppModelTests: XCTestCase {
         engine.start(at: date)
         engine.completeSet(SetResult(reps: 5), at: date + 10)
         engine.end(at: date + 15)
-        guard case .saved = model.saveFinishedWorkout(engine, request: request, at: date + 15) else {
+        guard case .saved = await model.saveFinishedWorkout(engine, request: request, at: date + 15) else {
             return XCTFail("Partial work should save")
         }
         XCTAssertEqual(model.remainingSession(after: request)?.id, a.id)
@@ -597,7 +653,7 @@ final class AppModelTests: XCTestCase {
         var remainder = WorkoutEngine(plan: continued.plan)
         remainder.start(at: date + 60)
         remainder.completeSet(SetResult(reps: 5), at: date + 70)
-        guard case .saved = model.saveFinishedWorkout(remainder, request: continued, at: date + 70) else {
+        guard case .saved = await model.saveFinishedWorkout(remainder, request: continued, at: date + 70) else {
             return XCTFail("Continuation should save")
         }
         XCTAssertEqual(model.training.log.completedSessionIDs, [a.id])
@@ -607,7 +663,7 @@ final class AppModelTests: XCTestCase {
     }
 
 
-    func testScheduledRetestAdvancesOnlyAfterResultsAreSaved() throws {
+    func testScheduledRetestAdvancesOnlyAfterResultsAreSaved() async throws {
         let model = makeModel()
         let date = Date(timeIntervalSince1970: 1_800_000_000)
         let plan = WorkoutPlan(title: "Re-test", blocks: [
@@ -623,7 +679,7 @@ final class AppModelTests: XCTestCase {
         var engine = WorkoutEngine(plan: plan)
         engine.start(at: date)
         engine.completeSet(SetResult(reps: 5), at: date + 10)
-        guard case .saved = model.saveBenchmarkWorkout(engine, request: request) else {
+        guard case .saved = await model.saveBenchmarkWorkout(engine, request: request) else {
             return XCTFail("Expected benchmark activity to save")
         }
         XCTAssertEqual(model.training.log.programStatus(for: session.id), .partial)
@@ -658,7 +714,7 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(makeModel().training.data.favoriteWorkoutIDs, [.builtIn(.core)])
     }
 
-    func testRepeatUsesSavedInputsAndCreatesANewWorkoutWithoutProgramCredit() throws {
+    func testRepeatUsesSavedInputsAndCreatesANewWorkoutWithoutProgramCredit() async throws {
         let model = makeModel()
         let date = Date(timeIntervalSince1970: 1_800_000_000)
         let plan = WorkoutPlan(title: "Recorded strength", blocks: [
@@ -670,7 +726,7 @@ final class AppModelTests: XCTestCase {
         var engine = WorkoutEngine(plan: request.plan)
         engine.start(at: date)
         engine.completeSet(SetResult(reps: 7, weight: 20), at: date + 20)
-        guard case .saved = model.saveFinishedWorkout(engine, request: request, at: date + 20) else {
+        guard case .saved = await model.saveFinishedWorkout(engine, request: request, at: date + 20) else {
             return XCTFail("Expected the original workout to save")
         }
         model.activeWorkout = nil
@@ -696,7 +752,7 @@ final class AppModelTests: XCTestCase {
         var repetition = WorkoutEngine(plan: repeated.plan)
         repetition.start(at: date + 120)
         repetition.completeSet(SetResult(reps: 7, weight: 9.1), at: date + 140)
-        guard case .saved = relaunched.saveFinishedWorkout(repetition, request: repeated, at: date + 140) else {
+        guard case .saved = await relaunched.saveFinishedWorkout(repetition, request: repeated, at: date + 140) else {
             return XCTFail("Expected the repeat to save")
         }
         XCTAssertEqual(Set(relaunched.training.data.workouts.map(\.id)), [request.id, repeated.id])
@@ -800,7 +856,7 @@ final class AppModelTests: XCTestCase {
     }
 
 
-    func testSavedWorkoutFeedbackCanBeEditedAndRemovedAcrossRelaunches() throws {
+    func testSavedWorkoutFeedbackCanBeEditedAndRemovedAcrossRelaunches() async throws {
         let model = makeModel()
         let date = Date(timeIntervalSince1970: 1_800_000_000)
         let plan = WorkoutPlan(title: "Test", blocks: [
@@ -811,7 +867,7 @@ final class AppModelTests: XCTestCase {
         var engine = WorkoutEngine(plan: plan)
         engine.start(at: date)
         engine.completeSet(SetResult(reps: 5), at: date + 15)
-        guard case .saved = model.saveFinishedWorkout(engine, request: request, at: date + 15) else {
+        guard case .saved = await model.saveFinishedWorkout(engine, request: request, at: date + 15) else {
             return XCTFail("Expected a saved workout")
         }
         XCTAssertTrue(model.training.setWorkoutFeedback(.init(difficulty: .tooEasy, exertion: 5,

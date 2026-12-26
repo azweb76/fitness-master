@@ -23,6 +23,23 @@ struct WorkoutReplay: Codable, Hashable, Sendable {
         }
     }
 
+    mutating func applyCorrection(for logged: LoggedSet, repsChanged: Bool, weightChanged: Bool) {
+        let position = logged.position
+        guard plan.blocks.indices.contains(position.block),
+              plan.blocks[position.block].exerciseID == logged.exerciseID,
+              plan.blocks[position.block].sets.indices.contains(position.set) else { return }
+        if repsChanged, case .reps = logged.target {
+            if let reps = logged.result?.reps, reps > 0 {
+                plan.blocks[position.block].sets[position.set].target = .reps(reps)
+            } else {
+                plan.blocks[position.block].sets[position.set].target = logged.target
+            }
+        }
+        if weightChanged {
+            plan.blocks[position.block].sets[position.set].weight = logged.result?.weight
+        }
+    }
+
     func plan(in currentUnits: UnitSystem) -> WorkoutPlan {
         var repeatPlan = plan
         for block in repeatPlan.blocks.indices {

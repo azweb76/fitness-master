@@ -1,8 +1,7 @@
 import Foundation
 import AVFoundation
 
-/// Speaks the workout out loud: each exercise and target, rests, countdowns, the last reps the watch counts,
-/// water breaks and the finish. Music gets quieter while it speaks. On or off in Settings and in the workout.
+/// Speaks each exercise and target, rests, countdowns, water breaks and the finish. Music gets quieter while it speaks. On or off in Settings and in the workout.
 @MainActor
 final class SpokenCoach: NSObject, ObservableObject {
     static let enabledKey = "spokenCoachEnabled"
@@ -14,6 +13,7 @@ final class SpokenCoach: NSObject, ObservableObject {
     private let synthesizer = AVSpeechSynthesizer()
     private var tracker = CoachTracker()
     private var isInterrupted = false
+    @Published private(set) var playbackUnavailable = false
     private var interruptionObserver: NSObjectProtocol?
     private let library: ExerciseLibrary
 
@@ -35,8 +35,9 @@ final class SpokenCoach: NSObject, ObservableObject {
     }
 
     /// Call on every workout tick; says whatever is new.
-    func update(engine: WorkoutEngine, now: Date, countedReps: Int?, units: UnitSystem) {
-        for cue in tracker.cues(engine: engine, now: now, countedReps: countedReps) {
+    func update(engine: WorkoutEngine, now: Date, units: UnitSystem) {
+        guard !isInterrupted else { return }
+        for cue in tracker.cues(engine: engine, now: now) {
             say(cue, units: units)
         }
     }
@@ -56,19 +57,34 @@ final class SpokenCoach: NSObject, ObservableObject {
     }
 
     private func handleInterruption(_ type: AVAudioSession.InterruptionType) {
-        isInterrupted = type == .began
-        if isInterrupted { synthesizer.stopSpeaking(at: .immediate) }
+        if type == .began {
+            isInterrupted = true
+            synthesizer.stopSpeaking(at: .immediate)
+        } else {
+            resumePlayback()
+        }
+    }
+
+    /// An interruption can leave the app inactive without sending an end notification.
+    func resumePlayback() {
+        guard isInterrupted || playbackUnavailable else { return }
+        isInterrupted = false
+        playbackUnavailable = false
+        tracker = CoachTracker()
     }
 
     /// Stops talking and forgets what was said (turned off, or the workout closed).
     func stop() {
         synthesizer.stopSpeaking(at: .immediate)
         tracker = CoachTracker()
+        playbackUnavailable = false
         deactivateAudio()
     }
 
     private func speak(_ text: String) {
-        guard activateAudio() else { return }
+        let active = activateAudio()
+        playbackUnavailable = !active
+        guard active else { return }
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = AVSpeechSynthesisVoice(language: CoachSpeech.voiceLanguage)
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate
@@ -150,20 +166,14 @@ enum CoachSpeech {
             return String(localized: String.LocalizationValue(label)) + "."
         case .halfway:
             return String(localized: "Halfway.")
-        case .repsLeft(let left):
-            switch left {
-            case 1: return String(localized: "Last one.")
-            case 2: return String(localized: "2 more.")
-            default: return String(localized: "3 more.")
-            }
         case .water:
             return String(localized: "Water break. Take a few sips.")
         case .zone(.easeOff):
-            return String(localized: "Above Zone 2. Ease off a little.")
+            return String(localized: "Above your target zone. Ease off a little.")
         case .zone(.pickUp):
-            return String(localized: "Below Zone 2. Pick it up a little.")
+            return String(localized: "Below your target zone. Pick it up a little.")
         case .zone(.backInZone):
-            return String(localized: "Back in Zone 2.")
+            return String(localized: "Back in your target zone.")
         case .finished(let minutes, let sets):
             return String(localized: "Workout complete. \(duration(minutes * 60)), \(sets) sets. Nice work.")
         }

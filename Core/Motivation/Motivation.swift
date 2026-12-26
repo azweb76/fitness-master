@@ -25,6 +25,53 @@ enum XPRules {
     static let challengeDay = 20
     static let badge = 100
 
+    static let inactivityDay: TimeInterval = 24 * 60 * 60
+    private static let daysBeforeFirstLoss = 3
+    private static let firstDailyLoss = 10
+    private static let dailyLossIncrease = 5
+
+    struct InactivityLoss: Hashable, Sendable {
+        var date: Date
+        var points: Int
+    }
+
+    static func balance(awards: [Date: Int], workouts: Set<Date>, decayStartedAt: Date?,
+                        now: Date) -> (xp: Int, nextLoss: InactivityLoss?) {
+        guard let decayStartedAt, decayStartedAt <= now else {
+            return (awards.values.reduce(0, +), nil)
+        }
+        var xp = 0
+        var inactivityStart = decayStartedAt
+        var chargedDays = 0
+
+        func chargeLoss(through date: Date) {
+            let elapsedDays = Int(max(date.timeIntervalSince(inactivityStart), 0) / inactivityDay)
+            let lossDays = max(elapsedDays - daysBeforeFirstLoss + 1, 0)
+            // Sum the daily losses in this interval using the first and last day's amounts.
+            let newDays = lossDays - chargedDays
+            let loss = newDays * firstDailyLoss + dailyLossIncrease * newDays * (chargedDays + lossDays - 1) / 2
+            xp -= min(xp, loss)
+            chargedDays = lossDays
+        }
+
+        for date in awards.keys.sorted() {
+            if date >= decayStartedAt {
+                chargeLoss(through: date)
+                if workouts.contains(date) {
+                    inactivityStart = date
+                    chargedDays = 0
+                }
+            }
+            xp += awards[date, default: 0]
+        }
+        chargeLoss(through: now)
+        let nextLoss = xp > 0 ? InactivityLoss(
+            date: inactivityStart.addingTimeInterval(Double(chargedDays + daysBeforeFirstLoss) * inactivityDay),
+            points: min(xp, firstDailyLoss + chargedDays * dailyLossIncrease)
+        ) : nil
+        return (xp, nextLoss)
+    }
+
     static let titles = [
         "Rookie", "Trail Starter", "Desert Walker", "Canyon Climber", "Mesa Mover",
         "Saguaro Strong", "Monsoon Chaser", "Red Rock Ranger", "Sky Island Summiter", "Grand Canyon Legend",
@@ -56,7 +103,7 @@ enum Badge: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
     case tenWorkouts, fiftyWorkouts, hundredWorkouts, tenInAMonth
     case streak7, streak20, streak50, shieldSaved
     case firstRecord, tenRecords, hundredPushUps
-    case thousandMinutes, challengeChampion, phoenix, grandCanyon
+    case thousandMinutes, challengeChampion
 
     var id: String { rawValue }
 
@@ -81,8 +128,6 @@ enum Badge: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
         case .hundredPushUps: return "100 push-ups"
         case .thousandMinutes: return "1,000 minutes"
         case .challengeChampion: return "Challenge champion"
-        case .phoenix: return "Valley of the Sun"
-        case .grandCanyon: return "Rim to rim"
         }
     }
 
@@ -107,8 +152,6 @@ enum Badge: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
         case .hundredPushUps: return "Do 100 push-ups in one day."
         case .thousandMinutes: return "Work out for 1,000 minutes in all."
         case .challengeChampion: return "Finish every day of a 30-day challenge."
-        case .phoenix: return "Reach Phoenix on the Arizona trek."
-        case .grandCanyon: return "Reach the Grand Canyon on the Arizona trek."
         }
     }
 
@@ -133,8 +176,6 @@ enum Badge: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
         case .hundredPushUps: return "figure.strengthtraining.functional"
         case .thousandMinutes: return "clock.fill"
         case .challengeChampion: return "medal.fill"
-        case .phoenix: return "building.2.fill"
-        case .grandCanyon: return "flag.checkered"
         }
     }
 }
@@ -176,15 +217,14 @@ extension TrainingLog {
 
 // MARK: - Everything together
 
-/// XP, level, badges, the trek and the streak, all worked out from history.
+/// XP, level, badges and the streak, all worked out from history.
 struct MotivationStatus: Hashable, Sendable {
     var xp: Int
     var level: XPLevel
+    var nextXPLoss: XPRules.InactivityLoss?
     /// Earned badges and the day each was earned.
     var badges: [Badge: Date]
-    var trek: TrekPosition
     var streak: StreakStatus
-    var totalMinutes: Double
     var records: [RecordEvent]
 
     var earnedBadges: [(badge: Badge, date: Date)] {
@@ -193,7 +233,8 @@ struct MotivationStatus: Hashable, Sendable {
 
     static let justFiveTitle = "Just 5 minutes"
 
-    static func compute(log: TrainingLog, goalMinutes: Int, now: Date) -> MotivationStatus {
+    static func compute(log: TrainingLog, goalMinutes: Int, now: Date,
+                        xpDecayStartedAt: Date? = nil) -> MotivationStatus {
         let calendar = log.calendar
         struct Entry { var date: Date; var minutes: Double; var app: CompletedWorkout? }
         let entries = (log.workouts.map { Entry(date: $0.date, minutes: $0.minutes, app: $0) }
@@ -230,10 +271,6 @@ struct MotivationStatus: Hashable, Sendable {
             let beforeMinutes = minutesSoFar
             minutesSoFar += entry.minutes
             if beforeMinutes < 1000, minutesSoFar >= 1000 { earn(.thousandMinutes, entry.date) }
-            for stop in ArizonaTrek.stopsPassed(fromMinutes: beforeMinutes, toMinutes: minutesSoFar) {
-                if stop.id == "phoenix" { earn(.phoenix, entry.date) }
-                if stop.id == "grand-canyon" { earn(.grandCanyon, entry.date) }
-            }
 
             let day = calendar.startOfDay(for: entry.date)
             let monthKey = calendar.dateComponents([.year, .month], from: entry.date)
@@ -279,16 +316,27 @@ struct MotivationStatus: Hashable, Sendable {
             }
         }
 
-        // XP.
-        var xp = entries.reduce(0) { $0 + XPRules.xp(forMinutes: $1.minutes) }
-        xp += log.goalDays(goalMinutes: goalMinutes).filter { $0 <= now }.count * XPRules.goalDay
-        xp += records.count * XPRules.personalRecord
-        xp += log.workouts.filter { $0.challengeDay != nil && $0.date <= now }.count * XPRules.challengeDay
-        xp += badges.count * XPRules.badge
+        // Date each award so XP earned after an inactive gap can't pay for that gap.
+        var awards: [Date: Int] = [:]
+        var dailyMinutes: [Date: Double] = [:]
+        for entry in entries {
+            awards[entry.date, default: 0] += XPRules.xp(forMinutes: entry.minutes)
+            let day = calendar.startOfDay(for: entry.date)
+            let previous = dailyMinutes[day]
+            dailyMinutes[day, default: 0] += entry.minutes
+            if (previous.map { $0 < Double(goalMinutes) } ?? true),
+               dailyMinutes[day, default: 0] >= Double(goalMinutes) {
+                awards[entry.date, default: 0] += XPRules.goalDay
+            }
+            if entry.app?.challengeDay != nil { awards[entry.date, default: 0] += XPRules.challengeDay }
+        }
+        for record in records { awards[record.date, default: 0] += XPRules.personalRecord }
+        for date in badges.values { awards[date, default: 0] += XPRules.badge }
 
-        return MotivationStatus(xp: xp, level: XPRules.level(forXP: xp), badges: badges,
-                                trek: ArizonaTrek.position(minutes: minutesSoFar), streak: streak,
-                                totalMinutes: minutesSoFar, records: records)
+        let result = XPRules.balance(awards: awards, workouts: Set(entries.map(\.date)),
+                                     decayStartedAt: xpDecayStartedAt, now: now)
+        return MotivationStatus(xp: result.xp, level: XPRules.level(forXP: result.xp),
+                                nextXPLoss: result.nextLoss, badges: badges, streak: streak, records: records)
     }
 }
 
@@ -300,8 +348,6 @@ struct Celebration: Hashable, Sendable {
     var level: XPLevel
     var leveledUp: Bool
     var newBadges: [Badge]
-    var newStops: [TrekStop]
-    var trek: TrekPosition
     /// Exercises that set a new personal record in this workout.
     var newRecords: [String]
     var streakDays: Int
@@ -312,8 +358,6 @@ struct Celebration: Hashable, Sendable {
         level = after.level
         leveledUp = after.level.number > before.level.number
         newBadges = Badge.allCases.filter { after.badges[$0] != nil && before.badges[$0] == nil }
-        newStops = ArizonaTrek.stopsPassed(fromMinutes: before.totalMinutes, toMinutes: after.totalMinutes)
-        trek = after.trek
         newRecords = after.records.filter { $0.workoutID == workoutID }.map(\.exerciseID)
         streakDays = after.streak.days
         shields = after.streak.shields

@@ -146,6 +146,12 @@ struct FavoriteRoutesView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .swipeActions(edge: .trailing) {
+                Button("Remove favorite", systemImage: "star.slash") {
+                    training.editRoute(for: workout.id, isFavorite: false)
+                }
+                .tint(.gray)
+            }
         }
         .overlay {
             if routes.isEmpty { ContentUnavailableView("No favorite routes", systemImage: "star") }

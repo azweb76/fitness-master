@@ -2,6 +2,63 @@ import XCTest
 @testable import ArizonaFit
 
 final class WorkoutEngineTests: XCTestCase {
+    func testTimedExerciseWaitsForEquipmentEvenWhenTimerCatchesUp() throws {
+        let start = Date(timeIntervalSince1970: 100)
+        let plan = WorkoutPlan(title: "Intervals", blocks: [
+            PlannedBlock("push-up", sets: [PlannedSet(.duration(seconds: 10), recovery: .rest(5))]),
+            PlannedBlock("air-bike", sets: [PlannedSet(.duration(seconds: 20))]),
+        ])
+        var engine = WorkoutEngine(plan: plan)
+        engine.start(at: start)
+
+        engine.tick(now: start.addingTimeInterval(100)) { $0.block == 0 }
+        XCTAssertEqual(engine.waitingForEquipment, true)
+        XCTAssertEqual(engine.pausedAt, start.addingTimeInterval(15))
+        XCTAssertEqual(engine.log.map(\.exerciseID), ["push-up"])
+
+        let connectedAt = start.addingTimeInterval(120)
+        engine.tick(now: connectedAt) { _ in true }
+        XCTAssertFalse(engine.isPaused)
+        XCTAssertEqual(engine.remainingSeconds(at: connectedAt), 20)
+        engine.tick(now: connectedAt.addingTimeInterval(20))
+        XCTAssertEqual(try XCTUnwrap(engine.summary).activeSeconds, 35)
+        XCTAssertEqual(engine.log.map(\.exerciseID), ["push-up", "air-bike"])
+    }
+
+    func testWorkoutLeadInCountsFiveSeconds() {
+        let start = ContinuousClock.now
+        let countdown = WorkoutLeadIn(startedAt: start)
+        XCTAssertEqual(countdown.remaining(at: start), 5)
+        XCTAssertEqual(countdown.remaining(at: start.advanced(by: .milliseconds(4500))), 1)
+        XCTAssertEqual(countdown.remaining(at: start.advanced(by: .seconds(5))), 0)
+    }
+
+    func testWatchCommandChangesWithTheActiveSetAndRest() throws {
+        let plan = WorkoutPlan(title: "Test", blocks: [
+            .straightSets("push-up", count: 2, target: .reps(10), recovery: .rest(20))
+        ])
+        let start = Date(timeIntervalSinceReferenceDate: 100.12345)
+        let id = UUID()
+        var engine = WorkoutEngine(plan: plan)
+        XCTAssertNil(WatchPhoneWorkout.Command.current(in: engine, workoutID: id))
+        engine.start(at: start)
+        let first = try XCTUnwrap(WatchPhoneWorkout.Command.current(in: engine, workoutID: id))
+        XCTAssertEqual(first.action, .completeSet)
+        let encoded = try JSONEncoder().encode(first)
+        XCTAssertEqual(try JSONDecoder().decode(WatchPhoneWorkout.Command.self, from: encoded), first)
+        engine.completeSet(SetResult(reps: 10), at: start + 10)
+        let rest = WatchPhoneWorkout.Command.current(in: engine, workoutID: id)
+        XCTAssertEqual(rest?.action, .skipRest)
+        XCTAssertNotEqual(rest, first)
+        engine.skipRest(at: start + 11)
+        let second = WatchPhoneWorkout.Command.current(in: engine, workoutID: id)
+        XCTAssertEqual(second?.action, .completeSet)
+        XCTAssertNotEqual(second, first)
+        XCTAssertNotEqual(second, rest)
+        engine.pause(at: start + 12)
+        XCTAssertNil(WatchPhoneWorkout.Command.current(in: engine, workoutID: id))
+    }
+
     let t0 = Date(timeIntervalSinceReferenceDate: 1_000_000)
 
     func at(_ seconds: TimeInterval) -> Date { t0.addingTimeInterval(seconds) }

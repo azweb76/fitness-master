@@ -39,6 +39,7 @@ private struct TodayQuickLogView: View {
     @State private var reps: Int? = 10
     @State private var seconds: Int? = 60
     @State private var weight: Double?
+    @State private var saving = false
 
     var body: some View {
         NavigationStack {
@@ -47,7 +48,8 @@ private struct TodayQuickLogView: View {
                     Button {
                         self.exercise = nil
                     } label: {
-                        LabeledContent("Exercise", value: String(localized: String.LocalizationValue(exercise.name)))
+                        let name = exercise.displayName(with: training.profile.equipment)
+                        LabeledContent("Exercise", value: String(localized: String.LocalizationValue(name)))
                     }
                 } else {
                     exerciseSearch
@@ -71,16 +73,24 @@ private struct TodayQuickLogView: View {
                     }
                 }
             }
+            .disabled(saving)
             .navigationTitle("Log exercise")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }.disabled(saving)
+                }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", action: save).disabled(!canSave)
+                    if saving {
+                        ProgressView().accessibilityLabel("Saving exercise")
+                    } else {
+                        Button("Save", action: save).disabled(!canSave)
+                    }
                 }
             }
             .trainingSaveAlert(training)
         }
+        .interactiveDismissDisabled(saving)
     }
 
     private var exerciseSearch: some View {
@@ -100,7 +110,7 @@ private struct TodayQuickLogView: View {
                     self.exercise = exercise
                     searchFocused = false
                 } label: {
-                    ExerciseRow(exercise: exercise)
+                    ExerciseRow(exercise: exercise, ownedEquipment: training.profile.equipment)
                 }
                 .foregroundStyle(.primary)
             }
@@ -115,11 +125,16 @@ private struct TodayQuickLogView: View {
     }
 
     private func save() {
-        guard canSave, let exercise else { return }
+        guard !saving, canSave, let exercise else { return }
         let workout = QuickLog.workout(exercise: exercise, sets: sets,
                                        reps: exercise.metric == .reps ? reps : nil,
                                        seconds: exercise.metric == .duration ? seconds : nil,
                                        weight: exercise.isWeighted ? weight : nil, endingAt: Date())
-        if training.record(workout) { dismiss() }
+        saving = true
+        Task {
+            let saved = await training.recordInBackground(workout)
+            saving = false
+            if saved { dismiss() }
+        }
     }
 }

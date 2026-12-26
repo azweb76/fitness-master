@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CustomTrainingPlansSection: View {
     @EnvironmentObject private var training: TrainingStore
+    let onDelete: (CustomTrainingPlan) -> Void
 
     var body: some View {
         Section {
@@ -13,6 +14,11 @@ struct CustomTrainingPlansSection: View {
                         LabeledContent(plan.name, value: String(localized: "Running"))
                     } else {
                         Text(plan.name)
+                    }
+                }
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    Button("Delete", role: .destructive) {
+                        onDelete(plan)
                     }
                 }
             }

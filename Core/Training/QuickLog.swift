@@ -82,11 +82,12 @@ enum ExerciseMatcher {
     }
 
     /// Best matches first: exact name or alias, then contains.
-    static func matches(_ query: String, in library: ExerciseLibrary = .bundled) -> [Exercise] {
+    static func matches(_ query: String, in library: ExerciseLibrary = .bundled, equipment: Set<Equipment> = []) -> [Exercise] {
         let q = normalize(query)
         guard !q.isEmpty else { return [] }
         func terms(_ exercise: Exercise) -> [String] {
-            [normalize(exercise.name), normalize(exercise.id)] + (aliases[exercise.id] ?? []).map(normalize)
+            [exercise.name, exercise.displayName(with: equipment), exercise.id].map(normalize)
+                + (aliases[exercise.id] ?? []).map(normalize)
         }
         let exact = library.exercises.filter { terms($0).contains(q) }
         let partial = library.exercises.filter { exercise in

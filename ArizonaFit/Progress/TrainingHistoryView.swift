@@ -14,6 +14,7 @@ private struct TrainingHistoryList: View {
     @EnvironmentObject private var training: TrainingStore
     @EnvironmentObject private var health: HealthService
     @State private var index: TrainingHistory?
+    @State private var indexRevision = UUID()
     @State private var rows: [TrainingHistory.Row] = []
     @State private var filters = TrainingHistory.Filters()
     @State private var appliedFilters = TrainingHistory.Filters()
@@ -25,6 +26,7 @@ private struct TrainingHistoryList: View {
     @State private var export: HistoryCSV?
     @State private var exporting = false
     @State private var exportError: String?
+    @State private var pendingDeletion: ListDeletion<UUID>?
 
     private struct HistoryInput: Equatable {
         var generation: UUID
@@ -81,11 +83,21 @@ private struct TrainingHistoryList: View {
                     .disabled(selected.count == 2 && !selected.contains(row.id))
                     .accessibilityLabel(selected.contains(row.id) ? Text("Remove \(row.title) from comparison") : Text("Select \(row.title) for comparison"))
                 }
-                .swipeActions {
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                     if case .app(let workout) = row.entry {
-                        Button("Delete", role: .destructive) { training.deleteWorkout(id: workout.id) }
+                        Button("Delete", role: .destructive) {
+                            pendingDeletion = .init(item: workout.id, name: workout.title, generation: training.generation)
+                        }
                     }
                 }
+            }
+        }
+        .confirmListDeletion($pendingDeletion, training: training,
+                             message: "This workout and its Arizona Fit details will be removed from your training history.") { id in
+            let generation = training.generation
+            Task {
+                guard generation == training.generation else { return }
+                await training.deleteWorkoutInBackground(id: id)
             }
         }
         .safeAreaInset(edge: .bottom) {
@@ -132,22 +144,27 @@ private struct TrainingHistoryList: View {
             }.value
             guard !Task.isCancelled, input.generation == training.generation else { return }
             index = snapshot
+            indexRevision = UUID()
             selected.formIntersection(snapshot.rows.map(\.id))
-            applyFilters()
+            await applyFilters()
         }
         .task(id: filters) {
             do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
             guard !Task.isCancelled, input.generation == training.generation else { return }
-            applyFilters()
+            await applyFilters()
         }
         .task(id: health.hasRequestedAccess) { await refreshExternal() }
         .refreshable { await refreshExternal() }
     }
 
-    private func applyFilters() {
+    private func applyFilters() async {
         guard let index else { return }
-        rows = index.matching(filters)
-        appliedFilters = filters
+        let query = filters
+        let revision = indexRevision
+        let matches = await Task.detached(priority: .userInitiated) { index.matching(query) }.value
+        guard !Task.isCancelled, revision == indexRevision, query == filters else { return }
+        rows = matches
+        appliedFilters = query
     }
 
     private func refreshExternal() async {

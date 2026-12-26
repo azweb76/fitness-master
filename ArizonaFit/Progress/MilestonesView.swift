@@ -7,6 +7,7 @@ struct MilestonesView: View {
     @State private var history: [ExternalWorkout]?
     @State private var historyGeneration: UUID?
     @State private var historyFailed = false
+    @State private var pendingDeletion: ListDeletion<UUID>?
 
     private var external: [ExternalWorkout] {
         guard training.allowsOwnerServices else { return [] }
@@ -40,10 +41,16 @@ struct MilestonesView: View {
                         }
                     } else {
                         progressRow(milestone.target, progress: activity.progress(for: milestone.target))
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                deleteAction(for: milestone)
+                            }
                     }
                     if let award { awardRow(award) }
                     Button("Edit milestone") { openEditor(for: milestone) }
                         .accessibilityLabel("Edit \(milestone.title)")
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            deleteAction(for: milestone)
+                        }
                 } header: {
                     Text(milestone.title)
                 }
@@ -64,6 +71,10 @@ struct MilestonesView: View {
             }
             if let error = training.saveError { Text(error).foregroundStyle(.secondary) }
         }
+        .confirmListDeletion($pendingDeletion, training: training,
+                             message: "Any award you already earned stays in Past awards.") { id in
+            training.deleteMilestone(id: id)
+        }
         .navigationTitle("Personal Milestones")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -79,6 +90,12 @@ struct MilestonesView: View {
             await loadHistory()
         }
         .refreshable { await loadHistory() }
+    }
+
+    private func deleteAction(for milestone: PersonalMilestone) -> some View {
+        Button("Delete", role: .destructive) {
+            pendingDeletion = .init(item: milestone.id, name: milestone.title, generation: training.generation)
+        }
     }
 
     private func openEditor(for milestone: PersonalMilestone? = nil) {

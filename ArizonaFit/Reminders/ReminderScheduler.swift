@@ -144,7 +144,8 @@ enum ReminderScheduler {
             for request in requests {
                 // Keep a matching request in place, including when Today opens just before it fires.
                 let current = existing.first { $0.identifier == request.identifier }
-                if current?.trigger != request.trigger || current?.content.body != request.content.body {
+                if current?.trigger != request.trigger || current?.content.title != request.content.title ||
+                    current?.content.body != request.content.body {
                     await add(request, to: center)
                 }
             }
@@ -154,8 +155,8 @@ enum ReminderScheduler {
     static func fastingRequests(for state: FastingState, now: Date) -> [UNNotificationRequest] {
         var requests = state.startReminderDays.sorted().map { day in
             let content = UNMutableNotificationContent()
-            content.title = String(localized: "Planned fast")
-            content.body = String(localized: "Your planned fasting window begins now. Open Today to start a fast.")
+            content.title = String(localized: "Ready to start your fast?")
+            content.body = String(localized: "Open Today to start when you’re ready.")
             content.sound = .default
             let time = DateComponents(hour: state.plannedStartMinute / 60,
                                       minute: state.plannedStartMinute % 60, weekday: day)
@@ -166,7 +167,7 @@ enum ReminderScheduler {
         if let goal = state.goalReminderDate(after: now) {
             let content = UNMutableNotificationContent()
             content.title = String(localized: "Fasting goal reached")
-            content.body = String(localized: "You’ve reached your planned duration. You can end and log your fast in Today.")
+            content.body = String(localized: "Your timer is still running. Open Today to see your elapsed time or end and log your fast.")
             content.sound = .default
             // Use an absolute date so time-zone changes don't change the elapsed goal.
             var calendar = Calendar(identifier: .gregorian)

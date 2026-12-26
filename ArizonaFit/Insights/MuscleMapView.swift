@@ -1,10 +1,10 @@
 import SwiftUI
-import Charts
 
 /// A front and back body map colored by weekly sets per muscle, with under-trained areas and imbalances.
 struct MuscleMapView: View {
     @EnvironmentObject private var training: TrainingStore
     @State private var weeks = 4
+    @State private var selectedMuscle: Muscle?
 
     var body: some View {
         let balance = MuscleBalance(workouts: training.insightWorkouts)
@@ -17,22 +17,8 @@ struct MuscleMapView: View {
                 Section { Label("Sample data preview", systemImage: "eye").foregroundStyle(.secondary) }
             }
             Section {
-                Picker("Period", selection: $weeks) {
-                    Text("1 week").tag(1)
-                    Text("4 weeks").tag(4)
-                    Text("12 weeks").tag(12)
-                }
-                .pickerStyle(.segmented)
-                HStack(alignment: .top, spacing: DesignTokens.spaceLG) {
-                    BodyFigure(front: true, sets: average)
-                    BodyFigure(front: false, sets: average)
-                }
-                .frame(height: 260)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, DesignTokens.spaceXS)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(accessibilitySummary(average))
-                HeatLegend()
+                MusclePeriodPicker(weeks: $weeks)
+                MuscleHeatMap(sets: average) { selectedMuscle = $0 }
             } footer: {
                 Text("Sets per week: an exercise's main muscles count a full set, helpers half. Around \(Int(Muscle.weeklyTarget)) or more a week keeps a muscle growing.")
             }
@@ -50,19 +36,63 @@ struct MuscleMapView: View {
             }
 
             Section("Sets per week") {
-                Chart(Muscle.allCases, id: \.self) { muscle in
-                    BarMark(x: .value("Sets", average[muscle] ?? 0), y: .value("Muscle", muscle.title))
-                        .foregroundStyle(BodyFigure.color(for: average[muscle] ?? 0))
+                ForEach(Muscle.allCases) { muscle in
+                    Button {
+                        selectedMuscle = muscle
+                    } label: {
+                        LabeledContent {
+                            Text(average[muscle, default: 0], format: .number.precision(.fractionLength(0...1)))
+                                .monospacedDigit()
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .accessibilityHidden(true)
+                        } label: {
+                            Text(LocalizedStringKey(muscle.title))
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                 }
-                .frame(height: CGFloat(Muscle.allCases.count) * 22 + 20)
             }
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Muscle balance")
+        .sheet(item: $selectedMuscle) { muscle in
+            MuscleProgressView(muscle: muscle, weeks: weeks)
+        }
     }
+}
 
-    private func accessibilitySummary(_ average: [Muscle: Double]) -> String {
-        Muscle.allCases.map { "\($0.title) \(String(format: "%.0f", average[$0] ?? 0))" }.joined(separator: ", ") + " sets a week"
+struct MusclePeriodPicker: View {
+    @Binding var weeks: Int
+
+    var body: some View {
+        Picker("Period", selection: $weeks) {
+            Text("1 week").tag(1)
+            Text("4 weeks").tag(4)
+            Text("12 weeks").tag(12)
+        }
+        .pickerStyle(.segmented)
+    }
+}
+
+struct MuscleHeatMap: View {
+    let sets: [Muscle: Double]
+    let onSelect: (Muscle) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
+            HStack(alignment: .top, spacing: DesignTokens.spaceLG) {
+                BodyFigure(front: true, sets: sets, onSelectMuscle: onSelect)
+                BodyFigure(front: false, sets: sets, onSelectMuscle: onSelect)
+            }
+            .frame(height: 248)
+            .frame(maxWidth: .infinity)
+            HeatLegend()
+            Text("Tap a muscle to see its training stats.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
     }
 }
 
@@ -166,10 +196,11 @@ struct BodyFigure: View {
     var body: some View {
         VStack(spacing: DesignTokens.spaceXXS) {
             GeometryReader { proxy in
+                let parts = parts
                 let scale = min(proxy.size.width / 100, proxy.size.height / 200)
                 let offsetX = (proxy.size.width - 100 * scale) / 2
                 ZStack(alignment: .topLeading) {
-                    ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+                    ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
                         let shape = RoundedRectangle(cornerRadius: part.corner * scale)
                         let marker = shape.fill(fill(for: part.muscle))
                             .overlay {
@@ -185,8 +216,13 @@ struct BodyFigure: View {
                                     marker.contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
+                                .accessibilityLabel(Text(LocalizedStringKey(muscle.title)))
+                                .accessibilityValue(Text(sets[muscle, default: 0],
+                                                         format: .number.precision(.fractionLength(0...1))))
+                                .accessibilityHidden(muscle.isFront != front || parts[..<index].contains { $0.muscle == muscle })
                             } else {
                                 marker.allowsHitTesting(false)
+                                    .accessibilityHidden(true)
                             }
                         }
                         .frame(width: part.rect.width * scale, height: part.rect.height * scale)
