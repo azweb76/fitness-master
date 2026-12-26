@@ -190,7 +190,7 @@ enum SiriWaterUnit: String, AppEnum {
 @AppIntent(.tool)
 struct LogWaterTool: AppIntent {
     static let title: LocalizedStringResource = "Log Water in Arizona Fit"
-    static let description = IntentDescription("Logs an explicit amount of plain water to Apple Health for the owner profile. Ask which unit if the amount is ambiguous.")
+    static let description = IntentDescription("Records a specified amount of plain water for the owner profile. Ask which unit if the amount is ambiguous.")
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Amount", description: "The positive numeric volume of plain water in the specified unit, such as 16 for 16 fluid ounces.")

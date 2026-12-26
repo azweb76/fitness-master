@@ -82,7 +82,7 @@ struct LogCompletedExerciseTool: AppIntent {
 @AppIntent(.tool)
 struct StartFastingTool: AppIntent {
     static let title: LocalizedStringResource = "Start a Fast in Arizona Fit"
-    static let description = IntentDescription("Starts the shared iPhone and Watch fasting timer using today's planned duration or the default duration.")
+    static let description = IntentDescription("Starts the shared fasting timer using today's planned duration or the default duration.")
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @MainActor
