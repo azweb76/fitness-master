@@ -6,7 +6,7 @@ import SwiftUI
 /// Live heart rate during a phone workout, from a Bluetooth strap or streamed from the Apple Watch.
 /// Readings are kept and saved with the workout (and to Apple Health).
 @MainActor
-final class LiveHeartRate: ObservableObject {
+final class LiveHeartRate: NSObject, ObservableObject {
     @Published var source: HeartRateSource {
         didSet { defaults.set(source.rawValue, forKey: Self.sourceKey) }
     }
@@ -20,6 +20,10 @@ final class LiveHeartRate: ObservableObject {
     let bluetooth: BluetoothHeartRateMonitor
     private var recorder = HeartRateRecorder()
     var workoutSamples: [HeartRateSample] { isRunning ? recorder.samples : [] }
+    var latestWorkoutSample: HeartRateSample? {
+        guard isRunning, let bpm, let lastReading else { return nil }
+        return HeartRateSample(date: lastReading, bpm: bpm)
+    }
     private let defaults: UserDefaults
     private let healthStore = HKHealthStore()
     private static let sourceKey = "heartRateSource"
@@ -32,6 +36,8 @@ final class LiveHeartRate: ObservableObject {
     /// Asks an already-open watch app to start measuring (activity type, location type), set by AppModel.
     var requestWatchRelay: (UInt, Int) -> Void = { _, _ in }
     private var watchConfiguration: HKWorkoutConfiguration?
+    private var mirroredWorkout: HKWorkoutSession?
+    private var startedAt: Date?
     private var lastReading: Date?
     private var watchdog: Task<Void, Never>?
 
@@ -39,7 +45,15 @@ final class LiveHeartRate: ObservableObject {
         self.defaults = defaults
         self.source = defaults.string(forKey: Self.sourceKey).flatMap(HeartRateSource.init(rawValue:)) ?? .off
         self.bluetooth = BluetoothHeartRateMonitor(defaults: defaults)
+        super.init()
         bluetooth.onReading = { [weak self] value in self?.receive(value) }
+        healthStore.workoutSessionMirroringStartHandler = { [weak self] session in
+            Task { @MainActor in
+                guard let self, self.isRunning, self.source == .appleWatch else { return }
+                self.mirroredWorkout = session
+                session.delegate = self
+            }
+        }
     }
 
     /// At the start of a workout: connect the strap, or open the watch app in heart-rate mode.
@@ -47,6 +61,8 @@ final class LiveHeartRate: ObservableObject {
         guard source != .off else { return }
         recorder = HeartRateRecorder()
         bpm = nil
+        startedAt = Date()
+        lastReading = nil
         isRunning = true
         switch source {
         case .off:
@@ -58,7 +74,6 @@ final class LiveHeartRate: ObservableObject {
             configuration.activityType = HealthService.activityType(for: kind)
             configuration.locationType = kind == .cardio || kind == .easy ? .outdoor : .indoor
             watchConfiguration = configuration
-            lastReading = nil
             if let problem = watchRelayProblem() {
                 status = problem
                 return
@@ -83,22 +98,33 @@ final class LiveHeartRate: ObservableObject {
         }
     }
 
-    /// If no reading arrives, retry once and then say what to check.
+    private var hasRecentReading: Bool {
+        lastReading.map { Date().timeIntervalSince($0) < HeartRateRelay.patience } ?? false
+    }
+
+    /// Retry once per dropout during the workout, including after the initial connection.
     private func startWatchdog() {
         watchdog?.cancel()
         watchdog = Task { [weak self] in
-            for attempt in 0..<2 {
+            var requestedRetry = false
+            while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(HeartRateRelay.patience))
                 guard !Task.isCancelled, let self, self.isRunning, self.source == .appleWatch else { return }
-                if let last = self.lastReading, Date().timeIntervalSince(last) < HeartRateRelay.patience { continue }
+                if self.hasRecentReading {
+                    requestedRetry = false
+                    continue
+                }
+                self.bpm = nil
                 if let problem = self.watchRelayProblem() {
                     self.status = problem
-                    return
+                    continue
                 }
-                if attempt == 0 {
+                if !requestedRetry {
+                    requestedRetry = true
+                    self.status = "Reconnecting to Apple Watch…"
                     self.launchWatchApp()
                 } else {
-                    self.status = "No heart rate from Apple Watch. Open Arizona Fit on your watch and make sure it's unlocked and on your wrist."
+                    self.status = "No recent heart rate from Apple Watch. Keep it unlocked, on your wrist, and near your iPhone."
                 }
             }
         }
@@ -107,22 +133,30 @@ final class LiveHeartRate: ObservableObject {
     /// The watch app confirmed it's measuring.
     func watchDidStart() {
         guard isRunning, source == .appleWatch else { return }
-        guard bpm == nil else { return }
+        guard !hasRecentReading else { return }
         status = "Apple Watch is measuring…"
     }
 
     /// The watch app was opened during a workout: ask it to start if nothing is coming in.
     func watchBecameReachable() {
-        guard isRunning, source == .appleWatch, bpm == nil else { return }
-        launchWatchApp()
+        guard isRunning, source == .appleWatch, !hasRecentReading, let configuration = watchConfiguration else { return }
+        requestWatchRelay(configuration.activityType.rawValue, configuration.locationType.rawValue)
+    }
+
+    func receiveWatchSample(_ sample: HeartRateSample) {
+        guard source == .appleWatch else { return }
+        receive(sample.bpm, at: sample.date)
     }
 
     /// A reading from either source.
     func receive(_ value: Double, at date: Date = Date()) {
-        guard isRunning else { return }
-        bpm = value
+        guard isRunning, let startedAt, date >= startedAt, HeartRateStats.plausible.contains(value),
+              lastReading.map({ date > $0 }) ?? true else { return }
         lastReading = date
-        status = nil
+        if hasRecentReading {
+            bpm = value
+            status = nil
+        }
         recorder.add(value, at: date)
     }
 
@@ -136,9 +170,32 @@ final class LiveHeartRate: ObservableObject {
         watchdog?.cancel()
         watchdog = nil
         watchConfiguration = nil
+        mirroredWorkout = nil
+        startedAt = nil
         bluetooth.disconnect()
         if source == .appleWatch { stopWatchRelay() }
         return recorder.samples
+    }
+}
+
+extension LiveHeartRate: HKWorkoutSessionDelegate {
+    nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didChangeTo toState: HKWorkoutSessionState,
+                                    from fromState: HKWorkoutSessionState, date: Date) {}
+
+    nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: Error) {
+        Task { @MainActor in
+            if mirroredWorkout === workoutSession { mirroredWorkout = nil }
+        }
+    }
+
+    nonisolated func workoutSession(_ workoutSession: HKWorkoutSession,
+                                    didReceiveDataFromRemoteWorkoutSession data: [Data]) {
+        let samples = data.compactMap { try? JSONDecoder().decode(HeartRateSample.self, from: $0) }
+            .sorted { $0.date < $1.date }
+        Task { @MainActor in
+            guard mirroredWorkout === workoutSession else { return }
+            for sample in samples { receiveWatchSample(sample) }
+        }
     }
 }
 

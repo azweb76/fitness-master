@@ -15,7 +15,7 @@ final class WatchConnector: NSObject {
     var fastingSnapshot: () -> WatchFastingSnapshot? = { nil }
     var applyFastingCommand: (WatchFastingCommand) -> Bool = { _ in false }
     /// Live heart rate streamed from the watch during a phone workout.
-    var onHeartRate: (Double) -> Void = { _ in }
+    var onHeartRate: (HeartRateSample) -> Void = { _ in }
     /// The watch app started measuring heart rate.
     var onHeartRateRelayStarted: () -> Void = {}
     private var workoutID: UUID?
@@ -137,8 +137,8 @@ extension WatchConnector: WCSessionDelegate {
         if message[HeartRateRelay.startedKey] != nil {
             Task { @MainActor in self.onHeartRateRelayStarted() }
         }
-        guard let bpm = message[HeartRateRelay.bpmKey] as? Double else { return }
-        Task { @MainActor in self.onHeartRate(bpm) }
+        guard let sample = HeartRateRelay.sample(from: message) else { return }
+        Task { @MainActor in self.onHeartRate(sample) }
     }
 
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {

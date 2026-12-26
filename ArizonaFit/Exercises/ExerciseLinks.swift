@@ -71,8 +71,10 @@ struct ExerciseDetailSheet: View {
 /// A finished workout: what was done, set by set, grouped by exercise. Each exercise opens its details.
 struct WorkoutLogDetailView: View {
     @EnvironmentObject private var training: TrainingStore
+    @EnvironmentObject private var health: HealthService
     @State private var reviewingWeight = false
     @State private var editingSet: LoggedSetEditor.Selection?
+    @State private var healthSamples: [HeartRateSample]?
     let workout: CompletedWorkout
     let units: UnitSystem
 
@@ -86,6 +88,7 @@ struct WorkoutLogDetailView: View {
     }
 
     var body: some View {
+        let cardioScores = ExerciseHistoryScore.cardio(workout: currentWorkout, healthSamples: healthSamples ?? [])
         List {
             Section {
                 LabeledContent("Date", value: workout.date.formatted(date: .abbreviated, time: .shortened))
@@ -133,7 +136,7 @@ struct WorkoutLogDetailView: View {
                 WorkoutRouteSection(workout: workout, route: route, units: units)
             }
             WorkoutHeartRateSection(start: workout.summary.startedAt, end: workout.summary.endedAt, saved: workout.heartRate,
-                                    echoTrace: currentWorkout.echoTrace)
+                                    echoTrace: currentWorkout.echoTrace, healthSamples: healthSamples)
             if let zones = workout.heartRateSummary { WorkoutZonesSection(summary: zones) }
             ForEach(exerciseOrder, id: \.self) { id in
                 let exercise = ExerciseLibrary.bundled.exercise(id: id)
@@ -144,6 +147,14 @@ struct WorkoutLogDetailView: View {
                             .font(.headline)
                     }
                     let entries = currentWorkout.log.indices.filter { currentWorkout.log[$0].exerciseID == id }
+                    if exercise?.kind == .cardio, let score = cardioScores[id] {
+                        LabeledContent("Cardio score", value: LiveWorkoutScore.cardioDisplayValue(score))
+                    }
+                    if exercise?.isWeighted == true,
+                       let score = ExerciseHistoryScore.strength(sets: entries.map { currentWorkout.log[$0] },
+                                                                workout: currentWorkout, units: units) {
+                        LabeledContent("Strength score", value: LiveWorkoutScore.strengthDisplayValue(score, units: units))
+                    }
                     ForEach(Array(entries.enumerated()), id: \.element) { ordinal, index in
                         let set = currentWorkout.log[index]
                         if currentWorkout.kind != .benchmark, set.canCorrectReps || set.canCorrectWeight {
@@ -173,6 +184,11 @@ struct WorkoutLogDetailView: View {
                     }
                 }
             }
+        }
+        .task(id: workout.id) {
+            let samples = await health.heartRateSamples(from: workout.summary.startedAt, to: workout.summary.endedAt)
+            guard !Task.isCancelled else { return }
+            healthSamples = samples
         }
         .listStyle(.insetGrouped)
         .navigationTitle(workout.title)

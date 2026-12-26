@@ -6,6 +6,7 @@ import HealthKit
 @MainActor
 final class WatchHealthSession: NSObject, ObservableObject {
     @Published private(set) var heartRate: Double?
+    @Published private(set) var heartRateSample: HeartRateSample?
     @Published private(set) var averageHeartRate: Double?
     /// Meters walked or run in this workout.
     @Published private(set) var distance: Double = 0
@@ -46,6 +47,8 @@ final class WatchHealthSession: NSObject, ObservableObject {
             try await builder.beginCollection(at: date)
             startError = nil
         } catch {
+            session?.end()
+            builder?.discardWorkout()
             session = nil
             builder = nil   // the workout still runs, just without heart rate or a Health save
             startError = error.localizedDescription
@@ -55,9 +58,33 @@ final class WatchHealthSession: NSObject, ObservableObject {
     func pause() { session?.pause() }
     func resume() { session?.resume() }
 
+    func startMirroringHeartRate() async -> Bool {
+        guard let session else { return false }
+        do {
+            try await session.startMirroringToCompanionDevice()
+            return self.session === session
+        } catch {
+            return false
+        }
+    }
+
+    func sendMirroredHeartRate(_ sample: HeartRateSample) async -> Bool {
+        guard let session, let data = try? JSONEncoder().encode(sample) else { return false }
+        do {
+            try await session.sendToRemoteWorkoutSession(data: data)
+            return true
+        } catch {
+            return false
+        }
+    }
+
     /// Ends the session. `save` false discards it (nothing was done).
     func end(at date: Date, save: Bool) async {
         guard let session, let builder else { return }
+        self.session = nil
+        self.builder = nil
+        heartRate = nil
+        heartRateSample = nil
         session.end()
         do {
             try await builder.endCollection(at: date)
@@ -65,14 +92,12 @@ final class WatchHealthSession: NSObject, ObservableObject {
         } catch {
             builder.discardWorkout()
         }
-        self.session = nil
-        self.builder = nil
-        heartRate = nil
     }
 
     /// Resets the numbers for a new workout.
     func reset() {
         heartRate = nil
+        heartRateSample = nil
         averageHeartRate = nil
         distance = 0
         activeCalories = 0
@@ -101,6 +126,7 @@ extension WatchHealthSession: HKLiveWorkoutBuilderDelegate {
 
         let heartStats = collectedTypes.contains(heart) ? workoutBuilder.statistics(for: heart) : nil
         let bpm = heartStats?.mostRecentQuantity()?.doubleValue(for: bpmUnit)
+        let sampleDate = heartStats?.mostRecentQuantityDateInterval()?.end ?? Date()
         let average = heartStats?.averageQuantity()?.doubleValue(for: bpmUnit)
         let meters = collectedTypes.contains(distanceType)
             ? workoutBuilder.statistics(for: distanceType)?.sumQuantity()?.doubleValue(for: .meter()) : nil
@@ -108,7 +134,11 @@ extension WatchHealthSession: HKLiveWorkoutBuilderDelegate {
             ? workoutBuilder.statistics(for: energy)?.sumQuantity()?.doubleValue(for: .kilocalorie()) : nil
 
         Task { @MainActor in
-            if let bpm { self.heartRate = bpm }
+            guard self.builder === workoutBuilder else { return }
+            if let bpm {
+                self.heartRate = bpm
+                self.heartRateSample = HeartRateSample(date: sampleDate, bpm: bpm)
+            }
             if let average { self.averageHeartRate = average }
             if let meters { self.distance = meters }
             if let calories { self.activeCalories = calories }

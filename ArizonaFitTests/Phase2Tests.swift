@@ -754,6 +754,15 @@ final class SittingChallengeTests: XCTestCase {
 }
 
 final class HeartRateTests: XCTestCase {
+    func testWatchHeartRatePreservesMeasurementTimeAndAcceptsOlderMessages() {
+        let receivedAt = Date(timeIntervalSinceReferenceDate: 100)
+        let measured = HeartRateSample(date: receivedAt - 30, bpm: 120)
+        XCTAssertEqual(HeartRateRelay.sample(from: HeartRateRelay.message(for: measured), receivedAt: receivedAt), measured)
+        XCTAssertEqual(HeartRateRelay.sample(from: [HeartRateRelay.bpmKey: 120.0], receivedAt: receivedAt),
+                       HeartRateSample(date: receivedAt, bpm: 120))
+        XCTAssertNil(HeartRateRelay.sample(from: [:], receivedAt: receivedAt))
+    }
+
     func testParsesUInt8AndUInt16Measurements() {
         XCTAssertEqual(HeartRateMeasurement.bpm(from: [0x00, 72]), 72)
         XCTAssertEqual(HeartRateMeasurement.bpm(from: [0x01, 0x2C, 0x01]), 300)

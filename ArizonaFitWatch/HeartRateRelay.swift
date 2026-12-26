@@ -16,18 +16,34 @@ final class HeartRateRelaySession: ObservableObject {
     @Published private(set) var isActive = false
     let health = WatchHealthSession()
     private var cancellable: AnyCancellable?
+    private var startTask: Task<Void, Never>?
+    private var isMirroring = false
+
     func start(configuration: HKWorkoutConfiguration) {
-        guard !isActive else { return }
+        guard startTask == nil, !isActive || health.startError != nil else { return }
         isActive = true
         health.reset()
         WatchModel.shared.activateIfNeeded()
-        cancellable = health.$heartRate
+        cancellable = health.$heartRateSample
             .compactMap { $0 }
-            .sink { bpm in Self.send([HeartRateRelay.bpmKey: bpm]) }
-        Task {
+            .removeDuplicates()
+            .sink { [weak self] sample in
+                Task { await self?.forward(sample) }
+            }
+        startTask = Task {
+            defer { startTask = nil }
             await health.start(configuration: configuration, at: Date())
-            if health.startError == nil { Self.send([HeartRateRelay.startedKey: true]) }
+            guard !Task.isCancelled, isActive, health.startError == nil else { return }
+            Self.send([HeartRateRelay.startedKey: true])
+            let mirrored = await health.startMirroringHeartRate()
+            if !Task.isCancelled, isActive { isMirroring = mirrored }
         }
+    }
+
+    private func forward(_ sample: HeartRateSample) async {
+        guard isActive else { return }
+        if isMirroring, await health.sendMirroredHeartRate(sample) { return }
+        if isActive { Self.send(HeartRateRelay.message(for: sample)) }
     }
 
     /// Starts from a phone message (the watch app was already open).
@@ -47,6 +63,8 @@ final class HeartRateRelaySession: ObservableObject {
     func stop() {
         guard isActive else { return }
         isActive = false
+        isMirroring = false
+        startTask?.cancel()
         cancellable = nil
         Task { await health.end(at: Date(), save: false) }
         WKInterfaceDevice.current().play(.stop)
@@ -94,6 +112,13 @@ struct HeartRateRelayView: View {
                             Text(Plural.count(reps, "rep")).font(.subheadline)
                         }
                         if let weight = workout.weight { Text(weight).font(.subheadline) }
+                        if model.phoneReachable, let score = workout.liveScore {
+                            TimelineView(.periodic(from: .now, by: 1)) { context in
+                                if let value = score.displayValue(at: context.date) {
+                                    LabeledContent(score.title, value: value).font(.footnote).monospacedDigit()
+                                }
+                            }
+                        }
                         Button(label(command.action)) { model.performPhoneWorkoutCommand(command) }
                             .buttonStyle(.borderedProminent)
                             .disabled(!model.phoneReachable || model.phoneWorkoutCommandPending)

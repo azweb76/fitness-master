@@ -8,12 +8,12 @@ struct WorkoutHeartRateSection: View {
     let end: Date
     var saved: HeartRateStats?
     var echoTrace: EchoWorkoutTrace?
+    var healthSamples: [HeartRateSample]?
     @EnvironmentObject private var health: HealthService
-    @State private var healthSamples: [HeartRateSample] = []
-    @State private var loaded = false
 
     private var samples: [HeartRateSample] {
-        healthSamples.isEmpty ? echoTrace?.heartRate ?? [] : healthSamples
+        if let healthSamples, !healthSamples.isEmpty { return healthSamples }
+        return echoTrace?.heartRate ?? []
     }
     private var stats: HeartRateStats? { HeartRateStats(samples: samples) ?? saved }
     private var powerSamples: [EchoPowerSample] { echoTrace?.power ?? [] }
@@ -34,7 +34,7 @@ struct WorkoutHeartRateSection: View {
                 } else if samples.count > 1 {
                     heartRateChart(stats)
                 }
-            } else if loaded {
+            } else if healthSamples != nil {
                 Text(health.hasRequestedAccess
                      ? "No heart rate was recorded. Wear your Apple Watch or a heart-rate sensor during workouts."
                      : "Connect Apple Health in Settings to see heart rate for your workouts.")
@@ -47,14 +47,15 @@ struct WorkoutHeartRateSection: View {
                 VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
                     Text("Echo power (watts)").font(.subheadline.weight(.semibold))
                     powerChart
+                    if echoTrace?.hasPowerGap == true {
+                        Text("Gaps show time without recorded watts.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
         } header: {
             Label(showsPower ? "Heart rate and power" : "Heart rate", systemImage: "heart.fill")
-        }
-        .task {
-            healthSamples = await health.heartRateSamples(from: start, to: end)
-            loaded = true
         }
     }
 
@@ -141,6 +142,8 @@ struct WorkoutHeartRateSection: View {
 
 /// A workout recorded by another app (Workout app, Apple Watch, …), with its heart rate.
 struct HealthWorkoutDetailView: View {
+    @EnvironmentObject private var health: HealthService
+    @State private var healthSamples: [HeartRateSample]?
     let workout: ExternalWorkout
     let units: UnitSystem
 
@@ -158,7 +161,13 @@ struct HealthWorkoutDetailView: View {
                 LabeledContent("Recorded by", value: workout.sourceName)
             }
             WorkoutHeartRateSection(start: workout.startDate, end: workout.endDate,
-                                    saved: workout.averageHeartRate.map { HeartRateStats(average: $0, max: $0, min: $0) })
+                                    saved: workout.averageHeartRate.map { HeartRateStats(average: $0, max: $0, min: $0) },
+                                    healthSamples: healthSamples)
+        }
+        .task(id: workout.startDate) {
+            let samples = await health.heartRateSamples(from: workout.startDate, to: workout.endDate)
+            guard !Task.isCancelled else { return }
+            healthSamples = samples
         }
         .listStyle(.insetGrouped)
         .navigationTitle(workout.activityName)

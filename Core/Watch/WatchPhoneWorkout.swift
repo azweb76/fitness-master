@@ -41,6 +41,7 @@ struct WatchPhoneWorkout: Codable, Equatable, Sendable {
     var command: Command?
     var reps: Int?
     var weight: String?
+    var liveScore: LiveWorkoutScore?
 
     static func statusMessage(_ workout: Self?) -> [String: Any] {
         if let workout, let data = try? JSONEncoder().encode(workout) { return [statusKey: data] }

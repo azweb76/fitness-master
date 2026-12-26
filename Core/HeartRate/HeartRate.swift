@@ -77,6 +77,7 @@ struct HeartRateRecorder: Sendable {
 /// Messages between the phone and the watch for streaming heart rate.
 enum HeartRateRelay {
     static let bpmKey = "liveHeartRate"
+    static let sampleDateKey = "liveHeartRateDate"
     static let stopKey = "stopHeartRateRelay"
     /// Phone -> watch: start measuring (value: HKWorkoutActivityType raw value). Used when the watch app is open
     /// or reachable, in addition to HKHealthStore.startWatchApp.
@@ -86,4 +87,13 @@ enum HeartRateRelay {
     static let startedKey = "heartRateRelayStarted"
     /// Seconds without a reading before the phone explains what to check.
     static let patience: TimeInterval = 20
+
+    static func message(for sample: HeartRateSample) -> [String: Any] {
+        [bpmKey: sample.bpm, sampleDateKey: sample.date]
+    }
+
+    static func sample(from message: [String: Any], receivedAt: Date = Date()) -> HeartRateSample? {
+        guard let bpm = message[bpmKey] as? Double else { return nil }
+        return HeartRateSample(date: message[sampleDateKey] as? Date ?? receivedAt, bpm: bpm)
+    }
 }

@@ -312,9 +312,9 @@ struct ActiveWorkoutView: View {
             }
             if bike.machine == .bike { bikeRecorder.record(reading) }
             else { otherMachineRecorders[bike.machine, default: FitnessMachineRecorder()].record(reading) }
-            if let pairing = currentEchoPairing, let watts = reading.metrics.powerWatts,
+            if let watts = reading.metrics.powerWatts,
                case .working(let position, let since) = engine.phase, reading.date >= since {
-                echoPowerRecorder.record(watts: watts, machine: pairing.machine, position: position, at: reading.date)
+                echoPowerRecorder.record(watts: watts, machine: bike.machine, position: position, at: reading.date)
             }
         }
         .onChange(of: currentEchoPairing, initial: true) { previous, current in
@@ -431,9 +431,25 @@ struct ActiveWorkoutView: View {
     }
 
     private var recordingMachine: RogueEchoMachine? {
-        guard scenePhase == .active, !engine.isPaused, case .working = engine.phase else { return nil }
+        guard scenePhase != .background, !engine.isPaused, case .working = engine.phase else { return nil }
         if let currentEchoPairing { return currentEchoPairing.machine }
         return engine.currentBlock?.exerciseID == "air-bike" ? .bike : nil
+    }
+
+    private var liveWorkoutScore: LiveWorkoutScore? {
+        guard !engine.isPaused, !waitingForEcho, case .working(let position, let startedAt) = engine.phase,
+              let exercise = library.exercise(id: engine.plan.blocks[position.block].exerciseID) else { return nil }
+        if exercise.kind == .cardio {
+            guard let recordingMachine, bike.state == .connected, bike.machine == recordingMachine,
+                  currentEchoPairing.map(isEchoConnected) ?? true,
+                  let reading = bike.reading, reading.date >= startedAt, let watts = reading.metrics.powerWatts,
+                  let sample = heartRate?.latestWorkoutSample,
+                  let score = LiveWorkoutScore.cardio(watts: watts, powerDate: reading.date, heartRate: sample),
+                  score.value(at: now) != nil else { return nil }
+            return score
+        }
+        guard exercise.isWeighted, weight.isFinite, weight > 0 else { return nil }
+        return .strength(weight: weight, units: units, startedAt: startedAt)
     }
 
     private var echoConnectionPrompt: some View {
@@ -640,6 +656,11 @@ struct ActiveWorkoutView: View {
                     .foregroundStyle(DesignTokens.accent)
             }
             targetDisplay(planned.target)
+            if let score = liveWorkoutScore, let value = score.displayValue(at: now) {
+                LabeledContent(score.title, value: value)
+                    .monospacedDigit()
+                    .fmCard()
+            }
             if !engine.isPaused, let recordingMachine {
                 if bike.state == .connected, bike.machine == recordingMachine {
                     if let reading = bike.reading, now.timeIntervalSince(reading.date) <= 5 {
@@ -1094,7 +1115,8 @@ struct ActiveWorkoutView: View {
                                  preparingSeconds: leadIn == nil ? nil : leadInSeconds,
                                  isPaused: engine.isPaused, command: command,
                                  reps: working && engine.currentSet.map({ needsRepEntry($0.target) }) == true ? reps : nil,
-                                 weight: working && exercise?.isWeighted == true ? "\(Self.number(weight)) \(units.weightUnit)" : nil)
+                                 weight: working && exercise?.isWeighted == true ? "\(Self.number(weight)) \(units.weightUnit)" : nil,
+                                 liveScore: liveWorkoutScore)
     }
 
     private func handleWatchCommand(_ command: WatchPhoneWorkout.Command) -> Bool {

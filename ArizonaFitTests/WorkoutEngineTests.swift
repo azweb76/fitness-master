@@ -59,6 +59,57 @@ final class WorkoutEngineTests: XCTestCase {
         XCTAssertNil(WatchPhoneWorkout.Command.current(in: engine, workoutID: id))
     }
 
+    func testLiveCardioScoreUsesWattsPerBeatAndExpiresWhenEitherSensorIsStale() throws {
+        let start = Date(timeIntervalSinceReferenceDate: 100)
+        let heartRate = HeartRateSample(date: start, bpm: 150)
+        let score = try XCTUnwrap(LiveWorkoutScore.cardio(watts: 180, powerDate: start + 7, heartRate: heartRate))
+        XCTAssertEqual(score.value(at: start + 9), 1.2)
+        XCTAssertNil(score.value(at: start + 10))
+        XCTAssertNil(LiveWorkoutScore.cardio(watts: 180, powerDate: start + 10, heartRate: heartRate))
+        XCTAssertNil(LiveWorkoutScore.cardio(watts: 180, powerDate: start, heartRate: .init(date: start, bpm: 0)))
+        XCTAssertNil(LiveWorkoutScore.cardio(watts: -1, powerDate: start, heartRate: heartRate))
+        let fresh = try XCTUnwrap(LiveWorkoutScore.cardio(watts: 180, powerDate: start, heartRate: heartRate))
+        XCTAssertNil(fresh.value(at: start + 5))
+    }
+
+    func testLiveStrengthScoreUsesCurrentSetTimeAndTravelsInWatchWorkoutStatus() throws {
+        let start = Date(timeIntervalSinceReferenceDate: 100)
+        let score = LiveWorkoutScore.strength(weight: 40, units: .imperial, startedAt: start)
+        XCTAssertNil(score.value(at: start))
+        XCTAssertEqual(score.value(at: start + 15), 160)
+        XCTAssertEqual(score.value(at: start + 30), 80)
+        let changedLoad = LiveWorkoutScore.strength(weight: 20, units: .imperial, startedAt: start)
+        XCTAssertEqual(changedLoad.value(at: start + 30), 40)
+        XCTAssertNil(LiveWorkoutScore.strength(weight: 0, units: .imperial, startedAt: start).value(at: start + 15))
+
+        let workout = WatchPhoneWorkout(exercise: "Dumbbell row", liveScore: score)
+        let status = WatchPhoneWorkout.statusMessage(workout)
+        let data = try XCTUnwrap(status[WatchPhoneWorkout.statusKey] as? Data)
+        XCTAssertEqual(try JSONDecoder().decode(WatchPhoneWorkout.self, from: data).liveScore, score)
+        let olderStatus = Data(#"{"exercise":"Dumbbell row","isPaused":false}"#.utf8)
+        XCTAssertNil(try JSONDecoder().decode(WatchPhoneWorkout.self, from: olderStatus).liveScore)
+    }
+
+    func testExerciseHistoryStrengthScoreUsesActiveTimeAndDisplayUnits() throws {
+        let plan = WorkoutPlan(title: "Weights", blocks: [
+            .straightSets("db-row", count: 3, target: .reps(10), recovery: .rest(0))
+        ])
+        var engine = WorkoutEngine(plan: plan)
+        engine.start(at: t0)
+        engine.pause(at: at(10))
+        engine.resume(at: at(40))
+        engine.completeSet(SetResult(reps: 10, weight: 40), at: at(60))
+        engine.completeSet(SetResult(reps: 2, weight: 20), at: at(75))
+        engine.completeSet(SetResult(reps: 4, weight: 0), at: at(90))
+        let workout = CompletedWorkout(kind: .strengthA, title: plan.title, summary: try XCTUnwrap(engine.summary),
+                                       log: engine.log, loggedWeightUnits: .imperial)
+        let score = try XCTUnwrap(ExerciseHistoryScore.strength(sets: workout.log, workout: workout, units: .metric))
+        XCTAssertEqual(score, 80 * 0.45359237, accuracy: 0.0001)
+        var quickLog = workout
+        quickLog.kind = nil
+        XCTAssertNil(ExerciseHistoryScore.strength(sets: quickLog.log, workout: quickLog, units: .metric))
+    }
+
     let t0 = Date(timeIntervalSinceReferenceDate: 1_000_000)
 
     func at(_ seconds: TimeInterval) -> Date { t0.addingTimeInterval(seconds) }

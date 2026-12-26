@@ -160,7 +160,7 @@ final class AppModel: ObservableObject {
         self.watch.applyFastingCommand = { [weak fasting] command in fasting?.apply(command) == true }
         fasting.onChange = { [weak watch = self.watch] in watch?.pushContext() }
         let liveHeartRate = self.heartRate
-        self.watch.onHeartRate = { liveHeartRate.receive($0) }
+        self.watch.onHeartRate = { liveHeartRate.receiveWatchSample($0) }
         let relayWatch = self.watch
         self.heartRate.stopWatchRelay = { relayWatch.stopHeartRateRelay() }
         self.heartRate.watchRelayProblem = { relayWatch.heartRateRelayProblem }
