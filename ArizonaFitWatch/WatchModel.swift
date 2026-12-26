@@ -8,7 +8,12 @@ import WidgetKit
 /// and sends finished workouts back (queued by the system until the phone is reachable).
 @MainActor
 final class WatchModel: NSObject, ObservableObject {
+    enum SyncStatus {
+        case syncing, synced, failed
+    }
+
     @Published private(set) var context: WatchContext?
+    @Published private(set) var syncStatus: SyncStatus?
     @Published var active: WatchWorkoutOption?
     @Published private(set) var fasting: WatchFastingSnapshot?
     @Published private(set) var phoneReachable = false
@@ -118,6 +123,31 @@ final class WatchModel: NSObject, ObservableObject {
         } errorHandler: { _ in }
     }
 
+    func requestMissingContext() {
+        guard context == nil else { return }
+        syncFromPhone()
+    }
+
+    func syncFromPhone() {
+        guard syncStatus != .syncing, phoneReachable else { return }
+        let previous = context
+        syncStatus = .syncing
+        WCSession.default.sendMessage([WatchContext.requestKey: true]) { [weak self] message in
+            let context = WatchContext(message: message)
+            Task { @MainActor in
+                guard let self else { return }
+                guard let context else {
+                    self.syncStatus = .failed
+                    return
+                }
+                if self.context == previous { self.receive(context) }
+                self.syncStatus = .synced
+            }
+        } errorHandler: { [weak self] _ in
+            Task { @MainActor in self?.syncStatus = .failed }
+        }
+    }
+
     func performPhoneWorkoutCommand(_ command: WatchPhoneWorkout.Command) {
         guard phoneReachable, !phoneWorkoutCommandPending, phoneWorkout?.command == command,
               let data = try? JSONEncoder().encode(command) else { return }
@@ -169,6 +199,10 @@ final class WatchModel: NSObject, ObservableObject {
 
     fileprivate func receive(_ message: [String: Any]) {
         guard let context = WatchContext(message: message) else { return }
+        receive(context)
+    }
+
+    private func receive(_ context: WatchContext) {
         self.context = context
         if let fasting = context.fasting { receiveFasting(fasting) }
         // Rebuild pending workout credit from the system queue, including after relaunch.
@@ -188,6 +222,7 @@ extension WatchModel: WCSessionDelegate {
         Task { @MainActor in
             self.phoneReachable = reachable
             self.receive(message)
+            self.requestMissingContext()
             self.refreshPhoneWorkout()
         }
     }
@@ -196,6 +231,7 @@ extension WatchModel: WCSessionDelegate {
         let reachable = session.isReachable
         Task { @MainActor in
             self.phoneReachable = reachable
+            self.requestMissingContext()
             self.refreshPhoneWorkout()
         }
     }

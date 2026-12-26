@@ -14,10 +14,25 @@ struct WatchHomeView: View {
                 if let fasting = model.fasting, fasting.isEnabled {
                     Section("Fasting") { WatchFastingRow(snapshot: fasting) }
                 }
-                if model.context == nil {
-                    Text("Open Arizona Fit on your iPhone to send your plan here.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                Section {
+                    if model.syncStatus == .syncing {
+                        ProgressView("Syncing with iPhone…")
+                    } else {
+                        Button {
+                            model.syncFromPhone()
+                        } label: {
+                            Label("Sync from iPhone", systemImage: "arrow.clockwise")
+                        }
+                        .disabled(!model.phoneReachable)
+                    }
+                } footer: {
+                    if !model.phoneReachable {
+                        Text("Connect to your iPhone to sync workouts and fasting.")
+                    } else if model.syncStatus == .failed {
+                        Text("Couldn’t sync. Try again.")
+                    } else if model.syncStatus == .synced {
+                        Text("Synced with iPhone.")
+                    }
                 }
                 let scheduled = model.todaysProgramWorkouts
                 if !scheduled.isEmpty {

@@ -76,18 +76,22 @@ final class WatchConnector: NSObject {
     func pushContext() {
         guard WCSession.isSupported() else { return }
         let session = WCSession.default
-        guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
-              let owner = store.primaryData() else { return }
+        guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
         do {
-            var context = WatchContext.make(from: owner, goalMinutes: ownerGoalMinutes(),
-                                            external: ownerExternalWorkouts(), includesBuiltInWorkouts: false)
-            context.fasting = fastingSnapshot()
-            context.maxHeartRate = ownerMaxHeartRate()
-            try session.updateApplicationContext(context.message())
+            if let message = try contextMessage() { try session.updateApplicationContext(message) }
         } catch {
             let failure = error as NSError
             Self.logger.error("Could not update Watch application context (\(failure.domain, privacy: .public) \(failure.code)).")
         }
+    }
+
+    private func contextMessage() throws -> [String: Any]? {
+        guard let owner = store.primaryData() else { return nil }
+        var context = WatchContext.make(from: owner, goalMinutes: ownerGoalMinutes(),
+                                        external: ownerExternalWorkouts(), includesBuiltInWorkouts: false)
+        context.fasting = fastingSnapshot()
+        context.maxHeartRate = ownerMaxHeartRate()
+        return try context.message()
     }
 
     /// Tells the watch to stop streaming heart rate (the phone workout ended).
@@ -148,6 +152,10 @@ extension WatchConnector: WCSessionDelegate {
 
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any],
                              replyHandler: @escaping ([String: Any]) -> Void) {
+        if message[WatchContext.requestKey] as? Bool == true {
+            Task { @MainActor in replyHandler((try? self.contextMessage()) ?? [:]) }
+            return
+        }
         if message[WatchPhoneWorkout.requestKey] != nil {
             Task { @MainActor in replyHandler(WatchPhoneWorkout.statusMessage(self.phoneWorkout)) }
             return

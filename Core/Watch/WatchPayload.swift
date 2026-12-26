@@ -79,6 +79,7 @@ struct WatchContext: Codable, Hashable, Sendable {
     }
 
     static let key = "context"
+    static let requestKey = "requestWatchContext"
 
     /// Builds the context from the phone's data. A re-test isn't offered: it needs the phone's benchmark flow.
     /// `external` are Apple Health workouts from other apps (they count toward goal and streak).
@@ -198,6 +199,8 @@ struct WatchContext: Codable, Hashable, Sendable {
         units = try c.decodeIfPresent(UnitSystem.self, forKey: .units) ?? .imperial
         today = try c.decodeIfPresent(WatchToday.self, forKey: .today)
         exerciseIDs = try c.decodeIfPresent([String].self, forKey: .exerciseIDs) ?? []
+        datedWorkouts = try c.decodeIfPresent([DatedWatchWorkout].self, forKey: .datedWorkouts)
+        fasting = try c.decodeIfPresent(WatchFastingSnapshot.self, forKey: .fasting)
         maxHeartRate = try c.decodeIfPresent(Double.self, forKey: .maxHeartRate)
     }
 

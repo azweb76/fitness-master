@@ -461,7 +461,13 @@ final class WatchPayloadTests: XCTestCase {
     }
 
     func testContextRoundTripsThroughMessage() throws {
-        let context = WatchContext.make(from: dataWithProgram())
+        let now = Date(timeIntervalSinceReferenceDate: 1000)
+        var context = WatchContext.make(from: dataWithProgram(), now: now)
+        let option = try XCTUnwrap(context.next)
+        context.datedWorkouts = [.init(day: TrainingDay(now, calendar: .current), option: option)]
+        context.fasting = WatchFastingSnapshot(revision: 7, isEnabled: true, startedAt: now,
+                                               goalDate: now + 57_600, weeklyGoal: 4, completedThisWeek: 2,
+                                               week: Calendar.current.dateInterval(of: .weekOfYear, for: now))
         XCTAssertEqual(WatchContext(message: try context.message()), context)
         XCTAssertNil(WatchContext(message: [:]))
     }
@@ -626,6 +632,8 @@ final class WatchTodayTests: XCTestCase {
         let context = try JSONFileStore<WatchContext>.decode(json)
         XCTAssertEqual(context.units, .metric)
         XCTAssertNil(context.today)
+        XCTAssertNil(context.datedWorkouts)
+        XCTAssertNil(context.fasting)
         XCTAssertTrue(context.exerciseIDs.isEmpty)
     }
 }

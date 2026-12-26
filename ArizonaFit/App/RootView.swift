@@ -138,6 +138,7 @@ struct RootView: View {
         }
         .task(id: scenePhase) {
             if scenePhase == .active {
+                app.watch.pushContext()
                 if app.fasting.state.isEnabled { app.fasting.refreshReminders() }
                 app.claimWorkoutPresentation(for: sceneID)
                 training.retryWatchWorkouts()

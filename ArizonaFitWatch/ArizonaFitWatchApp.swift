@@ -20,7 +20,10 @@ struct ArizonaFitWatchApp: App {
             .environmentObject(model)
             .tint(.blue)
             .onChange(of: scenePhase, initial: true) { _, phase in
-                if phase == .active { model.refreshPhoneWorkout() }
+                if phase == .active {
+                    model.requestMissingContext()
+                    model.refreshPhoneWorkout()
+                }
             }
         }
     }
