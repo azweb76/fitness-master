@@ -200,6 +200,7 @@ struct ActiveWorkoutView: View {
                         gettingReady
                     } else {
                         WorkoutPreview(plan: engine.plan, library: library,
+                                       equipment: workoutEquipmentLocation?.equipment ?? [],
                                        soreSpotChanges: previewRequest?.soreSpotChanges ?? soreSpotChanges,
                                        lowImpactChanges: previewRequest?.lowImpactChanges ?? lowImpactChanges,
                                        spinalLoadChanges: previewRequest?.spinalLoadChanges ?? spinalLoadChanges,
@@ -401,6 +402,10 @@ struct ActiveWorkoutView: View {
         return equipmentLocations.first { $0.id == locationID }
     }
 
+    private func exerciseName(_ id: String) -> String {
+        library.exercise(id: id)?.name ?? id
+    }
+
     private func echoMachine(for exerciseID: String) -> RogueEchoMachine? {
         guard saveFinished != nil, !isBenchmark, equipmentProfileID != nil,
               let location = workoutEquipmentLocation else { return nil }
@@ -582,6 +587,8 @@ struct ActiveWorkoutView: View {
                                    reviewTargets: WorkoutTargetReviewButton(changes: WorkoutTargetChange.changes(in: engine),
                                                                            units: units, sourceWorkoutID: sourceWorkoutID),
                                    indoorBikeSummary: bikeRecorder.summary,
+                                   indoorBikeName: hasAirBike ? exerciseName(RogueEchoMachine.bike.genericExerciseID)
+                                       : exerciseName(RogueEchoMachine.bike.exerciseID),
                                    rogueMachineSummaries: otherMachineRecorders.compactMapValues(\.summary)) {
                     onClose(engine)
                 }
@@ -623,7 +630,7 @@ struct ActiveWorkoutView: View {
             if let left = engine.capRemainingSeconds(at: now) {
                 IntervalClock(seconds: left, caption: "left in the AMRAP")
             }
-            ExerciseHeader(exercise: exercise, fallbackName: block.exerciseID, section: block.section,
+            ExerciseHeader(exercise: exercise, name: exerciseName(block.exerciseID), section: block.section,
                            setNumber: position.set + 1, setCount: block.sets.count,
                            progressText: engine.intervalProgress.map(Self.progressText) ?? stationProgress(position),
                            station: block.label)
@@ -810,7 +817,7 @@ struct ActiveWorkoutView: View {
 
                 VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                     Text("Up next").font(.caption).foregroundStyle(.secondary)
-                    Label("\(exercise?.name ?? block.exerciseID) · set \(next.set + 1) of \(block.sets.count)",
+                    Label("\(exerciseName(block.exerciseID)) · set \(next.set + 1) of \(block.sets.count)",
                           systemImage: exercise?.symbol ?? "figure.mixed.cardio")
                     VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                         Text(Self.describe(planned.target))
@@ -1003,7 +1010,7 @@ struct ActiveWorkoutView: View {
                 Spacer()
                 if let next = engine.upNext {
                     let block = engine.plan.blocks[next.block]
-                    Text("Next: \(library.exercise(id: block.exerciseID)?.name ?? block.exerciseID)")
+                    Text("Next: \(exerciseName(block.exerciseID))")
                         .lineLimit(1)
                 }
             }
@@ -1022,7 +1029,7 @@ struct ActiveWorkoutView: View {
             BigNumber(text: leadInSeconds.formatted())
                 .accessibilityLabel("\(leadInSeconds) seconds until the workout starts")
             if let first = engine.currentBlock {
-                Text(library.exercise(id: first.exerciseID)?.name ?? first.exerciseID)
+                Text(exerciseName(first.exerciseID))
                     .font(.headline)
                     .multilineTextAlignment(.center)
             }
@@ -1083,7 +1090,7 @@ struct ActiveWorkoutView: View {
         let command = WatchPhoneWorkout.Command.current(in: engine, workoutID: watchControls.workoutID)
         let working: Bool
         if case .working = engine.phase { working = true } else { working = false }
-        return WatchPhoneWorkout(exercise: exercise?.name ?? block.exerciseID,
+        return WatchPhoneWorkout(exercise: exerciseName(block.exerciseID),
                                  preparingSeconds: leadIn == nil ? nil : leadInSeconds,
                                  isPaused: engine.isPaused, command: command,
                                  reps: working && engine.currentSet.map({ needsRepEntry($0.target) }) == true ? reps : nil,
@@ -1225,7 +1232,7 @@ struct BigNumber: View {
 
 struct ExerciseHeader: View {
     let exercise: Exercise?
-    let fallbackName: String
+    let name: String
     let section: WorkoutSection
     let setNumber: Int
     let setCount: Int
@@ -1244,7 +1251,7 @@ struct ExerciseHeader: View {
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(DesignTokens.accent)
                 .accessibilityHidden(true)
-            Text(exercise?.name ?? fallbackName)
+            Text(name)
                 .font(DesignTokens.TypeStyle.hero)
                 .multilineTextAlignment(.center)
             Group {
@@ -1292,6 +1299,7 @@ extension WorkoutSection {
 struct WorkoutPreview: View {
     let plan: WorkoutPlan
     let library: ExerciseLibrary
+    let equipment: Set<Equipment>
     var soreSpotChanges: [SoreSpotSwap.Change] = []
     var lowImpactChanges: [LowImpact.Change] = []
     var spinalLoadChanges: [EquipmentPrescription.Change] = []
@@ -1339,7 +1347,13 @@ struct WorkoutPreview: View {
                     }
                 }
             }
-            if !equipmentCanStart || plan.totalSets == 0 {
+            let missingEchoEquipment = RogueEchoMachine.allCases.filter { machine in
+                !equipment.contains(machine.equipment) && plan.blocks.contains { $0.exerciseID == machine.exerciseID }
+            }
+            if !equipmentCanStart, !missingEchoEquipment.isEmpty {
+                let names = ListFormatter.localizedString(byJoining: missingEchoEquipment.map(\.exerciseName))
+                Text("This workout requires \(names). Choose a location with that equipment.")
+            } else if !equipmentCanStart || plan.totalSets == 0 {
                 Text("There are no eligible exercises for the main workout with these preferences and equipment.")
             }
             if !lowImpactChanges.isEmpty {
@@ -1467,6 +1481,7 @@ struct WorkoutSummaryView: View {
     var feedbackWorkoutID: UUID?
     var reviewTargets: WorkoutTargetReviewButton?
     var indoorBikeSummary: FitnessMachineSummary?
+    var indoorBikeName = "Air bike"
     var rogueMachineSummaries: [RogueEchoMachine: FitnessMachineSummary] = [:]
     let onDone: () -> Void
 
@@ -1515,7 +1530,7 @@ struct WorkoutSummaryView: View {
                 .padding(.horizontal, DesignTokens.spaceMD)
                 if let indoorBikeSummary {
                     VStack(spacing: DesignTokens.spaceSM) {
-                        Text("Air bike").font(.headline).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(LocalizedStringKey(indoorBikeName)).font(.headline).frame(maxWidth: .infinity, alignment: .leading)
                         FitnessMachineSummaryRows(summary: indoorBikeSummary, units: units)
                     }
                     .fmCard()

@@ -1700,9 +1700,6 @@
     "AI reply" : {
 
     },
-    "Air bike" : {
-
-    },
     "Align default fast with wake time" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -10909,6 +10906,9 @@
           }
         }
       }
+    },
+    "This workout requires %@. Choose a location with that equipment." : {
+
     },
     "This workout was deleted. Remove it from the rotation or add another workout." : {
 

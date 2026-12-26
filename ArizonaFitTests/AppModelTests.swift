@@ -28,7 +28,7 @@ final class AppModelTests: XCTestCase {
     func testOneOffExerciseUsesItsConfiguredTargetsAndEquipmentLocation() throws {
         let model = makeModel()
         XCTAssertTrue(model.training.updateProfile { $0.setEquipment([.rogueEchoBike], at: "home") })
-        var item = CustomItem(exerciseID: "air-bike", sets: 2, goal: .seconds(90), restSeconds: 30)
+        var item = CustomItem(exerciseID: RogueEchoMachine.bike.exerciseID, sets: 2, goal: .seconds(90), restSeconds: 30)
         item.targetHeartRateZone = 3
         item.targetRPEBySet = [0: 6, 1: 8]
 
@@ -37,7 +37,7 @@ final class AppModelTests: XCTestCase {
         let request = try XCTUnwrap(model.activeWorkout)
         let block = try XCTUnwrap(request.plan.blocks.first)
         XCTAssertEqual(request.plan.blocks.map(\.exerciseID), [item.exerciseID])
-        XCTAssertEqual(request.plan.title, "Rogue Echo Bike")
+        XCTAssertEqual(request.plan.title, "Echo Airbike")
         XCTAssertEqual(request.equipmentLocationID, "home")
         XCTAssertTrue(request.equipmentCanStart == true)
         XCTAssertEqual(block.sets.map(\.target), [.duration(seconds: 90), .duration(seconds: 90)])

@@ -10,13 +10,13 @@ final class IntentRouter: ObservableObject {
         case startTodaysWorkout
         case openTrainingReminder(sessionID: UUID?)
         case showToday
-        case draftPlan(SiriPlanRequest)
+        case draftTraining(SiriTrainingDraftRequest)
     }
 
     @Published var pending: Request?
 }
 
-struct SiriPlanRequest: Equatable, Identifiable {
+struct SiriTrainingDraftRequest: Equatable, Identifiable {
     let id = UUID()
     let instructions: String
     let locationIDs: Set<String>
@@ -24,9 +24,14 @@ struct SiriPlanRequest: Equatable, Identifiable {
     let trainingDaysPerWeek: Int?
     let minutesPerWorkout: Int?
     let profileGeneration: UUID
+    var mode: AITrainingDraft.Mode = .plan
+    var requiresZoneTwo = false
+    var requiresStrength = false
 
     var prompt: String {
         var constraints = [instructions]
+        if requiresZoneTwo { constraints.append("Include steady cardio with a Zone 2 heart-rate target.") }
+        if requiresStrength { constraints.append("Include strength exercises in the main workout.") }
         if let weeks { constraints.append("Plan duration: exactly \(weeks * 7) calendar days.") }
         if let trainingDaysPerWeek { constraints.append("Include exactly \(trainingDaysPerWeek) training weekdays.") }
         if let minutesPerWorkout { constraints.append("Keep every workout at or under about \(minutesPerWorkout) minutes, including rests.") }
@@ -34,13 +39,30 @@ struct SiriPlanRequest: Equatable, Identifiable {
     }
 
     func accepts(_ draft: AITrainingDraft) -> Bool {
-        guard let plan = draft.plan else { return false }
-        if let weeks, plan.duration.dayCount != weeks * 7 { return false }
-        if let trainingDaysPerWeek, plan.weekdays.count != trainingDaysPerWeek { return false }
+        switch mode {
+        case .workout:
+            guard draft.plan == nil, draft.workouts.count == 1, let workout = draft.workouts.first,
+                  let locationID = workout.equipmentLocationID, locationIDs.contains(locationID),
+                  acceptsWorkoutGoals(workout) else { return false }
+        case .plan:
+            guard let plan = draft.plan else { return false }
+            if let weeks, plan.duration.dayCount != weeks * 7 { return false }
+            if let trainingDaysPerWeek, plan.weekdays.count != trainingDaysPerWeek { return false }
+        }
         if let minutesPerWorkout {
             let limit = Double(minutesPerWorkout) * 60
             guard draft.workouts.allSatisfy({ WorkoutEstimate.seconds(for: $0.plan) <= limit }) else { return false }
         }
         return true
+    }
+
+    func acceptsWorkoutGoals(_ workout: CustomWorkout, library: ExerciseLibrary = .bundled) -> Bool {
+        let main = workout.items.filter { $0.resolvedSection == .main }
+        if requiresStrength, !main.contains(where: { library.exercise(id: $0.exerciseID)?.kind == .strength }) {
+            return false
+        }
+        return !requiresZoneTwo || main.contains { item in
+            item.targetHeartRateZone == ZoneTwo.zone && library.exercise(id: item.exerciseID)?.kind == .cardio
+        }
     }
 }

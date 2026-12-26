@@ -37,7 +37,8 @@ enum SoreSpot: String, Codable, CaseIterable, Hashable, Identifiable, Sendable {
 /// A rough guide, not a diagnosis: it errs toward swapping.
 enum JointLoad {
     static func spots(for exercise: Exercise) -> Set<SoreSpot> {
-        if let listed = table[exercise.id] { return listed }
+        let comparableID = RogueEchoMachine.forExercise(exercise.id)?.genericExerciseID ?? exercise.id
+        if let listed = table[comparableID] { return listed }
         switch exercise.pattern {
         case .push: return [.shoulder, .elbow]
         case .pull: return [.elbow, .shoulder]

@@ -207,7 +207,7 @@ final class HealthService: ObservableObject {
                 && plan.blocks[$0.position.block].section == .main
         }.map(\.exerciseID))
         guard main.count == 1, let exerciseID = main.first else { return nil }
-        switch exerciseID {
+        switch RogueEchoMachine.forExercise(exerciseID)?.genericExerciseID ?? exerciseID {
         case "stationary-bike", "air-bike": return .cycling
         case "rowing-machine": return .rowing
         case "ski-trainer": return .mixedCardio

@@ -73,7 +73,7 @@ struct ExerciseLibraryView: View {
             ExerciseDetailView(exercise: exercise, showsWeightFinder: true, showsReplacementSettings: true,
                                ownedEquipment: training.profile.equipment, showsWorkoutCreation: true)
         } label: {
-            ExerciseRow(exercise: exercise, ownedEquipment: training.profile.equipment)
+            ExerciseRow(exercise: exercise)
                 .labeledForMovement(training.profile.movementFlags(forExercise: exercise.id))
         }
     }
@@ -81,12 +81,11 @@ struct ExerciseLibraryView: View {
 
 struct ExerciseRow: View {
     let exercise: Exercise
-    var ownedEquipment: Set<Equipment> = []
 
     var body: some View {
         Label {
             VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
-                Text(exercise.displayName(with: ownedEquipment))
+                Text(exercise.name)
                 Text(exercise.subtitle)
                     .font(DesignTokens.TypeStyle.caption)
                     .foregroundStyle(.secondary)
@@ -186,7 +185,7 @@ struct ExerciseDetailView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle(exercise.displayName(with: ownedEquipment))
+        .navigationTitle(exercise.name)
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -201,7 +200,7 @@ private struct ExerciseWorkoutCreationLink: View {
         let location = profile.defaultEquipmentLocation
         Section {
             NavigationLink {
-                ExerciseSetupView(exercise: exercise, ownedEquipment: location.equipment, initialItem: startingItem(profile: profile),
+                ExerciseSetupView(exercise: exercise, initialItem: startingItem(profile: profile),
                                   action: .previewWorkout) { configured in
                     app.start(oneOff: configured, at: location.id)
                 }

@@ -6,7 +6,7 @@ import Foundation
 @AppIntent(.tool)
 struct TrainingEquipmentTool: AppIntent {
     static let title: LocalizedStringResource = "Look Up Training Equipment"
-    static let description = IntentDescription("Reads which workout equipment the current Arizona Fit profile has saved at each location. Use this before tailoring or drafting a plan. The result identifies the default location.")
+    static let description = IntentDescription("Reads the selected Arizona Fit equipment location, equipment saved at each location, eligible Zone 2 activities, and workout preferences such as training goal, duration, and movement settings. Call this before proposing or drafting a workout or plan.")
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @MainActor
@@ -15,15 +15,54 @@ struct TrainingEquipmentTool: AppIntent {
         guard !training.loadFailed, training.data.hasCompletedOnboarding else {
             return .result(value: String(localized: "Arizona Fit has no available training profile. Open Arizona Fit to finish setup."))
         }
-        let profile = training.profile
-        let inventory = profile.equipmentLocations.map { location in
-            let equipment = AITrainingDraft.equipmentDescription(location.equipment)
-            if location.id == profile.defaultEquipmentLocation.id {
-                return String(localized: "\(location.displayName) (default): \(equipment)")
-            }
-            return String(localized: "\(location.displayName): \(equipment)")
-        }.joined(separator: "\n")
-        return .result(value: inventory)
+        return .result(value: SiriTrainingLocations.draftingContext(training.profile))
+    }
+}
+
+@available(iOS 27.3, *)
+@AppIntent(.tool)
+struct DraftWorkoutTool: AppIntent {
+    static let title: LocalizedStringResource = "Draft a Workout"
+    static let description = IntentDescription("Creates one workout draft in Arizona Fit using the equipment location selected in the app. Use for a single session, including steady Zone 2 cardio. Opens the draft for review.")
+    static let supportedModes: IntentModes = .foreground(.immediate)
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+
+    @Parameter(title: "Workout request", description: "The workout goal and any preferences such as timing, exercise choices, or intensity.")
+    var request: String
+    @Parameter(title: "Maximum minutes", description: "The requested duration or time limit, including warm-up, rests, and cool-down.")
+    var minutes: Int?
+    @Parameter(title: "Zone 2", description: "Set true when the person explicitly requests steady Zone 2 cardio, including in a mixed workout.")
+    var zoneTwo: Bool?
+    @Parameter(title: "Strength", description: "Set true when the person explicitly requests strength exercises, including in a mixed workout.")
+    var strength: Bool?
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Draft a workout for \(\.$request)") {
+            \.$minutes
+            \.$zoneTwo
+            \.$strength
+        }
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let training = AppModel.shared.training
+        guard !training.loadFailed, training.data.hasCompletedOnboarding else {
+            return .result(dialog: "Finish setting up your profile in Arizona Fit to draft a workout.")
+        }
+        let instructions = request.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !instructions.isEmpty, instructions.count <= 2_000 else {
+            return .result(dialog: "Describe the workout in a short request with your goal and available time.")
+        }
+        guard minutes.map({ (1...240).contains($0) }) ?? true else {
+            return .result(dialog: "Choose a workout time from 1 to 240 minutes.")
+        }
+        let location = training.profile.defaultEquipmentLocation
+        IntentRouter.shared.pending = .draftTraining(SiriTrainingDraftRequest(instructions: instructions,
+            locationIDs: [location.id], weeks: nil, trainingDaysPerWeek: nil, minutesPerWorkout: minutes,
+            profileGeneration: training.generation, mode: .workout, requiresZoneTwo: zoneTwo == true,
+            requiresStrength: strength == true))
+        return .result(dialog: "Opening Arizona Fit to draft a workout with your equipment at \(location.displayName).")
     }
 }
 
@@ -73,7 +112,7 @@ struct DraftTrainingPlanTool: AppIntent {
         guard let selected = SiriTrainingLocations.resolve(locations ?? [], profile: training.profile) else {
             return .result(dialog: "I couldn’t match those equipment locations. Check their names in Arizona Fit and try again.")
         }
-        IntentRouter.shared.pending = .draftPlan(SiriPlanRequest(instructions: request,
+        IntentRouter.shared.pending = .draftTraining(SiriTrainingDraftRequest(instructions: request,
             locationIDs: Set(selected.map(\.id)), weeks: weeks, trainingDaysPerWeek: trainingDaysPerWeek,
             minutesPerWorkout: minutesPerWorkout, profileGeneration: training.generation))
         return .result(dialog: "Opening Arizona Fit to draft a plan for those locations.")

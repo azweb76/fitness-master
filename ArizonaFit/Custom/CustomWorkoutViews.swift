@@ -491,7 +491,7 @@ struct CustomWorkoutEditor: View {
     @ViewBuilder
     private func exerciseRow(_ item: CustomItem, grouped: Bool = false) -> some View {
         let row = CustomItemRow(item: item, exercise: library.exercise(id: item.exerciseID),
-                                units: training.profile.units, grouped: grouped, equipment: location?.equipment ?? [])
+                                units: training.profile.units, grouped: grouped)
         if editMode.isEditing {
             row
         } else {
@@ -596,7 +596,6 @@ private struct CustomItemRow: View {
     let exercise: Exercise?
     let units: UnitSystem
     let grouped: Bool
-    let equipment: Set<Equipment>
     var showsDisclosureIndicator = true
 
     var body: some View {
@@ -606,7 +605,7 @@ private struct CustomItemRow: View {
                 .foregroundStyle(DesignTokens.accent)
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
-                Text(exercise?.displayName(with: equipment) ?? item.exerciseID).font(.body.weight(.medium))
+                Text(exercise?.name ?? item.exerciseID).font(.body.weight(.medium))
                 Text(detail).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
@@ -731,7 +730,7 @@ private struct CustomItemSheet: View {
                     }
                 }
             }
-            .navigationTitle(exercise?.displayName(with: equipment) ?? "")
+            .navigationTitle(exercise?.name ?? "")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
@@ -872,7 +871,6 @@ struct CustomWorkoutDetailView: View {
         ExerciseLink(exerciseID: item.exerciseID) {
             CustomItemRow(item: item, exercise: ExerciseLibrary.bundled.exercise(id: item.exerciseID),
                           units: training.profile.units, grouped: grouped,
-                          equipment: training.profile.workoutEquipmentLocation(current.equipmentLocationID)?.equipment ?? [],
                           showsDisclosureIndicator: false)
                 .padding(.leading, grouped ? DesignTokens.spaceSM : 0)
         }

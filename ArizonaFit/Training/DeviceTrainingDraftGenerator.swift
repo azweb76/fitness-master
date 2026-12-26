@@ -41,9 +41,9 @@ private struct GeneratedTrainingWorkout {
 private struct GeneratedZoneTwoWorkout {
     @Guide(description: "Exercise number from the approved list marked Zone 2 eligible.")
     var exerciseNumber: Int
-    @Guide(description: "Total workout minutes, including warm-up and cool-down.")
+    @Guide(description: "Total workout minutes, including warm-up and cool-down.", .range(AITrainingDraft.ZoneTwoWorkout.minutesRange))
     var minutes: Int
-    @Guide(description: "Optional RPE from 1 to 10 for the steady portion.")
+    @Guide(description: "Optional RPE from 1 to 10 for the steady portion.", .range(PlannedSet.rpeRange))
     var rpe: Int?
 }
 
@@ -75,16 +75,23 @@ private struct GeneratedTrainingMovement {
 
 @available(iOS 27.3, *)
 struct DeviceTrainingDraftGenerator {
-    struct Result {
-        let draft: AITrainingDraft
-        let reply: String
-    }
-
     private let model = SystemLanguageModel.default
     private let library = ExerciseLibrary.bundled
     private let instructions = "Create a fitness draft for Arizona Fit. Follow the requested training goals and only use the listed locations and exercises."
 
-    func generate(request: SiriPlanRequest, profile: TrainingProfile, locations: [EquipmentLocation]) async throws -> Result {
+    func generate(request: SiriTrainingDraftRequest, profile: TrainingProfile,
+                  locations: [EquipmentLocation]) async throws -> AITrainingDraft {
+        if request.mode == .workout {
+            guard locations.count == 1, let location = locations.first else {
+                throw invalidDraft("Select one equipment location for the workout.")
+            }
+            let workout = try await workout(session: "workout", focus: request.instructions, key: "workout",
+                                            request: request, profile: profile, location: location)
+            let reply = AITrainingDraft.Reply(version: 1, workouts: [workout], plan: nil)
+            return try AITrainingDraft.validate(reply, mode: .workout, profile: profile,
+                                                allowedLocationIDs: request.locationIDs)
+        }
+
         let locationNames = locations.enumerated().map { index, location in
             "\(index + 1): \(location.displayName) — \(AITrainingDraft.equipmentDescription(location.equipment))"
         }.joined(separator: "\n")
@@ -94,6 +101,8 @@ struct DeviceTrainingDraftGenerator {
         Describe the second option in alternateFocus when applicable.
         Saved equipment locations:
         \(locationNames)
+        Saved training preferences (use when the request leaves a choice open):
+        \(SiriTrainingLocations.settingsSummary(profile))
 
         \(request.prompt)
         """
@@ -139,10 +148,10 @@ struct DeviceTrainingDraftGenerator {
         guard request.accepts(draft) else {
             throw invalidDraft("The draft doesn’t fit the requested plan length, training days, or workout time.")
         }
-        return Result(draft: draft, reply: String(decoding: try JSONEncoder().encode(reply), as: UTF8.self))
+        return draft
     }
 
-    private func valid(_ week: GeneratedTrainingWeek, request: SiriPlanRequest, locationCount: Int) -> Bool {
+    private func valid(_ week: GeneratedTrainingWeek, request: SiriTrainingDraftRequest, locationCount: Int) -> Bool {
         guard locationCount > 0 else { return false }
         let days = Set(week.days.map(\.weekday))
         return !week.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
@@ -151,41 +160,53 @@ struct DeviceTrainingDraftGenerator {
             week.days.allSatisfy { (1...7).contains($0.weekday) && (1...locationCount).contains($0.locationNumber) }
     }
 
-    private func workout(for day: GeneratedTrainingDay, request: SiriPlanRequest, profile: TrainingProfile,
+    private func workout(for day: GeneratedTrainingDay, request: SiriTrainingDraftRequest, profile: TrainingProfile,
                          location: EquipmentLocation, alternate: (focus: String, primary: AITrainingDraft.Workout)? = nil)
         async throws -> AITrainingDraft.Workout {
-        let allowed = library.exercises.filter {
-            AITrainingDraft.allows($0, at: location) && profile.movementFlags(forExercise: $0.id).isEmpty &&
-                JointLoad.spots(for: $0).isDisjoint(with: profile.soreSpots)
-        }
+        let weekday = AITrainingDraft.weekdays[day.weekday - 1]
+        let key = "day-\(day.weekday)" + (alternate == nil ? "" : "-alternate")
+        return try await workout(session: "\(weekday) workout", focus: alternate?.focus ?? day.focus, key: key,
+                                 request: request, profile: profile, location: location, alternate: alternate?.primary)
+    }
+
+    private func workout(session: String, focus: String, key: String, request: SiriTrainingDraftRequest,
+                         profile: TrainingProfile, location: EquipmentLocation,
+                         alternate: AITrainingDraft.Workout? = nil) async throws -> AITrainingDraft.Workout {
+        let allowed = AITrainingDraft.eligibleExercises(at: location, profile: profile, library: library)
         guard !allowed.isEmpty else { throw invalidDraft("No exercises match the equipment and movement preferences at a selected location.") }
-        let focus = alternate?.focus ?? day.focus
+        let useBlocks = request.requiresStrength || request.minutesPerWorkout.map {
+            $0 < AITrainingDraft.ZoneTwoWorkout.minutesRange.lowerBound
+        } == true
+        let format = useBlocks
+            ? "Use exercise blocks and omit zoneTwo. Set heartRateZone to 2 for requested steady Zone 2 cardio in the main section."
+            : "For steady cardio-only Zone 2, fill in zoneTwo and leave blocks empty. If strength is also requested, use blocks, omit zoneTwo, and set heartRateZone to 2 for the steady cardio block."
         let variation = alternate.map {
-            let movements = $0.primary.mainExerciseIDs.sorted().compactMap { library.exercise(id: $0)?.name }
+            let movements = $0.mainExerciseIDs.sorted().compactMap { library.exercise(id: $0)?.name }
             return "Build an alternate workout with the same goal and a distinct title. Vary the cardio format or change at least one of these main exercises: \(movements.joined(separator: ", "))."
         } ?? ""
         let prompt = """
-        Build only the \(AITrainingDraft.weekdays[day.weekday - 1]) workout for \(location.displayName).
+        Build only the \(session) for \(location.displayName).
         Focus: \(focus)
         \(variation)
         Available equipment: \(AITrainingDraft.equipmentDescription(location.equipment)).
+        Saved training preferences (use when the request leaves a choice open):
+        \(SiriTrainingLocations.settingsSummary(profile))
         Use only exercise numbers in the list below. If a requested exercise is unavailable, choose an eligible alternative for the same training purpose. Match reps or seconds. Include enough rest to fit the time limit.
         \(AITrainingDraft.cardioGuidance)
-        For the built-in Zone 2 workout fill in zoneTwo and leave blocks empty. Otherwise use blocks and omit zoneTwo.
+        \(format)
         \(AITrainingDraft.supersetGuidance)
         \(request.prompt)
         """
         let (exercises, catalogPrompt) = try await fittingCatalog(allowed, prompt: prompt, focus: focus)
-        let key = "day-\(day.weekday)" + (alternate == nil ? "" : "-alternate")
         let initial = try await respond(catalogPrompt, as: GeneratedTrainingWorkout.self)
         do {
             return try validatedWorkout(initial, key: key, exercises: exercises, location: location,
-                                        profile: profile, minutes: request.minutesPerWorkout)
-        } catch is AITrainingDraft.DraftError {
-            let retry = catalogPrompt + "\nKeep the workout short. Reduce rounds and use fewer blocks if needed. Use only exercise numbers shown above."
-            let shorter = try await respond(retry, as: GeneratedTrainingWorkout.self)
-            return try validatedWorkout(shorter, key: key, exercises: exercises, location: location,
-                                        profile: profile, minutes: request.minutesPerWorkout)
+                                        profile: profile, request: request)
+        } catch let error as AITrainingDraft.DraftError {
+            let retry = catalogPrompt + "\nCorrect this validation issue: \(error.message) Keep the workout within the requested time and use only the approved exercise numbers."
+            let corrected = try await respond(retry, as: GeneratedTrainingWorkout.self)
+            return try validatedWorkout(corrected, key: key, exercises: exercises, location: location,
+                                        profile: profile, request: request)
         }
     }
 
@@ -214,7 +235,7 @@ struct DeviceTrainingDraftGenerator {
 
     private func validatedWorkout(_ generated: GeneratedTrainingWorkout, key: String,
                                   exercises: [Exercise], location: EquipmentLocation,
-                                  profile: TrainingProfile, minutes: Int?) throws -> AITrainingDraft.Workout {
+                                  profile: TrainingProfile, request: SiriTrainingDraftRequest) throws -> AITrainingDraft.Workout {
         let blocks = try generated.blocks.map { block -> AITrainingDraft.Block in
             guard let section = WorkoutSection(rawValue: block.section), CustomItem.setRange.contains(block.rounds) else {
                 throw invalidDraft("A workout is missing a valid exercise section.")
@@ -246,8 +267,12 @@ struct DeviceTrainingDraftGenerator {
         let reply = AITrainingDraft.Reply(version: 1, workouts: [workout], plan: nil)
         let draft = try AITrainingDraft.validate(reply, mode: .workout, profile: profile,
                                                 allowedLocationIDs: [location.id])
-        if let minutes, let plan = draft.workouts.first?.plan, WorkoutEstimate.seconds(for: plan) > Double(minutes) * 60 {
+        if let minutes = request.minutesPerWorkout, let plan = draft.workouts.first?.plan,
+           WorkoutEstimate.seconds(for: plan) > Double(minutes) * 60 {
             throw invalidDraft("A workout exceeded the requested time, including rests.")
+        }
+        if request.mode == .workout, !request.accepts(draft) {
+            throw invalidDraft("Include each requested activity in the main workout. For a mixed session, use separate strength and steady Zone 2 cardio blocks.")
         }
         return workout
     }

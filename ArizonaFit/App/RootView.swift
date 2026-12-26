@@ -8,7 +8,7 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var intents = IntentRouter.shared
     @State private var showingFeedback = false
-    @State private var siriPlanRequest: SiriPlanRequest?
+    @State private var siriDraftRequest: SiriTrainingDraftRequest?
     @State private var sceneID = UUID()
     @AppStorage("hasSeenTour") private var hasSeenTour = false
 
@@ -36,8 +36,8 @@ struct RootView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .deviceDidShake)) { _ in showingFeedback = true }
         .sheet(isPresented: $showingFeedback) { FeedbackView() }
-        .sheet(item: $siriPlanRequest) { request in
-            AITrainingDraftView(mode: .plan, siriRequest: request)
+        .sheet(item: $siriDraftRequest) { request in
+            AITrainingDraftView(mode: request.mode, siriRequest: request)
         }
         .fullScreenCover(isPresented: Binding(
             get: { training.data.hasCompletedOnboarding && !hasSeenTour && app.workoutRecovery == .none &&
@@ -178,7 +178,7 @@ struct RootView: View {
             case .startTodaysWorkout: app.startTodaysWorkout()
             case .openTrainingReminder(let sessionID): app.startTodaysWorkout(matching: sessionID)
             case .showToday: app.selectedTab = .today
-            case .draftPlan(let request): siriPlanRequest = request
+            case .draftTraining(let request): siriDraftRequest = request
             }
         }
     }

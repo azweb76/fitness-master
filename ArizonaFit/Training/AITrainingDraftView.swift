@@ -26,7 +26,7 @@ struct AITrainingDraftView: View {
     }
 
     let mode: AITrainingDraft.Mode
-    var siriRequest: SiriPlanRequest? = nil
+    var siriRequest: SiriTrainingDraftRequest? = nil
 
     @EnvironmentObject private var training: TrainingStore
     @Environment(\.dismiss) private var dismiss
@@ -50,14 +50,24 @@ struct AITrainingDraftView: View {
     var body: some View {
         NavigationStack {
             Form {
-                if generating { ProgressView("Drafting your plan") }
-                if siriRequest != nil, attemptedGeneration != nil, !generating, draft == nil {
-                    Button("Try drafting again", systemImage: "arrow.clockwise") { generationAttempt += 1 }
+                if let siriRequest {
+                    Section {
+                        Text(siriRequest.instructions)
+                        ForEach(locations) { location in
+                            LabeledContent("Equipment location", value: location.displayName)
+                        }
+                        if generating || attemptedGeneration == nil {
+                            ProgressView(mode == .plan ? "Drafting your plan" : "Drafting your workout")
+                        } else if draft != nil {
+                            Button("Review draft", systemImage: "list.bullet.rectangle") { reviewing = true }
+                        } else {
+                            Button("Try drafting again", systemImage: "arrow.clockwise") { generationAttempt += 1 }
+                        }
+                    }
+                } else {
+                    requestSection
+                    replySection
                 }
-                requestSection
-                    .disabled(generating)
-                replySection
-                    .disabled(generating)
             }
             .navigationTitle(mode == .plan ? "AI Plan Draft" : "AI Workout Draft")
             .navigationBarTitleDisplayMode(.inline)
@@ -68,7 +78,6 @@ struct AITrainingDraftView: View {
                 guard generation == nil else { return }
                 generation = siriRequest?.profileGeneration ?? training.generation
                 selectedLocations = siriRequest?.locationIDs ?? [training.profile.defaultEquipmentLocation.id]
-                request = siriRequest?.prompt ?? ""
             }
             .task(id: generationAttempt) {
                 guard attemptedGeneration != generationAttempt,
@@ -160,7 +169,7 @@ struct AITrainingDraftView: View {
     }
 
     @available(iOS 27.3, *)
-    private func generate(_ request: SiriPlanRequest) async {
+    private func generate(_ request: SiriTrainingDraftRequest) async {
         guard !training.loadFailed, request.profileGeneration == training.generation else {
             error = String(localized: "The active profile changed. Open a new AI draft for this profile.")
             return
@@ -172,7 +181,7 @@ struct AITrainingDraftView: View {
             return
         }
         guard SystemLanguageModel.default.isAvailable else {
-            error = String(localized: "Apple Intelligence is unavailable. You can still copy the prompt and paste in an AI reply.")
+            error = String(localized: "Apple Intelligence is unavailable. Check it in Settings, then try drafting again.")
             return
         }
         generating = true
@@ -185,12 +194,11 @@ struct AITrainingDraftView: View {
                 error = String(localized: "Your profile or equipment changed. Start a new draft.")
                 return
             }
-            draft = generated.draft
-            reply = generated.reply
+            draft = generated
             reviewing = true
         } catch is CancellationError {
         } catch let failure as AITrainingDraft.DraftError {
-            DiagnosticLog.shared.record("siri plan: draft validation failed")
+            DiagnosticLog.shared.record("siri training draft: validation failed")
             error = failure.localizedDescription
         } catch let failure as LanguageModelError {
             let message: LocalizedStringResource
@@ -198,25 +206,25 @@ struct AITrainingDraftView: View {
             switch failure {
             case .contextSizeExceeded:
                 reason = "context size"
-                message = "The request is too large for Apple Intelligence. Try a shorter plan request."
+                message = "The request is too large for Apple Intelligence. Try a shorter request with Siri."
             case .rateLimited, .timeout:
                 reason = "rate limit or timeout"
                 message = "Apple Intelligence couldn’t finish the draft right now. Try drafting again."
             case .unsupportedLanguageOrLocale:
                 reason = "language unavailable"
-                message = "Apple Intelligence couldn’t draft in this language. Try a supported language or copy the prompt."
+                message = "Apple Intelligence couldn’t draft in this language. Try a supported language."
             case .guardrailViolation, .refusal:
                 reason = "model declined"
-                message = "Apple Intelligence declined the request. Try describing the training goal, days, and equipment locations."
+                message = "Apple Intelligence declined the request. Try describing the training goal and available time."
             default:
                 reason = "model request failed"
-                message = "Apple Intelligence couldn’t finish the draft. Try again or copy the prompt."
+                message = "Apple Intelligence couldn’t finish the draft. Try drafting again."
             }
-            DiagnosticLog.shared.record("siri plan: \(reason)")
+            DiagnosticLog.shared.record("siri training draft: \(reason)")
             error = String(localized: message)
         } catch {
-            DiagnosticLog.shared.record("siri plan: structured generation failed")
-            self.error = String(localized: "Apple Intelligence couldn’t finish the draft. Try again or copy the prompt.")
+            DiagnosticLog.shared.record("siri training draft: generation failed")
+            self.error = String(localized: "Apple Intelligence couldn’t finish the draft. Try drafting again.")
         }
     }
 
@@ -228,10 +236,6 @@ struct AITrainingDraftView: View {
         do {
             let parsed = try AITrainingDraft.parse(reply, mode: mode, profile: training.profile,
                                                    allowedLocationIDs: Set(locations.map(\.id)))
-            if let siriRequest, !siriRequest.accepts(parsed) {
-                error = String(localized: "The draft doesn’t fit the requested number of weeks, training days, or workout time.")
-                return
-            }
             draft = parsed
             reviewing = true
         } catch {
@@ -267,8 +271,9 @@ private struct AITrainingDraftReview: View {
                 }
             }
             ForEach(draft.workouts) { workout in
+                let location = training.profile.workoutEquipmentLocation(workout.equipmentLocationID)
                 Section {
-                    if let location = training.profile.workoutEquipmentLocation(workout.equipmentLocationID) {
+                    if let location {
                         LabeledContent("Location", value: location.displayName)
                     }
                     ForEach(workout.exerciseBlocks) { block in
@@ -277,7 +282,8 @@ private struct AITrainingDraftReview: View {
                                 .font(.subheadline)
                         }
                         ForEach(block.items) { item in
-                            let name = ExerciseLibrary.bundled.exercise(id: item.exerciseID)?.name ?? item.exerciseID
+                            let exercise = ExerciseLibrary.bundled.exercise(id: item.exerciseID)
+                            let name = exercise?.name ?? item.exerciseID
                             VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                                 LabeledContent(name, value: "\(item.sets) × \(ActiveWorkoutView.describe(item.target))")
                                 if ExerciseLibrary.bundled.exercise(id: item.exerciseID)?.kind == .cardio,

@@ -5,11 +5,16 @@ final class EquipmentLocationTests: XCTestCase {
     func testRogueEquipmentEnablesItsExerciseAndRequiresItsMonitorOnlyAtThatLocation() throws {
         for machine in RogueEchoMachine.allCases {
             let exercise = try XCTUnwrap(ExerciseLibrary.bundled.exercise(id: machine.exerciseID))
+            let generic = try XCTUnwrap(ExerciseLibrary.bundled.exercise(id: machine.genericExerciseID))
             let location = EquipmentLocation(id: "gym", name: "", equipment: [machine.equipment])
+            XCTAssertEqual(exercise.name, machine.exerciseName)
             XCTAssertTrue(exercise.isAvailable(with: location.equipment))
+            XCTAssertFalse(exercise.isAvailable(with: generic.equipment))
+            XCTAssertFalse(generic.isAvailable(with: location.equipment))
             XCTAssertTrue(AITrainingDraft.allows(exercise, at: location))
             XCTAssertEqual(RogueEchoMachine.required(for: exercise.id, equipment: location.equipment), machine)
-            XCTAssertNil(RogueEchoMachine.required(for: exercise.id, equipment: [machine.genericEquipment]))
+            XCTAssertNil(RogueEchoMachine.required(for: generic.id, equipment: location.equipment))
+            XCTAssertNil(RogueEchoMachine.required(for: exercise.id, equipment: generic.equipment))
         }
     }
 
@@ -22,12 +27,35 @@ final class EquipmentLocationTests: XCTestCase {
 
         for machine in RogueEchoMachine.allCases {
             let exercise = try XCTUnwrap(ExerciseLibrary.bundled.exercise(id: machine.exerciseID))
-            let name = machine.equipment.displayName
-            XCTAssertEqual(exercise.displayName(with: profile.equipment), name)
-            XCTAssertEqual(exercise.displayName(with: [machine.genericEquipment]), exercise.name)
-            XCTAssertEqual(ExerciseFilter(search: name, myEquipmentOnly: true).results(equipment: profile.equipment).first?.id,
+            XCTAssertEqual(ExerciseFilter(search: exercise.name, myEquipmentOnly: true).results(equipment: profile.equipment).first?.id,
                            machine.exerciseID)
         }
+    }
+
+    func testSavedEchoExercisesKeepTheirIdentityThroughPreparationAndRecording() throws {
+        let machines = RogueEchoMachine.allCases
+        let equipment = Set(machines.map(\.equipment))
+        let profile = TrainingProfile(equipment: equipment)
+        let items = machines.map { CustomItem(exerciseID: $0.exerciseID, sets: 1, goal: .seconds(30), restSeconds: 0) }
+        let workout = CustomWorkout(name: "Echo intervals", items: items, equipmentLocationID: "home", kind: .hiit)
+        let saved = try JSONDecoder().decode(CustomWorkout.self, from: JSONEncoder().encode(workout))
+        XCTAssertEqual(saved.items.map(\.exerciseID), machines.map(\.exerciseID))
+
+        let ready = EquipmentPrescription(plan: saved.plan, targets: nil, profile: profile, equipment: equipment)
+        XCTAssertTrue(ready.canStart)
+        XCTAssertEqual(ready.plan.blocks.map(\.exerciseID), machines.map(\.exerciseID))
+        var engine = WorkoutEngine(plan: ready.plan)
+        let now = Date()
+        engine.start(at: now)
+        engine.skipSet(at: now)
+        XCTAssertEqual(engine.log.first?.exerciseID, machines.first?.exerciseID)
+
+        let genericEquipment = try Set(machines.flatMap { machine in
+            try XCTUnwrap(ExerciseLibrary.bundled.exercise(id: machine.genericExerciseID)).equipment
+        })
+        let unavailable = EquipmentPrescription(plan: saved.plan, targets: nil, profile: profile, equipment: genericEquipment)
+        XCTAssertFalse(unavailable.canStart)
+        XCTAssertEqual(unavailable.plan.blocks.map(\.exerciseID), machines.map(\.exerciseID))
     }
 
     func testLegacyEquipmentMigratesToHomeAndSurvivesRoundTrip() throws {

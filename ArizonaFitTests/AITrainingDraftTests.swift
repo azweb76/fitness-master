@@ -36,20 +36,86 @@ final class AITrainingDraftTests: XCTestCase {
         let draft = try AITrainingDraft.parse(planReply, mode: .plan, profile: profile,
                                               allowedLocationIDs: ["home", "gym"])
         let generation = UUID()
-        let request = SiriPlanRequest(instructions: "Plan strength training", locationIDs: ["home", "gym"],
+        let request = SiriTrainingDraftRequest(instructions: "Plan strength training", locationIDs: ["home", "gym"],
                                       weeks: 4, trainingDaysPerWeek: 1, minutesPerWorkout: 20,
                                       profileGeneration: generation)
         XCTAssertTrue(request.accepts(draft))
         XCTAssertTrue(request.prompt.contains("28 calendar days"))
 
-        let tooShort = SiriPlanRequest(instructions: "", locationIDs: ["home", "gym"],
+        let tooShort = SiriTrainingDraftRequest(instructions: "", locationIDs: ["home", "gym"],
                                        weeks: 4, trainingDaysPerWeek: 1, minutesPerWorkout: 1,
                                        profileGeneration: generation)
         XCTAssertFalse(tooShort.accepts(draft))
-        let wrongDays = SiriPlanRequest(instructions: "", locationIDs: ["home", "gym"],
+        let wrongDays = SiriTrainingDraftRequest(instructions: "", locationIDs: ["home", "gym"],
                                         weeks: 4, trainingDaysPerWeek: 2, minutesPerWorkout: 20,
                                         profileGeneration: generation)
         XCTAssertFalse(wrongDays.accepts(draft))
+    }
+
+    func testSiriSingleWorkoutRequiresSelectedLocationAndRequestedZone() throws {
+        let request = SiriTrainingDraftRequest(instructions: "Draft a Zone 2 workout", locationIDs: ["gym"],
+                                               weeks: nil, trainingDaysPerWeek: nil, minutesPerWorkout: 25,
+                                               profileGeneration: UUID(), mode: .workout, requiresZoneTwo: true)
+        let reply = """
+        {"version":1,"workouts":[{"key":"ride","name":"Steady ride","locationID":"gym","blocks":[],
+          "zoneTwo":{"exerciseID":"air-bike","minutes":25}}]}
+        """
+        let draft = try AITrainingDraft.parse(reply, mode: .workout, profile: profile, allowedLocationIDs: ["gym"])
+        XCTAssertTrue(request.accepts(draft))
+
+        let workout = try XCTUnwrap(draft.workouts.first)
+        var changed = workout
+        changed.equipmentLocationID = "home"
+        XCTAssertFalse(request.accepts(.init(workouts: [changed], plan: nil)))
+        changed = workout
+        changed.items = changed.items.map { item in
+            var item = item
+            item.targetHeartRateZone = nil
+            return item
+        }
+        XCTAssertFalse(request.accepts(.init(workouts: [changed], plan: nil)))
+        XCTAssertFalse(request.accepts(.init(workouts: [workout, workout], plan: nil)))
+    }
+
+    func testSiriMixedWorkoutCanIncludeZoneTwoWithinShortTimeLimit() throws {
+        let request = SiriTrainingDraftRequest(instructions: "Short strength and Zone 2 cardio", locationIDs: ["gym"],
+                                               weeks: nil, trainingDaysPerWeek: nil, minutesPerWorkout: 10,
+                                               profileGeneration: UUID(), mode: .workout,
+                                               requiresZoneTwo: true, requiresStrength: true)
+        let reply = """
+        {"version":1,"workouts":[{"key":"mix","name":"Push and ride","locationID":"gym","blocks":[
+          {"section":"main","rounds":1,"restSeconds":30,"superset":false,
+           "exercises":[{"id":"push-up","reps":8}]},
+          {"section":"main","rounds":1,"restSeconds":0,"superset":false,
+           "exercises":[{"id":"air-bike","seconds":480,"heartRateZone":2}]}]}]}
+        """
+        let draft = try AITrainingDraft.parse(reply, mode: .workout, profile: profile, allowedLocationIDs: ["gym"])
+        XCTAssertTrue(request.accepts(draft))
+
+        var cardioOnly = try XCTUnwrap(draft.workouts.first)
+        cardioOnly.items.removeAll { $0.exerciseID == "push-up" }
+        XCTAssertFalse(request.accepts(.init(workouts: [cardioOnly], plan: nil)))
+    }
+
+    func testSiriContextIncludesSelectedInventoryAndTrainingSettings() throws {
+        var profile = profile
+        profile.setDefaultEquipmentLocation("gym")
+        profile.setEquipment([.rogueEchoBike], at: "gym")
+        profile.lowImpact = true
+        profile.planMinutes = 25
+        profile.goal = .endurance
+        let summary = SiriTrainingLocations.draftingContext(profile)
+        XCTAssertTrue(summary.contains("Selected equipment location: \(profile.defaultEquipmentLocation.displayName)"))
+        XCTAssertTrue(summary.contains("Eligible Zone 2 activities:"))
+        let gymSummary = try XCTUnwrap(summary.split(separator: "\n").first { $0.hasPrefix("Gym:") })
+        let eligibleActivities = try XCTUnwrap(gymSummary.components(separatedBy: "Eligible Zone 2 activities:").last)
+        XCTAssertTrue(eligibleActivities.contains(RogueEchoMachine.bike.exerciseName))
+        XCTAssertTrue(summary.contains("Preferred workout length: 25 minutes"))
+        XCTAssertTrue(summary.contains("Low impact only: on"))
+        XCTAssertTrue(summary.contains(profile.goal.title))
+        let exercises = AITrainingDraft.eligibleExercises(at: profile.defaultEquipmentLocation, profile: profile)
+        XCTAssertTrue(exercises.contains { $0.id == RogueEchoMachine.bike.exerciseID })
+        XCTAssertFalse(exercises.contains { $0.id == ExerciseLibrary.ID.easyRun })
     }
 
     func testFencedPlanImportsRotationLocationAndSupersetTargets() throws {

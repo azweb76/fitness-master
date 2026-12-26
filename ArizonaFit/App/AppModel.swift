@@ -340,7 +340,7 @@ final class AppModel: ObservableObject {
         guard canStartWorkout, let location = training.profile.equipmentLocation(locationID),
               let exercise = ExerciseLibrary.bundled.exercise(id: item.exerciseID),
               exercise.isAvailable(with: location.equipment) else { return }
-        let plan = CustomWorkout(name: exercise.displayName(with: location.equipment), items: [item]).plan
+        let plan = CustomWorkout(name: exercise.name, items: [item]).plan
         presentEquipmentWorkout(ActiveWorkoutRequest(plan: plan, kind: exercise.kind == .cardio ? .cardio : nil,
                                                      prefersSavedInputs: true, equipmentLocationID: locationID))
     }

@@ -75,11 +75,7 @@ enum Equipment: String, Codable, CaseIterable, Hashable, Sendable {
     }
 
     static func missing(_ required: Set<Equipment>, from owned: Set<Equipment>) -> Set<Equipment> {
-        var missing = required.subtracting(owned)
-        for machine in RogueEchoMachine.allCases where owned.contains(machine.equipment) {
-            missing.remove(machine.genericEquipment)
-        }
-        return missing
+        required.subtracting(owned)
     }
 }
 
@@ -127,10 +123,6 @@ struct Exercise: Identifiable, Codable, Hashable, Sendable {
     let defaultRestSeconds: Int
 
     var isBodyweight: Bool { equipment.isEmpty }
-
-    func displayName(with owned: Set<Equipment>) -> String {
-        RogueEchoMachine.required(for: id, equipment: owned)?.equipment.displayName ?? name
-    }
 
     /// True when everything this exercise needs is in `owned`.
     func isAvailable(with owned: Set<Equipment>) -> Bool {

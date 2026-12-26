@@ -2,7 +2,7 @@ import Foundation
 
 /// A provider-independent exchange format. Parsed data becomes new local objects, with fresh IDs.
 struct AITrainingDraft {
-    enum Mode {
+    enum Mode: Equatable, Sendable {
         case workout
         case plan
     }
@@ -79,6 +79,14 @@ struct AITrainingDraft {
 
     static func allows(_ exercise: Exercise, at location: EquipmentLocation) -> Bool {
         Equipment.missing(requiredEquipment(for: exercise), from: location.equipment).isEmpty
+    }
+
+    static func eligibleExercises(at location: EquipmentLocation, profile: TrainingProfile,
+                                  library: ExerciseLibrary = .bundled) -> [Exercise] {
+        library.exercises.filter {
+            allows($0, at: location) && profile.movementFlags(forExercise: $0.id).isEmpty &&
+                JointLoad.spots(for: $0).isDisjoint(with: profile.soreSpots)
+        }
     }
 
     static func equipmentDescription(_ inventory: Set<Equipment>) -> String {
@@ -221,11 +229,19 @@ struct AITrainingDraft {
                 throw DraftError(message: String(localized: "\(name) uses a location that wasn’t selected."))
             }
             if let recipe = definition.zoneTwo {
-                guard definition.blocks.isEmpty, ZoneTwoWorkout.minutesRange.contains(recipe.minutes),
-                      ZoneTwo.candidates.contains(recipe.exerciseID),
-                      let exercise = library.exercise(id: recipe.exerciseID), allows(exercise, at: location),
-                      recipe.rpe.map(PlannedSet.rpeRange.contains) ?? true else {
-                    throw DraftError(message: String(localized: "Check the activity, duration, and effort for \(name)’s Zone 2 workout."))
+                guard definition.blocks.isEmpty else {
+                    throw DraftError(message: String(localized: "Use exercise blocks for mixed strength and Zone 2 cardio."))
+                }
+                let range = ZoneTwoWorkout.minutesRange
+                guard range.contains(recipe.minutes) else {
+                    throw DraftError(message: String(localized: "Built-in Zone 2 workouts need \(range.lowerBound)–\(range.upperBound) total minutes. Use a cardio block for shorter sessions."))
+                }
+                guard ZoneTwo.candidates.contains(recipe.exerciseID), let exercise = library.exercise(id: recipe.exerciseID),
+                      allows(exercise, at: location) else {
+                    throw DraftError(message: String(localized: "Choose a Zone 2 activity available at \(location.displayName)."))
+                }
+                guard recipe.rpe.map(PlannedSet.rpeRange.contains) ?? true else {
+                    throw DraftError(message: String(localized: "Zone 2 effort must be a number from 1 to 10, or left unset."))
                 }
                 let plan = ZoneTwo.make(exerciseID: recipe.exerciseID, minutes: recipe.minutes,
                                         library: library, exactDuration: true)

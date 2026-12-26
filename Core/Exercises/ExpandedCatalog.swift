@@ -10,7 +10,18 @@ struct CatalogEntry: Sendable {
 }
 
 enum ExpandedCatalog {
-    static let entries: [CatalogEntry] = dumbbell + barbell + kettlebell + bands + gym + bar + bodyweight + cardio
+    static let entries: [CatalogEntry] = dumbbell + barbell + kettlebell + bands + gym + bar + bodyweight + cardio + echoCardio
+
+    private static let echoCardio: [CatalogEntry] = RogueEchoMachine.allCases.compactMap { machine in
+        guard let entry = cardio.first(where: { $0.exercise.id == machine.genericExerciseID }) else { return nil }
+        let exercise = entry.exercise
+        return CatalogEntry(
+            exercise: Exercise(id: machine.exerciseID, name: machine.exerciseName, symbol: exercise.symbol,
+                               kind: exercise.kind, pattern: exercise.pattern, equipment: [machine.equipment],
+                               metric: exercise.metric, isWeighted: exercise.isWeighted, cues: exercise.cues,
+                               defaultRestSeconds: exercise.defaultRestSeconds),
+            muscles: entry.muscles, guide: entry.guide)
+    }
 
     static let exercises: [Exercise] = entries.map(\.exercise)
     static let muscles: [String: [Muscle: Double]] = Dictionary(entries.map { ($0.exercise.id, $0.muscles) },

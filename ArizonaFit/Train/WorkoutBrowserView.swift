@@ -42,7 +42,7 @@ struct WorkoutBrowserView: View {
                             ExerciseDetailView(exercise: exercise, showsWeightFinder: true, showsReplacementSettings: true,
                                                ownedEquipment: training.profile.equipment, showsWorkoutCreation: true)
                         } label: {
-                            ExerciseRow(exercise: exercise, ownedEquipment: training.profile.equipment)
+                            ExerciseRow(exercise: exercise)
                                 .labeledForMovement(training.profile.movementFlags(forExercise: exercise.id))
                         }
                     }

@@ -126,7 +126,8 @@ enum CustomTemplates {
         CustomTemplate(id: "hiit", name: "HIIT", symbol: "figure.highintensity.intervaltraining",
                        summary: "Timed cardio intervals",
                        slots: warmUp + [
-                           .init(choices: ["air-bike", "rowing-machine", "ski-trainer", "stationary-bike", "elliptical",
+                           .init(choices: [RogueEchoMachine.bike.exerciseID, RogueEchoMachine.rower.exerciseID,
+                                           RogueEchoMachine.ski.exerciseID, "air-bike", "rowing-machine", "ski-trainer", "stationary-bike", "elliptical",
                                            "treadmill-run", "high-knees", "step-jacks"], sets: 6, seconds: 30, restSeconds: 60)
                        ] + coolDown, kind: .hiit),
         CustomTemplate(id: "core", name: "Core", symbol: "figure.core.training",

@@ -17,6 +17,17 @@ struct EquipmentPrescription {
     init(plan original: WorkoutPlan, targets: ProgramWorkoutTargets?, profile: TrainingProfile,
          equipment: Set<Equipment>, indoors: Bool = false, familiar: Set<String> = [],
          library: ExerciseLibrary = .bundled) {
+        if original.blocks.contains(where: { block in
+            guard let machine = RogueEchoMachine.forExercise(block.exerciseID) else { return false }
+            return !equipment.contains(machine.equipment)
+        }) {
+            plan = original
+            self.targets = targets
+            soreSpotChanges = []
+            spinalLoadChanges = []
+            lowImpactChanges = []
+            return
+        }
         let restored = original.restoringOriginalMovements(library: library)
         let preferred = ExerciseReplacementMode.applySaved(to: restored, profile: profile, equipment: equipment,
                                                            library: library)

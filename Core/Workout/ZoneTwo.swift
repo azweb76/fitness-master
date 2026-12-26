@@ -22,6 +22,7 @@ enum ZoneTwo {
         ExerciseLibrary.ID.briskWalk, "hike", "bike-ride", ExerciseLibrary.ID.easyRun,
         OutdoorCardio.treadmillWalk, OutdoorCardio.treadmillRun, "stationary-bike", "air-bike",
         "elliptical", "rowing-machine", "ski-trainer", OutdoorCardio.indoorWalk,
+        RogueEchoMachine.bike.exerciseID, RogueEchoMachine.rower.exerciseID, RogueEchoMachine.ski.exerciseID,
     ]
 
     /// The activities available with the equipment at the workout location.

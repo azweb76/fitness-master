@@ -48,7 +48,7 @@ private struct TodayQuickLogView: View {
                     Button {
                         self.exercise = nil
                     } label: {
-                        let name = exercise.displayName(with: training.profile.equipment)
+                        let name = exercise.name
                         LabeledContent("Exercise", value: String(localized: String.LocalizationValue(name)))
                     }
                 } else {
@@ -110,7 +110,7 @@ private struct TodayQuickLogView: View {
                     self.exercise = exercise
                     searchFocused = false
                 } label: {
-                    ExerciseRow(exercise: exercise, ownedEquipment: training.profile.equipment)
+                    ExerciseRow(exercise: exercise)
                 }
                 .foregroundStyle(.primary)
             }

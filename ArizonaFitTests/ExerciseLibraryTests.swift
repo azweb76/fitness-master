@@ -165,6 +165,7 @@ final class ExerciseGroupingTests: XCTestCase {
         XCTAssertTrue(groups[2].exercises.contains { $0.id == "barbell-curl" })
         XCTAssertEqual(Set(groups.first { $0.group == .cardioMachines }?.exercises.map(\.id) ?? []),
                        ["stationary-bike", "air-bike", "rowing-machine", "ski-trainer",
+                        RogueEchoMachine.bike.exerciseID, RogueEchoMachine.ski.exerciseID, RogueEchoMachine.rower.exerciseID,
                         OutdoorCardio.treadmillWalk, OutdoorCardio.treadmillRun, "elliptical", "stair-climber"])
         XCTAssertTrue(groups.first { $0.group == .barbell }?.exercises.contains { $0.id == "barbell-deadlift" } == true)
         XCTAssertTrue(groups.first { $0.group == .strengthMachines }?.exercises.contains { $0.id == "leg-press" } == true)

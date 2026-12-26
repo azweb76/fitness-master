@@ -80,10 +80,10 @@ struct ExercisePicker: View {
                 }
             }
             .navigationDestination(item: $showingDetails) { exercise in
-                ExerciseSetupView(exercise: exercise, ownedEquipment: equipment, initialItem: startingItem(exercise),
+                ExerciseSetupView(exercise: exercise, initialItem: startingItem(exercise),
                                   action: replacing == nil ? .add : .replace, usesSupersetRounds: replacingInSuperset,
                                   isFavorite: favorites.contains(exercise.id), toggleFavorite: { toggleFavorite(exercise.id) }) { item in
-                    add(item, name: exercise.displayName(with: equipment))
+                    add(item, name: exercise.name)
                 }
             }
             .safeAreaInset(edge: .bottom) {
@@ -215,13 +215,13 @@ struct ExercisePicker: View {
     // MARK: Rows
 
     private func row(_ exercise: Exercise) -> some View {
-        let name = exercise.displayName(with: equipment)
+        let name = exercise.name
         return HStack(spacing: DesignTokens.spaceSM) {
             Button {
                 add(startingItem(exercise), name: name)
             } label: {
                 HStack {
-                    ExerciseRow(exercise: exercise, ownedEquipment: equipment)
+                    ExerciseRow(exercise: exercise)
                         .labeledForMovement(training.profile.movementFlags(forExercise: exercise.id))
                     Spacer()
                     if favorites.contains(exercise.id) {
@@ -291,7 +291,6 @@ struct ExerciseSetupView: View {
     }
 
     let exercise: Exercise
-    let ownedEquipment: Set<Equipment>
     let initialItem: CustomItem
     let action: Action
     var usesSupersetRounds = false
@@ -392,7 +391,7 @@ struct ExerciseSetupView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle(exercise.displayName(with: ownedEquipment))
+        .navigationTitle(exercise.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {

@@ -70,6 +70,9 @@ enum ExerciseMatcher {
         "stationary-bike": ["spinbike", "exercisebike"],
         "air-bike": ["fanbike"],
         "ski-trainer": ["skierg"],
+        RogueEchoMachine.bike.exerciseID: ["rogueechobike", "rogueechoairbike", "echobike"],
+        RogueEchoMachine.rower.exerciseID: ["rogueechorower"],
+        RogueEchoMachine.ski.exerciseID: ["rogueechoski", "rogueechoskitrainer", "echoski"],
     ]
 
     static func normalize(_ text: String) -> String {
@@ -82,11 +85,11 @@ enum ExerciseMatcher {
     }
 
     /// Best matches first: exact name or alias, then contains.
-    static func matches(_ query: String, in library: ExerciseLibrary = .bundled, equipment: Set<Equipment> = []) -> [Exercise] {
+    static func matches(_ query: String, in library: ExerciseLibrary = .bundled) -> [Exercise] {
         let q = normalize(query)
         guard !q.isEmpty else { return [] }
         func terms(_ exercise: Exercise) -> [String] {
-            [exercise.name, exercise.displayName(with: equipment), exercise.id].map(normalize)
+            [exercise.name, exercise.id].map(normalize)
                 + (aliases[exercise.id] ?? []).map(normalize)
         }
         let exact = library.exercises.filter { terms($0).contains(q) }
