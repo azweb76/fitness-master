@@ -1,6 +1,6 @@
 import Foundation
 
-/// Bike, rower or ski trainer: travel a map of ten courses, each longer than the last and through its own landscape.
+/// Travel a map of 36 courses through twelve lands, each longer than the last. Some you ride, some you row and some you ski.
 /// Sprints, lanterns and chases along the way are worth relics.
 struct ExpeditionGame: PowerGame {
     struct Challenge: Hashable, Sendable {
@@ -11,7 +11,6 @@ struct ExpeditionGame: PowerGame {
         static let needed = 6
         /// How close to the target a lantern needs, as a share of steady power.
         static let tolerance = 0.18
-        static let chaseSeconds: TimeInterval = 14
         static let startingGap = 12.0
 
         let kind: ChallengeKind
@@ -23,13 +22,11 @@ struct ExpeditionGame: PowerGame {
         fileprivate(set) var lit: [Bool] = []
         /// Metres between you and whatever is chasing you.
         fileprivate(set) var gap = Self.startingGap
-        fileprivate(set) var age: TimeInterval = 0
         fileprivate(set) var isAnnounced = false
 
         var end: Double { start + length }
         var spacing: Double { length / Double(Self.marks) }
         var litCount: Int { lit.filter { $0 }.count }
-        var secondsLeft: Double { max(Self.chaseSeconds - age, 0) }
         var isWon: Bool { if case .won = state { true } else { false } }
 
         /// Where a mark stands along the course.
@@ -44,13 +41,15 @@ struct ExpeditionGame: PowerGame {
     }
 
     enum Star: Int, Codable, CaseIterable, Hashable, Sendable {
-        case finish, relics, time
+        case finish, relics, power
     }
 
     /// A challenge is announced this long before it starts, so there's time to speed up.
     static let notice: TimeInterval = 5
     static let boostSeconds: TimeInterval = 5
     static let stumbleSeconds: TimeInterval = 3
+    /// The average that wins the power star, as a share of steady power.
+    static let powerStar = 0.85
 
     let configuration: GameConfiguration
     let level: ExpeditionLevel
@@ -61,6 +60,8 @@ struct ExpeditionGame: PowerGame {
     var events: [GameEvent] = []
     private(set) var distance = 0.0
     private(set) var speed = 0.0
+    /// Average over the whole trip so far, pauses for breath included.
+    private(set) var averageWatts = 0.0
     private(set) var challenges: [Challenge]
     /// Counts pulls; the fraction is where the handle is.
     private(set) var strokes = 0.0
@@ -72,15 +73,15 @@ struct ExpeditionGame: PowerGame {
     init(configuration: GameConfiguration) {
         self.configuration = configuration
         level = .level(configuration.level)
-        feel = ExpeditionFeel(configuration.machine)
-        course = level.course(for: configuration.machine)
+        feel = ExpeditionFeel(level.machine)
+        course = level.course
         let feel = feel, course = course
         challenges = level.stops.map { stop in
-            // Long enough for the same number of seconds on every machine.
+            // A faster machine covers more ground, so its challenges are longer and no harder.
             let seconds: Double = switch stop.kind {
             case .sprint: 10
             case .lanterns: 20
-            case .chase: Challenge.chaseSeconds
+            case .chase: 14
             }
             return Challenge(kind: stop.kind, effort: stop.effort, start: stop.position * course.length,
                              length: seconds * feel.speed(effort: stop.effort, grade: 0))
@@ -89,15 +90,15 @@ struct ExpeditionGame: PowerGame {
 
     // MARK: What the screen shows
 
-    var machine: RogueEchoMachine { configuration.machine }
-    var result: Int? { distance >= course.length ? Int(elapsed.rounded()) : nil }
+    var machine: RogueEchoMachine { level.machine }
+    /// Average watts, once you've covered the distance.
+    var result: Int? { distance >= course.length ? Int(averageWatts.rounded()) : nil }
     var grade: Double { course.grade(at: distance) }
     var progress: Double { (distance / course.length).clamped(to: 0...1) }
     var isInRhythm: Bool { feel.rhythm?.contains(strokeRate) ?? false }
     var relics: Int { challenges.filter(\.isWon).count }
-    /// The time to beat for a star: the level's length, and a few seconds to get going.
-    var starTime: TimeInterval { Self.starTime(for: level) }
-    static func starTime(for level: ExpeditionLevel) -> TimeInterval { TimeInterval(level.minutes * 60 + 5) }
+    /// The average watts that win the power star.
+    static func starWatts(steadyWatts: Int) -> Int { Int((Double(steadyWatts) * powerStar).rounded()) }
 
     /// The challenge you're in, or the one you've been warned about.
     var challenge: Challenge? { challenges.first { $0.state == .active } ?? challenges.first { $0.state == .ahead && $0.isAnnounced } }
@@ -106,10 +107,10 @@ struct ExpeditionGame: PowerGame {
 
     /// The stars this trip has earned. A level counts only once you reach the end of it.
     var stars: Set<Star> {
-        guard result != nil else { return [] }
+        guard let result else { return [] }
         var stars: Set<Star> = [.finish]
         if relics == challenges.count { stars.insert(.relics) }
-        if elapsed <= starTime { stars.insert(.time) }
+        if result >= Self.starWatts(steadyWatts: configuration.steadyWatts) { stars.insert(.power) }
         return stars
     }
 
@@ -118,6 +119,7 @@ struct ExpeditionGame: PowerGame {
     mutating func step(_ dt: TimeInterval, input: GameInput) {
         guard !isOver else { return }
         elapsed += dt
+        averageWatts += (max(input.watts, 0) - averageWatts) * dt / elapsed
         let effort = max(input.watts, 0) / steadyWatts
         if let rhythm = feel.rhythm {
             // Without a stroke rate from the monitor, pull at an easy rhythm.
@@ -157,7 +159,6 @@ struct ExpeditionGame: PowerGame {
             challenge.state = .active
         }
         guard challenge.state == .active else { return }
-        challenge.age += dt
         switch challenge.kind {
         case .sprint, .lanterns:
             while challenge.lit.count < Challenge.marks, distance >= challenge.place(ofMark: challenge.lit.count) {
@@ -171,7 +172,7 @@ struct ExpeditionGame: PowerGame {
             if challenge.gap <= 0 {
                 stumble = Self.stumbleSeconds
                 settle(&challenge, isWon: false)
-            } else if challenge.secondsLeft == 0 || distance >= course.length {
+            } else if distance >= challenge.end {
                 settle(&challenge, isWon: true)
             }
         }

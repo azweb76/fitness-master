@@ -32,6 +32,8 @@ struct TrailView {
     var isShort: Bool { size.height < unit * 17 }
 
     var isRiver: Bool { game.machine == .rower }
+    /// The sun is down, so a land that has one leaves it out.
+    var isNight: Bool { game.level.mood == .night }
     var width: Double { size.width }
     var height: Double { size.height }
     /// The stretch of trail on screen, in metres.
@@ -49,7 +51,9 @@ struct TrailView {
     }
 
     /// How far a layer has scrolled, in points. `depth` 0 is the sky, 1 is the trail.
-    func scroll(_ depth: Double) -> Double { distance * unit * depth }
+    /// Every level starts somewhere else in its land, so the same land never repeats itself.
+    func scroll(_ depth: Double) -> Double { (distance + (depth < 0.02 ? 0 : start)) * unit * depth }
+    private var start: Double { Double(game.level.number - 1) * 173 }
 
     /// Climbing lowers the distant land a little. It never falls out of view.
     func sink(_ depth: Double) -> Double { isRiver ? 0 : (climbed * depth).clamped(to: -1.5...1.5) * unit }
@@ -97,8 +101,10 @@ extension Landscape {
         case .cavern: CavernArt()
         case .icePass: IcePassArt()
         case .jungle: JungleArt()
+        case .dunes: DuneArt()
         case .volcano: VolcanoArt()
         case .skyIslands: SkyIslandArt()
+        case .moon: MoonArt()
         }
     }
 }
@@ -125,11 +131,13 @@ struct ExpeditionScene {
             let place = (Double(index) + 0.7 * GameArt.noise(index, 401)) * art.spacing
             guard place > 5, place < game.course.length - 5 || place > game.course.length + 6 else { continue }
             let foot = view.screen(place)
-            art.object(context, view, index: index, foot: CGPoint(x: foot.x, y: foot.y + (view.isRiver ? -0.42 : 0.06) * view.unit))
+            art.object(context, view, index: index + game.level.number * 211, foot: CGPoint(x: foot.x, y: foot.y + (view.isRiver ? -0.42 : 0.06) * view.unit))
         }
         if view.isRiver { river(context, view, art) } else { trail(context, view, art.trail, line: line) }
         art.below(context, view, trail: line)
         if !view.isRiver { surface(context, view, art.trail, line: line) }
+        let mood = MoodArt(mood: game.level.mood, isDark: game.level.landscape.isDark)
+        mood.light(context, view)
 
         for challenge in game.challenges { draw(challenge, context, view) }
         finish(context, view)
@@ -137,6 +145,7 @@ struct ExpeditionScene {
         traveller(context, view, isSnow: art.trail.isSnow)
         relic(context, view)
         art.front(context, view)
+        mood.weather(context, view)
     }
 
     // MARK: Trail
@@ -368,10 +377,15 @@ extension Landscape {
         case .cavern: Tone(0xA06BF5)
         case .icePass: Tone(0x7CC8FF)
         case .jungle: Tone(0x35B878)
+        case .dunes: Tone(0xFFC23C)
         case .volcano: Tone(0xFF5A2A)
         case .skyIslands: Tone(0xF7A8D8)
+        case .moon: Tone(0x8C9CFF)
         }
     }
+
+    /// Lands where it's already night, or underground.
+    var isDark: Bool { [.lanternCity, .cavern, .icePass, .volcano, .moon].contains(self) }
 }
 
 /// A cut gem.
@@ -387,5 +401,71 @@ enum RelicArt {
         context.fill(GameArt.polygon([at(0.42, -0.25), at(1, -0.25), at(0, 1)]), with: .color(dark.color))
         context.fill(GameArt.polygon([at(-0.42, -0.25), at(0.42, -0.25), at(0, 1)]), with: .color(tone.mixed(with: Tone(0xFFFFFF), 0.12).color))
         context.stroke(GameArt.polygon([at(-0.6, -0.8), at(0.6, -0.8), at(1, -0.25), at(0, 1), at(-1, -0.25)]), with: .color(.white.opacity(0.85)), style: StrokeStyle(lineWidth: r * 0.1, lineJoin: .round))
+    }
+}
+
+/// Light and weather laid over a land, so the same place looks different each time you come through.
+struct MoodArt {
+    let mood: Mood
+    let isDark: Bool
+
+    /// Over the scenery, behind you and the challenges.
+    func light(_ context: GraphicsContext, _ view: TrailView) {
+        let p = GameArt.point, unit = view.unit, size = view.size
+        switch mood {
+        case .day: break
+        case .sunset:
+            GameArt.fill(context, size, top: 0, bottom: size.height, tonesWithOpacity: [(Tone(0x3A1F7A), 0.52), (Tone(0xE0457E), 0.4), (Tone(0xFF9A3A), 0.38), (Tone(0x8A2A56), 0.3), (Tone(0x3A1444), 0.34)])
+            GameArt.glow(context, p(size.width * 0.8, view.ground - unit * 3), unit * 7, Tone(0xFFD27A), 0.5)
+        case .night:
+            GameArt.fill(context, size, top: 0, bottom: size.height, tonesWithOpacity: [(Tone(0x050824), 0.86), (Tone(0x0A1242), 0.72), (Tone(0x122058), 0.58), (Tone(0x080C2E), 0.62)])
+            GameArt.stars(context, size, bottom: view.ground - unit * 4, time: view.time, opacity: 0.95)
+            let moon = p(size.width * 0.74, max(view.ground - unit * 10.4, unit * 2))
+            GameArt.glow(context, moon, unit * 4.4, Tone(0xCFE0FF), 0.6)
+            GameArt.disc(context, moon, unit * 0.95, Tone(0xF6F4E4).color)
+            for (x, y, r) in [(-0.3, -0.2, 0.22), (0.28, 0.1, 0.28), (-0.08, 0.42, 0.16)] { GameArt.disc(context, p(moon.x + x * unit, moon.y + y * unit), r * unit, Tone(0xD8D6C6).color) }
+        case .rain:
+            GameArt.fill(context, size, top: 0, bottom: size.height, tonesWithOpacity: [(Tone(0x1C2A48), 0.68), (Tone(0x34466A), 0.52), (Tone(0x2A3A5A), 0.4), (Tone(0x141E38), 0.4)])
+            GameArt.clouds(context, size, from: 0, to: view.ground - unit * 9, count: 7, width: unit * 7, offset: view.scroll(0.04) + view.time * 9, tone: Tone(0x5A6A88), opacity: 0.85, salt: 471)
+        case .mist:
+            let tone = isDark ? Tone(0x7C88C4) : Tone(0xEEF3F6), strength = isDark ? 0.6 : 0.85
+            GameArt.fill(context, size, top: 0, bottom: view.ground + unit * 0.5, tonesWithOpacity: [(tone, 0.12), (tone, 0.42 * strength), (tone, 0.8 * strength), (tone, 0.3 * strength)])
+        }
+    }
+
+    /// In front of everything.
+    func weather(_ context: GraphicsContext, _ view: TrailView) {
+        let p = GameArt.point, unit = view.unit, size = view.size
+        switch mood {
+        case .day, .sunset: break
+        case .night:
+            // Fireflies near the ground.
+            for index in 0..<12 {
+                let x = (GameArt.noise(index, 481) * size.width * 1.2 - view.scroll(0.9) + sin(view.time * 0.7 + Double(index)) * unit).wrapped(size.width * 1.2) - size.width * 0.1
+                let at = p(x, view.ground - unit * (0.4 + 3.4 * GameArt.noise(index, 482)) + sin(view.time * 1.1 + Double(index) * 2) * unit * 0.4), pulse = 0.5 + 0.5 * sin(view.time * 2 + Double(index) * 1.7)
+                GameArt.glow(context, at, unit * 0.5, Tone(0xE8FF8A), 0.7 * pulse)
+                GameArt.disc(context, at, unit * 0.06, Tone(0xFBFFD0).color(0.4 + 0.6 * pulse))
+            }
+        case .rain:
+            var drops = Path(), splashes = Path()
+            for index in 0..<70 {
+                let fall = (view.time * (1.5 + 0.5 * GameArt.noise(index, 491)) + GameArt.noise(index, 492)).wrapped(1), x = (GameArt.noise(index, 493) * size.width * 1.2 - view.scroll(0.5)).wrapped(size.width * 1.2) - fall * unit * 1.6
+                let y = (view.height + unit * 2) * fall - unit * 1.5
+                drops.move(to: p(x, y))
+                drops.addLine(to: p(x - unit * 0.16, y + unit * 0.95))
+            }
+            for index in 0..<14 {
+                let t = (view.time * 2.4 + GameArt.noise(index, 495)).wrapped(1), round = Int(view.time * 2.4 + GameArt.noise(index, 495)), x = size.width * GameArt.noise(index + round * 17, 496)
+                splashes.addPath(GameArt.ellipse(p(x, view.screen(view.from + 1.5 + x / unit).y + unit * 0.1), unit * 0.9 * t, unit * 0.22 * t))
+            }
+            context.stroke(drops, with: .color(Tone(0xDCEBFF).color(0.5)), style: StrokeStyle(lineWidth: max(unit * 0.045, 1), lineCap: .round))
+            context.stroke(splashes, with: .color(Tone(0xE8F4FF).color(0.5)), lineWidth: max(unit * 0.04, 1))
+        case .mist:
+            // Low banks drifting past, thin enough to see the trail through.
+            let tone = isDark ? Tone(0x98A4DC) : Tone(0xFFFFFF)
+            GameArt.row(view.scroll(1.1) + view.time * 10, slot: unit * 8, width: size.width) { index, x in
+                GameArt.cloud(context, p(x + unit * 4 * GameArt.noise(index, 498), view.ground + unit * (1.4 + 1.6 * GameArt.noise(index, 499))), unit * 9, tone, isDark ? 0.24 : 0.4, salt: index)
+            }
+        }
     }
 }

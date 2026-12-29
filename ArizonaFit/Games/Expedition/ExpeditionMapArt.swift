@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The whole expedition on one tall map: the beach at the bottom, the islands in the sky at the top,
-/// and a trail through every land between them.
+/// The whole expedition on one tall map: the beach at the bottom, the moon at the top, and a trail
+/// through every land between them. It's drawn one land at a time, because it's far taller than a screen.
 struct ExpeditionMapArt {
     static let rowHeight = 176.0
     static let margin = 96.0
@@ -9,9 +9,8 @@ struct ExpeditionMapArt {
 
     /// The furthest level that can be started. Mist covers what lies beyond it.
     let openLevel: Int
-    /// Stars by level, for the machine in use. A level that isn't here hasn't been finished on it.
+    /// Stars by level. A level that isn't here hasn't been finished.
     let stars: [Int: Set<ExpeditionGame.Star>]
-    let machine: RogueEchoMachine
 
     /// Where a level stands, as a share of the map's width.
     static func across(_ level: Int) -> Double { [0.3, 0.68, 0.34, 0.7, 0.3, 0.66, 0.32, 0.69, 0.33, 0.6][(level - 1) % 10] }
@@ -20,18 +19,43 @@ struct ExpeditionMapArt {
         CGPoint(x: width * across(level), y: height - margin - rowHeight * (Double(level) - 0.5))
     }
 
-    func draw(in context: GraphicsContext, size: CGSize) {
-        guard size.width > 0 else { return }
-        let count = ExpeditionLevel.all.count
-        GameArt.fill(context, size, bottom: Self.margin + Self.rowHeight * 2, tones: [Tone(0x3F4FB8), Tone(0xA88CE0), Tone(0xF5B4D8), Tone(0xFFD9C4)])
-        GameArt.stars(context, size, bottom: 170, time: 0, opacity: 0.8)
-        // From the top down, so each nearer land overlaps the one behind it.
-        for level in (1...count).reversed() { land(context, size, level: level) }
-        sea(context, size)
-        trail(context, size)
-        if openLevel < count { mist(context, size) }
-        for level in 1...count { stop(context, size, level: level) }
-        you(context, size)
+    // MARK: Sections
+
+    /// Levels in each land.
+    static let stages = 3
+    static var landCount: Int { ExpeditionLevel.all.count / stages }
+
+    /// The levels in a land, counting lands from 0 at the beach.
+    static func levels(in land: Int) -> ClosedRange<Int> { (land * stages + 1)...(land * stages + stages) }
+    static func land(of level: Int) -> Int { (level - 1) / stages }
+
+    /// The strip of the map that holds a land. They're all the same height, with a margin above and below them.
+    static func strip(of land: Int) -> ClosedRange<Double> {
+        let foot = height - margin - rowHeight * Double(land * stages)
+        return (foot - rowHeight * Double(stages))...foot
+    }
+    static var topMargin: ClosedRange<Double> { 0...margin }
+    static var bottomMargin: ClosedRange<Double> { (height - margin)...height }
+
+    /// Draws one strip of the map. Its neighbours reach into it, so strips meet without a seam.
+    func draw(in base: GraphicsContext, width: Double, strip: ClosedRange<Double>) {
+        guard width > 0 else { return }
+        let count = ExpeditionLevel.all.count, size = CGSize(width: width, height: Self.height), foot = Self.height - Self.margin
+        let first = Int((foot - strip.upperBound) / Self.rowHeight) - 1, last = Int((foot - strip.lowerBound) / Self.rowHeight) + 2
+        let near = first.clamped(to: 1...count)...last.clamped(to: 1...count)
+        var context = base
+        context.translateBy(x: 0, y: -strip.lowerBound)
+        if near.upperBound == count {
+            GameArt.fill(context, size, bottom: Self.margin + Self.rowHeight, tones: [Tone(0x05061A), Tone(0x1A1548), Tone(0x4A3482)])
+            GameArt.stars(context, size, bottom: Self.margin + 60, time: 0, opacity: 1)
+        }
+        // From the top down, so each nearer level overlaps the one behind it.
+        for level in near.reversed() { land(context, size, level: level) }
+        if near.lowerBound == 1 { sea(context, size) }
+        trail(context, size, near)
+        if openLevel < count { mist(context, size, near) }
+        for level in near { stop(context, size, level: level) }
+        if near.contains(openLevel) { you(context, size) }
     }
 
     // MARK: Lands
@@ -51,6 +75,8 @@ struct ExpeditionMapArt {
         case .lanternCity: Ground(top: Tone(0x2F4A82), foot: Tone(0x1C2C5A), rim: Tone(0xFFB45A), sharpness: 0)
         case .cavern: Ground(top: Tone(0x5C3A92), foot: Tone(0x2A1850), rim: Tone(0xB49AF5), sharpness: 0.8)
         case .icePass: Ground(top: Tone(0xE4F3FD), foot: Tone(0x9CCBEC), rim: Tone(0xFFFFFF), sharpness: 0.9)
+        case .dunes: Ground(top: Tone(0xFBC868), foot: Tone(0xD98F45), rim: Tone(0xFFEBB0), sharpness: 0)
+        case .moon: Ground(top: Tone(0xAEB4D8), foot: Tone(0x5C6294), rim: Tone(0xE4E8FF), sharpness: 0.3)
         case .jungle: Ground(top: Tone(0x2F9A5C), foot: Tone(0x17603F), rim: Tone(0x86DC7A), sharpness: 0.1)
         case .volcano: Ground(top: Tone(0x5A2C30), foot: Tone(0x2C161C), rim: Tone(0xFF8A3A), sharpness: 0.8)
         case .skyIslands: Ground(top: Tone(0xFFF4F6), foot: Tone(0xF0C4E0), rim: Tone(0xFFFFFF), sharpness: 0)
@@ -62,7 +88,7 @@ struct ExpeditionMapArt {
     private func land(_ context: GraphicsContext, _ size: CGSize, level: Int) {
         let p = GameArt.point, landscape = ExpeditionLevel.all[level - 1].landscape, ground = ground(landscape), top = top(level)
         let bottom = level == 1 ? size.height : top + Self.rowHeight + 70
-        guard landscape != .skyIslands else { return sky(context, size, top: top) }
+        guard landscape != .skyIslands else { return sky(context, size, top: top, level: level) }
         let steps = 48
         let edge = (0...steps).map { step -> CGPoint in
             let x = size.width * Double(step) / Double(steps), turn = Double(step) * 0.26 + Double(level) * 1.9
@@ -72,6 +98,8 @@ struct ExpeditionMapArt {
         context.fill(GameArt.polygon(edge + [p(size.width, bottom), p(0, bottom)]), with: .linearGradient(Gradient(colors: [ground.top.color, ground.foot.color]), startPoint: p(0, top), endPoint: p(0, bottom)))
         GameArt.line(context, edge, ground.rim.color(0.85), landscape == .lanternCity ? 2.5 : 5)
         texture(context, size, landscape, top: top, level: level)
+        // The middle level of a land is open country.
+        guard level % Self.stages != 2 else { return }
         let isLeft = Self.across(level) < 0.5
         landmark(context, landscape, foot: p(size.width * (isLeft ? 0.79 : 0.2), top + Self.rowHeight * 0.76), side: isLeft ? 1 : -1)
     }
@@ -120,6 +148,16 @@ struct ExpeditionMapArt {
             case .volcano:
                 if n < 0.45 { GameArt.line(context, [p(at.x - 20, at.y + 4), p(at.x - 6, at.y - 3), p(at.x + 6, at.y + 3), p(at.x + 22, at.y - 4)], Tone(0xFF7A2A).color(0.9), 3) }
                 else { context.fill(GameArt.polygon([p(at.x - 11, at.y + 4), p(at.x - 3, at.y - 17), p(at.x + 10, at.y + 4)]), with: .color(Tone(0x1C1014).color(0.75))) }
+            case .dunes:
+                let long = 24 + 20 * n
+                context.stroke(Path { path in
+                    path.move(to: p(at.x - long, at.y + 6))
+                    path.addQuadCurve(to: p(at.x + long, at.y + 4), control: p(at.x - long * 0.1, at.y - 12))
+                }, with: .color((id % 2 == 0 ? Tone(0xB96C32) : Tone(0xFFE9A8)).color(0.6)), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+            case .moon:
+                let wide = 18 + 26 * n
+                context.fill(GameArt.ellipse(at, wide, wide * 0.42), with: .color(Tone(0xDDE1FA).color(0.8)))
+                context.fill(GameArt.ellipse(p(at.x + 1.5, at.y + 1), wide * 0.76, wide * 0.28), with: .color(Tone(0x50568A).color(0.9)))
             case .skyIslands: break
             }
         }
@@ -196,16 +234,22 @@ struct ExpeditionMapArt {
                 }
             }
             context.fill(GameArt.ellipse(mouth, 29, 9), with: .color(Tone(0xFFE27A).color))
+        case .dunes:
+            DuneArt().pyramid(context, p(foot.x + 26 * side, foot.y + 4), 34)
+            DuneArt().pyramid(context, p(foot.x - 12 * side, foot.y + 14), 58)
+        case .moon: MoonArt().station(context, p(foot.x, foot.y + 12), 21, isLit: true)
         case .skyIslands: break
         }
     }
 
-    /// The last land floats, so there's sky between it and everything below.
-    private func sky(_ context: GraphicsContext, _ size: CGSize, top: Double) {
-        let p = GameArt.point
-        for (band, tone) in [Tone(0xFF7A8E), Tone(0xFFB45A), Tone(0xFFE97A), Tone(0x8CE89A), Tone(0x7CC4FF), Tone(0xB49AF5)].enumerated() {
+    /// The islands float, so there's sky between them and everything below. It darkens on the way up to the moon.
+    private func sky(_ context: GraphicsContext, _ size: CGSize, top: Double, level: Int) {
+        let p = GameArt.point, tones = [Tone(0x2A2670), Tone(0x4F5CC4), Tone(0x9A84DC), Tone(0xF0A8D4), Tone(0xFFD9C4), Tone(0xFFE9D8)], step = Double(2 - (level - 1) % Self.stages)
+        GameArt.fill(context, size, top: top, bottom: top + Self.rowHeight + 40, tones: [0, 0.5, 1].map { Tone.along(tones, (step + $0 * 1.22) / 3.2) })
+        if step == 0 { for index in 0..<7 { GameArt.cloud(context, p(size.width * (Double(index) + 0.4) / 6.6, top + 14 + 14 * GameArt.noise(index, 1735)), 130 + 50 * GameArt.noise(index, 1736), Tone(0xF4E4FF), 1, salt: index) } }
+        if step == 1 { for (band, tone) in [Tone(0xFF7A8E), Tone(0xFFB45A), Tone(0xFFE97A), Tone(0x8CE89A), Tone(0x7CC4FF), Tone(0xB49AF5)].enumerated() {
             context.stroke(Path { $0.addArc(center: p(size.width * 0.52, top + 196), radius: size.width * 0.46 - 8 * Double(band), startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false) }, with: .color(tone.color(0.6)), lineWidth: 8.5)
-        }
+        } }
         for (x, y, half) in [(0.18, 0.18, 44.0), (0.88, 0.1, 34.0), (0.6, 0.74, 92.0)] {
             let center = p(size.width * x, top + Self.rowHeight * y)
             context.fill(GameArt.polygon([p(center.x - half, center.y), p(center.x - half * 0.6, center.y + half * 0.36), p(center.x - half * 0.2, center.y + half * 0.75), p(center.x + half * 0.05, center.y + half * 0.95), p(center.x + half * 0.35, center.y + half * 0.5), p(center.x + half * 0.7, center.y + half * 0.28), p(center.x + half, center.y)]),
@@ -217,8 +261,8 @@ struct ExpeditionMapArt {
                 GameArt.disc(context, p(foot.x, foot.y - tall), tall * 0.46, (tree < 0 ? Tone(0xFF9AC0) : Tone(0x7CD8B0)).color)
             }
         }
-        for index in 0..<7 {
-            GameArt.cloud(context, p(size.width * GameArt.noise(index, 1731), top + Self.rowHeight + 4 + 26 * GameArt.noise(index, 1732)), 110 + 60 * GameArt.noise(index, 1733), Tone(0xFFFFFF), 0.95, salt: index)
+        for index in 0..<(step == 2 ? 9 : 3) {
+            GameArt.cloud(context, p(size.width * GameArt.noise(index + level, 1731), top + Self.rowHeight + 4 + 26 * GameArt.noise(index, 1732)), 110 + 60 * GameArt.noise(index, 1733), Tone(0xFFFFFF), 0.95, salt: index)
         }
     }
 
@@ -251,19 +295,20 @@ struct ExpeditionMapArt {
         }
     }
 
-    private func trail(_ context: GraphicsContext, _ size: CGSize) {
-        let whole = path(from: 1, to: ExpeditionLevel.all.count, width: size.width), done = path(from: 1, to: openLevel, width: size.width)
+    private func trail(_ context: GraphicsContext, _ size: CGSize, _ levels: ClosedRange<Int>) {
+        let whole = path(from: levels.lowerBound, to: levels.upperBound, width: size.width)
         context.stroke(whole, with: .color(Tone(0x2A1C1C).color(0.35)), style: StrokeStyle(lineWidth: 17, lineCap: .round))
         context.stroke(whole, with: .color(.white.opacity(0.9)), style: StrokeStyle(lineWidth: 6, lineCap: .round, dash: [0.5, 14]))
-        guard openLevel > 1 else { return }
+        guard openLevel > levels.lowerBound else { return }
+        let done = path(from: levels.lowerBound, to: min(openLevel, levels.upperBound), width: size.width)
         context.stroke(done, with: .color(Tone(0xFFF3D0).color), style: StrokeStyle(lineWidth: 13, lineCap: .round))
         context.stroke(done, with: .color(Tone(0xF59A1B).color), style: StrokeStyle(lineWidth: 7, lineCap: .round))
     }
 
     /// Everything past the next level is still in cloud.
-    private func mist(_ context: GraphicsContext, _ size: CGSize) {
+    private func mist(_ context: GraphicsContext, _ size: CGSize, _ levels: ClosedRange<Int>) {
         let p = GameArt.point, edge = top(openLevel) - 26
-        guard edge > 0 else { return }
+        guard levels.upperBound > openLevel else { return }
         GameArt.fill(context, size, top: 0, bottom: edge, tonesWithOpacity: [(Tone(0xE8EEF8), 0.62), (Tone(0xE8EEF8), 0.62), (Tone(0xF4F7FC), 0.72)])
         for index in 0..<14 {
             let x = size.width * (Double(index % 7) + 0.6 * GameArt.noise(index, 1751)) / 6.4
@@ -285,8 +330,11 @@ struct ExpeditionMapArt {
         context.fill(GameArt.ellipse(center, r * 1.64, r * 1.64), with: .linearGradient(Gradient(colors: face.map(\.color)), startPoint: p(0, center.y - r * 0.8), endPoint: p(0, center.y + r * 0.8)))
         if isOpen { GameArt.label(context, "\(number)", at: center, size: r * 0.98, color: .white) } else { lock(context, center, r * 0.42) }
 
-        let label = isOpen ? String(localized: "\(level.title) · \(level.minutes) min") : String(localized: "\(level.minutes) min")
-        GameArt.sign(context, label, at: p(min(max(center.x, 84), size.width - 84), center.y + r + 24), size: 13, fill: isOpen ? Tone(0x1C2030).color(0.86) : Tone(0x5A6478).color(0.8), text: .white, border: .white.opacity(0.25))
+        // Its name once it's open, and always what it takes to get there.
+        let middle = min(max(center.x, 92), size.width - 92), y = center.y + r + 23
+        if isOpen { GameArt.sign(context, level.title, at: p(middle, y), size: 13, fill: Tone(0x1C2030).color(0.88), text: .white, border: .white.opacity(0.25)) }
+        GameArt.sign(context, "\(level.machine.shortName) · \(level.distance)", at: p(middle, isOpen ? y + 23 : y), size: 12,
+                     fill: isOpen ? level.machine.tone.color : level.machine.tone.mixed(with: Tone(0x5A6478), 0.45).color(0.92), text: .white, border: .white.opacity(0.4))
         guard let earned = stars[number] else { return }
         for (index, star) in ExpeditionGame.Star.allCases.enumerated() {
             let spot = p(center.x + Double(index - 1) * 21, center.y - r - (index == 1 ? 14 : 8))
@@ -308,12 +356,23 @@ struct ExpeditionMapArt {
 
     /// You, waiting at the furthest level that's open.
     private func you(_ context: GraphicsContext, _ size: CGSize) {
-        let center = Self.center(openLevel, width: size.width), side = Self.across(openLevel) < 0.5 ? 1.0 : -1.0
+        let level = ExpeditionLevel.level(openLevel), machine = level.machine, center = Self.center(openLevel, width: size.width), side = Self.across(openLevel) < 0.5 ? 1.0 : -1.0
         let foot = CGPoint(x: center.x + side * (machine == .rower ? 84 : 66), y: center.y + 14)
         context.fill(GameArt.ellipse(CGPoint(x: foot.x, y: foot.y + 2), 58, 9), with: .color(.black.opacity(0.25)))
         TravellerArt(machine: machine, distance: 0.6, strokes: machine == .bike ? 0 : 0.2, push: 0.3, speed: 0, time: 0,
-                     isSnow: ExpeditionLevel.all[openLevel - 1].landscape == .icePass)
+                     isSnow: level.landscape == .icePass)
             .draw(context, at: foot, unit: machine == .rower ? 17 : 34)
+    }
+}
+
+extension RogueEchoMachine {
+    /// Its color on the map.
+    var tone: Tone {
+        switch self {
+        case .bike: Tone(0xE05A1E)
+        case .rower: Tone(0x1F6FD0)
+        case .ski: Tone(0x7A3FC0)
+        }
     }
 }
 

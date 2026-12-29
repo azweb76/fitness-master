@@ -3,9 +3,15 @@ import XCTest
 @testable import ArizonaFit
 
 final class ExpeditionGameTests: XCTestCase {
-    private func trip(_ level: Int, on machine: RogueEchoMachine, steadyWatts: Int = 150) -> ExpeditionGame {
-        ExpeditionGame(configuration: GameConfiguration(kind: .expedition, minutes: ExpeditionLevel.level(level).minutes, steadyWatts: steadyWatts,
-                                                        seed: 1, level: level, chosenMachine: machine))
+    private let numbers = ExpeditionLevel.all.map(\.number)
+
+    private func trip(_ level: Int, steadyWatts: Int = 150) -> ExpeditionGame {
+        ExpeditionGame(configuration: GameConfiguration(kind: .expedition, steadyWatts: steadyWatts, seed: 1, level: level))
+    }
+
+    /// The first level on a machine from `level` on.
+    private func trip(on machine: RogueEchoMachine, from level: Int = 1) -> ExpeditionGame {
+        trip(ExpeditionLevel.all.first { $0.number >= level && $0.machine == machine }?.number ?? 1)
     }
 
     private func strokeRate(_ machine: RogueEchoMachine) -> Double? {
@@ -34,50 +40,64 @@ final class ExpeditionGameTests: XCTestCase {
 
     // MARK: Levels
 
-    func testEveryLevelIsLongerThanTheLastWithItsOwnLandscapeAndCourse() {
+    func testThirtySixLevelsEachLongerAndDifferent() {
         let levels = ExpeditionLevel.all
-        XCTAssertEqual(levels.map(\.number), Array(1...10))
-        XCTAssertEqual(Set(levels.map(\.landscape)).count, levels.count)
-        for machine in RogueEchoMachine.allCases {
-            let courses = levels.map { $0.course(for: machine) }
-            for (shorter, longer) in zip(courses, courses.dropFirst()) {
-                XCTAssertGreaterThan(longer.length, shorter.length)
-                XCTAssertNotEqual(longer.grades.prefix(300), shorter.grades.prefix(300))
-            }
-            for course in courses {
-                XCTAssertTrue(course.grades.allSatisfy { (-0.08...0.13).contains($0) })
-                XCTAssertEqual(course.grade(at: 0), 0, accuracy: 0.001)
-                XCTAssertEqual(course.grade(at: course.length), 0, accuracy: 0.01)
+        XCTAssertEqual(levels.map(\.number), Array(1...36))
+        XCTAssertEqual(levels.map(\.metres), Array(stride(from: 500, through: 4_000, by: 100)))
+        XCTAssertEqual(Set(levels.map { $0.slopes.map { "\($0.share):\($0.percent)" }.joined() }).count, levels.count)
+        for level in levels {
+            let course = level.course
+            XCTAssertEqual(course.length, Double(level.metres))
+            XCTAssertTrue(course.grades.allSatisfy { (-0.08...0.13).contains($0) })
+            XCTAssertEqual(course.grade(at: 0), 0, accuracy: 0.001)
+            XCTAssertEqual(course.grade(at: course.length), 0, accuracy: 0.01)
+        }
+    }
+
+    func testEveryLandHasOneLevelOnEachMachineAndYouAlwaysSwitch() {
+        let levels = ExpeditionLevel.all
+        for (land, landscape) in Landscape.allCases.enumerated() {
+            let stages = levels[(land * 3)..<(land * 3 + 3)]
+            XCTAssertTrue(stages.allSatisfy { $0.landscape == landscape })
+            XCTAssertEqual(Set(stages.map(\.machine)).count, 3, "\(landscape)")
+        }
+        for (first, second) in zip(levels, levels.dropFirst()) { XCTAssertNotEqual(first.machine, second.machine, "level \(second.number)") }
+        XCTAssertEqual(trip(2).machine, levels[1].machine)
+        XCTAssertEqual(trip(2).configuration.machine, levels[1].machine)
+    }
+
+    /// The level ends at its distance, however long that takes.
+    func testALevelIsADistanceNotATime() {
+        for level in [1, 2, 3] {
+            for watts in [80.0, 150, 260] {
+                let game = play(trip(level)) { _ in watts }.game
+                XCTAssertTrue(game.isOver)
+                XCTAssertEqual(game.distance, Double(400 + 100 * level))
+                XCTAssertEqual(Double(game.result ?? 0), watts, accuracy: watts * 0.08)
             }
         }
     }
 
     func testChallengesNeverOverlapAndFitTheCourse() {
-        for machine in RogueEchoMachine.allCases {
-            for level in 1...10 {
-                let game = trip(level, on: machine)
-                XCTAssertGreaterThanOrEqual(game.challenges.count, 2)
-                XCTAssertGreaterThan(game.challenges[0].start, game.feel.cruise * 9, "time to get going")
-                for (first, second) in zip(game.challenges, game.challenges.dropFirst()) {
-                    XCTAssertGreaterThan(second.start, first.end + game.feel.cruise * 10, "\(machine) level \(level)")
-                }
-                XCTAssertLessThan(game.challenges.last?.end ?? .infinity, game.course.length - 10, "\(machine) level \(level)")
+        for level in numbers {
+            let game = trip(level)
+            XCTAssertGreaterThanOrEqual(game.challenges.count, 2)
+            XCTAssertGreaterThan(game.challenges[0].start, game.feel.cruise * 9, "level \(level): time to get going")
+            for (first, second) in zip(game.challenges, game.challenges.dropFirst()) {
+                XCTAssertGreaterThan(second.start, first.end + game.feel.cruise * 10, "level \(level)")
             }
+            XCTAssertLessThan(game.challenges.last?.end ?? .infinity, game.course.length - 10, "level \(level)")
         }
     }
 
     // MARK: Play
 
-    func testFollowingTheTargetEarnsEveryStarOnEveryMachine() {
-        for machine in RogueEchoMachine.allCases {
-            for level in 1...10 {
-                let (game, events) = play(trip(level, on: machine)) { $0.targetWatts * ($0.challenge?.kind == .lanterns ? 1 : 1.04) }
-                XCTAssertEqual(game.stars, [.finish, .relics, .time], "\(machine) level \(level): \(game.elapsed) s of \(game.starTime), \(game.relics) relics")
-                XCTAssertEqual(events.filter { $0 == .finished }.count, 1)
-                XCTAssertEqual(events.filter { $0 == .collected }.count, game.challenges.count)
-                // The length on the map is about how long it takes.
-                XCTAssertGreaterThan(game.elapsed, game.starTime * 0.8, "\(machine) level \(level)")
-            }
+    func testFollowingTheTargetEarnsEveryStarOnEveryLevel() {
+        for level in numbers {
+            let (game, events) = play(trip(level)) { $0.targetWatts * ($0.challenge?.kind == .lanterns ? 1 : 1.04) }
+            XCTAssertEqual(game.stars, [.finish, .relics, .power], "level \(level): \(game.averageWatts) W, \(game.relics) relics")
+            XCTAssertEqual(events.filter { $0 == .finished }.count, 1)
+            XCTAssertEqual(events.filter { $0 == .collected }.count, game.challenges.count)
         }
     }
 
@@ -87,8 +107,8 @@ final class ExpeditionGameTests: XCTestCase {
             for steady in [60, 150, 300] {
                 var random = GameRandom(seed: 5)
                 var won = 0, total = 0
-                for level in [2, 5, 8] {
-                    let game = play(trip(level, on: machine, steadyWatts: steady)) { game in
+                for level in numbers where level % 4 == 0 && ExpeditionLevel.level(level).machine == machine {
+                    let game = play(trip(level, steadyWatts: steady)) { game in
                         let aim = game.challenge.map { $0.kind == .lanterns ? 1.0 : 1.08 } ?? 1
                         return game.targetWatts * aim * random.value(0.85...1.15)
                     }.game
@@ -101,35 +121,32 @@ final class ExpeditionGameTests: XCTestCase {
     }
 
     func testStarsNeedMoreThanCoasting() {
-        for machine in RogueEchoMachine.allCases {
-            for level in 1...10 {
-                let easy = play(trip(level, on: machine)) { _ in 90 }.game
-                XCTAssertEqual(easy.stars, [.finish], "\(machine) level \(level): \(easy.elapsed) s of \(easy.starTime), \(easy.relics)")
-                XCTAssertLessThan(easy.elapsed, easy.starTime * 2.5, "an easy day still gets there: \(machine) level \(level)")
-                let steady = play(trip(level, on: machine)) { _ in 150 }.game
-                XCTAssertFalse(steady.stars.contains(.relics), "sprints and chases need more: \(machine) level \(level)")
-            }
+        for level in numbers {
+            let easy = play(trip(level)) { _ in 90 }.game
+            XCTAssertEqual(easy.stars, [.finish], "level \(level): \(easy.averageWatts) W, \(easy.relics)")
+            XCTAssertLessThan(easy.elapsed, easy.course.length / easy.feel.cruise * 2.7, "an easy day still gets there: level \(level)")
+            let steady = play(trip(level)) { _ in 150 }.game
+            XCTAssertTrue(steady.stars.contains(.power), "level \(level)")
+            XCTAssertFalse(steady.stars.contains(.relics), "sprints and chases need more: level \(level)")
         }
     }
 
     func testAverageTargetIsAnEffortYouCanHold() {
-        for machine in RogueEchoMachine.allCases {
-            for level in 1...10 {
-                var total = 0.0, time = 0.0
-                _ = play(trip(level, on: machine)) { game in
-                    total += game.targetWatts
-                    time += 1
-                    return game.targetWatts
-                }
-                let average = total / time / 150
-                XCTAssertTrue((0.85...1.15).contains(average), "\(machine) level \(level): \(average)")
+        for level in numbers {
+            var total = 0.0, time = 0.0
+            _ = play(trip(level)) { game in
+                total += game.targetWatts
+                time += 1
+                return game.targetWatts
             }
+            let average = total / time / 150
+            XCTAssertTrue((0.85...1.15).contains(average), "level \(level): \(average)")
         }
     }
 
     func testCaughtRiderStumblesAndLosesTheRelic() {
         for machine in RogueEchoMachine.allCases {
-            var game = trip(1, on: machine), wasSlowed = false, events: [GameEvent] = []
+            var game = trip(on: machine), wasSlowed = false, events: [GameEvent] = []
             while !game.isOver {
                 game.advance(1.0 / 30, input: GameInput(watts: 120, strokeRate: strokeRate(machine)))
                 events += game.takeEvents()
@@ -145,7 +162,7 @@ final class ExpeditionGameTests: XCTestCase {
 
     func testSkisGlideLongerThanABikeRolls() {
         func distanceAfterStopping(_ machine: RogueEchoMachine) -> Double {
-            var game = trip(5, on: machine)
+            var game = trip(on: machine, from: 13)
             for _ in 0..<(30 * 15) { game.advance(1.0 / 30, input: GameInput(watts: 130, strokeRate: strokeRate(machine))) }
             let from = game.distance, speed = game.speed
             for _ in 0..<(30 * 6) { game.advance(1.0 / 30, input: GameInput(watts: 0)) }
@@ -157,7 +174,7 @@ final class ExpeditionGameTests: XCTestCase {
 
     func testRowerAndSkisSurgeWithEachPullAndTheBikeDoesNot() {
         for machine in RogueEchoMachine.allCases {
-            var game = trip(5, on: machine), steps: [Double] = []
+            var game = trip(on: machine, from: 13), steps: [Double] = []
             for _ in 0..<(60 * 20) { game.advance(1.0 / 60, input: GameInput(watts: 130, strokeRate: strokeRate(machine))) }
             for _ in 0..<(60 * 3) {
                 let from = game.distance
@@ -187,7 +204,7 @@ final class ExpeditionGameTests: XCTestCase {
     func testNoSignalADroppedConnectionAndStoppingMidwayAreSafe() {
         for machine in RogueEchoMachine.allCases {
             // Never a reading.
-            var silent = trip(1, on: machine), filter = PowerFilter()
+            var silent = trip(on: machine), filter = PowerFilter()
             for _ in 0..<(30 * 60) {
                 filter.step(1.0 / 30, latest: nil, age: .infinity)
                 silent.advance(1.0 / 30, input: GameInput(watts: filter.watts))
@@ -198,7 +215,7 @@ final class ExpeditionGameTests: XCTestCase {
 
             // Readings stop halfway, then come back.
             filter = PowerFilter()
-            var game = trip(1, on: machine)
+            var game = trip(on: machine)
             for _ in 0..<(30 * 40) {
                 filter.step(1.0 / 30, latest: 160, age: 0.5)
                 game.advance(1.0 / 30, input: GameInput(watts: filter.watts, strokeRate: strokeRate(machine)))
@@ -226,7 +243,7 @@ final class ExpeditionGameTests: XCTestCase {
 
     func testBadReadingsDoNotBreakTheGame() {
         for machine in RogueEchoMachine.allCases {
-            var game = trip(2, on: machine)
+            var game = trip(on: machine, from: 4)
             for (index, watts) in [0, -50, 2_000, 0, 150, 5_000].enumerated() {
                 for _ in 0..<120 { game.advance(1.0 / 60, input: GameInput(watts: Double(watts), strokeRate: index % 2 == 0 ? 0 : 300)) }
                 XCTAssertTrue(game.distance.isFinite && game.distance >= 0)
@@ -237,34 +254,30 @@ final class ExpeditionGameTests: XCTestCase {
 
     // MARK: Progress
 
-    func testFinishingOpensTheNextLevelForAllThreeMachines() throws {
+    func testFinishingOpensTheNextLevelWhateverItsMachine() throws {
         var book = GameBook()
         XCTAssertEqual(book.openLevel, 1)
         let date = Date(timeIntervalSince1970: 0)
-        let first = play(trip(1, on: .rower)) { _ in 90 }.game
+        let first = play(trip(1)) { _ in 90 }.game
         XCTAssertTrue(book.record(first, at: date))
         XCTAssertEqual(book.openLevel, 2)
-        XCTAssertEqual(book.stars(on: .rower), 1)
-        XCTAssertEqual(book.stars(on: .bike), 0)
-        XCTAssertNil(book.record(level: 1, on: .bike))
+        XCTAssertEqual(book.stars, 1)
 
-        // A better trip keeps its time, and stars add up.
-        let better = play(trip(1, on: .rower)) { $0.targetWatts }.game
+        // A stronger trip keeps its average, and stars add up.
+        let better = play(trip(1)) { $0.targetWatts }.game
         XCTAssertTrue(book.record(better, at: date))
-        XCTAssertFalse(book.record(first, at: date), "a slower trip isn't a best")
-        XCTAssertEqual(book.record(level: 1, on: .rower)?.bestSeconds, better.result)
-        XCTAssertEqual(book.stars(on: .rower), 3)
+        XCTAssertFalse(book.record(first, at: date), "an easier trip isn't a best")
+        XCTAssertEqual(book.record(level: 1)?.bestWatts, better.result)
+        XCTAssertEqual(book.stars, 3)
         XCTAssertEqual(book.best(for: better.configuration), better.result)
 
-        XCTAssertTrue(book.record(play(trip(2, on: .ski)) { $0.targetWatts }.game, at: date))
+        XCTAssertTrue(book.record(play(trip(2)) { $0.targetWatts }.game, at: date))
         XCTAssertEqual(book.openLevel, 3)
         // Skipping ahead opens nothing.
-        _ = book.record(play(trip(9, on: .bike)) { $0.targetWatts }.game, at: date)
+        _ = book.record(play(trip(9)) { $0.targetWatts }.game, at: date)
         XCTAssertEqual(book.openLevel, 3)
-        for level in 3...10 { _ = book.record(play(trip(level, on: .bike)) { _ in 300 }.game, at: date) }
-        XCTAssertEqual(book.openLevel, 10)
-
-        book.machineOnExpedition = .ski
+        for level in 3...36 { _ = book.record(play(trip(level)) { _ in 300 }.game, at: date) }
+        XCTAssertEqual(book.openLevel, 36)
         XCTAssertEqual(try JSONDecoder().decode(GameBook.self, from: JSONEncoder().encode(book)), book)
     }
 
@@ -282,18 +295,15 @@ final class ExpeditionGameTests: XCTestCase {
         XCTAssertEqual(book.steadyWatts(for: .rower), 140)
         XCTAssertEqual(book.minutes, 10)
         XCTAssertEqual(book.openLevel, 1)
-        XCTAssertEqual(book.machineOnExpedition, .bike)
-        XCTAssertTrue(book.record(play(trip(1, on: .bike)) { $0.targetWatts }.game, at: Date(timeIntervalSince1970: 0)))
+        XCTAssertTrue(book.record(play(trip(1)) { $0.targetWatts }.game, at: Date(timeIntervalSince1970: 0)))
         XCTAssertEqual(book.openLevel, 2)
         XCTAssertEqual(book.courses.count, 1)
     }
 
     func testEveryGameKnowsItsMachine() {
         for kind in GameKind.allCases {
-            for machine in RogueEchoMachine.allCases {
-                let configuration = GameConfiguration(kind: kind, steadyWatts: 150, seed: 1, level: 3, chosenMachine: machine)
-                XCTAssertEqual(configuration.machine, kind == .expedition ? machine : kind.machine)
-            }
+            let configuration = GameConfiguration(kind: kind, steadyWatts: 150, seed: 1, level: 3)
+            XCTAssertEqual(configuration.machine, kind == .expedition ? ExpeditionLevel.level(3).machine : kind.machine)
         }
         XCTAssertEqual(GameKind.allCases.filter { $0.machine == nil }, [.expedition])
     }
@@ -301,6 +311,6 @@ final class ExpeditionGameTests: XCTestCase {
     func testAnUnknownLevelFallsBackToTheMap() {
         XCTAssertEqual(ExpeditionLevel.level(nil).number, 1)
         XCTAssertEqual(ExpeditionLevel.level(-4).number, 1)
-        XCTAssertEqual(ExpeditionLevel.level(99).number, 10)
+        XCTAssertEqual(ExpeditionLevel.level(99).number, 36)
     }
 }

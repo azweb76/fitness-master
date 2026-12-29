@@ -3,7 +3,6 @@ import UIKit
 
 /// A game, full screen: the scene, live numbers over it, and the start, pause and result panels.
 struct GamePlayView: View {
-    let pairing: RogueEchoPairing
     @ObservedObject var store: GameStore
     let onClose: () -> Void
 
@@ -12,6 +11,8 @@ struct GamePlayView: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(SpokenCoach.hapticsKey) private var workoutHaptics = true
     @StateObject private var runner: GameRunner
+    /// The monitor in use. An expedition moves to another machine on every level.
+    @State private var pairing: RogueEchoPairing
     @State private var connecting = false
     @State private var isBest = false
     @State private var saved: WorkoutSaveResult?
@@ -20,9 +21,9 @@ struct GamePlayView: View {
     private static let shortestWorkout = 60
 
     init(session: GameSession, pairing: RogueEchoPairing, store: GameStore, onClose: @escaping () -> Void) {
-        self.pairing = pairing
         self.store = store
         self.onClose = onClose
+        _pairing = State(initialValue: pairing)
         _runner = StateObject(wrappedValue: GameRunner(configuration: session.configuration, ghost: session.ghost))
     }
 
@@ -108,7 +109,7 @@ struct GamePlayView: View {
             GameResultPanel(runner: runner, isBest: isBest, best: store.book.best(for: runner.configuration), saved: saved,
                             retrySave: { Task { await saveWorkout() } },
                             playAgain: { again { runner.playAgain(ghost: store.book.course(matching: runner.configuration)?.ghost) } },
-                            playNext: { again { runner.playNextLevel() } }, close: onClose)
+                            playNext: playNextLevel, close: onClose)
         }
     }
 
@@ -119,6 +120,13 @@ struct GamePlayView: View {
         isBest = false
         start()
         startHeartRate()
+    }
+
+    private func playNextLevel() {
+        guard let next = runner.nextLevel else { return }
+        again { runner.playNextLevel(steadyWatts: store.book.steadyWatts(for: next.machine)) }
+        pairing = .forGames(on: next.machine, profile: training.profile, memberID: pairing.profileID)
+        runner.open(pairing)
     }
 
     private func startHeartRate() {
@@ -192,6 +200,7 @@ private struct GameStartPanel: View {
             Spacer()
             GamePanel {
                 Text(runner.configuration.title).font(.title.weight(.bold))
+                if let trip = runner.frame.game as? ExpeditionGame { Text(trip.level.requirement).font(.headline) }
                 if runner.isReceiving {
                     Text(runner.configuration.machine.startPrompt).font(.title2)
                 } else {
@@ -265,11 +274,11 @@ private struct GameResultPanel: View {
             Text(headline(game)).font(.title.weight(.bold))
             if let trip = game as? ExpeditionGame, trip.result != nil { TripStars(trip: trip) }
             if let result = game.result {
-                Text(kind.describe(result))
+                Text((game as? ExpeditionGame)?.level.distance ?? kind.describe(result))
                     .font(.system(size: 46, weight: .heavy, design: .rounded))
                     .monospacedDigit()
                 if isBest {
-                    Label("New best", systemImage: "trophy.fill").font(.headline).foregroundStyle(.yellow)
+                    Label(kind == .expedition ? "Best average yet: \(kind.describe(result))" : "New best", systemImage: "trophy.fill").font(.headline).foregroundStyle(.yellow)
                 } else if let best {
                     Text("Your best: \(kind.describe(best))").foregroundStyle(.secondary)
                 }
@@ -277,7 +286,7 @@ private struct GameResultPanel: View {
             HStack(spacing: DesignTokens.spaceLG) {
                 stat("Average", "\(Int(runner.averageWatts.rounded())) W")
                 stat("Peak power", "\(Int(runner.peakWatts.rounded())) W")
-                stat("Time", ActiveWorkoutView.clock(game.elapsed))
+                if kind != .expedition { stat("Time", ActiveWorkoutView.clock(game.elapsed)) }
             }
             switch saved {
             case .saved:
@@ -289,9 +298,15 @@ private struct GameResultPanel: View {
                 EmptyView()
             }
             if let next = runner.nextLevel {
-                Button(action: playNext) { Text("Next: \(next.title)").font(.headline).frame(maxWidth: .infinity) }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
+                Button(action: playNext) {
+                    VStack(spacing: DesignTokens.spaceXXS) {
+                        Text("Next: \(next.title)").font(.headline)
+                        Text(next.requirement).font(.subheadline)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
                 Button("Play again", action: playAgain)
             } else {
                 Button(action: playAgain) { Text(kind == .hillClimb ? "Ride it again" : "Play again").font(.headline).frame(maxWidth: .infinity) }

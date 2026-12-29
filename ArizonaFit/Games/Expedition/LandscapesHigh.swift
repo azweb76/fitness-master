@@ -1,8 +1,8 @@
 import SwiftUI
 
-// Levels 7 to 10: the ice pass, the jungle, the volcano, and the islands in the sky.
+// The ice pass, the jungle, the volcano, and the islands in the sky.
 
-/// Level 7. Polar night on a mountain pass, under the northern lights.
+/// Polar night on a mountain pass, under the northern lights.
 struct IcePassArt: LandscapeArt {
     let trail = TrailStyle(edge: Tone(0xFFFFFF), surface: Tone(0xDCEEFB), shine: Tone(0xFFFFFF), joints: nil,
                            ground: [Tone(0xE4F3FD), Tone(0xA8D4F2), Tone(0x5C9ED6), Tone(0x2A5C9C)],
@@ -205,7 +205,7 @@ struct IcePassArt: LandscapeArt {
     }
 }
 
-/// Level 8. Steaming jungle around a lost temple.
+/// Steaming jungle around a lost temple.
 struct JungleArt: LandscapeArt {
     let trail = TrailStyle(edge: Tone(0x4FA84A), surface: Tone(0x8F8A6E), shine: Tone(0xC9C49C), joints: 1.1,
                            ground: [Tone(0x4A5A2E), Tone(0x38401F), Tone(0x262A17), Tone(0x14170E)],
@@ -405,7 +405,7 @@ struct JungleArt: LandscapeArt {
     }
 }
 
-/// Level 9. Black rock and running lava on the side of a live volcano.
+/// Black rock and running lava on the side of a live volcano.
 struct VolcanoArt: LandscapeArt {
     let trail = TrailStyle(edge: Tone(0x5B4A50), surface: Tone(0x2F272E), shine: Tone(0xFF8A3A), joints: nil,
                            ground: [Tone(0x3A2B30), Tone(0x2A1D22), Tone(0x1C1216), Tone(0x0E080B)],
@@ -610,7 +610,7 @@ struct VolcanoArt: LandscapeArt {
     }
 }
 
-/// Level 10. A bridge between floating islands, with a sea of clouds where the ground should be.
+/// A bridge between floating islands, with a sea of clouds where the ground should be.
 struct SkyIslandArt: LandscapeArt {
     let trail = TrailStyle(edge: Tone(0xE4CDE8), surface: Tone(0xFFF4EC), shine: Tone(0xFFFFFF), joints: 0.8, ground: [],
                            water: [Tone(0xE8FBFF), Tone(0x9CDCF5), Tone(0x86B8F0), Tone(0xB4A4EC)], glint: Tone(0xFFFFFF))

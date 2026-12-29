@@ -6,7 +6,7 @@ enum GameKind: String, Codable, CaseIterable, Hashable, Identifiable, Sendable {
 
     var id: Self { self }
 
-    /// The machine a game is made for. Nil when it plays on all three.
+    /// The machine a game is made for. Nil when each level has its own.
     var machine: RogueEchoMachine? {
         switch self {
         case .expedition: nil
@@ -17,7 +17,7 @@ enum GameKind: String, Codable, CaseIterable, Hashable, Identifiable, Sendable {
     }
 
     /// These are timed over a distance, so a lower result is better.
-    var isRace: Bool { self == .expedition || self == .hillClimb || self == .longship }
+    var isRace: Bool { self == .hillClimb || self == .longship }
 }
 
 struct GameConfiguration: Codable, Hashable, Sendable {
@@ -32,10 +32,8 @@ struct GameConfiguration: Codable, Hashable, Sendable {
     var seed: UInt64
     /// The expedition's level, from 1. Other games have no levels.
     var level: Int?
-    /// The machine picked for a game that plays on all three.
-    var chosenMachine: RogueEchoMachine?
 
-    var machine: RogueEchoMachine { kind.machine ?? chosenMachine ?? .bike }
+    var machine: RogueEchoMachine { kind.machine ?? ExpeditionLevel.level(level).machine }
 
     static func defaultSteadyWatts(for machine: RogueEchoMachine) -> Int {
         switch machine {
@@ -68,7 +66,7 @@ protocol PowerGame: Sendable {
     var configuration: GameConfiguration { get }
     var elapsed: TimeInterval { get }
     var isOver: Bool { get }
-    /// Points, or seconds for a race. Nil when a race wasn't finished.
+    /// Points, seconds for a race, or average watts for an expedition. Nil when a course wasn't finished.
     var result: Int? { get }
     /// The effort the game is asking for right now.
     var targetWatts: Double { get }

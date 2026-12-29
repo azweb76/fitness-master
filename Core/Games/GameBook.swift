@@ -10,10 +10,11 @@ struct SavedHillCourse: Codable, Hashable, Identifiable, Sendable {
     var id: UInt64 { configuration.seed ^ UInt64(configuration.minutes) }
 }
 
-/// What you've done on one expedition level with one machine.
+/// What you've done on one expedition level.
 struct ExpeditionRecord: Codable, Hashable, Sendable {
-    var bestSeconds: Int
-    /// Stars add up over trips: you can win the relics one day and beat the time on another.
+    /// The best average for the whole distance.
+    var bestWatts: Int
+    /// Stars add up over trips: you can win the relics one day and hold your power on another.
     var stars: Set<ExpeditionGame.Star>
 }
 
@@ -26,10 +27,8 @@ struct GameBook: Codable, Hashable, Sendable {
     private(set) var courses: [SavedHillCourse] = []
     private(set) var steadyWatts: [String: Int] = [:]
     var minutes: Int = 5
-    /// Finished expedition levels by level and machine. Optional, because books from before the expedition don't have it.
-    private var expedition: [String: ExpeditionRecord]?
-    /// The machine last picked on the expedition map.
-    private var expeditionMachine: RogueEchoMachine?
+    /// Finished expedition levels by number. Optional, because books from before the expedition don't have it.
+    private var trips: [String: ExpeditionRecord]?
 
     private static func key(_ configuration: GameConfiguration) -> String {
         "\(configuration.kind.rawValue).\(configuration.minutes)"
@@ -37,38 +36,26 @@ struct GameBook: Codable, Hashable, Sendable {
 
     func best(for configuration: GameConfiguration) -> Int? {
         guard configuration.kind != .expedition else {
-            return record(level: ExpeditionLevel.level(configuration.level).number, on: configuration.machine)?.bestSeconds
+            return record(level: ExpeditionLevel.level(configuration.level).number)?.bestWatts
         }
         return bests[Self.key(configuration)]
     }
 
     // MARK: Expedition
 
-    var machineOnExpedition: RogueEchoMachine {
-        get { expeditionMachine ?? .bike }
-        set { expeditionMachine = newValue }
-    }
+    func record(level: Int) -> ExpeditionRecord? { trips?[String(level)] }
 
-    private static func key(level: Int, _ machine: RogueEchoMachine) -> String { "\(level).\(machine.rawValue)" }
+    /// The furthest level you can start. Finishing a level opens the next one.
+    var openLevel: Int { min(ExpeditionLevel.all.prefix { record(level: $0.number) != nil }.count + 1, ExpeditionLevel.all.count) }
 
-    func record(level: Int, on machine: RogueEchoMachine) -> ExpeditionRecord? { expedition?[Self.key(level: level, machine)] }
+    var stars: Int { ExpeditionLevel.all.reduce(0) { $0 + (record(level: $1.number)?.stars.count ?? 0) } }
 
-    /// The furthest level you can start. Finishing a level on any machine opens the next one for all three.
-    var openLevel: Int {
-        let finished = ExpeditionLevel.all.prefix { level in RogueEchoMachine.allCases.contains { record(level: level.number, on: $0) != nil } }
-        return min(finished.count + 1, ExpeditionLevel.all.count)
-    }
-
-    func stars(on machine: RogueEchoMachine) -> Int {
-        ExpeditionLevel.all.reduce(0) { $0 + (record(level: $1.number, on: machine)?.stars.count ?? 0) }
-    }
-
-    private mutating func record(_ trip: ExpeditionGame, seconds: Int) -> Bool {
-        let key = Self.key(level: trip.level.number, trip.machine), old = expedition?[key]
-        let best = min(seconds, old?.bestSeconds ?? .max)
-        expedition = expedition ?? [:]
-        expedition?[key] = ExpeditionRecord(bestSeconds: best, stars: trip.stars.union(old?.stars ?? []))
-        return old.map { seconds < $0.bestSeconds } ?? true
+    private mutating func record(_ trip: ExpeditionGame, watts: Int) -> Bool {
+        let key = String(trip.level.number), old = trips?[key]
+        let best = max(watts, old?.bestWatts ?? 0)
+        trips = trips ?? [:]
+        trips?[key] = ExpeditionRecord(bestWatts: best, stars: trip.stars.union(old?.stars ?? []))
+        return old.map { watts > $0.bestWatts } ?? true
     }
 
     // MARK: Results
@@ -89,7 +76,7 @@ struct GameBook: Codable, Hashable, Sendable {
     /// Keeps a finished game's result. Returns true for a new best.
     mutating func record(_ game: any PowerGame, at date: Date) -> Bool {
         guard let result = game.result else { return false }
-        if let trip = game as? ExpeditionGame { return record(trip, seconds: result) }
+        if let trip = game as? ExpeditionGame { return record(trip, watts: result) }
         let configuration = game.configuration
         if let climb = game as? HillClimbGame { save(climb, seconds: result, at: date) }
         let previous = best(for: configuration)

@@ -15,7 +15,7 @@ extension GameKind {
 
     var tagline: String {
         switch self {
-        case .expedition: String(localized: "Ten lands, each course longer than the last")
+        case .expedition: String(localized: "36 levels to ride, row and ski, from the beach to the moon")
         case .gapJumper: String(localized: "Build speed and leap the rooftops")
         case .hillClimb: String(localized: "Climb red rock country against your ghost")
         case .rocketLaunch: String(localized: "Hold the right power for each fuel ring")
@@ -28,9 +28,10 @@ extension GameKind {
     var rules: [String] {
         switch self {
         case .expedition: [
-            String(localized: "Travel the map one land at a time. Reaching the end of a level opens the next one on every machine."),
+            String(localized: "Travel the map one level at a time. Each level has its own machine: some you ride, some you row and some you ski."),
             String(localized: "Sprints, lanterns and chases along the way each win a relic and a burst of speed."),
-            String(localized: "Each level has three stars: reach the end, win every relic, and beat the time.")]
+            String(localized: "Every level is a set distance, longer than the last. Reach the end to open the next one."),
+            String(localized: "Each level has three stars: reach the end, win every relic, and keep your average power up.")]
         case .gapJumper: [
             String(localized: "Your watts are your speed along the roofs."),
             String(localized: "The sign at each edge shows the watts that clear the gap. It turns green when you’re fast enough."),
@@ -58,10 +59,11 @@ extension GameKind {
         }
     }
 
-    /// How a result reads: a time, points, or kilometres.
+    /// How a result reads: a time, watts, points, or kilometres.
     func describe(_ result: Int) -> String {
         switch self {
-        case .expedition, .hillClimb, .longship: ActiveWorkoutView.clock(TimeInterval(result))
+        case .expedition: "\(result) W"
+        case .hillClimb, .longship: ActiveWorkoutView.clock(TimeInterval(result))
         case .rocketLaunch: String(localized: "\(result) km")
         case .gapJumper, .zombieChase, .slalom: String(localized: "\(result) points")
         }

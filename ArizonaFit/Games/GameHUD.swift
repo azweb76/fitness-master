@@ -61,8 +61,8 @@ struct GameHUD: View {
         HStack(spacing: DesignTokens.spaceMD) {
             switch game {
             case let game as ExpeditionGame:
+                stat("Distance", "\(Int(game.distance.rounded())) m")
                 stat("To go", "\(Int(max(game.course.length - game.distance, 0).rounded())) m")
-                stat("Time", ActiveWorkoutView.clock(game.elapsed))
                 if game.machine == .rower { stat("Water", current(game.grade)) } else { stat("Slope", "\(Int((game.grade * 100).rounded()))%") }
                 stat("Relics", "\(game.relics)/\(game.challenges.count)")
                 Spacer(minLength: 0)
@@ -153,12 +153,12 @@ private extension GameHUD {
         let isActive = challenge.state == .active
         switch challenge.kind {
         case .sprint:
-            return (isActive ? String(localized: "Sprint! \(challenge.litCount) of \(ExpeditionGame.Challenge.needed) flags") : String(localized: "Sprint ahead: \(target) W"), true)
+            return (isActive ? String(localized: "Sprint! \(min(challenge.litCount, ExpeditionGame.Challenge.needed)) of \(ExpeditionGame.Challenge.needed) flags") : String(localized: "Sprint ahead: \(target) W"), true)
         case .lanterns:
-            return (isActive ? String(localized: "Hold \(target) W: \(challenge.litCount) of \(ExpeditionGame.Challenge.needed) lanterns") : String(localized: "Lanterns ahead: hold \(target) W"), false)
+            return (isActive ? String(localized: "Hold \(target) W: \(min(challenge.litCount, ExpeditionGame.Challenge.needed)) of \(ExpeditionGame.Challenge.needed) lanterns") : String(localized: "Lanterns ahead: hold \(target) W"), false)
         case .chase:
-            let seconds = Int(challenge.secondsLeft.rounded(.up))
-            return (isActive ? String(localized: "Outrun it! \(target) W for \(seconds) s") : "\(game.level.chaser)!", true)
+            let metres = Int(max(challenge.end - game.distance, 0).rounded(.up))
+            return (isActive ? String(localized: "Outrun it! \(target) W for \(metres) m") : "\(game.level.chaser)!", true)
         }
     }
 }

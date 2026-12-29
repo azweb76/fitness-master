@@ -8,36 +8,33 @@ struct ExpeditionMapView: View {
     private static let widest: CGFloat = 620
     private static let stopSize: CGFloat = 150
 
-    private var machine: RogueEchoMachine { store.book.machineOnExpedition }
-
     private var stars: [Int: Set<ExpeditionGame.Star>] {
         var stars: [Int: Set<ExpeditionGame.Star>] = [:]
-        for level in ExpeditionLevel.all { stars[level.number] = store.book.record(level: level.number, on: machine)?.stars }
+        for level in ExpeditionLevel.all { stars[level.number] = store.book.record(level: level.number)?.stars }
         return stars
     }
 
     var body: some View {
         GeometryReader { proxy in
-            let width = min(proxy.size.width, Self.widest)
+            let width = min(proxy.size.width, Self.widest), openLevel = store.book.openLevel
             ScrollViewReader { scroll in
                 ScrollView {
-                    ZStack(alignment: .top) {
-                        let art = ExpeditionMapArt(openLevel: store.book.openLevel, stars: stars, machine: machine)
-                        Canvas { context, size in art.draw(in: context, size: size) }
-                            .accessibilityHidden(true)
-                        VStack(spacing: 0) {
-                            ForEach(ExpeditionLevel.all.reversed()) { level in
-                                stop(level, width: width).id(level.number)
+                    VStack(spacing: 0) {
+                        strip(ExpeditionMapArt.topMargin, width: width)
+                        // Lazy, so only the lands near the screen are drawn.
+                        LazyVStack(spacing: 0) {
+                            ForEach((0..<ExpeditionMapArt.landCount).reversed(), id: \.self) { land in
+                                section(land, width: width)
                             }
                         }
-                        .padding(.top, CGFloat(ExpeditionMapArt.margin))
+                        strip(ExpeditionMapArt.bottomMargin, width: width)
                     }
-                    .frame(width: width, height: CGFloat(ExpeditionMapArt.height))
+                    .frame(width: width)
                     .frame(maxWidth: .infinity)
                 }
-                .onAppear { scroll.scrollTo(store.book.openLevel, anchor: .center) }
-                .onChange(of: store.book.openLevel) { _, level in
-                    withAnimation { scroll.scrollTo(level, anchor: .center) }
+                .defaultScrollAnchor(anchor(showing: openLevel, in: proxy.size.height))
+                .onChange(of: openLevel) { _, level in
+                    withAnimation { scroll.scrollTo(ExpeditionMapArt.land(of: level), anchor: .center) }
                 }
             }
         }
@@ -47,16 +44,38 @@ struct ExpeditionMapView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private var header: some View {
-        VStack(spacing: DesignTokens.spaceXS) {
-            ExpeditionMachinePicker(store: store)
-            HStack {
-                Label("\(store.book.stars(on: machine)) of \(ExpeditionLevel.all.count * ExpeditionGame.Star.allCases.count) stars", systemImage: "star.fill")
-                Spacer()
-                Text("Level \(store.book.openLevel) of \(ExpeditionLevel.all.count)")
+    /// The point of the map to line up with the same point of the screen, so that a level opens in the middle.
+    private func anchor(showing level: Int, in height: CGFloat) -> UnitPoint {
+        let map = CGFloat(ExpeditionMapArt.height), middle = CGFloat(ExpeditionMapArt.center(level, width: 0).y)
+        guard map > height else { return .top }
+        return UnitPoint(x: 0.5, y: min(max((middle - height / 2) / (map - height), 0), 1))
+    }
+
+    private func section(_ land: Int, width: CGFloat) -> some View {
+        ZStack {
+            strip(ExpeditionMapArt.strip(of: land), width: width)
+            VStack(spacing: 0) {
+                ForEach(ExpeditionMapArt.levels(in: land).reversed(), id: \.self) { number in
+                    stop(ExpeditionLevel.level(number), width: width)
+                }
             }
-            .font(.subheadline.weight(.semibold))
         }
+    }
+
+    private func strip(_ strip: ClosedRange<Double>, width: CGFloat) -> some View {
+        let art = ExpeditionMapArt(openLevel: store.book.openLevel, stars: stars)
+        return Canvas { context, size in art.draw(in: context, width: Double(size.width), strip: strip) }
+            .frame(width: width, height: CGFloat(strip.upperBound - strip.lowerBound))
+            .accessibilityHidden(true)
+    }
+
+    private var header: some View {
+        HStack {
+            Label("\(store.book.stars) of \(ExpeditionLevel.all.count * ExpeditionGame.Star.allCases.count) stars", systemImage: "star.fill")
+            Spacer()
+            Text("Level \(store.book.openLevel) of \(ExpeditionLevel.all.count)")
+        }
+        .font(.subheadline.weight(.semibold))
         .padding(.horizontal, DesignTokens.spaceMD)
         .padding(.vertical, DesignTokens.spaceXS)
         .background(.bar)
@@ -76,26 +95,12 @@ struct ExpeditionMapView: View {
             }
             .buttonStyle(.plain)
             .disabled(!isOpen)
-            .accessibilityLabel("Level \(level.number), \(level.title), \(level.minutes) minutes")
+            .accessibilityLabel("Level \(level.number), \(level.title), \(level.requirement)")
             .accessibilityValue(isOpen ? Text("\(stars[level.number]?.count ?? 0) of 3 stars") : Text("Locked"))
             Spacer(minLength: 0)
         }
         .padding(.leading, max(leading, 0))
         .frame(height: CGFloat(ExpeditionMapArt.rowHeight))
-    }
-}
-
-/// Bike, rower or ski: the same map for all three, with stars of its own on each.
-private struct ExpeditionMachinePicker: View {
-    @ObservedObject var store: GameStore
-
-    var body: some View {
-        Picker("Machine", selection: Binding(get: { store.book.machineOnExpedition }, set: { machine in store.update { $0.machineOnExpedition = machine } })) {
-            Text("Bike").tag(RogueEchoMachine.bike)
-            Text("Rower").tag(RogueEchoMachine.rower)
-            Text("Ski").tag(RogueEchoMachine.ski)
-        }
-        .pickerStyle(.segmented)
     }
 }
 
@@ -110,19 +115,19 @@ private struct ExpeditionLevelView: View {
     /// The level a little way in, for the picture at the top.
     @State private var still: ExpeditionGame?
 
-    private var machine: RogueEchoMachine { store.book.machineOnExpedition }
+    private var machine: RogueEchoMachine { level.machine }
     private var monitor: RogueEchoPairing { .forGames(on: machine, profile: training.profile, memberID: household.active.id) }
-    private var record: ExpeditionRecord? { store.book.record(level: level.number, on: machine) }
+    private var record: ExpeditionRecord? { store.book.record(level: level.number) }
 
     private var configuration: GameConfiguration {
-        GameConfiguration(kind: .expedition, minutes: level.minutes, steadyWatts: store.book.steadyWatts(for: machine), seed: UInt64(level.number),
-                          level: level.number, chosenMachine: machine)
+        GameConfiguration(kind: .expedition, steadyWatts: store.book.steadyWatts(for: machine), seed: UInt64(level.number), level: level.number)
     }
 
     var body: some View {
         List {
             Section {
-                Canvas { context, size in
+                // Captured, so the canvas is drawn again once the picture is ready.
+                Canvas { [still] context, size in
                     if let still { ExpeditionScene(game: still).draw(in: context, size: size) }
                 }
                 .frame(height: 230)
@@ -131,15 +136,16 @@ private struct ExpeditionLevelView: View {
             }
             Section {
                 Text(level.summary)
-                CourseMap(level: level, machine: machine).frame(height: 64)
-                LabeledContent("Length", value: String(localized: "About \(level.minutes) min"))
-                if let record { LabeledContent("Best time", value: ActiveWorkoutView.clock(TimeInterval(record.bestSeconds))) }
+                CourseMap(level: level).frame(height: 64)
+                LabeledContent("Machine", value: machine.shortName)
+                LabeledContent("Distance", value: level.distance)
+                if let record { LabeledContent("Best average", value: GameKind.expedition.describe(record.bestWatts)) }
             }
             Section("Stars") {
                 ForEach(ExpeditionGame.Star.allCases, id: \.self) { star in
                     let isEarned = record?.stars.contains(star) ?? false
                     Label {
-                        Text(star.goal(on: level))
+                        Text(star.goal(on: level, steadyWatts: store.book.steadyWatts(for: machine)))
                     } icon: {
                         Image(systemName: isEarned ? "star.fill" : "star").foregroundStyle(isEarned ? Color.yellow : .secondary)
                     }
@@ -150,7 +156,6 @@ private struct ExpeditionLevelView: View {
                 ForEach(challenges, id: \.self) { Text($0) }
             }
             Section {
-                ExpeditionMachinePicker(store: store)
                 SteadyPowerStepper(machine: machine, store: store)
             } footer: {
                 Text("Steady power is what you can hold for the whole level. If a level feels too hard or too easy, change it here.")
@@ -176,7 +181,6 @@ private struct ExpeditionLevelView: View {
             .background(.regularMaterial)
         }
         .onAppear { drawStill() }
-        .onChange(of: machine) { drawStill() }
         .sheet(isPresented: $pairing) { RogueEchoPairingSettings(pairing: monitor) }
         .fullScreenCover(item: $session) { session in
             GamePlayView(session: session, pairing: monitor, store: store) { self.session = nil }
@@ -209,11 +213,10 @@ private struct ExpeditionLevelView: View {
 /// The course from start to finish, with its challenges marked.
 private struct CourseMap: View {
     let level: ExpeditionLevel
-    let machine: RogueEchoMachine
 
     var body: some View {
-        let course = level.course(for: machine)
-        Canvas { context, size in CourseMapArt(level: level, course: course, isRiver: machine == .rower).draw(in: context, size: size) }
+        let course = level.course
+        Canvas { context, size in CourseMapArt(level: level, course: course, isRiver: level.machine == .rower).draw(in: context, size: size) }
             .accessibilityHidden(true)
     }
 }

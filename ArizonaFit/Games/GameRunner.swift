@@ -130,11 +130,12 @@ final class GameRunner: ObservableObject {
         phase = .ready
     }
 
-    /// Moves on to the expedition's next level, on the same machine.
-    func playNextLevel() {
+    /// Moves on to the expedition's next level, which is on another machine. Open that machine's monitor next.
+    func playNextLevel(steadyWatts: Int) {
         guard let level = nextLevel else { return }
+        if level.machine != configuration.machine { monitor.disconnect() }
         configuration.level = level.number
-        configuration.minutes = level.minutes
+        configuration.steadyWatts = steadyWatts
         playAgain(ghost: nil)
     }
 

@@ -1,34 +1,48 @@
 import SwiftUI
 
 extension ExpeditionLevel {
-    var title: String {
-        switch landscape {
-        case .cove: String(localized: "Palm Cove")
-        case .farmland: String(localized: "Sunflower Farms")
-        case .redwoods: String(localized: "Redwood Trail")
-        case .canyon: String(localized: "Echo Canyon")
-        case .lanternCity: String(localized: "Lantern City")
-        case .cavern: String(localized: "Crystal Caverns")
-        case .icePass: String(localized: "Aurora Pass")
-        case .jungle: String(localized: "Lost Temple")
-        case .volcano: String(localized: "Fire Mountain")
-        case .skyIslands: String(localized: "Sky Islands")
-        }
+    /// "500 m" or "1.5 km".
+    var distance: String {
+        metres < 1000 ? String(localized: "\(metres) m") : String(localized: "\((Double(metres) / 1000).formatted()) km")
     }
+
+    /// "Rower · 600 m".
+    var requirement: String { "\(machine.shortName) · \(distance)" }
+
+    var title: String {
+        let titles = Self.titles
+        return titles[(number - 1).clamped(to: 0...(titles.count - 1))]
+    }
+
+    /// In the order of the levels.
+    private static let titles: [String] = [
+        String(localized: "Palm Cove"), String(localized: "Blue Lagoon"), String(localized: "Sunset Pier"),
+        String(localized: "Sunflower Farms"), String(localized: "Rainy Orchard"), String(localized: "Harvest Moon Creek"),
+        String(localized: "Redwood Trail"), String(localized: "Misty Grove"), String(localized: "Fern River"),
+        String(localized: "Echo Canyon"), String(localized: "Starlight Mesa"), String(localized: "Red Rapids"),
+        String(localized: "Lantern City"), String(localized: "Umbrella Street"), String(localized: "Paper Boat Canal"),
+        String(localized: "Crystal Caverns"), String(localized: "Hidden Lake"), String(localized: "Mushroom Deep"),
+        String(localized: "Aurora Pass"), String(localized: "Frozen Fjord"), String(localized: "Glacier Ridge"),
+        String(localized: "Crocodile River"), String(localized: "Lost Temple"), String(localized: "Firefly Hills"),
+        String(localized: "Golden Dunes"), String(localized: "Caravan Road"), String(localized: "Moonlit Oasis"),
+        String(localized: "Fire Mountain"), String(localized: "Ash Road"), String(localized: "Lava River"),
+        String(localized: "Sky Islands"), String(localized: "Rainbow River"), String(localized: "Cloud Nine"),
+        String(localized: "Stardust Stream"), String(localized: "Crater Run"), String(localized: "Moon Base"),
+    ]
 
     /// What the course is like to ride, row or ski.
     var summary: String {
-        switch landscape {
-        case .cove: String(localized: "Gentle dunes along the lagoon.")
-        case .farmland: String(localized: "Rolling hills, one straight after another.")
-        case .redwoods: String(localized: "One long, steady climb under the big trees.")
-        case .canyon: String(localized: "Steep ramps and fast drops through the gorge.")
-        case .lanternCity: String(localized: "Flat and fast, with sprints through the streets.")
-        case .cavern: String(localized: "Down into the dark, then a hard way back out.")
-        case .icePass: String(localized: "Up to the pass in steps, then a long run down.")
-        case .jungle: String(localized: "Short, sharp climbs that never settle.")
-        case .volcano: String(localized: "Steeper all the way to the crater.")
-        case .skyIslands: String(localized: "Everything so far, once more, above the clouds.")
+        let isRiver = machine == .rower
+        return switch shape {
+        case .gentle: isRiver ? String(localized: "Calm water with a light current.") : String(localized: "Gentle rises, with time to find your rhythm.")
+        case .flat: isRiver ? String(localized: "Mostly still water, with a few quick currents.") : String(localized: "Flat and fast, with a few short bumps.")
+        case .rollers: isRiver ? String(localized: "The current turns against you, then with you, over and over.") : String(localized: "Rolling hills, one straight after another.")
+        case .steps: isRiver ? String(localized: "Each stretch runs harder against you, with calm pools between.") : String(localized: "Up in steps, each one steeper, then a long run down.")
+        case .climb: isRiver ? String(localized: "One long pull against the current.") : String(localized: "One long, steady climb.")
+        case .descent: isRiver ? String(localized: "Fast water that carries you, with rapids to push through.") : String(localized: "Long runs down, with hard climbs between them.")
+        case .ramps: isRiver ? String(localized: "Short, fierce rapids.") : String(localized: "Steep ramps and fast drops.")
+        case .jagged: isRiver ? String(localized: "Quick currents that never settle.") : String(localized: "Short, sharp climbs that never settle.")
+        case .mixed: isRiver ? String(localized: "A bit of everything: calms, currents and rapids.") : String(localized: "A bit of everything: hills, ramps, flats and drops.")
         }
     }
 
@@ -43,18 +57,20 @@ extension ExpeditionLevel {
         case .cavern: String(localized: "A cloud of bats")
         case .icePass: String(localized: "An avalanche")
         case .jungle: String(localized: "A rolling stone")
+        case .dunes: String(localized: "A giant scorpion")
         case .volcano: String(localized: "A surge of lava")
         case .skyIslands: String(localized: "An angry thundercloud")
+        case .moon: String(localized: "A flying saucer")
         }
     }
 }
 
 extension ExpeditionGame.Star {
-    func goal(on level: ExpeditionLevel) -> String {
+    func goal(on level: ExpeditionLevel, steadyWatts: Int) -> String {
         switch self {
-        case .finish: String(localized: "Reach the end")
+        case .finish: String(localized: "Go the whole \(level.distance)")
         case .relics: String(localized: "Win all \(level.stops.count) relics")
-        case .time: String(localized: "Finish in \(ActiveWorkoutView.clock(ExpeditionGame.starTime(for: level))) or less")
+        case .power: String(localized: "Average \(ExpeditionGame.starWatts(steadyWatts: steadyWatts)) W or more")
         }
     }
 }
@@ -65,5 +81,15 @@ extension GameConfiguration {
         guard kind == .expedition else { return kind.title }
         let level = ExpeditionLevel.level(level)
         return String(localized: "Expedition \(level.number): \(level.title)")
+    }
+}
+
+extension RogueEchoMachine {
+    var shortName: String {
+        switch self {
+        case .bike: String(localized: "Bike")
+        case .rower: String(localized: "Rower")
+        case .ski: String(localized: "Ski")
+        }
     }
 }

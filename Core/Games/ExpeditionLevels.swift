@@ -1,8 +1,8 @@
 import Foundation
 
-/// Where an expedition level takes you. Each one is drawn from its own scenery.
+/// The lands on the map, in the order you travel them. Each one is drawn from its own scenery.
 enum Landscape: String, Codable, CaseIterable, Hashable, Sendable {
-    case cove, farmland, redwoods, canyon, lanternCity, cavern, icePass, jungle, volcano, skyIslands
+    case cove, farmland, redwoods, canyon, lanternCity, cavern, icePass, jungle, dunes, volcano, skyIslands, moon
 }
 
 /// A test on the way. Pass it to win its relic and a burst of speed.
@@ -15,106 +15,203 @@ enum ChallengeKind: Hashable, Sendable {
     case chase
 }
 
-/// One stop on the expedition map: a course that is always the same, and longer than the one before it.
+/// How the course goes: what its slopes, or its currents, ask of you.
+enum CourseShape: Hashable, Sendable {
+    case gentle, flat, rollers, steps, climb, descent, ramps, jagged, mixed
+}
+
+/// The light and the weather. The same land looks different each time you pass through it.
+enum Mood: Hashable, Sendable {
+    /// The way the land is painted.
+    case day
+    case sunset, night, rain, mist
+}
+
+/// One stop on the expedition map: a course that is always the same, on one machine, and longer than the one before it.
 struct ExpeditionLevel: Hashable, Identifiable, Sendable {
     struct Stop: Hashable, Sendable {
         let kind: ChallengeKind
-        /// How far along the course it starts, from 0 to 1.
-        let position: Double
         /// The effort it asks for, as a multiple of steady power.
         let effort: Double
+        /// How far along the course it starts, from 0 to 1.
+        fileprivate(set) var position = 0.0
 
-        init(_ kind: ChallengeKind, at position: Double, effort: Double) {
-            self.kind = kind
-            self.position = position
-            self.effort = effort
-        }
+        static func sprint(_ effort: Double) -> Stop { Stop(kind: .sprint, effort: effort) }
+        static func lanterns(_ effort: Double) -> Stop { Stop(kind: .lanterns, effort: effort) }
+        static func chase(_ effort: Double) -> Stop { Stop(kind: .chase, effort: effort) }
     }
 
     /// Starts at 1.
     let number: Int
     let landscape: Landscape
-    /// How long the course takes at its target effort.
-    let minutes: Int
-    /// The shape of the course: how long each stretch is, relative to the others, and its slope.
+    /// What you ride, row or ski it on.
+    let machine: RogueEchoMachine
+    let mood: Mood
+    let shape: CourseShape
+    /// The course: how long each stretch is, relative to the others, and its slope in percent.
     /// On the rower a climb is a current against you and a descent is one that carries you.
-    let slopes: [(share: Double, grade: Double)]
+    let slopes: [(share: Double, percent: Double)]
     let stops: [Stop]
 
+    init(_ number: Int, _ landscape: Landscape, _ machine: RogueEchoMachine, _ mood: Mood, _ shape: CourseShape,
+         slopes: [(share: Double, percent: Double)], stops: [Stop]) {
+        self.number = number
+        self.landscape = landscape
+        self.machine = machine
+        self.mood = mood
+        self.shape = shape
+        self.slopes = slopes
+        // Spread along the course, with room to get going first and to recover between them.
+        let count = Double(stops.count)
+        self.stops = stops.enumerated().map { index, stop in
+            var stop = stop
+            stop.position = (Double(index) + 0.4) / count
+            return stop
+        }
+    }
+
     var id: Int { number }
+    /// From start to finish: 500 m, and 100 m more on every level.
+    var metres: Int { 400 + 100 * number }
 
     static func == (left: Self, right: Self) -> Bool { left.number == right.number }
     func hash(into hasher: inout Hasher) { hasher.combine(number) }
 
     static func level(_ number: Int?) -> ExpeditionLevel { all[((number ?? 1) - 1).clamped(to: 0...(all.count - 1))] }
 
-    func length(for machine: RogueEchoMachine) -> Double { ExpeditionFeel(machine).pace * 60 * Double(minutes) }
-
-    func course(for machine: RogueEchoMachine) -> HillCourse {
-        let length = length(for: machine), total = slopes.reduce(0) { $0 + $1.share }
+    /// Metres and slopes to travel.
+    var course: HillCourse {
+        let length = Double(metres), total = slopes.reduce(0) { $0 + $1.share }
         var knots: [(x: Double, grade: Double)] = [(0, 0)], x = 0.0
         for (index, slope) in slopes.enumerated() {
-            let end = x + slope.share / total * length, blend = min((end - x) * 0.25, 14)
+            let end = x + slope.share / total * length, blend = min((end - x) * 0.25, 14), grade = slope.percent / 100
             // Every course starts and ends on the level, so the first and last stretches blend to flat.
-            knots.append((x + (index == 0 ? blend * 2 : blend), slope.grade))
-            knots.append((end - blend, slope.grade))
+            knots.append((x + (index == 0 ? blend * 2 : blend), grade))
+            knots.append((end - blend, grade))
             x = end
         }
         knots += [(length, 0), (length + 400, 0)]
         return HillCourse(seed: UInt64(number), length: length, knots: knots)
     }
 
+    /// Three levels in every land, one on each machine, and never the same machine twice in a row.
     static let all: [ExpeditionLevel] = [
-        // Gentle dunes along the beach.
-        ExpeditionLevel(number: 1, landscape: .cove, minutes: 2,
-                        slopes: [(3, 0), (3, 0.03), (3, -0.03), (4, 0), (3, 0.035), (3, -0.025), (3, 0)],
-                        stops: [Stop(.lanterns, at: 0.2, effort: 0.95), Stop(.chase, at: 0.6, effort: 1.3)]),
-        // Rollers, one after another.
-        ExpeditionLevel(number: 2, landscape: .farmland, minutes: 3,
-                        slopes: [(2, 0), (2, 0.05), (2, -0.045), (2, 0.05), (2, -0.045), (2, 0.055), (2, -0.045), (2, 0.05), (2, -0.03), (2, 0.045), (2, 0)],
-                        stops: [Stop(.sprint, at: 0.16, effort: 1.4), Stop(.lanterns, at: 0.42, effort: 1.0), Stop(.chase, at: 0.72, effort: 1.3)]),
-        // One long, steady climb through the trees.
-        ExpeditionLevel(number: 3, landscape: .redwoods, minutes: 4,
-                        slopes: [(2, 0), (7, 0.028), (2, 0.045), (6, 0.03), (2, 0.005), (4, 0.04), (3, -0.05), (2, 0)],
-                        stops: [Stop(.lanterns, at: 0.15, effort: 1.0), Stop(.chase, at: 0.46, effort: 1.3), Stop(.sprint, at: 0.8, effort: 1.45)]),
-        // Steep ramps up the walls and fast drops into the gorge.
-        ExpeditionLevel(number: 4, landscape: .canyon, minutes: 5,
-                        slopes: [(2, 0), (1.5, 0.09), (2, 0), (3, -0.06), (2, 0.02), (1.5, 0.1), (3, 0.01), (3, -0.07), (3, 0.03), (1.5, 0.11), (3, -0.05), (3, 0)],
-                        stops: [Stop(.sprint, at: 0.14, effort: 1.4), Stop(.lanterns, at: 0.38, effort: 0.95), Stop(.chase, at: 0.6, effort: 1.35), Stop(.sprint, at: 0.86, effort: 1.5)]),
-        // Flat and fast: intervals through the streets.
-        ExpeditionLevel(number: 5, landscape: .lanternCity, minutes: 6,
-                        slopes: [(6, 0), (1, 0.06), (1, -0.05), (7, 0), (1, 0.06), (1, -0.05), (7, 0), (1, 0.07), (1, -0.06), (5, 0)],
-                        stops: [Stop(.sprint, at: 0.1, effort: 1.5), Stop(.lanterns, at: 0.28, effort: 1.05), Stop(.sprint, at: 0.46, effort: 1.55), Stop(.chase, at: 0.64, effort: 1.35), Stop(.sprint, at: 0.86, effort: 1.6)]),
-        // Down into the dark, along the floor, and a hard way out.
-        ExpeditionLevel(number: 6, landscape: .cavern, minutes: 7,
-                        slopes: [(2, 0), (6, -0.045), (3, 0.01), (2, 0.06), (2, -0.03), (4, 0), (2, 0.07), (2, -0.04), (3, 0), (4, 0.055), (3, 0.085), (2, 0)],
-                        stops: [Stop(.lanterns, at: 0.1, effort: 0.9), Stop(.sprint, at: 0.27, effort: 1.5), Stop(.lanterns, at: 0.44, effort: 1.1), Stop(.chase, at: 0.62, effort: 1.4), Stop(.lanterns, at: 0.82, effort: 1.15)]),
-        // A climb to the pass in steps, then a long run down.
-        ExpeditionLevel(number: 7, landscape: .icePass, minutes: 8,
-                        slopes: [(2, 0), (4, 0.05), (2, 0.005), (4, 0.06), (2, 0), (4, 0.07), (2, 0.01), (2, 0.1), (2, 0), (8, -0.065), (3, 0.02), (3, 0)],
-                        stops: [Stop(.sprint, at: 0.16, effort: 1.45), Stop(.lanterns, at: 0.31, effort: 1.1), Stop(.chase, at: 0.46, effort: 1.4), Stop(.lanterns, at: 0.62, effort: 0.85), Stop(.chase, at: 0.75, effort: 1.4), Stop(.sprint, at: 0.92, effort: 1.55)]),
-        // Short, sharp and never the same twice.
-        ExpeditionLevel(number: 8, landscape: .jungle, minutes: 9,
-                        slopes: [(2, 0), (1, 0.09), (2, -0.03), (1.5, 0.06), (1, -0.07), (3, 0.015), (1, 0.11), (2, -0.05), (2, 0.04), (1, -0.06), (1, 0.1), (3, 0), (1.5, 0.07), (2, -0.06), (1, 0.12), (2, -0.03), (2, 0.03), (2, 0)],
-                        stops: [Stop(.chase, at: 0.09, effort: 1.35), Stop(.lanterns, at: 0.24, effort: 1.0), Stop(.sprint, at: 0.38, effort: 1.55), Stop(.chase, at: 0.52, effort: 1.4), Stop(.lanterns, at: 0.68, effort: 1.1), Stop(.sprint, at: 0.8, effort: 1.6), Stop(.chase, at: 0.9, effort: 1.4)]),
-        // Up the cone, steeper all the way, then off the far side.
-        ExpeditionLevel(number: 9, landscape: .volcano, minutes: 10,
-                        slopes: [(3, 0), (4, 0.025), (4, 0.04), (1, 0), (4, 0.055), (3, 0.07), (1, 0), (3, 0.085), (1.5, 0.12), (2, 0), (7, -0.07), (2, 0.05), (3, -0.03), (2, 0)],
-                        stops: [Stop(.lanterns, at: 0.09, effort: 1.05), Stop(.sprint, at: 0.22, effort: 1.5), Stop(.chase, at: 0.35, effort: 1.4), Stop(.lanterns, at: 0.49, effort: 1.15), Stop(.chase, at: 0.64, effort: 1.45), Stop(.sprint, at: 0.8, effort: 1.6), Stop(.chase, at: 0.91, effort: 1.4)]),
-        // Everything so far, once more, above the clouds.
-        ExpeditionLevel(number: 10, landscape: .skyIslands, minutes: 12,
-                        slopes: [(3, 0), (2, 0.05), (2, -0.045), (2, 0.05), (2, -0.045), (5, 0.03), (1.5, 0.1), (3, 0), (4, -0.06), (4, 0), (2, 0.07), (1.5, -0.05), (2, 0.08), (1.5, -0.05), (4, 0.04), (1.5, 0.12), (4, -0.06), (4, 0)],
-                        stops: [Stop(.sprint, at: 0.07, effort: 1.45), Stop(.lanterns, at: 0.18, effort: 1.0), Stop(.chase, at: 0.3, effort: 1.4), Stop(.sprint, at: 0.42, effort: 1.55), Stop(.lanterns, at: 0.54, effort: 1.15), Stop(.chase, at: 0.66, effort: 1.4), Stop(.lanterns, at: 0.79, effort: 0.95), Stop(.sprint, at: 0.93, effort: 1.7)]),
+        ExpeditionLevel(1, .cove, .bike, .day, .gentle,
+                        slopes: [(3, 0), (3, 3), (3, -3), (4, 0), (3, 3.5), (3, -2.5), (3, 0)],
+                        stops: [.lanterns(0.90), .chase(1.30)]),
+        ExpeditionLevel(2, .cove, .rower, .day, .gentle,
+                        slopes: [(3, 0), (4, 2), (3, -2), (3, 0), (3, 3), (4, -3), (2, 0)],
+                        stops: [.chase(1.25), .lanterns(1.05)]),
+        ExpeditionLevel(3, .cove, .ski, .sunset, .flat,
+                        slopes: [(4, 0), (1, 4), (1, -4), (5, 0), (1, 5), (1, -4), (4, 0)],
+                        stops: [.sprint(1.40), .chase(1.30)]),
+        ExpeditionLevel(4, .farmland, .bike, .day, .rollers,
+                        slopes: [(2, 0), (2, 5), (2, -4.5), (2, 5), (2, -4.5), (2, 5.5), (2, -4.5), (2, 5), (2, -3), (2, 4.5), (2, 0)],
+                        stops: [.lanterns(1.00), .chase(1.25)]),
+        ExpeditionLevel(5, .farmland, .ski, .rain, .rollers,
+                        slopes: [(2, 0), (3, 4), (3, -4), (3, 5), (3, -5), (3, 4), (3, -3.5), (2, 0)],
+                        stops: [.sprint(1.45), .chase(1.30)]),
+        ExpeditionLevel(6, .farmland, .rower, .night, .steps,
+                        slopes: [(2, 0), (3, 2), (1, 0), (3, 3), (1, 0), (3, 4), (4, -4), (2, 0)],
+                        stops: [.lanterns(0.95), .chase(1.30)]),
+        ExpeditionLevel(7, .redwoods, .ski, .day, .climb,
+                        slopes: [(2, 0), (7, 2.8), (2, 4.5), (6, 3), (2, 0.5), (4, 4), (3, -5), (2, 0)],
+                        stops: [.chase(1.30), .sprint(1.40), .lanterns(1.00)]),
+        ExpeditionLevel(8, .redwoods, .bike, .mist, .climb,
+                        slopes: [(2, 0), (5, 2.5), (1, 5.5), (5, 3), (1, 6), (4, 3.5), (1, 0), (4, -5), (2, 0)],
+                        stops: [.lanterns(0.90), .chase(1.30), .sprint(1.45)]),
+        ExpeditionLevel(9, .redwoods, .rower, .rain, .descent,
+                        slopes: [(2, 0), (4, 3), (2, 4.5), (1, 0), (7, -3.5), (2, 2), (4, -3), (2, 0)],
+                        stops: [.lanterns(1.05), .sprint(1.40), .chase(1.30)]),
+        ExpeditionLevel(10, .canyon, .bike, .day, .ramps,
+                        slopes: [(2, 0), (1.5, 9), (2, 0), (3, -6), (2, 2), (1.5, 10), (3, 1), (3, -7), (3, 3), (1.5, 11), (3, -5), (3, 0)],
+                        stops: [.chase(1.30), .lanterns(1.10), .sprint(1.45)]),
+        ExpeditionLevel(11, .canyon, .ski, .night, .ramps,
+                        slopes: [(2, 0), (2, 7), (1, 0), (2, -6), (2, 8), (1, 0), (2, -7), (3, 2), (2, 9), (3, -6), (2, 0)],
+                        stops: [.sprint(1.50), .chase(1.30), .lanterns(0.90)]),
+        ExpeditionLevel(12, .canyon, .rower, .sunset, .descent,
+                        slopes: [(2, 0), (3, -5), (2, 6), (3, -6), (2, 7), (3, 2), (3, -6), (2, 8), (2, -4), (2, 0)],
+                        stops: [.lanterns(1.00), .chase(1.30), .sprint(1.45)]),
+        ExpeditionLevel(13, .lanternCity, .ski, .day, .flat,
+                        slopes: [(6, 0), (1, 6), (1, -5), (7, 0), (1, 6), (1, -5), (7, 0), (1, 7), (1, -6), (5, 0)],
+                        stops: [.chase(1.30), .sprint(1.45), .lanterns(1.00), .sprint(1.45)]),
+        ExpeditionLevel(14, .lanternCity, .bike, .rain, .flat,
+                        slopes: [(5, 0), (1, 5), (1, -5), (4, 0), (1, 6), (1, -6), (6, 0), (1, 7), (1, -7), (4, 0), (1, 5), (1, -4), (3, 0)],
+                        stops: [.chase(1.30), .sprint(1.50), .chase(1.35), .lanterns(1.10)]),
+        ExpeditionLevel(15, .lanternCity, .rower, .mist, .gentle,
+                        slopes: [(5, 0), (2, 2.5), (4, 0), (2, -2.5), (4, 0), (2, 3.5), (4, 0), (2, -3), (3, 0)],
+                        stops: [.lanterns(1.10), .sprint(1.45), .chase(1.30), .lanterns(1.00)]),
+        ExpeditionLevel(16, .cavern, .ski, .day, .descent,
+                        slopes: [(2, 0), (6, -4.5), (3, 1), (2, 6), (2, -3), (4, 0), (2, 7), (2, -4), (3, 0), (4, 5.5), (3, 8.5), (2, 0)],
+                        stops: [.sprint(1.45), .lanterns(0.90), .chase(1.30), .sprint(1.50)]),
+        ExpeditionLevel(17, .cavern, .rower, .mist, .mixed,
+                        slopes: [(2, 0), (4, -4), (2, 5), (3, 0), (2, 6.5), (3, -5), (2, 0), (3, 7.5), (2, -3), (4, 4), (2, 8), (2, 0)],
+                        stops: [.sprint(1.45), .lanterns(0.90), .chase(1.35), .lanterns(0.95)]),
+        ExpeditionLevel(18, .cavern, .bike, .day, .ramps,
+                        slopes: [(2, 0), (3, -5), (1, 9), (2, 0), (1, 10), (3, -6), (2, 1), (1, 11), (3, -6), (2, 3), (1, 10), (2, 0), (4, -4), (2, 0)],
+                        stops: [.sprint(1.50), .chase(1.35), .lanterns(1.00), .chase(1.35)]),
+        ExpeditionLevel(19, .icePass, .ski, .day, .steps,
+                        slopes: [(2, 0), (4, 5), (2, 0.5), (4, 6), (2, 0), (4, 7), (2, 1), (2, 10), (2, 0), (8, -6.5), (3, 2), (3, 0)],
+                        stops: [.sprint(1.55), .lanterns(1.05), .sprint(1.55), .chase(1.35), .lanterns(1.15)]),
+        ExpeditionLevel(20, .icePass, .rower, .mist, .climb,
+                        slopes: [(2, 0), (5, 3), (1, 0), (5, 4), (2, 6), (1, 0), (5, 4.5), (2, 7), (6, -5), (2, 0)],
+                        stops: [.sprint(1.55), .lanterns(0.90), .sprint(1.50), .lanterns(0.90), .chase(1.30)]),
+        ExpeditionLevel(21, .icePass, .bike, .sunset, .steps,
+                        slopes: [(2, 0), (3, 5), (1, 0), (3, 6), (1, 0), (3, 7), (1, 0), (3, 8), (1, 0), (2, 10), (8, -7), (3, 0)],
+                        stops: [.lanterns(1.15), .sprint(1.50), .chase(1.35), .lanterns(0.95), .chase(1.30)]),
+        ExpeditionLevel(22, .jungle, .rower, .day, .jagged,
+                        slopes: [(2, 0), (1, 7), (2, -4), (1.5, 6), (1, -5), (3, 1), (1, 8), (2, -4), (2, 4), (1, -6), (1, 9), (3, 0), (1.5, 6), (2, -5), (2, 0)],
+                        stops: [.lanterns(1.00), .chase(1.30), .lanterns(1.00), .sprint(1.55), .chase(1.35)]),
+        ExpeditionLevel(23, .jungle, .bike, .rain, .jagged,
+                        slopes: [(2, 0), (1, 9), (2, -3), (1.5, 6), (1, -7), (3, 1.5), (1, 11), (2, -5), (2, 4), (1, -6), (1, 10), (3, 0), (1.5, 7), (2, -6), (1, 12), (2, -3), (2, 3), (2, 0)],
+                        stops: [.chase(1.35), .lanterns(1.00), .chase(1.35), .sprint(1.55), .lanterns(1.15)]),
+        ExpeditionLevel(24, .jungle, .ski, .night, .rollers,
+                        slopes: [(2, 0), (2, 6), (2, -5), (2, 7), (2, -6), (2, 5), (2, -4), (2, 8), (2, -6), (2, 6), (2, -5), (2, 7), (2, -6), (2, 0)],
+                        stops: [.lanterns(0.95), .chase(1.35), .sprint(1.50), .lanterns(0.95), .sprint(1.50)]),
+        ExpeditionLevel(25, .dunes, .bike, .day, .rollers,
+                        slopes: [(2, 0), (3, 7), (2, -7), (3, 6), (2, -6), (4, 8), (2, -7.5), (3, 5), (2, -5), (4, 9), (3, -7.5), (3, 0)],
+                        stops: [.sprint(1.50), .lanterns(1.15), .sprint(1.50), .chase(1.35), .sprint(1.55), .chase(1.35)]),
+        ExpeditionLevel(26, .dunes, .ski, .sunset, .climb,
+                        slopes: [(2, 0), (6, 3), (1, 8), (1, -2), (6, 4), (1, 9), (1, -2), (6, 4.5), (1, 10), (5, -6), (3, 0)],
+                        stops: [.chase(1.35), .lanterns(0.95), .sprint(1.55), .lanterns(0.95), .sprint(1.60), .lanterns(0.95)]),
+        ExpeditionLevel(27, .dunes, .rower, .night, .flat,
+                        slopes: [(5, 0), (1, 5), (5, 1), (1, 6), (5, 0), (1, -5), (5, 1), (1, 7), (5, 0), (1, -6), (3, 0)],
+                        stops: [.lanterns(1.05), .sprint(1.55), .chase(1.35), .lanterns(1.00), .chase(1.35), .lanterns(1.00)]),
+        ExpeditionLevel(28, .volcano, .ski, .day, .climb,
+                        slopes: [(3, 0), (4, 2.5), (4, 4), (1, 0), (4, 5.5), (3, 7), (1, 0), (3, 8.5), (1.5, 12), (2, 0), (7, -7), (2, 5), (3, -3), (2, 0)],
+                        stops: [.lanterns(0.95), .sprint(1.50), .lanterns(1.10), .chase(1.35), .sprint(1.55), .lanterns(1.05)]),
+        ExpeditionLevel(29, .volcano, .bike, .mist, .ramps,
+                        slopes: [(2, 0), (1, 10), (2, 2), (1, 11), (2, -5), (1, 12), (2, 3), (1, 12), (3, -7), (2, 4), (1, 12.5), (2, 0), (1, 11), (4, -7), (2, 0)],
+                        stops: [.chase(1.35), .lanterns(0.90), .sprint(1.50), .chase(1.35), .sprint(1.60), .chase(1.35)]),
+        ExpeditionLevel(30, .volcano, .rower, .day, .mixed,
+                        slopes: [(2, 0), (3, 5), (2, -5), (2, 8), (1, 0), (3, 6), (3, -6), (2, 9), (2, 2), (3, -6.5), (2, 7), (3, -4), (2, 0)],
+                        stops: [.lanterns(1.05), .chase(1.35), .sprint(1.55), .lanterns(1.10), .sprint(1.60), .lanterns(1.10)]),
+        ExpeditionLevel(31, .skyIslands, .bike, .day, .mixed,
+                        slopes: [(3, 0), (2, 5), (2, -4.5), (2, 5), (2, -4.5), (5, 3), (1.5, 10), (3, 0), (4, -6), (4, 0), (2, 7), (1.5, -5), (2, 8), (1.5, -5), (4, 4), (1.5, 12), (4, -6), (4, 0)],
+                        stops: [.lanterns(1.15), .chase(1.40), .sprint(1.60), .chase(1.35), .sprint(1.55), .chase(1.35), .sprint(1.55)]),
+        ExpeditionLevel(32, .skyIslands, .rower, .sunset, .steps,
+                        slopes: [(2, 0), (3, 4), (1, -2), (3, 5), (1, -2), (3, 6), (1, -3), (3, 7), (1, -3), (2, 9), (6, -5.5), (3, 0)],
+                        stops: [.sprint(1.60), .lanterns(1.05), .sprint(1.55), .lanterns(0.90), .chase(1.40), .sprint(1.55), .chase(1.35)]),
+        ExpeditionLevel(33, .skyIslands, .ski, .night, .descent,
+                        slopes: [(2, 0), (6, 6), (1, 10), (1, 0), (6, -6), (3, 4), (3, -5), (2, 9), (2, 0), (4, -7), (3, 2), (2, 0)],
+                        stops: [.sprint(1.55), .chase(1.40), .lanterns(0.95), .chase(1.35), .lanterns(0.95), .chase(1.35), .lanterns(1.15)]),
+        ExpeditionLevel(34, .moon, .rower, .day, .jagged,
+                        slopes: [(2, 0), (1, 8), (2, -5), (1, 9), (2, 0), (2, 6), (1, -6), (1, 10), (3, 1), (2, -6), (1, 9), (2, 3), (1, -6), (2, 8), (1, 0), (1, 10), (3, -5), (2, 0)],
+                        stops: [.sprint(1.55), .lanterns(0.95), .chase(1.35), .sprint(1.60), .chase(1.35), .sprint(1.65), .lanterns(1.00)]),
+        ExpeditionLevel(35, .moon, .ski, .day, .steps,
+                        slopes: [(2, 0), (3, 5), (1, 0), (3, 6), (1, -3), (3, 7), (1, 0), (3, 8), (1, -3), (2, 10), (2, 0), (1, 12), (7, -7), (2, 4), (3, -4), (2, 0)],
+                        stops: [.lanterns(1.10), .chase(1.35), .lanterns(1.05), .chase(1.40), .sprint(1.55), .lanterns(1.00), .sprint(1.60)]),
+        ExpeditionLevel(36, .moon, .bike, .day, .mixed,
+                        slopes: [(3, 0), (2, 5), (2, -4.5), (5, 3), (1.5, 10), (3, 0), (4, -6), (4, 0), (2, 7), (1.5, -5), (2, 8), (1.5, -5), (4, 4), (1.5, 12), (2, 0), (1, 12.5), (5, -7), (4, 0)],
+                        stops: [.sprint(1.65), .chase(1.40), .lanterns(1.05), .sprint(1.60), .chase(1.35), .sprint(1.60), .chase(1.35)]),
     ]
 }
 
-/// How each machine moves you. The three share courses, challenges and stars, but not the ride.
+/// How each machine moves you. They share challenges and stars, but not the ride.
 struct ExpeditionFeel: Sendable {
     let machine: RogueEchoMachine
     /// Metres a second at the target effort.
     let cruise: Double
-    /// Metres a second over a whole course, with its sprints and bursts of speed.
-    var pace: Double { cruise * (machine == .ski ? 1.12 : 1.03) }
     /// How much a slope, or a current, adds to the effort.
     private let climb: Double
     /// Seconds to pick up speed, and to lose it.

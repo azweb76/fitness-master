@@ -1,8 +1,8 @@
 import SwiftUI
 
-// Levels 1 to 3: the coast, the farms and the big trees.
+// The coast, the farms and the big trees.
 
-/// Level 1. A bright lagoon with palms leaning over the boardwalk.
+/// A bright lagoon with palms leaning over the boardwalk.
 struct CoveArt: LandscapeArt {
     let trail = TrailStyle(edge: Tone(0xF7DFA6), surface: Tone(0xC98F55), shine: Tone(0xF3CE97), joints: 0.55,
                            ground: [Tone(0xF9E3AE), Tone(0xEFC987), Tone(0xD9A462), Tone(0xA8703F)],
@@ -183,7 +183,7 @@ var shade = context
     }
 }
 
-/// Level 2. Late afternoon over rolling fields, a red barn and rows of sunflowers.
+/// Late afternoon over rolling fields, a red barn and rows of sunflowers.
 struct FarmlandArt: LandscapeArt {
     let trail = TrailStyle(edge: Tone(0x8CBF4A), surface: Tone(0xC79A62), shine: Tone(0xE8C48E), joints: nil,
                            ground: [Tone(0x9A6238), Tone(0x7C4A2A), Tone(0x5A331F), Tone(0x3B2116)],
@@ -195,7 +195,7 @@ struct FarmlandArt: LandscapeArt {
         GameArt.fill(context, view.size, bottom: base, tones: [Tone(0x3E7FC4), Tone(0x8DB8DC), Tone(0xFFD79A), Tone(0xFFB868)])
         let sun = p(view.width * 0.24, base - unit * 5.4)
         GameArt.glow(context, sun, unit * 7.5, Tone(0xFFE9A6), 0.95)
-        GameArt.disc(context, sun, unit * 1.05, Tone(0xFFF6D2).color)
+        if !view.isNight { GameArt.disc(context, sun, unit * 1.05, Tone(0xFFF6D2).color) }
         GameArt.clouds(context, view.size, from: base - unit * 10, to: base - unit * 6.5, count: 5, width: unit * 4.6, offset: view.scroll(0.03) + view.time * 3, tone: Tone(0xFFEBCB), opacity: 0.85, salt: 601)
 
         let far = GameArt.ridge(view.size, base: base - unit * 1.6, height: unit * 2.4, step: unit * 6, offset: view.scroll(0.05), salt: 604, sharpness: 0)
@@ -374,7 +374,7 @@ struct FarmlandArt: LandscapeArt {
     }
 }
 
-/// Level 3. Under giant trees, with mist and shafts of light between the trunks.
+/// Under giant trees, with mist and shafts of light between the trunks.
 struct RedwoodArt: LandscapeArt {
     let trail = TrailStyle(edge: Tone(0x5F8F3E), surface: Tone(0x7A5236), shine: Tone(0xB98A5E), joints: nil,
                            ground: [Tone(0x4A3222), Tone(0x3A2519), Tone(0x281912), Tone(0x170E0B)],

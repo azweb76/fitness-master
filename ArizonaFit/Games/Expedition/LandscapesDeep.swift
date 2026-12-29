@@ -1,8 +1,8 @@
 import SwiftUI
 
-// Levels 4 to 6: the canyon, the city at night, and the caves.
+// The canyon, the city at night, and the caves.
 
-/// Level 4. A narrow gorge at dusk: banded walls to the top of the screen, stone arches and a ribbon of sky.
+/// A narrow gorge at dusk: banded walls to the top of the screen, stone arches and a ribbon of sky.
 struct CanyonArt: LandscapeArt {
     let trail = TrailStyle(edge: Tone(0xF2A07A), surface: Tone(0xA85A4E), shine: Tone(0xFFD0A8), joints: nil,
                            ground: [Tone(0xE8785A), Tone(0xB84A52), Tone(0x7A2F52), Tone(0x43204A)],
@@ -218,7 +218,7 @@ enum BatArt {
     }
 }
 
-/// Level 5. A lantern festival after dark, along a canal of tiled roofs and lit windows.
+/// A lantern festival after dark, along a canal of tiled roofs and lit windows.
 struct LanternCityArt: LandscapeArt {
     let trail = TrailStyle(edge: Tone(0x55607F), surface: Tone(0x39415E), shine: Tone(0xFFB45A), joints: 0.7,
                            ground: [Tone(0x3D4663), Tone(0x2C3350), Tone(0x1D2240), Tone(0x10132A)],
@@ -338,13 +338,13 @@ struct LanternCityArt: LandscapeArt {
     private func strings(_ context: GraphicsContext, _ view: TrailView, y: Double) {
         let p = GameArt.point, unit = view.unit, slot = unit * 7.5
         GameArt.row(view.scroll(0.7), slot: slot, width: view.width) { index, x in
-            let sag = unit * (1 + 0.3 * GameArt.noise(index, 951)), lift = unit * 0.8 * GameArt.noise(index, 952)
+            let sag = unit * (1 + 0.3 * GameArt.noise(index, 951)), lift = unit * 0.8 * GameArt.noise(index, 952), next = unit * 0.8 * GameArt.noise(index + 1, 952)
             context.stroke(Path { path in
                 path.move(to: p(x, y - lift))
-                path.addQuadCurve(to: p(x + slot, y - lift), control: p(x + slot / 2, y - lift + sag * 2))
+                path.addQuadCurve(to: p(x + slot, y - next), control: p(x + slot / 2, y - (lift + next) / 2 + sag * 2))
             }, with: .color(Tone(0x1A1230).color), lineWidth: unit * 0.05)
             for bulb in 1..<7 {
-                let t = Double(bulb) / 7, spot = p(x + slot * t, y - lift + sag * 4 * t * (1 - t) + unit * 0.32)
+                let t = Double(bulb) / 7, spot = p(x + slot * t, y - lift + (lift - next) * t + sag * 4 * t * (1 - t) + unit * 0.32)
                 let tone = [Tone(0xFF5A4A), Tone(0xFFC24A), Tone(0xF07AB8)][((index + bulb) % 3 + 3) % 3]
                 GameArt.glow(context, spot, unit * 1.05, tone, 0.5)
                 context.fill(GameArt.ellipse(spot, unit * 0.46, unit * 0.54), with: .linearGradient(Gradient(colors: [tone.mixed(with: Tone(0xFFFFFF), 0.5).color, tone.color]), startPoint: p(0, spot.y - unit * 0.1), endPoint: p(0, spot.y + unit * 0.27)))
@@ -471,7 +471,7 @@ struct LanternCityArt: LandscapeArt {
     }
 }
 
-/// Level 6. Underground: crystals and glowing mushrooms, with no sky at all.
+/// Underground: crystals and glowing mushrooms, with no sky at all.
 struct CavernArt: LandscapeArt {
     let trail = TrailStyle(edge: Tone(0x5A4A8E), surface: Tone(0x3E3468), shine: Tone(0x9C7CF0), joints: nil,
                            ground: [Tone(0x37305F), Tone(0x272148), Tone(0x1A1633), Tone(0x0D0B1C)],
