@@ -16,32 +16,37 @@ struct ExpeditionMapView: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let width = min(proxy.size.width, Self.widest), openLevel = store.book.openLevel
-            ScrollViewReader { scroll in
-                ScrollView {
-                    VStack(spacing: 0) {
-                        strip(ExpeditionMapArt.topMargin, width: width)
-                        // Lazy, so only the lands near the screen are drawn.
-                        LazyVStack(spacing: 0) {
-                            ForEach((0..<ExpeditionMapArt.landCount).reversed(), id: \.self) { land in
-                                section(land, width: width)
-                            }
-                        }
-                        strip(ExpeditionMapArt.bottomMargin, width: width)
-                    }
-                    .frame(width: width)
-                    .frame(maxWidth: .infinity)
-                }
-                .defaultScrollAnchor(anchor(showing: openLevel, in: proxy.size.height))
-                .onChange(of: openLevel) { _, level in
-                    withAnimation { scroll.scrollTo(ExpeditionMapArt.land(of: level), anchor: .center) }
-                }
-            }
+            // The first layout pass can have no height yet, and the starting position is only read once.
+            if proxy.size.height > 0 { map(in: proxy.size) }
         }
         .background(Tone(0x1FA6C4).color)
         .safeAreaInset(edge: .top, spacing: 0) { header }
         .navigationTitle("Expedition")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func map(in size: CGSize) -> some View {
+        let width = min(size.width, Self.widest), openLevel = store.book.openLevel
+        return ScrollViewReader { scroll in
+            ScrollView {
+                VStack(spacing: 0) {
+                    strip(ExpeditionMapArt.topMargin, width: width)
+                    // Lazy, so only the lands near the screen are drawn.
+                    LazyVStack(spacing: 0) {
+                        ForEach((0..<ExpeditionMapArt.landCount).reversed(), id: \.self) { land in
+                            section(land, width: width)
+                        }
+                    }
+                    strip(ExpeditionMapArt.bottomMargin, width: width)
+                }
+                .frame(width: width)
+                .frame(maxWidth: .infinity)
+            }
+            .defaultScrollAnchor(anchor(showing: openLevel, in: size.height))
+            .onChange(of: openLevel) { _, level in
+                withAnimation { scroll.scrollTo(ExpeditionMapArt.land(of: level), anchor: .center) }
+            }
+        }
     }
 
     /// The point of the map to line up with the same point of the screen, so that a level opens in the middle.
