@@ -203,7 +203,10 @@ struct SettingsView: View {
             .sheet(isPresented: $showingFeedback) { FeedbackView() }
             .fullScreenCover(isPresented: $showingTour) { AppTourView { showingTour = false } }
             .confirmationDialog("Erase all Arizona Fit data?", isPresented: $confirmReset, titleVisibility: .visible) {
-                Button("Erase", role: .destructive) { training.resetAll() }
+                Button("Erase", role: .destructive) {
+                    training.resetAll()
+                    try? GameStore.file(for: household.active).delete()
+                }
             }
         }
     }

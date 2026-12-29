@@ -39,6 +39,7 @@ final class HouseholdStore: ObservableObject {
         do {
             try trainingFile.clearAuxiliaryFiles()
             try trainingFile.delete()
+            try GameStore.file(for: removed).delete()
             return save(copy)
         } catch {
             saveError = error.localizedDescription

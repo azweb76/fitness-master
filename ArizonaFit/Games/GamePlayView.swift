@@ -1,0 +1,326 @@
+import SwiftUI
+import UIKit
+
+/// A game, full screen: the scene, live numbers over it, and the start, pause and result panels.
+struct GamePlayView: View {
+    let pairing: RogueEchoPairing
+    @ObservedObject var store: GameStore
+    let onClose: () -> Void
+
+    @EnvironmentObject private var app: AppModel
+    @EnvironmentObject private var training: TrainingStore
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(SpokenCoach.hapticsKey) private var workoutHaptics = true
+    @StateObject private var runner: GameRunner
+    @State private var connecting = false
+    @State private var isBest = false
+    @State private var saved: WorkoutSaveResult?
+
+    /// Shorter games count for scores, not as workouts.
+    private static let shortestWorkout = 60
+
+    init(session: GameSession, pairing: RogueEchoPairing, store: GameStore, onClose: @escaping () -> Void) {
+        self.pairing = pairing
+        self.store = store
+        self.onClose = onClose
+        _runner = StateObject(wrappedValue: GameRunner(configuration: session.configuration, ghost: session.ghost))
+    }
+
+    var body: some View {
+        ZStack {
+            GameCanvas(frame: runner.frame).ignoresSafeArea()
+            VStack(spacing: 0) {
+                GameHUD(frame: runner.frame, heartRate: training.allowsOwnerServices ? app.heartRate : nil,
+                        isRunning: runner.phase == .playing || runner.phase == .finished)
+                Spacer()
+            }
+            panel
+        }
+        .overlay(alignment: .topTrailing) { cornerButton.padding(DesignTokens.spaceSM) }
+        .background(.black)
+        .statusBarHidden()
+        .persistentSystemOverlays(.hidden)
+        .sheet(isPresented: $connecting) {
+            FitnessMachineConnectionView(bike: runner.monitor, machine: pairing.machine, pairing: pairing)
+        }
+        .onAppear {
+            runner.haptics = workoutHaptics
+            runner.open(pairing)
+            UIApplication.shared.isIdleTimerDisabled = true
+            startHeartRate()
+        }
+        .onDisappear {
+            runner.close()
+            UIApplication.shared.isIdleTimerDisabled = false
+            if app.activeWorkout == nil { app.heartRate.stop() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .active: runner.open(pairing)
+            case .inactive: runner.pause()
+            case .background:
+                runner.pause()
+                runner.monitor.disconnect()
+            @unknown default: break
+            }
+        }
+        .onChange(of: runner.phase) { _, phase in
+            if phase == .finished { finish() }
+        }
+    }
+
+    // MARK: Panels
+
+    @ViewBuilder
+    private var cornerButton: some View {
+        switch runner.phase {
+        case .playing:
+            CircleButton(title: "Pause", symbol: "pause.fill") { runner.pause() }
+        case .ready:
+            CircleButton(title: "Close", symbol: "xmark", action: onClose)
+        case .countdown, .paused, .finished:
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private var panel: some View {
+        switch runner.phase {
+        case .ready:
+            GameStartPanel(runner: runner, monitor: runner.monitor, connect: { connecting = true })
+        case .countdown(let seconds):
+            Text("\(seconds)")
+                .font(.system(size: 150, weight: .black, design: .rounded))
+                .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.5), radius: 12, y: 4)
+                .contentTransition(.numericText(countsDown: true))
+                .animation(.snappy, value: seconds)
+        case .playing:
+            EmptyView()
+        case .paused:
+            GamePausePanel(runner: runner, monitor: runner.monitor, connect: { connecting = true })
+        case .finished:
+            GameResultPanel(runner: runner, isBest: isBest, best: store.book.best(for: runner.configuration), saved: saved,
+                            retrySave: { Task { await saveWorkout() } },
+                            playAgain: {
+                                saved = nil
+                                isBest = false
+                                runner.playAgain(ghost: store.book.course(matching: runner.configuration)?.ghost)
+                                startHeartRate()
+                            }, close: onClose)
+        }
+    }
+
+    // MARK: Results
+
+    private func startHeartRate() {
+        guard training.allowsOwnerServices, app.activeWorkout == nil, !app.heartRate.isRunning else { return }
+        // Heart rate starts in the same indoor mode as a HIIT class.
+        app.heartRate.start(kind: .hiit)
+    }
+
+    private func finish() {
+        guard !runner.isPractice else { return }
+        isBest = store.record(runner.frame.game)
+        Task { await saveWorkout() }
+    }
+
+    private func saveWorkout() async {
+        guard let summary = runner.engine.summary, summary.activeSeconds >= Self.shortestWorkout else { return }
+        saved = await app.saveGameWorkout(runner.engine, id: runner.workoutID)
+    }
+}
+
+private struct GameCanvas: View {
+    @ObservedObject var frame: GameFrame
+
+    var body: some View {
+        Canvas(opaque: true) { context, size in
+            GameScene.draw(frame.game, in: context, size: size)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+private struct CircleButton: View {
+    let title: LocalizedStringKey
+    let symbol: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.title3.weight(.bold))
+                .foregroundStyle(.white)
+                .frame(width: 52, height: 52)
+                .background(.black.opacity(0.35), in: Circle())
+        }
+        .accessibilityLabel(title)
+    }
+}
+
+/// A dark glass card in the middle of the scene.
+private struct GamePanel<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(spacing: DesignTokens.spaceMD) { content }
+            .multilineTextAlignment(.center)
+            .padding(DesignTokens.spaceLG)
+            .frame(maxWidth: 420)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .environment(\.colorScheme, .dark)
+            .padding(DesignTokens.spaceLG)
+    }
+}
+
+private struct GameStartPanel: View {
+    @ObservedObject var runner: GameRunner
+    @ObservedObject var monitor: BluetoothFitnessMachine
+    let connect: () -> Void
+
+    var body: some View {
+        VStack {
+            Spacer()
+            GamePanel {
+                Text(runner.configuration.kind.title).font(.title.weight(.bold))
+                if runner.isReceiving {
+                    Text(runner.configuration.kind.startPrompt).font(.title2)
+                } else {
+                    MonitorStatus(monitor: monitor, connect: connect)
+                }
+                #if DEBUG
+                Button("Practice without a machine") { runner.practiceWatts = 150 }.font(.footnote)
+                #endif
+            }
+            #if DEBUG
+            PracticeSlider(runner: runner)
+            #endif
+        }
+    }
+}
+
+private struct GamePausePanel: View {
+    @ObservedObject var runner: GameRunner
+    @ObservedObject var monitor: BluetoothFitnessMachine
+    let connect: () -> Void
+
+    var body: some View {
+        GamePanel {
+            Text("Paused").font(.title.weight(.bold))
+            if runner.isReceiving {
+                Button { runner.resume() } label: { Text("Resume").font(.headline).frame(maxWidth: .infinity) }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+            } else {
+                MonitorStatus(monitor: monitor, connect: connect)
+            }
+            Button("End game", role: .destructive) { runner.end() }
+        }
+    }
+}
+
+private struct MonitorStatus: View {
+    @ObservedObject var monitor: BluetoothFitnessMachine
+    let connect: () -> Void
+
+    var body: some View {
+        switch monitor.state {
+        case .scanning, .connecting:
+            ProgressView("Connecting to monitor…")
+        case .failed(let message):
+            Text(message)
+            connectButton
+        case .idle, .connected:
+            Text("Connect the machine’s monitor to play.")
+            connectButton
+        }
+    }
+
+    private var connectButton: some View {
+        Button(action: connect) { Label("Connect the monitor", systemImage: "antenna.radiowaves.left.and.right").frame(maxWidth: .infinity) }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+    }
+}
+
+private struct GameResultPanel: View {
+    @ObservedObject var runner: GameRunner
+    let isBest: Bool
+    let best: Int?
+    let saved: WorkoutSaveResult?
+    let retrySave: () -> Void
+    let playAgain: () -> Void
+    let close: () -> Void
+
+    var body: some View {
+        let game = runner.frame.game, kind = runner.configuration.kind
+        GamePanel {
+            Text(headline(game)).font(.title.weight(.bold))
+            if let result = game.result {
+                Text(kind.describe(result))
+                    .font(.system(size: 46, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+                if isBest {
+                    Label("New best", systemImage: "trophy.fill").font(.headline).foregroundStyle(.yellow)
+                } else if let best {
+                    Text("Your best: \(kind.describe(best))").foregroundStyle(.secondary)
+                }
+            }
+            HStack(spacing: DesignTokens.spaceLG) {
+                stat("Average", "\(Int(runner.averageWatts.rounded())) W")
+                stat("Peak power", "\(Int(runner.peakWatts.rounded())) W")
+                stat("Time", ActiveWorkoutView.clock(game.elapsed))
+            }
+            switch saved {
+            case .saved:
+                Label("Saved to your workouts", systemImage: "checkmark.circle.fill").font(.subheadline).foregroundStyle(.green)
+            case .failed(let error):
+                Text(error).font(.subheadline)
+                Button("Retry save", action: retrySave)
+            case .noSets, nil:
+                EmptyView()
+            }
+            Button(action: playAgain) { Text(kind == .hillClimb ? "Ride it again" : "Play again").font(.headline).frame(maxWidth: .infinity) }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+            Button("Done", action: close)
+        }
+    }
+
+    private func stat(_ title: LocalizedStringKey, _ value: String) -> some View {
+        VStack(spacing: DesignTokens.spaceXXS) {
+            Text(value).font(.headline.monospacedDigit())
+            Text(title).font(.caption).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func headline(_ game: any PowerGame) -> LocalizedStringKey {
+        guard game.isOver else { return "Game ended" }
+        switch game {
+        case let game as GapJumperGame: return game.lives > 0 ? "You made it across town" : "Out of lives"
+        case is HillClimbGame: return "Summit!"
+        case let game as RocketLaunchGame: return game.fuel > 0 ? "Mission complete" : "Out of fuel"
+        case let game as ZombieChaseGame: return game.survived ? "You made it to sunrise" : "The horde got you"
+        case let game as LongshipGame:
+            return game.place == 1 ? "Victory!" : "You finished \(GamePlace.text(game.place))"
+        case is SlalomGame: return "Bottom of the run"
+        default: return "Game ended"
+        }
+    }
+}
+
+#if DEBUG
+/// Stands in for the machine in development builds.
+private struct PracticeSlider: View {
+    @ObservedObject var runner: GameRunner
+
+    var body: some View {
+        if let watts = runner.practiceWatts {
+            Slider(value: Binding(get: { watts }, set: { runner.practiceWatts = $0 }), in: 0...450)
+                .padding(DesignTokens.spaceLG)
+        }
+    }
+}
+#endif

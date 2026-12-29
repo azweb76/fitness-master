@@ -962,6 +962,46 @@
         }
       }
     },
+    "%lld km" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld km"
+          }
+        }
+      }
+    },
+    "%lld lives left" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quedan %lld vidas"
+          }
+        }
+      }
+    },
+    "%lld min · %lld W steady" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld min · %2$lld W estables"
+          }
+        }
+      }
+    },
+    "%lld points" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld puntos"
+          }
+        }
+      }
+    },
     "0" : {
       "localizations" : {
         "es" : {
@@ -1048,6 +1088,16 @@
         }
       }
     },
+    "1st" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1.º"
+          }
+        }
+      }
+    },
     "2" : {
 
     },
@@ -1078,6 +1128,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "2. Haz tantas repeticiones buenas como puedas"
+          }
+        }
+      }
+    },
+    "2nd" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2.º"
           }
         }
       }
@@ -1117,12 +1177,32 @@
         }
       }
     },
+    "3rd" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3.º"
+          }
+        }
+      }
+    },
     "4 weeks" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "4 semanas"
+          }
+        }
+      }
+    },
+    "4th" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4.º"
           }
         }
       }
@@ -1391,6 +1471,16 @@
     },
     "About 25 min · Use the results to personalize your plan." : {
 
+    },
+    "About once a minute a sprinter breaks loose. Go all out for ten seconds to shake it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más o menos una vez por minuto se escapa un corredor. Dalo todo durante diez segundos para librarte de él."
+          }
+        }
+      }
     },
     "Above your target zone. Ease off a little." : {
       "extractionState" : "stale",
@@ -1757,6 +1847,16 @@
     "Allow ArizonaFit notifications in iPhone Settings to receive reminders." : {
 
     },
+    "Altitude" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altitud"
+          }
+        }
+      }
+    },
     "Ankle" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2005,6 +2105,16 @@
     },
     "Automatic" : {
 
+    },
+    "Average" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Media"
+          }
+        }
+      }
     },
     "Average pace" : {
       "extractionState" : "stale",
@@ -2267,6 +2377,16 @@
         }
       }
     },
+    "Best score" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mejor puntuación"
+          }
+        }
+      }
+    },
     "Best set (reps)" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2300,6 +2420,16 @@
         }
       }
     },
+    "Best time" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mejor tiempo"
+          }
+        }
+      }
+    },
     "Better on %lld of %lld" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2318,6 +2448,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mejor que en tu primera evaluación en %lld de %lld"
+          }
+        }
+      }
+    },
+    "Between 20 and 30 strokes a minute the crew rows in time and the ship runs a little faster." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entre 20 y 30 paladas por minuto la tripulación rema a la vez y el barco va un poco más rápido."
           }
         }
       }
@@ -2344,6 +2484,16 @@
         }
       }
     },
+    "Big jump: %lld W" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gran salto: %lld W"
+          }
+        }
+      }
+    },
     "Block complete" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2365,6 +2515,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Composición corporal"
+          }
+        }
+      }
+    },
+    "Bottom of the run" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Final de la pista"
           }
         }
       }
@@ -2415,6 +2575,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ganar músculo"
+          }
+        }
+      }
+    },
+    "Build speed and leap the rooftops" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toma velocidad y salta de azotea en azotea"
           }
         }
       }
@@ -2959,6 +3129,16 @@
         }
       }
     },
+    "Climb red rock country against your ghost" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sube entre rocas rojas contra tu fantasma"
+          }
+        }
+      }
+    },
     "Close" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3016,6 +3196,26 @@
         }
       }
     },
+    "Connect the machine’s monitor to play." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta el monitor de la máquina para jugar."
+          }
+        }
+      }
+    },
+    "Connect the monitor" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar el monitor"
+          }
+        }
+      }
+    },
     "Connect the monitor to start the timer." : {
 
     },
@@ -3037,6 +3237,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conectando con el Apple Watch…"
+          }
+        }
+      }
+    },
+    "Connecting to monitor…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectando con el monitor…"
           }
         }
       }
@@ -3781,6 +3991,16 @@
         }
       }
     },
+    "Downhill slalom" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eslalon cuesta abajo"
+          }
+        }
+      }
+    },
     "Draft a balanced plan with strength training and steady cardio on different days." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4174,6 +4394,16 @@
         }
       }
     },
+    "End game" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminar juego"
+          }
+        }
+      }
+    },
     "End this fast?" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4345,6 +4575,36 @@
         }
       }
     },
+    "Every new course is different. Finished courses are saved so you can ride them again against your best." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada recorrido nuevo es diferente. Los que terminas se guardan para que puedas repetirlos contra tu mejor marca."
+          }
+        }
+      }
+    },
+    "Every pull sends you down the slope. The faster you ski, the twistier the course." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada tirón te lleva cuesta abajo. Cuanto más rápido esquías, más curvas tiene el recorrido."
+          }
+        }
+      }
+    },
+    "Every target is based on your steady power, so a hard sprint is hard for you, not for someone else." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada objetivo se basa en tu potencia estable, así que un esprint duro lo es para ti, no para otra persona."
+          }
+        }
+      }
+    },
     "Every workout earns XP: 10 plus 2 a minute. Hitting your daily goal adds 25, a personal record 30, a challenge day 20 and each badge 100." : {
       "localizations" : {
         "es" : {
@@ -4443,6 +4703,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "EXTRA · ENFOQUE"
+          }
+        }
+      }
+    },
+    "Fall three times and the ride is over." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si caes tres veces, se acaba el recorrido."
           }
         }
       }
@@ -5002,6 +5272,16 @@
         }
       }
     },
+    "Fuel %lld percent" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combustible: %lld por ciento"
+          }
+        }
+      }
+    },
     "Full Apple Health history couldn’t load. Recent Health workouts are included." : {
 
     },
@@ -5023,6 +5303,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Entrenamiento completo"
+          }
+        }
+      }
+    },
+    "Game ended" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Juego terminado"
+          }
+        }
+      }
+    },
+    "Games" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Juegos"
+          }
+        }
+      }
+    },
+    "Gap" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ventaja"
+          }
+        }
+      }
+    },
+    "Gap jumper" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salto de azoteas"
+          }
+        }
+      }
+    },
+    "Gates in a row raise your multiplier, up to five times." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las puertas seguidas suben tu multiplicador, hasta cinco veces."
           }
         }
       }
@@ -5054,6 +5384,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Empezar"
+          }
+        }
+      }
+    },
+    "Ghost" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fantasma"
           }
         }
       }
@@ -5404,6 +5744,16 @@
         }
       }
     },
+    "Hill climb" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subida a la montaña"
+          }
+        }
+      }
+    },
     "Hip" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5443,6 +5793,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aguanta todo lo que puedas."
+          }
+        }
+      }
+    },
+    "Hold the right power for each fuel ring" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén la potencia justa para cada anillo de combustible"
           }
         }
       }
@@ -5665,12 +6025,32 @@
         }
       }
     },
+    "In a row" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seguidos"
+          }
+        }
+      }
+    },
     "In HidrateSpark, open Profile → Integrations → Apple Health. Allow HidrateSpark to write Water and Arizona Fit to read Water in Health. Expand a day to see the sources Health reports." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "En HidrateSpark, abre Perfil → Integraciones → Apple Salud. En Salud, permite que HidrateSpark guarde los registros de agua y que Arizona Fit los lea. Despliega un día para ver las fuentes que muestra Salud."
+          }
+        }
+      }
+    },
+    "In rhythm" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A ritmo"
           }
         }
       }
@@ -5892,6 +6272,16 @@
         }
       }
     },
+    "Kicker: %lld W" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rampa: %lld W"
+          }
+        }
+      }
+    },
     "Kilograms (kg)" : {
       "localizations" : {
         "es" : {
@@ -6073,6 +6463,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dejar el entrenamiento previsto para más tarde"
+          }
+        }
+      }
+    },
+    "Left" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quedan"
           }
         }
       }
@@ -6357,12 +6757,32 @@
         }
       }
     },
+    "Longship race" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carrera de drakkar"
+          }
+        }
+      }
+    },
     "Looking for sensors…" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Buscando sensores…"
+          }
+        }
+      }
+    },
+    "Low fuel" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poco combustible"
           }
         }
       }
@@ -6463,6 +6883,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mapa de la ruta"
+          }
+        }
+      }
+    },
+    "Match the watts on each ring to fly through it and refuel." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iguala los vatios de cada anillo para atravesarlo y repostar."
           }
         }
       }
@@ -6624,6 +7054,16 @@
         }
       }
     },
+    "Mission complete" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Misión cumplida"
+          }
+        }
+      }
+    },
     "Mobility" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6631,6 +7071,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Movilidad"
+          }
+        }
+      }
+    },
+    "Monitor settings" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes del monitor"
           }
         }
       }
@@ -6675,6 +7125,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mover a"
+          }
+        }
+      }
+    },
+    "Multiplier" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Multiplicador"
           }
         }
       }
@@ -7581,6 +8041,26 @@
         }
       }
     },
+    "Out of fuel" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin combustible"
+          }
+        }
+      }
+    },
+    "Out of lives" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin vidas"
+          }
+        }
+      }
+    },
     "Outdoor cardio" : {
       "localizations" : {
         "es" : {
@@ -7598,6 +8078,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Al aire libre"
+          }
+        }
+      }
+    },
+    "Outrun the horde until sunrise" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deja atrás a la horda hasta el amanecer"
           }
         }
       }
@@ -7623,6 +8113,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Parte"
+          }
+        }
+      }
+    },
+    "Pass all three rival ships before the finish." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adelanta a los tres barcos rivales antes de la meta."
           }
         }
       }
@@ -7672,6 +8172,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rendimiento"
+          }
+        }
+      }
+    },
+    "Peak power" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Potencia máxima"
+          }
+        }
+      }
+    },
+    "Pedal to start" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedalea para empezar"
           }
         }
       }
@@ -7758,6 +8278,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retomar el entrenamiento de ayer"
+          }
+        }
+      }
+    },
+    "Place" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puesto"
           }
         }
       }
@@ -7881,6 +8411,36 @@
         }
       }
     },
+    "Play" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jugar"
+          }
+        }
+      }
+    },
+    "Play again" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jugar otra vez"
+          }
+        }
+      }
+    },
+    "Points" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puntos"
+          }
+        }
+      }
+    },
     "Position %@ of %@" : {
       "localizations" : {
         "en" : {
@@ -7919,6 +8479,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Potencia"
+          }
+        }
+      }
+    },
+    "Power moves the ship, and your stroke rate moves the oars." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La potencia mueve el barco y tu ritmo de paladas mueve los remos."
+          }
+        }
+      }
+    },
+    "Practice without a machine" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Practicar sin máquina"
           }
         }
       }
@@ -8043,6 +8623,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tirón"
+          }
+        }
+      }
+    },
+    "Pull through the gates" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tira y pasa por las puertas"
+          }
+        }
+      }
+    },
+    "Pull to start" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tira para empezar"
           }
         }
       }
@@ -8994,6 +9594,16 @@
         }
       }
     },
+    "Retry save" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a guardar"
+          }
+        }
+      }
+    },
     "Review suggested move" : {
 
     },
@@ -9018,6 +9628,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Revisar las unidades de peso"
+          }
+        }
+      }
+    },
+    "Ride a course again" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repetir un recorrido"
+          }
+        }
+      }
+    },
+    "Ride a new course" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevo recorrido"
+          }
+        }
+      }
+    },
+    "Ride it again" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repetir"
+          }
+        }
+      }
+    },
+    "Rings in a row give a bigger boost. The flight ends when the tank is empty." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los anillos seguidos dan más impulso. El vuelo termina cuando se vacía el depósito."
+          }
+        }
+      }
+    },
+    "Rocket launch" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lanzamiento del cohete"
           }
         }
       }
@@ -9105,6 +9765,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inicio de la ruta"
+          }
+        }
+      }
+    },
+    "Row to start" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rema para empezar"
+          }
+        }
+      }
+    },
+    "Row your crew past three rivals" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rema con tu tripulación y adelanta a tres rivales"
           }
         }
       }
@@ -9283,6 +9963,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Salvado por el escudo"
+          }
+        }
+      }
+    },
+    "Saved to your workouts" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardado en tus entrenamientos"
           }
         }
       }
@@ -9674,6 +10364,16 @@
         }
       }
     },
+    "Shook it off!" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Lo dejaste atrás!"
+          }
+        }
+      }
+    },
     "Short routines to undo sitting and loosen up. No equipment; the desk ones need no floor." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -9891,6 +10591,16 @@
         }
       }
     },
+    "Slope" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pendiente"
+          }
+        }
+      }
+    },
     "slowed %lld%%" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -9989,6 +10699,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudieron reproducir las indicaciones de voz."
+          }
+        }
+      }
+    },
+    "Sprint ring: %lld W" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anillo de esprint: %lld W"
+          }
+        }
+      }
+    },
+    "Sprint! %lld W for %lld s" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Esprint! %1$lld W durante %2$lld s"
+          }
+        }
+      }
+    },
+    "Sprinter coming!" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Viene un corredor!"
           }
         }
       }
@@ -10264,6 +11004,46 @@
         }
       }
     },
+    "Stay above the target watts to pull away from the horde. Drop below and they close in." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantente por encima de los vatios objetivo para alejarte de la horda. Si bajas, se acercan."
+          }
+        }
+      }
+    },
+    "Steady power" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Potencia estable"
+          }
+        }
+      }
+    },
+    "Steady power is what you can hold for the whole game. At that effort a race takes about the length you pick." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La potencia estable es la que puedes mantener todo el juego. Con ese esfuerzo, una carrera dura más o menos lo que elijas."
+          }
+        }
+      }
+    },
+    "Steady power is what you can hold for the whole game. If a game feels too hard or too easy, change it here." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La potencia estable es la que puedes mantener todo el juego. Si un juego te parece muy difícil o muy fácil, cámbiala aquí."
+          }
+        }
+      }
+    },
     "Steps today" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10372,12 +11152,42 @@
         }
       }
     },
+    "Strokes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paladas"
+          }
+        }
+      }
+    },
     "Summary" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Resumen"
+          }
+        }
+      }
+    },
+    "Summit!" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Cima!"
+          }
+        }
+      }
+    },
+    "Sunrise" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amanecer"
           }
         }
       }
@@ -10544,6 +11354,16 @@
         }
       }
     },
+    "Target %lld W" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objetivo: %lld W"
+          }
+        }
+      }
+    },
     "Target heart-rate zone" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -10697,6 +11517,16 @@
         }
       }
     },
+    "The horde got you" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La horda te atrapó"
+          }
+        }
+      }
+    },
     "The last selected weight and rep count for each exercise become its defaults. A saved set-specific target takes priority." : {
       "localizations" : {
         "es" : {
@@ -10783,6 +11613,16 @@
         }
       }
     },
+    "The sign at each edge shows the watts that clear the gap. It turns green when you’re fast enough." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El cartel de cada borde muestra los vatios que hacen falta para saltar. Se pone verde cuando vas lo bastante rápido."
+          }
+        }
+      }
+    },
     "The Sinagua people built this cliff dwelling more than 800 years ago, high in a limestone cliff." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10790,6 +11630,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El pueblo sinagua construyó esta vivienda hace más de 800 años, en lo alto de un acantilado de piedra caliza."
+          }
+        }
+      }
+    },
+    "The steeper the road, the more watts hold your speed. Ease off on a climb and you slide back." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuanto más empinada es la carretera, más vatios necesitas para mantener la velocidad. Si aflojas en una subida, retrocedes."
           }
         }
       }
@@ -10827,6 +11677,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Configurará su propio plan con una evaluación corta."
+          }
+        }
+      }
+    },
+    "They’re close!" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Están cerca!"
           }
         }
       }
@@ -10913,6 +11773,16 @@
     "This workout was deleted. Remove it from the rotation or add another workout." : {
 
     },
+    "Three bites and it’s over. Last until sunrise to win." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con tres mordiscos se acaba. Aguanta hasta el amanecer para ganar."
+          }
+        }
+      }
+    },
     "Time" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -10945,6 +11815,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tiempo: %@"
+          }
+        }
+      }
+    },
+    "To go" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faltan"
           }
         }
       }
@@ -11573,6 +12453,16 @@
         }
       }
     },
+    "Victory!" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Victoria!"
+          }
+        }
+      }
+    },
     "VO2 max" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -11718,6 +12608,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ver un vídeo de técnica"
+          }
+        }
+      }
+    },
+    "Watch for the signs: they mark the steep kickers." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fíjate en las señales: marcan las rampas más duras."
           }
         }
       }
@@ -12414,6 +13314,16 @@
     "You can choose a different setup for a single workout in its preview." : {
 
     },
+    "You finished %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminaste %@"
+          }
+        }
+      }
+    },
     "You finished this block. Start the next one when you’re ready." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12421,6 +13331,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Has terminado este bloque. Empieza el siguiente cuando estés listo."
+          }
+        }
+      }
+    },
+    "You made it across town" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cruzaste la ciudad"
+          }
+        }
+      }
+    },
+    "You made it to sunrise" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llegaste al amanecer"
           }
         }
       }
@@ -12468,6 +13398,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La evaluación ayuda a crear un plan según tu punto de partida."
+          }
+        }
+      }
+    },
+    "Your best: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu mejor marca: %@"
           }
         }
       }
@@ -12668,6 +13608,16 @@
         }
       }
     },
+    "Your power also turns the skis, so keep it up through the turns you’ve set up." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu potencia también gira los esquís, así que mantenla en las curvas que te esperan."
+          }
+        }
+      }
+    },
     "Your readiness is low today." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12748,6 +13698,26 @@
         }
       }
     },
+    "Your watts are thrust. Ease off and gravity pulls you down." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus vatios son el empuje. Si aflojas, la gravedad te hace bajar."
+          }
+        }
+      }
+    },
+    "Your watts are your speed along the roofs." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus vatios son tu velocidad por las azoteas."
+          }
+        }
+      }
+    },
     "Your workouts" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -12786,6 +13756,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu zona 2"
+          }
+        }
+      }
+    },
+    "Zombie chase" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Persecución zombi"
           }
         }
       }

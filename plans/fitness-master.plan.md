@@ -280,6 +280,10 @@ todos:
   - id: p9-later
     content: "Phase 9 later (not picked yet): comeback session, plan your week, weekly quests, surprise workout, household leaderboard and duels."
     status: pending
+  # Phase 10 — games (Dan, 2026-12-28)
+  - id: p10-games
+    content: "Phase 10: Train > Games: six games driven by watts from the Echo Bike (gap jumper, hill climb with seeded courses and a ghost, rocket launch, zombie chase), Echo Rower (longship race) and Echo Ski (downhill slalom). Rules in Core/Games (PowerGamesTests), scenes in ArizonaFit/Games/Scenes. Targets scale from a steady-power setting per machine. Games of a minute or more save as a cardio workout with the machine's numbers. Needs a Mac build and a ride on each machine."
+    status: pending
 ---
 
 # Arizona Fit — Implementation Plan

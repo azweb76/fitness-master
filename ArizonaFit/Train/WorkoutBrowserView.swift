@@ -33,6 +33,11 @@ struct WorkoutBrowserView: View {
                     } label: {
                         Label("Exercises", systemImage: "list.bullet.rectangle")
                     }
+                    NavigationLink {
+                        GamesView()
+                    } label: {
+                        Label("Games", systemImage: "gamecontroller")
+                    }
                 }
             }
             if !exercises.isEmpty {

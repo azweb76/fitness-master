@@ -184,6 +184,40 @@ extension AppModel {
         return .saved(nil)
     }
 
+    /// A game is one continuous set on an Echo machine. It has no checkpoint, so there is nothing to resume.
+    func saveGameWorkout(_ engine: WorkoutEngine, id: UUID) async -> WorkoutSaveResult {
+        if hasRecordedWorkout(id) { return .saved(nil) }
+        guard !training.loadFailed, let startedAt = engine.startedAt, let summary = engine.summary, summary.completedSets > 0 else {
+            return .failed(String(localized: "Workout details were unavailable."))
+        }
+        let samples = training.allowsOwnerServices ? heartRate.workoutSamples.filter { sample in
+            sample.date >= startedAt && sample.date <= summary.endedAt && !engine.completedPauses.contains { $0.contains(sample.date) }
+        } : []
+        let checkpoint = WorkoutCheckpoint(
+            profile: .init(household.active), request: ActiveWorkoutRequest(id: id, plan: engine.plan, kind: .cardio),
+            engine: engine, savedAt: summary.endedAt, heartRate: samples, maxHeartRate: workoutMaxHeartRate,
+            units: training.profile.units)
+        guard let workout = checkpoint.completedWorkout() else {
+            return .failed(String(localized: "Workout details were unavailable."))
+        }
+        heartRate.stop()
+        let generation = training.generation
+        let recorded = await training.recordInBackground(workout)
+        guard generation == training.generation else {
+            return .failed(String(localized: "Open the workout on its original profile to save it."))
+        }
+        guard recorded else {
+            if hasRecordedWorkout(id) { return .saved(nil) }
+            let error = training.saveError ?? String(localized: "Couldn’t save training data.")
+            training.saveError = nil
+            return .failed(error)
+        }
+        if training.allowsOwnerServices {
+            Task { await health.save(workout, heartRate: checkpoint.heartRate, pauses: engine.completedPauses) }
+        }
+        return .saved(nil)
+    }
+
     private func hasRecordedWorkout(_ id: UUID) -> Bool {
         training.data.deletedWorkoutIDs.contains(id) || training.data.workouts.contains { $0.id == id }
     }
