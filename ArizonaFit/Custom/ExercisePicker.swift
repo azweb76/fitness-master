@@ -333,9 +333,9 @@ struct ExerciseSetupView: View {
                         Stepper("Reps: \(reps)", value: Binding(get: { reps }, set: { binding.wrappedValue.goal = .reps($0) }),
                                 in: CustomItem.repRange)
                     case .seconds(let seconds):
-                        Stepper("Time: \(ActiveWorkoutView.clock(TimeInterval(seconds)))",
-                                value: Binding(get: { seconds }, set: { binding.wrappedValue.goal = .seconds($0) }),
-                                in: CustomItem.secondsRange, step: seconds >= 120 ? 60 : 5)
+                        ExerciseDurationEditor(duration: Binding(
+                            get: { seconds }, set: { binding.wrappedValue.goal = .seconds($0) }
+                        ))
                     }
                     if exercise.isWeighted {
                         Stepper("Weight: \(binding.wrappedValue.weight.map { WeightFinder.number($0) + " " + units.weightUnit } ?? "—")",
@@ -357,7 +357,7 @@ struct ExerciseSetupView: View {
 
             if let binding = Binding($item) {
                 CustomItemSetTargets(item: binding, exercise: exercise, units: units)
-                if exercise.kind == .cardio { CustomItemEffortSection(item: binding) }
+                if exercise.kind == .cardio { CustomItemEffortSection(item: binding, inSuperset: usesSupersetRounds) }
             }
 
             if let demonstration = ExerciseDemonstration.demo(for: exercise.id) {

@@ -6,6 +6,12 @@ import ActivityKit
 /// Compiled into both the app and the widget extension.
 struct WorkoutActivityAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {
+        struct Zone: Codable, Hashable {
+            enum Level: String, Codable, Hashable { case below, inZone, above }
+            let number: Int
+            let level: Level?
+        }
+
         var exerciseName: String
         var symbol: String
         /// "Set 2 of 3 · 10 reps", "Rest", "Walk".
@@ -20,6 +26,8 @@ struct WorkoutActivityAttributes: ActivityAttributes {
         var setsTotal: Int
         /// Live heart rate from the watch or a strap, when on.
         var heartRate: Int? = nil
+        var targetZone: Zone? = nil
+        var openRound: Int? = nil
     }
 
     var workoutTitle: String

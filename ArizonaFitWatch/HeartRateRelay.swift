@@ -112,7 +112,10 @@ struct HeartRateRelayView: View {
                             Text(Plural.count(reps, "rep")).font(.subheadline)
                         }
                         if let weight = workout.weight { Text(weight).font(.subheadline) }
-                        if model.phoneReachable, let score = workout.liveScore {
+                        if model.phoneReachable, let tempo = workout.repTempo {
+                            RepTempoDisplay(tempo: tempo)
+                        }
+                        if model.phoneReachable, let score = workout.distanceScore ?? workout.strengthTimeScore ?? workout.liveScore {
                             TimelineView(.periodic(from: .now, by: 1)) { context in
                                 if let value = score.displayValue(at: context.date) {
                                     LabeledContent(score.title, value: value).font(.footnote).monospacedDigit()

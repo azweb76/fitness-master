@@ -68,6 +68,7 @@ struct WeightFinderView: View {
     @State private var repsInReserve = 0
     @State private var sets: [WeightFinder.CalibrationSet] = []
     @State private var restEndsAt: Date?
+    @State private var repTempo: RepTempo?
     @State private var saved = false
     @State private var saving = false
 
@@ -104,7 +105,7 @@ struct WeightFinderView: View {
 
             if sets.count < Self.maxSets {
                 Section {
-                    if let restEndsAt, restEndsAt > Date() {
+                    if let restEndsAt {
                         TimelineView(.periodic(from: .now, by: 1)) { context in
                             let left = max(0, Int(restEndsAt.timeIntervalSince(context.date).rounded(.up)))
                             if left > 0 {
@@ -113,6 +114,8 @@ struct WeightFinderView: View {
                                 Label("Ready for the next set", systemImage: "checkmark.circle")
                             }
                         }
+                    } else {
+                        RepTempoControls(position: .init(block: 0, set: sets.count), tempo: $repTempo, playCue: PhoneRepTempoCue.play)
                     }
                     Stepper(value: $reps, in: 0...30) {
                         LabeledContent("Reps", value: "\(reps)")
@@ -192,15 +195,27 @@ struct WeightFinderView: View {
                     ?? (units == .imperial ? 20 : 10)
             }
         }
+        .onDisappear { repTempo = nil }
+        .task(id: restEndsAt) {
+            guard let deadline = restEndsAt else { return }
+            do {
+                try await Task.sleep(for: .seconds(max(0, deadline.timeIntervalSinceNow)))
+            } catch { return }
+            if !Task.isCancelled, restEndsAt == deadline {
+                restEndsAt = nil
+            }
+        }
     }
 
     private func logSet() {
+        repTempo = nil
         sets.append(.init(reps: reps, repsInReserve: repsInReserve))
         saved = false
         restEndsAt = sets.count < Self.maxSets ? Date().addingTimeInterval(Self.restSeconds) : nil
     }
 
     private func startOver() {
+        repTempo = nil
         sets = []
         restEndsAt = nil
         saved = false

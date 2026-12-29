@@ -12,6 +12,7 @@ struct EchoWorkoutTrace: Codable, Hashable, Sendable {
     let power: [EchoPowerSample]
     /// Phone-recorded heart rate, when available. History can also read it from Apple Health.
     let heartRate: [HeartRateSample]
+    var equipment: [EchoEquipmentSample]?
 
     var hasPowerGap: Bool {
         zip(power, power.dropFirst()).contains { previous, next in

@@ -363,6 +363,47 @@ final class LiveActivitySnapshotTests: XCTestCase {
         engine.end(at: t0 + 70)
         XCTAssertNil(WorkoutActivitySnapshot(engine: engine, now: t0 + 70))
     }
+
+    func testExtendingCardioKeepsItsCurrentSetAndZone() {
+        var plan = WorkoutPlan(title: "Bike", blocks: [
+            .straightSets("echo-airbike", count: 2, target: .duration(seconds: 60), recovery: .rest(0)),
+        ])
+        plan.blocks[0].heartRateTarget = .zone(2)
+        var engine = WorkoutEngine(plan: plan)
+        engine.start(at: t0)
+        engine.extendCurrentTimedSet(by: 60, at: t0 + 50)
+        engine.tick(now: t0 + 60)
+        XCTAssertTrue(engine.log.isEmpty)
+        XCTAssertEqual(engine.remainingSeconds(at: t0 + 60), 60)
+        let range = HeartRateRange(low: 110, high: 130)
+        let fresh = HeartRateSample(date: t0 + 59, bpm: 120)
+        let snapshot = WorkoutActivitySnapshot(engine: engine, now: t0 + 60, heartRate: fresh, targetRange: range)
+        XCTAssertEqual(snapshot?.timerEnd, t0 + 120)
+        XCTAssertEqual(snapshot?.targetZone, 2)
+        XCTAssertEqual(snapshot?.zoneStatus, .inZone)
+        XCTAssertNil(WorkoutActivitySnapshot(engine: engine, now: t0 + 80, heartRate: fresh, targetRange: range)?.zoneStatus)
+        engine.tick(now: t0 + 120)
+        XCTAssertEqual(engine.log.first?.result?.durationSeconds, 120)
+        XCTAssertEqual(engine.remainingSeconds(at: t0 + 120), 60)
+    }
+
+    func testAddMinutesRequiresAnActiveTimedSet() {
+        let plan = WorkoutPlan(title: "Hold", blocks: [
+            PlannedBlock("plank", sets: [PlannedSet(.duration(seconds: 60))]),
+        ])
+        var engine = WorkoutEngine(plan: plan)
+        XCTAssertFalse(engine.canExtendCurrentTimedSet)
+        engine.start(at: t0)
+        engine.pause(at: t0 + 10)
+        engine.extendCurrentTimedSet(by: 60, at: t0 + 20)
+        XCTAssertEqual(engine.remainingSeconds(at: t0 + 20), 50)
+        engine.resume(at: t0 + 20)
+        engine.extendCurrentTimedSet(by: 300, at: t0 + 30)
+        XCTAssertEqual(engine.remainingSeconds(at: t0 + 30), 340)
+        engine.tick(now: t0 + 370)
+        XCTAssertEqual(engine.log.first?.result?.durationSeconds, 360)
+        XCTAssertFalse(engine.canExtendCurrentTimedSet)
+    }
 }
 
 final class TrainingMergeTests: XCTestCase {

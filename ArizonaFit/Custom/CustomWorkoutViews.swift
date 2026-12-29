@@ -245,12 +245,16 @@ struct CustomWorkoutEditor: View {
 
     private var summarySection: some View {
         let plan = workout.plan
-        let minutes = Int((WorkoutEstimate.seconds(for: plan) / 60).rounded())
         return Section {
             HStack {
-                stat("\(minutes) min", "Time", "clock")
-                Divider()
-                stat("\(plan.totalSets)", "Sets", "square.stack.3d.up")
+                if plan.hasUnlimitedRounds {
+                    stat(String(localized: "Unlimited"), "Rounds", "repeat")
+                } else {
+                    let minutes = Int((WorkoutEstimate.seconds(for: plan) / 60).rounded())
+                    stat("\(minutes) min", "Time", "clock")
+                    Divider()
+                    stat("\(plan.totalSets)", "Sets", "square.stack.3d.up")
+                }
                 Divider()
                 stat("\(workout.items.count)", "Exercises", "list.bullet")
             }
@@ -283,7 +287,7 @@ struct CustomWorkoutEditor: View {
                     if let group = block.superset {
                         VStack(alignment: .leading) {
                             supersetHeading(group).disabled(true)
-                            ForEach(block.items) { exerciseRow($0, grouped: true) }
+                            ForEach(block.items) { exerciseRow($0, group: group) }
                         }
                         .supersetRowBackground(start: true, end: true)
                     } else if let item = block.items.first {
@@ -377,7 +381,9 @@ struct CustomWorkoutEditor: View {
             HStack {
                 Label("Superset", systemImage: "rectangle.stack").font(.headline)
                 Spacer()
-                Text("\(group.rounds) rounds · \(group.restSeconds) s rest")
+                Text(group.unlimitedRounds == true
+                     ? "Unlimited rounds · \(group.restSeconds) s rest"
+                     : "\(group.rounds) rounds · \(group.restSeconds) s rest")
                     .font(.caption).foregroundStyle(.secondary)
             }
             .contentShape(Rectangle())
@@ -390,7 +396,7 @@ struct CustomWorkoutEditor: View {
         dropZone(.supersetHeader(group.id)) { supersetHeading(group) }
             .supersetRowBackground(start: true)
         ForEach(block.items) { item in
-            dropZone(.exercise(item.id)) { exerciseRow(item, grouped: true) }
+            dropZone(.exercise(item.id)) { exerciseRow(item, group: group) }
                 .supersetRowBackground(end: block.items.count > 1 && item.id == block.items.last?.id)
         }
         if block.items.count == 1 {
@@ -489,9 +495,9 @@ struct CustomWorkoutEditor: View {
     }
 
     @ViewBuilder
-    private func exerciseRow(_ item: CustomItem, grouped: Bool = false) -> some View {
+    private func exerciseRow(_ item: CustomItem, group: CustomSuperset? = nil) -> some View {
         let row = CustomItemRow(item: item, exercise: library.exercise(id: item.exerciseID),
-                                units: training.profile.units, grouped: grouped)
+                                units: training.profile.units, group: group)
         if editMode.isEditing {
             row
         } else {
@@ -527,7 +533,7 @@ struct CustomWorkoutEditor: View {
                     .highPriorityGesture(exerciseDrag(for: item.id))
             }
             .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                if grouped {
+                if group != nil {
                     Button {
                         workout.extractExercise(item.id)
                     } label: {
@@ -595,7 +601,7 @@ private struct CustomItemRow: View {
     let item: CustomItem
     let exercise: Exercise?
     let units: UnitSystem
-    let grouped: Bool
+    let group: CustomSuperset?
     var showsDisclosureIndicator = true
 
     var body: some View {
@@ -618,9 +624,16 @@ private struct CustomItemRow: View {
 
     private var detail: String {
         var parts: [String] = []
+        let unlimited = group?.unlimitedRounds == true
         switch item.goal {
         case .reps(let reps):
-            if let overrides = item.repsBySet, !overrides.isEmpty {
+            if unlimited {
+                if item.repsBySet?.isEmpty == false {
+                    parts.append(String(localized: "Reps vary by round"))
+                } else {
+                    parts.append(Plural.count(reps, "rep"))
+                }
+            } else if let overrides = item.repsBySet, !overrides.isEmpty {
                 let sequence = ListFormatter.localizedString(byJoining: (0..<item.sets).map {
                     (overrides[$0] ?? reps).formatted()
                 })
@@ -628,20 +641,26 @@ private struct CustomItemRow: View {
             } else {
                 parts.append("\(item.sets) × \(reps)")
             }
-        case .seconds(let seconds): parts.append("\(item.sets) × \(ActiveWorkoutView.clock(TimeInterval(seconds)))")
+        case .seconds(let seconds):
+            let time = ActiveWorkoutView.clock(TimeInterval(seconds))
+            parts.append(unlimited ? time : "\(item.sets) × \(time)")
         }
         if let overrides = item.weightBySet, !overrides.isEmpty {
-            let sequence = ListFormatter.localizedString(byJoining: (0..<item.sets).map {
-                (overrides[$0] ?? item.weight).map(WeightFinder.number) ?? "—"
-            })
-            parts.append(String(localized: "Weight by set: \(sequence) \(units.weightUnit)"))
+            if unlimited {
+                parts.append(String(localized: "Weight varies by round"))
+            } else {
+                let sequence = ListFormatter.localizedString(byJoining: (0..<item.sets).map {
+                    (overrides[$0] ?? item.weight).map(WeightFinder.number) ?? "—"
+                })
+                parts.append(String(localized: "Weight by set: \(sequence) \(units.weightUnit)"))
+            }
         } else if let weight = item.weight {
             parts.append("\(WeightFinder.number(weight)) \(units.weightUnit)")
         }
         if exercise?.kind == .cardio, let zone = item.targetHeartRateZone {
             parts.append(String(localized: "Zone \(zone)"))
         }
-        if !grouped && item.restSeconds > 0 {
+        if group == nil && item.restSeconds > 0 {
             parts.append(String(localized: "\(item.restSeconds) s rest"))
         }
         return parts.joined(separator: " · ")
@@ -680,9 +699,9 @@ private struct CustomItemSheet: View {
                         Stepper("Reps: \(reps)", value: Binding(get: { reps }, set: { item.wrappedValue.goal = .reps($0) }),
                                 in: CustomItem.repRange)
                     case .seconds(let seconds):
-                        Stepper("Time: \(ActiveWorkoutView.clock(TimeInterval(seconds)))",
-                                value: Binding(get: { seconds }, set: { item.wrappedValue.goal = .seconds($0) }),
-                                in: CustomItem.secondsRange, step: seconds >= 120 ? 60 : 5)
+                        ExerciseDurationEditor(duration: Binding(
+                            get: { seconds }, set: { item.wrappedValue.goal = .seconds($0) }
+                        ))
                     }
                     if exercise?.isWeighted == true, let exercise {
                         Stepper("Weight: \(item.wrappedValue.weight.map { WeightFinder.number($0) + " " + units.weightUnit } ?? "—")",
@@ -701,7 +720,7 @@ private struct CustomItemSheet: View {
                     }
                 }
                 CustomItemSetTargets(item: item, exercise: exercise, units: units)
-                if exercise?.kind == .cardio { CustomItemEffortSection(item: item) }
+                if exercise?.kind == .cardio { CustomItemEffortSection(item: item, inSuperset: inSuperset) }
                 Section {
                     Button("Replace exercise", systemImage: "arrow.left.arrow.right") { replacing = true }
                         .disabled(training.profile.equipmentLocation(locationID) == nil)
@@ -796,7 +815,9 @@ struct CustomWorkoutDetailView: View {
                                 VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                                     Label("Superset", systemImage: "rectangle.stack")
                                         .font(.subheadline.weight(.semibold))
-                                    Text("\(group.rounds) rounds · \(group.restSeconds) s rest")
+                                    Text(group.unlimitedRounds == true
+                                         ? "Unlimited rounds · \(group.restSeconds) s rest"
+                                         : "\(group.rounds) rounds · \(group.restSeconds) s rest")
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                                 .accessibilityElement(children: .combine)
@@ -804,11 +825,11 @@ struct CustomWorkoutDetailView: View {
                                 .supersetRowBackground(start: true, end: block.items.isEmpty)
                             }
                             ForEach(block.items) { item in
-                                if block.superset != nil {
-                                    detailExerciseRow(item, grouped: true)
+                                if let group = block.superset {
+                                    detailExerciseRow(item, group: group)
                                         .supersetRowBackground(end: item.id == block.items.last?.id)
                                 } else {
-                                    detailExerciseRow(item, grouped: false)
+                                    detailExerciseRow(item)
                                 }
                             }
                         }
@@ -867,12 +888,12 @@ struct CustomWorkoutDetailView: View {
         }
     }
 
-    private func detailExerciseRow(_ item: CustomItem, grouped: Bool) -> some View {
+    private func detailExerciseRow(_ item: CustomItem, group: CustomSuperset? = nil) -> some View {
         ExerciseLink(exerciseID: item.exerciseID) {
             CustomItemRow(item: item, exercise: ExerciseLibrary.bundled.exercise(id: item.exerciseID),
-                          units: training.profile.units, grouped: grouped,
+                          units: training.profile.units, group: group,
                           showsDisclosureIndicator: false)
-                .padding(.leading, grouped ? DesignTokens.spaceSM : 0)
+                .padding(.leading, group == nil ? 0 : DesignTokens.spaceSM)
         }
     }
 
@@ -889,19 +910,37 @@ struct CustomWorkoutDetailView: View {
 
 struct CustomItemEffortSection: View {
     @Binding var item: CustomItem
+    var inSuperset = false
+
+    private var supersetRPE: Int? {
+        if let effort = item.supersetEffort { return effort.rpe }
+        let first = item.targetRPEBySet?[0]
+        let targets = (0..<item.sets).map { item.targetRPEBySet?[$0] }
+        return targets.allSatisfy { $0 == first } ? first : TargetRPEPicker.varyingEffort
+    }
 
     var body: some View {
         Section("Target effort") {
             HeartRateZonePicker(zone: $item.targetHeartRateZone)
-            ForEach(0..<item.sets, id: \.self) { set in
-                TargetRPEPicker(title: "Set \(set + 1) RPE", value: Binding(
-                    get: { item.targetRPEBySet?[set] },
-                    set: { value in
-                        var targets = item.targetRPEBySet ?? [:]
-                        targets[set] = value
-                        item.targetRPEBySet = targets.isEmpty ? nil : targets
+            if inSuperset {
+                TargetRPEPicker(title: "Target RPE", value: Binding(
+                    get: { supersetRPE },
+                    set: {
+                        guard $0 != TargetRPEPicker.varyingEffort else { return }
+                        item.supersetEffort = $0.map(CustomItem.SupersetEffort.rpe) ?? .any
                     }
                 ))
+            } else {
+                ForEach(0..<item.sets, id: \.self) { set in
+                    TargetRPEPicker(title: "Set \(set + 1) RPE", value: Binding(
+                        get: { item.targetRPEBySet?[set] },
+                        set: { value in
+                            var targets = item.targetRPEBySet ?? [:]
+                            targets[set] = value
+                            item.targetRPEBySet = targets.isEmpty ? nil : targets
+                        }
+                    ))
+                }
             }
         }
     }
@@ -943,12 +982,17 @@ struct CustomItemSetTargets: View {
 
 /// An optional planned effort for a single set or interval.
 struct TargetRPEPicker: View {
+    static let varyingEffort = 0
+
     let title: LocalizedStringKey
     @Binding var value: Int?
 
     var body: some View {
         Picker(title, selection: $value) {
             Text("Any effort").tag(nil as Int?)
+            if value == Self.varyingEffort {
+                Text("Varies by round").tag(Optional(Self.varyingEffort))
+            }
             ForEach(PlannedSet.rpeRange, id: \.self) { effort in
                 Text("\(effort) / 10").tag(Optional(effort))
             }

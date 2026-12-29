@@ -1,10 +1,13 @@
 import Foundation
 
 struct CustomSuperset: Codable, Hashable, Identifiable, Sendable {
+    static let roundRange = 1...999
+
     var id = UUID()
     var exerciseIDs: [UUID]
     var rounds: Int
     var restSeconds: Int
+    var unlimitedRounds: Bool?
 }
 
 /// An editor row is either a standalone exercise or a complete superset.
@@ -100,7 +103,9 @@ extension CustomWorkout {
         let exercises = indices.flatMap { blocks[$0].items }
         let rounds = indices.map { blocks[$0].superset?.rounds ?? blocks[$0].items[0].sets }.max() ?? 1
         let rest = blocks[last].superset?.restSeconds ?? exercises.last?.restSeconds ?? 0
-        let group = CustomSuperset(exerciseIDs: [], rounds: rounds, restSeconds: rest)
+        let unlimited = indices.contains { blocks[$0].superset?.unlimitedRounds == true }
+        let group = CustomSuperset(exerciseIDs: [], rounds: rounds, restSeconds: rest,
+                                   unlimitedRounds: unlimited ? true : nil)
         for index in indices.reversed() { blocks.remove(at: index) }
         blocks.insert(CustomWorkoutBlock(items: exercises, superset: group), at: first)
         setExerciseBlocks(blocks)
@@ -154,12 +159,14 @@ extension CustomWorkout {
         return true
     }
 
-    mutating func updateSuperset(_ id: UUID, rounds: Int? = nil, restSeconds: Int? = nil) {
+    mutating func updateSuperset(_ id: UUID, rounds: Int? = nil, restSeconds: Int? = nil,
+                                 unlimitedRounds: Bool? = nil) {
         var blocks = exerciseBlocks
         guard let index = blocks.firstIndex(where: { $0.superset?.id == id }) else { return }
         blocks[index].usesLegacyLinks = false
-        if let rounds { blocks[index].superset?.rounds = rounds.clamped(to: CustomItem.setRange) }
+        if let rounds { blocks[index].superset?.rounds = rounds.clamped(to: CustomSuperset.roundRange) }
         if let restSeconds { blocks[index].superset?.restSeconds = restSeconds.clamped(to: CustomItem.restRange) }
+        if let unlimitedRounds { blocks[index].superset?.unlimitedRounds = unlimitedRounds ? true : nil }
         setExerciseBlocks(blocks)
     }
 

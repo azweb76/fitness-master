@@ -39,11 +39,14 @@ struct WorkoutCheckpoint: Codable, Equatable {
         let duration = request.durationSelection?.record(for: engine, prescription: request.plan)
         let challenge = !shortened && summary.skippedSets == 0 && !summary.endedEarly ? request.challengeDay : nil
         let changes = WorkoutTargetChange.changes(in: engine)
-        let power = (engine.echoPowerSamples ?? []).filter { sample in
-            sample.date >= summary.startedAt && sample.date <= summary.endedAt
-                && !engine.completedPauses.contains { pause in sample.date > pause.start && sample.date < pause.end }
+        func recordedDuringWorkout(_ date: Date) -> Bool {
+            date >= summary.startedAt && date <= summary.endedAt
+                && !engine.completedPauses.contains { pause in date > pause.start && date < pause.end }
         }
-        let echoTrace = power.isEmpty ? nil : EchoWorkoutTrace(power: power, heartRate: heartRate)
+        let power = (engine.echoPowerSamples ?? []).filter { recordedDuringWorkout($0.date) }
+        let equipment = (engine.echoEquipmentSamples ?? []).filter { recordedDuringWorkout($0.date) }
+        let echoTrace = power.isEmpty && equipment.isEmpty ? nil : EchoWorkoutTrace(power: power, heartRate: heartRate,
+                                                                                    equipment: equipment.isEmpty ? nil : equipment)
         return CompletedWorkout(
             id: request.id, programSessionID: request.programSessionID, kind: request.kind,
             title: engine.plan.title, summary: summary, log: engine.log, challengeDay: challenge,
@@ -64,7 +67,10 @@ struct WorkoutCheckpoint: Codable, Equatable {
             targetSourceWorkoutID: changes.isEmpty ? nil : request.workoutSource?.customID ?? request.equipmentSource?.plan.id,
             indoorBikeSummary: engine.indoorBikeSummary,
             rogueMachineSummaries: engine.rogueMachineSummaries,
-            echoTrace: echoTrace)
+            echoTrace: echoTrace,
+            pauses: engine.completedPauses.isEmpty ? nil : engine.completedPauses,
+            maxHeartRate: maxHeartRate,
+            cardioDistance: engine.cardioDistance)
     }
 
     func validate(for profile: Profile) throws {

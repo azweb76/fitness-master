@@ -132,6 +132,9 @@ struct ExerciseDetailView: View {
                 ExerciseWorkoutDefaultsSection(exerciseID: exercise.id)
             }
             if showsWeightFinder, exercise.isWeighted {
+                Section("Strength score") {
+                    ExerciseStrengthRecordRows(exerciseID: exercise.id, expandChart: true)
+                }
                 Section {
                     NavigationLink {
                         WeightFinderView(exercise: exercise)

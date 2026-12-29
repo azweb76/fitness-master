@@ -19,6 +19,8 @@ final class LiveHeartRate: NSObject, ObservableObject {
 
     let bluetooth: BluetoothHeartRateMonitor
     private var recorder = HeartRateRecorder()
+    private let sampleSubject = PassthroughSubject<HeartRateSample, Never>()
+    var receivedSamples: AnyPublisher<HeartRateSample, Never> { sampleSubject.eraseToAnyPublisher() }
     var workoutSamples: [HeartRateSample] { isRunning ? recorder.samples : [] }
     var latestWorkoutSample: HeartRateSample? {
         guard isRunning, let bpm, let lastReading else { return nil }
@@ -158,6 +160,7 @@ final class LiveHeartRate: NSObject, ObservableObject {
             status = nil
         }
         recorder.add(value, at: date)
+        sampleSubject.send(HeartRateSample(date: date, bpm: value))
     }
 
     /// At the end of a workout: disconnects and returns what was recorded.

@@ -166,7 +166,9 @@ enum IntervalProgress: Hashable, Sendable {
 
 extension WorkoutEngine {
     var intervalProgress: IntervalProgress? {
-        guard let format = plan.interval?.format, let position = currentPosition else { return nil }
+        guard let position = currentPosition else { return nil }
+        if isInUnlimitedRounds { return .openRound(position.set + 1) }
+        guard let format = plan.interval?.format else { return nil }
         let order = plan.setOrder
         let index = (order.firstIndex(of: position) ?? 0) + 1
         switch format {

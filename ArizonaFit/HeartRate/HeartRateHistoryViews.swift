@@ -9,6 +9,8 @@ struct WorkoutHeartRateSection: View {
     var saved: HeartRateStats?
     var echoTrace: EchoWorkoutTrace?
     var healthSamples: [HeartRateSample]?
+    var savedAverage: Double?
+    var showsElapsedTime = false
     @EnvironmentObject private var health: HealthService
 
     private var samples: [HeartRateSample] {
@@ -29,11 +31,13 @@ struct WorkoutHeartRateSection: View {
                     stat("Max", stats.max)
                     stat("Min", stats.min)
                 }
-                if showsPower, !samples.isEmpty {
+                if (showsPower || showsElapsedTime), !samples.isEmpty {
                     heartRateChart(stats).chartXScale(domain: timeline)
                 } else if samples.count > 1 {
                     heartRateChart(stats)
                 }
+            } else if let savedAverage, HeartRateStats.plausible.contains(savedAverage) {
+                LabeledContent("Average heart rate", value: "\(savedAverage.formatted(.number.precision(.fractionLength(0)))) bpm")
             } else if healthSamples != nil {
                 Text(health.hasRequestedAccess
                      ? "No heart rate was recorded. Wear your Apple Watch or a heart-rate sensor during workouts."
@@ -120,7 +124,7 @@ struct WorkoutHeartRateSection: View {
     @AxisContentBuilder
     private var timeAxis: some AxisContent {
         AxisMarks(values: .automatic(desiredCount: 4)) { mark in
-            if showsPower, let date = mark.as(Date.self) {
+            if (showsPower || showsElapsedTime), let date = mark.as(Date.self) {
                 AxisValueLabel(anchor: .top, orientation: .horizontal) {
                     Text(ActiveWorkoutView.clock(date.timeIntervalSince(start)))
                 }
@@ -137,40 +141,5 @@ struct WorkoutHeartRateSection: View {
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// A workout recorded by another app (Workout app, Apple Watch, …), with its heart rate.
-struct HealthWorkoutDetailView: View {
-    @EnvironmentObject private var health: HealthService
-    @State private var healthSamples: [HeartRateSample]?
-    let workout: ExternalWorkout
-    let units: UnitSystem
-
-    var body: some View {
-        List {
-            Section {
-                LabeledContent("Date", value: workout.startDate.formatted(date: .abbreviated, time: .shortened))
-                LabeledContent("Time", value: "\(Int(workout.minutes.rounded())) min")
-                if let meters = workout.distanceMeters, meters > 0 {
-                    LabeledContent("Distance", value: String(format: "%.2f %@", units.displayDistance(meters: meters), units.distanceUnit))
-                }
-                if let calories = workout.activeCalories {
-                    LabeledContent("Active calories", value: "\(Int(calories.rounded()))")
-                }
-                LabeledContent("Recorded by", value: workout.sourceName)
-            }
-            WorkoutHeartRateSection(start: workout.startDate, end: workout.endDate,
-                                    saved: workout.averageHeartRate.map { HeartRateStats(average: $0, max: $0, min: $0) },
-                                    healthSamples: healthSamples)
-        }
-        .task(id: workout.startDate) {
-            let samples = await health.heartRateSamples(from: workout.startDate, to: workout.endDate)
-            guard !Task.isCancelled else { return }
-            healthSamples = samples
-        }
-        .listStyle(.insetGrouped)
-        .navigationTitle(workout.activityName)
-        .navigationBarTitleDisplayMode(.inline)
     }
 }

@@ -7,6 +7,16 @@ struct CustomItem: Codable, Hashable, Identifiable, Sendable {
         case seconds(Int)
     }
 
+    enum SupersetEffort: Codable, Hashable, Sendable {
+        case any
+        case rpe(Int)
+
+        var rpe: Int? {
+            if case .rpe(let value) = self, PlannedSet.rpeRange.contains(value) { return value }
+            return nil
+        }
+    }
+
     var id: UUID = UUID()
     var exerciseID: String
     var sets: Int
@@ -19,6 +29,7 @@ struct CustomItem: Codable, Hashable, Identifiable, Sendable {
     var section: WorkoutSection?
     /// Targets by set index. Missing entries leave effort open.
     var targetRPEBySet: [Int: Int]?
+    var supersetEffort: SupersetEffort?
     var targetHeartRateZone: Int?
     var weightBySet: [Int: Double]?
     var repsBySet: [Int: Int]?
@@ -29,6 +40,7 @@ struct CustomItem: Codable, Hashable, Identifiable, Sendable {
     static let setRange = 1...10
     static let repRange = 1...100
     static let secondsRange = 5...3600
+    static let customDurationRange = 1...Int(Int32.max)
     static let restRange = 0...600
 
     /// Sensible starting values from the exercise: 3 × 10, or 3 × 30 s holds, its default rest.
@@ -54,12 +66,14 @@ struct CustomItem: Codable, Hashable, Identifiable, Sendable {
     }
 
     /// Values pulled into their allowed ranges.
-    var clamped: CustomItem {
+    var clamped: CustomItem { clamped(setsIn: Self.setRange) }
+
+    func clamped(setsIn setRange: ClosedRange<Int>) -> CustomItem {
         var item = self
-        item.sets = sets.clamped(to: Self.setRange)
+        item.sets = sets.clamped(to: setRange)
         switch goal {
         case .reps(let n): item.goal = .reps(n.clamped(to: Self.repRange))
-        case .seconds(let n): item.goal = .seconds(n.clamped(to: Self.secondsRange))
+        case .seconds(let n): item.goal = .seconds(n.clamped(to: Self.customDurationRange))
         }
         item.restSeconds = restSeconds.clamped(to: Self.restRange)
         if let weight { item.weight = weight > 0 ? weight : nil }
@@ -102,6 +116,13 @@ struct CustomWorkout: Codable, Hashable, Identifiable, Sendable {
     /// Puts `items` in workout order.
     mutating func normalize() { items = orderedItems }
 
+    mutating func clampItems() {
+        let configured = configuredSupersetsByExercise
+        items = items.map { item in
+            item.clamped(setsIn: configured[item.id] == nil ? CustomItem.setRange : CustomSuperset.roundRange)
+        }
+    }
+
     func items(in section: WorkoutSection) -> [CustomItem] {
         items.filter { $0.resolvedSection == section }
     }
@@ -139,21 +160,30 @@ struct CustomWorkout: Codable, Hashable, Identifiable, Sendable {
         let configured = ordered.configuredSupersetsByExercise
         let blocks = items.enumerated().map { index, raw -> PlannedBlock in
             var item = raw
-            if let group = configured[item.id] {
+            let group = configured[item.id]
+            if let group {
                 item.sets = group.rounds
                 let followingGroupID = items.indices.contains(index + 1) ? configured[items[index + 1].id]?.id : nil
                 item.restSeconds = followingGroupID == group.id ? 0 : group.restSeconds
             }
-            item = item.clamped
+            item = item.clamped(setsIn: group == nil ? CustomItem.setRange : CustomSuperset.roundRange)
             var block = PlannedBlock.straightSets(item.exerciseID, count: item.sets, target: item.target,
                                                   weight: item.weight, recovery: .rest(item.restSeconds),
                                                   section: item.resolvedSection)
             block.supersetGroup = groups[index]
+            block.unlimitedRounds = group?.unlimitedRounds
             block.customItemID = item.id
             let isCardio = ExerciseLibrary.bundled.exercise(id: item.exerciseID)?.kind == .cardio
+            let supersetEffort = group != nil || block.supersetGroup != nil ? item.supersetEffort : nil
             if isCardio { block.heartRateTarget = item.targetHeartRateZone.map(PlannedBlock.HeartRateTarget.zone) }
             for index in block.sets.indices {
-                if isCardio { block.sets[index].targetRPE = item.targetRPEBySet?[index] }
+                if isCardio {
+                    if let supersetEffort {
+                        block.sets[index].targetRPE = supersetEffort.rpe
+                    } else {
+                        block.sets[index].targetRPE = item.targetRPEBySet?[index]
+                    }
+                }
                 block.sets[index].customSetIndex = index
                 if let weight = item.weightBySet?[index] {
                     block.sets[index].weight = weight
@@ -164,7 +194,7 @@ struct CustomWorkout: Codable, Hashable, Identifiable, Sendable {
                     block.sets[index].usesSetReps = true
                 }
             }
-            if index == items.count - 1, !block.sets.isEmpty {
+            if index == items.count - 1, block.unlimitedRounds != true, !block.sets.isEmpty {
                 block.sets[block.sets.count - 1].recovery = .none
             }
             return block
@@ -215,7 +245,8 @@ extension CustomWorkout {
             return item
         }
         copy.supersets = supersets?.map {
-            CustomSuperset(exerciseIDs: $0.exerciseIDs.compactMap { newIDs[$0] }, rounds: $0.rounds, restSeconds: $0.restSeconds)
+            CustomSuperset(exerciseIDs: $0.exerciseIDs.compactMap { newIDs[$0] }, rounds: $0.rounds,
+                           restSeconds: $0.restSeconds, unlimitedRounds: $0.unlimitedRounds)
         }
         copy.updatedAt = Date()
         return copy

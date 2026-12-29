@@ -11,9 +11,13 @@ struct WorkoutActivitySnapshot: Hashable, Sendable {
     var pausedRemaining: TimeInterval?
     var setsDone: Int
     var setsTotal: Int
+    var targetZone: Int?
+    var zoneStatus: HeartRateRange.Status?
+    var openRound: Int?
 
     /// Nil before the workout starts and after it finishes.
-    init?(engine: WorkoutEngine, library: ExerciseLibrary = .bundled, now: Date) {
+    init?(engine: WorkoutEngine, library: ExerciseLibrary = .bundled, now: Date,
+          heartRate: HeartRateSample? = nil, targetRange: HeartRateRange? = nil) {
         let position: WorkoutPosition
         let resting: Bool
         var kind: Recovery.Kind = .rest
@@ -36,18 +40,34 @@ struct WorkoutActivitySnapshot: Hashable, Sendable {
         let remaining = engine.remainingSeconds(at: now)
         isPaused = engine.isPaused
         pausedRemaining = engine.isPaused ? remaining : nil
-        timerEnd = engine.isPaused ? nil : remaining.map { now.addingTimeInterval($0) }
+        timerEnd = engine.isPaused ? nil : remaining.flatMap { $0 > 0 ? now.addingTimeInterval($0) : nil }
         isResting = resting
         setsDone = engine.finishedSetCount
         setsTotal = engine.plan.totalSets
+        openRound = engine.isInUnlimitedRounds ? position.set + 1 : nil
+        if (remaining ?? 1) > 0, (engine.capRemainingSeconds(at: now) ?? 1) > 0 {
+            targetZone = engine.activeHeartRateZone
+        }
+        if targetZone != nil, let targetRange, let heartRate,
+           HeartRateStats.plausible.contains(heartRate.bpm), now.timeIntervalSince(heartRate.date) < HeartRateRelay.patience {
+            zoneStatus = targetRange.status(heartRate.bpm)
+        }
         if resting {
             exerciseName = kind == .walk ? "Walk" : "Rest"
             symbol = kind == .walk ? "figure.walk" : "pause.circle"
-            detail = "Next: \(name) · set \(position.set + 1) of \(block.sets.count)"
+            if let openRound {
+                detail = String(localized: "Next: \(name) · round \(openRound)")
+            } else {
+                detail = "Next: \(name) · set \(position.set + 1) of \(block.sets.count)"
+            }
         } else {
             exerciseName = name
             symbol = exercise?.symbol ?? "figure.mixed.cardio"
-            detail = "Set \(position.set + 1) of \(block.sets.count) · \(Self.describe(planned.target))"
+            if let openRound {
+                detail = String(localized: "Round \(openRound) · \(Self.describe(planned.target))")
+            } else {
+                detail = "Set \(position.set + 1) of \(block.sets.count) · \(Self.describe(planned.target))"
+            }
         }
     }
 

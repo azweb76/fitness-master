@@ -138,6 +138,9 @@ struct RootView: View {
         }
         .task(id: scenePhase) {
             if scenePhase == .active {
+                if app.activeWorkout == nil {
+                    WorkoutLiveActivity.endOrphanedActivities()
+                }
                 app.watch.pushContext()
                 if app.fasting.state.isEnabled { app.fasting.refreshReminders() }
                 app.claimWorkoutPresentation(for: sceneID)

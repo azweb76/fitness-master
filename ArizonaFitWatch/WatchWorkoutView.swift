@@ -14,6 +14,8 @@ struct WatchWorkoutView: View {
     @State private var leadIn: WorkoutLeadIn?
     @State private var leadInSeconds = WorkoutLeadIn.seconds
     @State private var reps: Double = 0
+    @State private var repTempo: RepTempo?
+    @State private var cardioDistanceRecorder = CardioDistanceRecorder()
     @State private var weight: Double?
     @State private var confirmEnd = false
     @State private var lastCountdown: Int?
@@ -53,6 +55,23 @@ struct WatchWorkoutView: View {
                 .onChange(of: context.date) { _, now in tick(now) }
             }
             .onChange(of: engine.currentPosition) { _, _ in prepareInputs() }
+            .onChange(of: engine.activeRepTempoPosition) { _, position in
+                if repTempo?.position != position { repTempo = nil }
+            }
+            .onChange(of: engine.isPaused) { _, paused in
+                repTempo?.setPaused(workout: paused, at: engine.pausedAt ?? Date())
+                cardioDistanceRecorder.breakContinuity()
+            }
+            .onChange(of: health.distance) { _, meters in
+                guard !engine.isPaused, case .working(let position, _) = engine.phase,
+                      let exerciseID = engine.currentBlock?.exerciseID,
+                      library.exercise(id: exerciseID)?.kind == .cardio else {
+                    cardioDistanceRecorder.breakContinuity()
+                    return
+                }
+                cardioDistanceRecorder.record(meters: meters, at: Date(), position: position,
+                                              heartRate: health.heartRateSample, maximumGap: 15)
+            }
             .navigationTitle(option.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -146,6 +165,9 @@ struct WatchWorkoutView: View {
             if let remaining = engine.remainingSeconds(at: now) {
                 Text(Self.clock(remaining)).font(.system(.title, design: .rounded).monospacedDigit())
             }
+            if !engine.isPaused, case .working(let position, _) = engine.phase, let repTempo, repTempo.position == position {
+                RepTempoDisplay(tempo: repTempo, playCue: WatchRepTempoCue.play)
+            }
             stats
         }
         .foregroundStyle(.secondary)
@@ -186,12 +208,20 @@ struct WatchWorkoutView: View {
                 }
                 if library.exercise(id: block.exerciseID)?.kind == .cardio {
                     heartRateTarget(for: position.block)
+                    if case .working(_, let since) = engine.phase,
+                       let score = cardioDistanceRecorder.liveScore(position: position, startedAt: since, now: now,
+                                                                    heartRate: health.heartRateSample, units: units, maximumAge: 15),
+                       let value = score.displayValue(at: now) {
+                        LabeledContent(score.title, value: value).font(.footnote).monospacedDigit()
+                    }
                 }
                 if needsReps(target) {
                     Text("\(Int(reps)) reps")
                         .font(.system(.title2, design: .rounded).monospacedDigit())
                         .focusable()
                         .digitalCrownRotation($reps, from: 0, through: 500, by: 1, sensitivity: .medium)
+                    RepTempoControls(position: position, targetReps: target.prescribedReps,
+                                     tempo: $repTempo, playCue: WatchRepTempoCue.play)
                 }
                 if library.exercise(id: block.exerciseID)?.isWeighted == true {
                     Stepper(value: Binding(get: { weight ?? 0 }, set: { weight = $0 }),
@@ -208,6 +238,9 @@ struct WatchWorkoutView: View {
                     .buttonStyle(.borderedProminent)
                 Button("Skip set") { engine.skipSet(at: Date()) }
                     .font(.footnote)
+                if engine.isInUnlimitedRounds {
+                    Button("End rounds") { engine.finishRounds(at: Date()) }
+                }
             }
         }
     }
@@ -227,7 +260,11 @@ struct WatchWorkoutView: View {
                 .font(.footnote)
                 VStack(spacing: 4) {
                     Text("Next: \(name(block.exerciseID))").font(.headline)
-                    Text("Set \(next.set + 1) of \(block.sets.count)")
+                    if engine.isInUnlimitedRounds {
+                        Text("Round \(next.set + 1)")
+                    } else {
+                        Text("Set \(next.set + 1) of \(block.sets.count)")
+                    }
                     switch set.target {
                     case .reps(let reps): Text(Plural.count(reps, "rep"))
                     case .duration(let seconds): Text(Self.clock(Double(seconds)))
@@ -248,6 +285,9 @@ struct WatchWorkoutView: View {
                 .font(.footnote)
                 .multilineTextAlignment(.center)
                 stats
+                if engine.isInUnlimitedRounds {
+                    Button("End rounds") { engine.finishRounds(at: Date()) }
+                }
             }
         }
     }
@@ -434,17 +474,22 @@ struct WatchWorkoutView: View {
         guard let summary = engine.summary else { onClose(nil); return }
         let done = summary.completedSets > 0
         let changes = WorkoutTargetChange.changes(in: engine)
+        let distance = cardioDistanceRecorder.intervals
         Task {
             await health.end(at: summary.endedAt, save: done)
             onClose(done ? CompletedWorkout(programSessionID: option.programSessionID, kind: option.kind,
                                             title: engine.plan.title, summary: summary, log: engine.log,
+                                            heartRate: HeartRateStats(samples: distance.compactMap(\.heartRate)),
                                             programCredit: option.programSessionID.map { _ in
                                                 (option.programTargets ?? ProgramWorkoutTargets(plan: option.plan)).credit(for: engine)
                                             },
                                             replay: WorkoutReplay(plan: engine.plan, log: engine.log, source: option.workoutSource,
                                                                   units: units),
                                             targetChanges: changes.isEmpty ? nil : changes,
-                                            targetSourceWorkoutID: changes.isEmpty ? nil : option.workoutSource?.customID ?? option.plan.id) : nil)
+                                            targetSourceWorkoutID: changes.isEmpty ? nil : option.workoutSource?.customID ?? option.plan.id,
+                                            pauses: engine.completedPauses.isEmpty ? nil : engine.completedPauses,
+                                            maxHeartRate: maxHeartRate,
+                                            cardioDistance: distance.isEmpty ? nil : distance) : nil)
         }
     }
 

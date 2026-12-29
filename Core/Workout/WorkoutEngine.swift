@@ -72,6 +72,8 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
     var indoorBikeSummary: FitnessMachineSummary?
     var rogueMachineSummaries: [RogueEchoMachine: FitnessMachineSummary]?
     var echoPowerSamples: [EchoPowerSample]?
+    var echoEquipmentSamples: [EchoEquipmentSample]?
+    var cardioDistance: [CardioDistanceInterval]?
     private(set) var waitingForEquipment: Bool?
 
     init(plan: WorkoutPlan) {
@@ -106,6 +108,14 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
 
     var currentSet: PlannedSet? { currentPosition.map { plan.blocks[$0.block].sets[$0.set] } }
 
+    var activeRepTempoPosition: WorkoutPosition? {
+        guard case .working(let position, _) = phase, let target = currentSet?.target else { return nil }
+        switch target {
+        case .reps, .maxReps, .repsInTime: return position
+        case .duration, .maxDuration: return nil
+        }
+    }
+
     var activeHeartRateZone: Int? {
         guard !isPaused, case .working(let position, _) = phase else { return nil }
         return plan.heartRateZone(at: position.block)
@@ -120,7 +130,9 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
 
     /// The set after the current one, for "Next up".
     var upNext: WorkoutPosition? {
-        currentPosition.flatMap { nextPosition(after: $0) }
+        guard let currentPosition, let next = nextPosition(after: currentPosition) else { return nil }
+        if isInUnlimitedRounds, currentBlockRange?.contains(next.block) != true { return nil }
+        return next
     }
 
     /// Seconds left on a timed set or rest; nil when untimed. Frozen while paused.
@@ -227,10 +239,26 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
     /// True when the current exercise is part of a superset.
     var isInSuperset: Bool { (currentBlockRange?.count ?? 0) > 1 }
 
+    var isInUnlimitedRounds: Bool { currentBlock?.unlimitedRounds == true && currentBlockRange != nil }
+
+    mutating func finishRounds(at now: Date) {
+        guard isInUnlimitedRounds, let range = currentBlockRange else { return }
+        if isPaused { resume(at: now) }
+        if let next = plan.setOrder.first(where: { $0.block >= range.upperBound }) {
+            phase = .working(next, since: now)
+        } else {
+            finish(at: now, early: false)
+        }
+    }
+
     /// Adds one more set to the current exercise, or one more round to the current superset
     /// (a set of each exercise in it), copying the last set's target and weight.
     mutating func addRound() {
         guard let range = currentBlockRange else { return }
+        appendRound(to: range)
+    }
+
+    private mutating func appendRound(to range: Range<Int>) {
         for index in range {
             let count = plan.blocks[index].sets.count
             guard var last = plan.blocks[index].sets.last else { continue }
@@ -254,6 +282,22 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
         guard case .resting(let next, let until, let kind) = phase else { return }
         let clock = pausedAt ?? now
         phase = .resting(next: next, until: max(clock, until.addingTimeInterval(seconds)), kind: kind)
+    }
+
+    var canExtendCurrentTimedSet: Bool {
+        guard !isPaused, plan.interval == nil, case .working = phase,
+              let set = currentSet, case .duration = set.target, set.windowSeconds == nil else { return false }
+        return true
+    }
+
+    mutating func extendCurrentTimedSet(by seconds: Int, at now: Date) {
+        guard seconds > 0, canExtendCurrentTimedSet,
+              case .working(let position, let since) = phase,
+              case .duration(let duration) = set(at: position).target,
+              now.timeIntervalSince(since) < Double(duration) else { return }
+        let (extended, overflow) = duration.addingReportingOverflow(seconds)
+        guard !overflow else { return }
+        plan.blocks[position.block].sets[position.set].target = .duration(seconds: extended)
     }
 
     mutating func pause(at now: Date) {
@@ -285,41 +329,41 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
     /// Advance time: ends a timed set when its clock runs out (logging the full time) and ends rests.
     /// An AMRAP ends when its time cap is reached.
     mutating func tick(now: Date, equipmentReady: (WorkoutPosition) -> Bool = { _ in true }) {
-        if case .working(let position, let since) = phase {
-            if !equipmentReady(position) {
-                if !isPaused {
-                    pause(at: since)
-                    waitingForEquipment = true
+        while true {
+            if case .working(let position, let since) = phase {
+                if !equipmentReady(position) {
+                    if !isPaused {
+                        pause(at: since)
+                        waitingForEquipment = true
+                    }
+                    return
                 }
+                if waitingForEquipment == true { resume(at: now) }
+            }
+            guard !isPaused else { return }
+            if let cap = plan.interval?.capSeconds, let startedAt, !isFinished, activeSeconds(at: now) >= TimeInterval(cap) {
+                let end = startedAt.addingTimeInterval(TimeInterval(cap) + pausedSeconds)
+                finish(at: min(now, max(end, startedAt)), early: false)
                 return
             }
-            if waitingForEquipment == true { resume(at: now) }
-        }
-        guard !isPaused else { return }
-        if let cap = plan.interval?.capSeconds, let startedAt, !isFinished, activeSeconds(at: now) >= TimeInterval(cap) {
-            let end = startedAt.addingTimeInterval(TimeInterval(cap) + pausedSeconds)
-            finish(at: min(now, max(end, startedAt)), early: false)
-            return
-        }
-        switch phase {
-        case .working(let position, let since):
-            let target = set(at: position).target
-            guard let limit = target.timeLimitSeconds else { return }
-            let end = since.addingTimeInterval(TimeInterval(limit))
-            guard now >= end else { return }
-            if case .repsInTime = target {
-                // Reps still need to be entered; hold here until completeSet.
+            switch phase {
+            case .working(let position, let since):
+                let target = set(at: position).target
+                guard let limit = target.timeLimitSeconds else { return }
+                let end = since.addingTimeInterval(TimeInterval(limit))
+                guard now >= end else { return }
+                if case .repsInTime = target {
+                    // Reps still need to be entered; hold here until completeSet.
+                    return
+                }
+                record(position, result: SetResult(durationSeconds: limit), skipped: false, from: since, to: end)
+                advance(after: position, at: end, recovery: recovery(after: position, since: since, end: end))
+            case .resting(let next, let until, _):
+                guard now >= until else { return }
+                phase = .working(next, since: until)
+            case .notStarted, .finished:
                 return
             }
-            record(position, result: SetResult(durationSeconds: limit), skipped: false, from: since, to: end)
-            advance(after: position, at: end, recovery: recovery(after: position, since: since, end: end))
-            tick(now: now, equipmentReady: equipmentReady)
-        case .resting(let next, let until, _):
-            guard now >= until else { return }
-            phase = .working(next, since: until)
-            tick(now: now, equipmentReady: equipmentReady)
-        case .notStarted, .finished:
-            return
         }
     }
 
@@ -368,7 +412,15 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
     }
 
     private mutating func advance(after position: WorkoutPosition, at now: Date, recovery: Recovery) {
-        guard let next = nextPosition(after: position) else {
+        var next = nextPosition(after: position)
+        if plan.blocks[position.block].unlimitedRounds == true {
+            let group = plan.blockRange(containing: position.block)
+            if next.map({ !group.contains($0.block) }) ?? true {
+                appendRound(to: group)
+                next = nextPosition(after: position)
+            }
+        }
+        guard let next else {
             finish(at: now, early: false)
             return
         }
