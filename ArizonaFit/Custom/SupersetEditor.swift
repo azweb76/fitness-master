@@ -6,24 +6,47 @@ struct SupersetEditor: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var editMode = EditMode.inactive
+    @State private var roundsText = ""
 
     private var block: CustomWorkoutBlock? { workout.exerciseBlocks.first { $0.superset?.id == groupID } }
+    private var validRounds: Int? {
+        Int(roundsText).flatMap { CustomSuperset.roundRange.contains($0) ? $0 : nil }
+    }
 
     var body: some View {
         NavigationStack {
             Form {
                 if let block, let group = block.superset {
                     Section {
-                        Stepper("Rounds: \(group.rounds)", value: Binding(
-                            get: { self.block?.superset?.rounds ?? group.rounds },
-                            set: { workout.updateSuperset(groupID, rounds: $0) }
-                        ), in: CustomItem.setRange)
+                        Toggle("Unlimited rounds", isOn: Binding(
+                            get: { self.block?.superset?.unlimitedRounds == true },
+                            set: { workout.updateSuperset(groupID, unlimitedRounds: $0) }
+                        ))
+                        if group.unlimitedRounds != true {
+                            LabeledContent("Rounds") {
+                                TextField("Rounds", text: $roundsText)
+                                    .keyboardType(.numberPad)
+                                    .multilineTextAlignment(.trailing)
+                            }
+                            .onAppear { roundsText = String(group.rounds) }
+                            .onChange(of: validRounds) { _, rounds in
+                                if let rounds, rounds != self.block?.superset?.rounds {
+                                    workout.updateSuperset(groupID, rounds: rounds)
+                                }
+                            }
+                        }
                         Stepper("Rest: \(group.restSeconds) s", value: Binding(
                             get: { self.block?.superset?.restSeconds ?? group.restSeconds },
                             set: { workout.updateSuperset(groupID, restSeconds: $0) }
                         ), in: CustomItem.restRange, step: 15)
                     } footer: {
-                        Text("Do one set of each exercise in order, then rest before the next round.")
+                        if group.unlimitedRounds == true {
+                            Text("Repeat until you tap End rounds during the workout.")
+                        } else if validRounds == nil {
+                            Text("Enter a round count from 1 to \(CustomSuperset.roundRange.upperBound).")
+                        } else {
+                            Text("Do one set of each exercise in order, then rest before the next round.")
+                        }
                     }
                     Section("Exercises") {
                         ForEach(block.items) { item in
@@ -57,7 +80,78 @@ struct SupersetEditor: View {
                 if (block?.items.count ?? 0) > 1 {
                     ToolbarItem(placement: .topBarLeading) { EditButton() }
                 }
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                        .disabled(block?.superset?.unlimitedRounds != true && validRounds == nil)
+                }
+            }
+        }
+    }
+}
+
+struct ExerciseDurationEditor: View {
+    @Binding var duration: Int
+    @State private var showingEditor = false
+
+    var body: some View {
+        Button {
+            showingEditor = true
+        } label: {
+            LabeledContent("Time", value: ActiveWorkoutView.clock(TimeInterval(duration)))
+        }
+        .sheet(isPresented: $showingEditor) {
+            DurationInput(duration: $duration)
+        }
+    }
+}
+
+private struct DurationInput: View {
+    @Environment(\.dismiss) private var dismiss
+    @Binding var duration: Int
+    @State private var minutes: String
+    @State private var seconds: String
+
+    init(duration: Binding<Int>) {
+        _duration = duration
+        _minutes = State(initialValue: String(duration.wrappedValue / 60))
+        _seconds = State(initialValue: String(duration.wrappedValue % 60))
+    }
+
+    private var total: Int? {
+        guard let minutes = Int(minutes.isEmpty ? "0" : minutes),
+              let seconds = Int(seconds.isEmpty ? "0" : seconds),
+              (0...(CustomItem.customDurationRange.upperBound / 60)).contains(minutes),
+              (0..<60).contains(seconds) else { return nil }
+        let total = minutes * 60 + seconds
+        return CustomItem.customDurationRange.contains(total) ? total : nil
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                LabeledContent("Minutes") {
+                    TextField("Minutes", text: $minutes)
+                        .keyboardType(.numberPad)
+                        .multilineTextAlignment(.trailing)
+                }
+                LabeledContent("Seconds") {
+                    TextField("Seconds", text: $seconds)
+                        .keyboardType(.numberPad)
+                        .multilineTextAlignment(.trailing)
+                }
+            }
+            .navigationTitle("Exercise time")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        guard let total else { return }
+                        duration = total
+                        dismiss()
+                    }
+                    .disabled(total == nil)
+                }
             }
         }
     }

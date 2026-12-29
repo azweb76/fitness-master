@@ -2603,6 +2603,9 @@
         }
       }
     },
+    "R%@" : {
+
+    },
     "Rating" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2964,6 +2967,9 @@
           }
         }
       }
+    },
+    "Round %@" : {
+
     },
     "RPE %lld" : {
       "extractionState" : "stale",

@@ -49,7 +49,7 @@ final class HealthService: ObservableObject {
     }
 
     private var readTypes: Set<HKObjectType> {
-        [
+        let base: Set<HKObjectType> = [
             HKObjectType.workoutType(),
             HKQuantityType(.stepCount),
             HKQuantityType(.heartRate),
@@ -68,6 +68,7 @@ final class HealthService: ObservableObject {
             HKQuantityType(.leanBodyMass),
             HKQuantityType(.waistCircumference),
         ]
+        return base.union(Self.workoutMetricReadTypes)
     }
 
     private var shareTypes: Set<HKSampleType> {
@@ -255,9 +256,6 @@ final class HealthService: ObservableObject {
 
     static func external(from workout: HKWorkout) -> ExternalWorkout {
         let info = activityInfo(workout.workoutActivityType)
-        let distance = workout.statistics(for: HKQuantityType(.distanceWalkingRunning))?.sumQuantity()
-            ?? workout.statistics(for: HKQuantityType(.distanceCycling))?.sumQuantity()
-            ?? workout.statistics(for: HKQuantityType(.distanceSwimming))?.sumQuantity()
         let energy = workout.statistics(for: HKQuantityType(.activeEnergyBurned))?.sumQuantity()
         let heartRate = workout.statistics(for: HKQuantityType(.heartRate))?.averageQuantity()
         return ExternalWorkout(
@@ -268,10 +266,31 @@ final class HealthService: ObservableObject {
             startDate: workout.startDate,
             endDate: workout.endDate,
             durationSeconds: workout.duration,
-            distanceMeters: distance?.doubleValue(for: .meter()),
+            distanceMeters: recordedDistance(workout),
             activeCalories: energy?.doubleValue(for: .kilocalorie()),
             averageHeartRate: heartRate?.doubleValue(for: HKUnit.count().unitDivided(by: .minute())),
             isRun: workout.workoutActivityType == .running)
+    }
+
+    private static func recordedDistance(_ workout: HKWorkout) -> Double? {
+        workoutDistanceTypes.lazy.compactMap {
+            workout.statistics(for: HKQuantityType($0))?.sumQuantity()?.doubleValue(for: .meter())
+        }.first { $0 > 0 }
+    }
+
+    /// Some older Watch workouts saved their distance only in the companion Health workout.
+    func companionWorkoutDistance(from start: Date, to end: Date) async -> Double? {
+        guard isAvailable, hasRequestedAccess, let bundleID = Bundle.main.bundleIdentifier else { return nil }
+        let predicate = HKQuery.predicateForSamples(withStart: start - 2, end: end + 2,
+                                                    options: [.strictStartDate, .strictEndDate])
+        let query = HKSampleQueryDescriptor(predicates: [.workout(predicate)], sortDescriptors: [SortDescriptor(\.startDate)])
+        let workouts = (try? await query.result(for: store)) ?? []
+        let candidates = workouts.filter {
+            abs($0.startDate.timeIntervalSince(start)) < 2 && abs($0.endDate.timeIntervalSince(end)) < 2
+                && $0.sourceRevision.source.bundleIdentifier == "\(bundleID).watchkitapp"
+        }
+        guard candidates.count == 1, let workout = candidates.first else { return nil }
+        return Self.recordedDistance(workout)
     }
 
     static func activityInfo(_ type: HKWorkoutActivityType) -> (name: String, symbol: String) {

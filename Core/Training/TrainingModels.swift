@@ -215,6 +215,9 @@ struct CompletedWorkout: Codable, Hashable, Identifiable, Sendable {
     var indoorBikeSummary: FitnessMachineSummary?
     var rogueMachineSummaries: [RogueEchoMachine: FitnessMachineSummary]?
     var echoTrace: EchoWorkoutTrace?
+    var pauses: [DateInterval]?
+    var maxHeartRate: Double?
+    var cardioDistance: [CardioDistanceInterval]?
 
     var canReviewWeightUnits: Bool {
         replay?.units == nil && log.contains { !$0.skipped && $0.result?.weight != nil }
@@ -291,6 +294,7 @@ struct TrainingData: Codable, Hashable, Sendable {
         trainingSchedule = schedule
     }
     var workouts: [CompletedWorkout] = []
+    var strengthScoreResetDates: [String: Date] = [:]
     var workoutFeedback: [UUID: WorkoutFeedbackEdit] = [:]
     var savedRoutes: [UUID: SavedRoute] = [:]
     var challenges: [ChallengeEnrollment] = []
@@ -344,6 +348,7 @@ struct TrainingData: Codable, Hashable, Sendable {
         trainingSchedule = try c.decodeIfPresent(TrainingSchedule.self, forKey: .trainingSchedule)
         importedSessionCredits = try c.decodeIfPresent([UUID: ImportedSessionCredit].self, forKey: .importedSessionCredits) ?? [:]
         workouts = try c.decodeIfPresent([CompletedWorkout].self, forKey: .workouts) ?? []
+        strengthScoreResetDates = try c.decodeIfPresent([String: Date].self, forKey: .strengthScoreResetDates) ?? [:]
         workoutFeedback = try c.decodeIfPresent([UUID: WorkoutFeedbackEdit].self, forKey: .workoutFeedback) ?? [:]
         savedRoutes = try c.decodeIfPresent([UUID: SavedRoute].self, forKey: .savedRoutes) ?? [:]
         challenges = try c.decodeIfPresent([ChallengeEnrollment].self, forKey: .challenges) ?? []

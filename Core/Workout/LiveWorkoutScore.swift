@@ -3,30 +3,29 @@ import Foundation
 /// The inputs the workout screen and its connected Watch need to display the same score.
 enum LiveWorkoutScore: Codable, Equatable, Sendable {
     case cardio(wattsPerBPM: Double, validThrough: Date)
+    case distanceCardio(beatsPerKilometer: Double, units: UnitSystem, validThrough: Date)
     case strength(weight: Double, units: UnitSystem, startedAt: Date)
-
-    static func cardio(watts: Int, powerDate: Date, heartRate: HeartRateSample) -> Self? {
-        guard watts >= 0, HeartRateStats.plausible.contains(heartRate.bpm) else { return nil }
-        let validThrough = min(powerDate + 5, heartRate.date + 10)
-        guard max(powerDate, heartRate.date) < validThrough else { return nil }
-        return .cardio(wattsPerBPM: Double(watts) / heartRate.bpm, validThrough: validThrough)
-    }
+    case strengthTime(weight: Double, units: UnitSystem, startedAt: Date)
 
     func value(at now: Date) -> Double? {
         switch self {
         case .cardio(let wattsPerBPM, let validThrough):
             return now < validThrough ? wattsPerBPM : nil
+        case .distanceCardio(let beatsPerKilometer, _, let validThrough):
+            return now < validThrough ? beatsPerKilometer : nil
         case .strength(let weight, _, let startedAt):
             let elapsed = now.timeIntervalSince(startedAt)
             guard weight.isFinite, weight > 0, elapsed >= 1 else { return nil }
             return weight / (elapsed / 60)
+        case .strengthTime(let weight, _, let startedAt):
+            return ExerciseHistoryScore.weightedTime(weight: weight, seconds: now.timeIntervalSince(startedAt))
         }
     }
 
     var title: String {
         switch self {
-        case .cardio: String(localized: "Cardio score")
-        case .strength: String(localized: "Strength score")
+        case .cardio, .distanceCardio: String(localized: "Cardio score")
+        case .strength, .strengthTime: String(localized: "Strength score")
         }
     }
 
@@ -35,8 +34,12 @@ enum LiveWorkoutScore: Codable, Equatable, Sendable {
         switch self {
         case .cardio:
             return Self.cardioDisplayValue(value)
+        case .distanceCardio(_, let units, _):
+            return CardioDistanceScore.displayValue(value, units: units)
         case .strength(_, let units, _):
-            return Self.strengthDisplayValue(value, units: units)
+            return String(localized: "\(value, format: .number.precision(.fractionLength(1))) \(units.weightUnit)/min")
+        case .strengthTime(_, let units, _):
+            return ExerciseHistoryScore.strengthDisplayValue(value, units: units)
         }
     }
 
@@ -44,7 +47,4 @@ enum LiveWorkoutScore: Codable, Equatable, Sendable {
         String(localized: "\(value, format: .number.precision(.fractionLength(2))) W/bpm")
     }
 
-    static func strengthDisplayValue(_ value: Double, units: UnitSystem) -> String {
-        String(localized: "\(value, format: .number.precision(.fractionLength(1))) \(units.weightUnit)/min")
-    }
 }

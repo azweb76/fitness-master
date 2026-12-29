@@ -25,7 +25,40 @@ final class FitnessMachineDataTests: XCTestCase {
         XCTAssertFalse(EchoWorkoutTrace(power: Array(resumed.samples.prefix(3)), heartRate: []).hasPowerGap)
     }
 
-    func testExerciseHistoryCardioScoreKeepsExercisesSeparateAndSkipsUnpairedWatts() throws {
+    func testEquipmentHistoryKeepsBikeCadenceSeparateFromRowerMetrics() throws {
+        let start = Date(timeIntervalSince1970: 100)
+        let bike = WorkoutPosition(block: 0, set: 0)
+        let rower = WorkoutPosition(block: 1, set: 0)
+        var recorder = EchoEquipmentRecorder()
+        recorder.record(machine: .bike, position: bike, at: start + 1, cadenceRPM: 70, strokeRate: nil, paceSecondsPer500Meters: nil)
+        recorder.record(machine: .bike, position: bike, at: start + 2, cadenceRPM: 71, strokeRate: nil, paceSecondsPer500Meters: nil)
+        recorder.record(machine: .bike, position: bike, at: start + 3, cadenceRPM: 74, strokeRate: nil, paceSecondsPer500Meters: nil)
+        recorder.record(machine: .rower, position: rower, at: start + 12, cadenceRPM: nil, strokeRate: 24, paceSecondsPer500Meters: 125)
+        recorder.breakContinuity()
+        recorder.record(machine: .rower, position: rower, at: start + 14, cadenceRPM: nil, strokeRate: 26, paceSecondsPer500Meters: 120)
+
+        let plan = WorkoutPlan(title: "Bike and row", blocks: [
+            PlannedBlock("echo-airbike", sets: [PlannedSet(.duration(seconds: 10))]),
+            PlannedBlock("echo-rower", sets: [PlannedSet(.duration(seconds: 10))]),
+        ])
+        var engine = WorkoutEngine(plan: plan)
+        engine.start(at: start)
+        engine.tick(now: start + 10)
+        engine.tick(now: start + 20)
+        let trace = EchoWorkoutTrace(power: [], heartRate: [], equipment: recorder.samples)
+        let workout = CompletedWorkout(kind: .cardio, title: plan.title, summary: try XCTUnwrap(engine.summary),
+                                       log: engine.log, echoTrace: trace)
+        let stats = CardioExerciseHistory.summarize(workout: workout, healthSamples: [], maxHeartRate: nil)
+        XCTAssertEqual(stats["echo-airbike"]?.equipmentSamples.compactMap(\.cadenceRPM), [70, 74])
+        XCTAssertEqual(stats["echo-rower"]?.equipmentSamples.compactMap(\.strokeRate), [24, 26])
+        XCTAssertEqual(stats["echo-rower"]?.equipmentSamples.compactMap(\.paceSecondsPer500Meters), [125, 120])
+        XCTAssertEqual(stats["echo-rower"]?.equipmentSamples.map(\.segment), [1, 2])
+        XCTAssertNil(stats["echo-rower"]?.score)
+        let oldTrace = Data(#"{"power":[],"heartRate":[]}"#.utf8)
+        XCTAssertNil(try JSONDecoder().decode(EchoWorkoutTrace.self, from: oldTrace).equipment)
+    }
+
+    func testCardioExerciseHistoryKeepsPowerAndHeartRateSeparateByExercise() throws {
         let start = Date(timeIntervalSince1970: 100)
         let plan = WorkoutPlan(title: "Cardio", blocks: [
             PlannedBlock("echo-airbike", sets: [PlannedSet(.duration(seconds: 30))]),
@@ -47,10 +80,85 @@ final class FitnessMachineDataTests: XCTestCase {
             .init(date: start + 55, machine: .bike, watts: 900, segment: 3),
         ]
         let workout = CompletedWorkout(title: plan.title, summary: try XCTUnwrap(engine.summary), log: engine.log,
-                                       echoTrace: EchoWorkoutTrace(power: power, heartRate: [.init(date: start + 4, bpm: 100)]))
-        let scores = ExerciseHistoryScore.cardio(workout: workout, healthSamples: [.init(date: start + 43, bpm: 120),
-                                                                                .init(date: start + 53, bpm: 120)])
-        XCTAssertEqual(scores, ["echo-airbike": 1.5, "echo-rower": 0.75])
+                                       indoorBikeSummary: .init(distanceMeters: 300),
+                                       rogueMachineSummaries: [.rower: .init(distanceMeters: 75)],
+                                       echoTrace: EchoWorkoutTrace(power: power, heartRate: [.init(date: start + 4, bpm: 100)]),
+                                       pauses: engine.completedPauses, maxHeartRate: 190)
+        let stats = CardioExerciseHistory.summarize(workout: workout, healthSamples: [
+            .init(date: start + 4, bpm: 150), .init(date: start + 15, bpm: 230),
+            .init(date: start + 43, bpm: 120), .init(date: start + 53, bpm: 120)
+        ], maxHeartRate: 220)
+        let bike = try XCTUnwrap(stats["echo-airbike"])
+        XCTAssertEqual(try XCTUnwrap(bike.score), 50 / 0.3, accuracy: 0.001)
+        XCTAssertTrue(bike.scoreIsEstimate)
+        XCTAssertTrue(bike.scoreSamples.isEmpty)
+        XCTAssertEqual(bike.distanceMeters, 300)
+        XCTAssertEqual(bike.powerSamples.map(\.watts), [200, 100, 900])
+        XCTAssertEqual(bike.heartRateByInterval.flatMap { $0 }.map(\.bpm), [100])
+        XCTAssertEqual(bike.activeSeconds, 30)
+        XCTAssertEqual(bike.averageWatts, 400)
+        XCTAssertEqual(bike.peakWatts, 900)
+        XCTAssertEqual(bike.heartRate?.average, 100)
+        XCTAssertEqual(bike.heartRate?.max, 100)
+        XCTAssertNil(bike.zoneTwoSeconds)
+        let rower = try XCTUnwrap(stats["echo-rower"])
+        XCTAssertEqual(rower.score, 800)
+        XCTAssertEqual(rower.averageWatts, 90)
+        XCTAssertEqual(rower.zoneTwoSeconds, 10)
+        XCTAssertEqual(rower.distanceMeters, 75)
+        XCTAssertEqual(rower.zoneSeconds[2], 10)
+    }
+
+    func testCardioExerciseHistoryAddsRepeatedWorkIntervalsWithoutCountingRest() throws {
+        let start = Date(timeIntervalSince1970: 100)
+        let plan = WorkoutPlan(title: "Cardio", blocks: [
+            .straightSets("easy-run", count: 2, target: .duration(seconds: 20), recovery: .rest(10))
+        ])
+        var engine = WorkoutEngine(plan: plan)
+        engine.start(at: start)
+        engine.tick(now: start + 20)
+        engine.tick(now: start + 30)
+        engine.tick(now: start + 50)
+        let workout = CompletedWorkout(kind: .cardio, title: plan.title, summary: try XCTUnwrap(engine.summary), log: engine.log)
+        let stats = CardioExerciseHistory.summarize(workout: workout, healthSamples: [
+            .init(date: start + 5, bpm: 130), .init(date: start + 15, bpm: 130), .init(date: start + 25, bpm: 195),
+            .init(date: start + 32, bpm: 125), .init(date: start + 42, bpm: 150)
+        ], maxHeartRate: 200)
+        let run = try XCTUnwrap(stats["easy-run"])
+        XCTAssertEqual(run.activeSeconds, 40)
+        XCTAssertEqual(run.heartRate?.average, 133.75)
+        XCTAssertEqual(run.heartRate?.max, 150)
+        XCTAssertEqual(run.zoneTwoSeconds, 20)
+        XCTAssertNil(run.averageWatts)
+        XCTAssertNil(run.peakWatts)
+        XCTAssertNil(run.score)
+    }
+
+    func testCardioScoreUsesNearbyLaterHeartRateAndPreservesTrueGaps() throws {
+        let start = Date(timeIntervalSince1970: 100)
+        let plan = WorkoutPlan(title: "Ride", blocks: [
+            PlannedBlock("echo-airbike", sets: [PlannedSet(.duration(seconds: 45))])
+        ])
+        var engine = WorkoutEngine(plan: plan)
+        engine.start(at: start)
+        engine.tick(now: start + 45)
+        let times: [TimeInterval] = [0, 5, 8, 11, 15, 22, 26, 30, 35, 36, 40]
+        let distance = zip(times, times.dropFirst()).map { from, to in
+            CardioDistanceInterval(start: start + from, end: start + to, meters: (to - from) * 5,
+                                   position: .init(block: 0, set: 0), heartRate: nil)
+        }
+        let workout = CompletedWorkout(kind: .cardio, title: plan.title, summary: try XCTUnwrap(engine.summary),
+                                       log: engine.log, cardioDistance: distance)
+        let stats = CardioExerciseHistory.summarize(workout: workout, healthSamples: [
+            .init(date: start, bpm: 100), .init(date: start + 12, bpm: 100),
+            .init(date: start + 21, bpm: 120), .init(date: start + 40, bpm: 120)
+        ], maxHeartRate: nil)
+        let ride = try XCTUnwrap(stats["echo-airbike"])
+        XCTAssertEqual(ride.scoreSamples.map { $0.date.timeIntervalSince(start) }, [5, 8, 11, 15, 22, 26, 30, 36, 40])
+        XCTAssertEqual(ride.scoreSamples.map(\.segment), [0, 0, 0, 0, 0, 0, 0, 1, 1])
+        XCTAssertEqual(try XCTUnwrap(ride.scoreSamples.first?.beatsPerKilometer), 1000.0 / 3, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(ride.score), (15 * (1000.0 / 3) + 20 * 400) / 35, accuracy: 0.001)
+        XCTAssertFalse(ride.scoreIsEstimate)
     }
 
     func testBikeDataUsesBikeFieldOffsets() throws {

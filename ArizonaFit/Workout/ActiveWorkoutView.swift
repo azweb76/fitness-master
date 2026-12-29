@@ -26,6 +26,7 @@ struct ActiveWorkoutView: View {
     @State private var leadInSeconds = WorkoutLeadIn.seconds
     @State private var now = Date()
     @State private var reps = 0
+    @State private var repTempo: RepTempo?
     @State private var weight: Double = 0
     @State private var rpe: Int?
     @State private var confirmEnd = false
@@ -47,6 +48,8 @@ struct ActiveWorkoutView: View {
     @State private var bikeRecorder: FitnessMachineRecorder
     @State private var otherMachineRecorders: [RogueEchoMachine: FitnessMachineRecorder]
     @State private var echoPowerRecorder: EchoPowerRecorder
+    @State private var echoEquipmentRecorder: EchoEquipmentRecorder
+    @State private var cardioDistanceRecorder: CardioDistanceRecorder
     @State private var startedEquipmentPosition: WorkoutPosition?
     @State private var showingBikeConnection = false
 
@@ -189,6 +192,8 @@ struct ActiveWorkoutView: View {
             FitnessMachineRecorder(summary: $0)
         } ?? [:])
         _echoPowerRecorder = State(initialValue: EchoPowerRecorder(samples: initialEngine?.echoPowerSamples ?? []))
+        _echoEquipmentRecorder = State(initialValue: EchoEquipmentRecorder(samples: initialEngine?.echoEquipmentSamples ?? []))
+        _cardioDistanceRecorder = State(initialValue: CardioDistanceRecorder(intervals: initialEngine?.cardioDistance ?? []))
     }
 
     var body: some View {
@@ -256,6 +261,7 @@ struct ActiveWorkoutView: View {
             }
         }
         .onReceive(timer) { date in
+            guard scenePhase != .background else { return }
             now = date
             if let leadIn, scenePhase == .active {
                 let remaining = leadIn.remaining()
@@ -267,7 +273,7 @@ struct ActiveWorkoutView: View {
                 leadInSeconds = remaining
             }
             tickWorkout(at: date)
-            liveActivity.update(engine: engine, heartRate: heartRate?.bpm, now: date)
+            updateLiveActivity(at: date)
             checkWaterReminder(at: date)
             if isRunning, date.timeIntervalSince(lastCheckpointAt) >= 15 { writeCheckpoint(at: date) }
             sendWatchTaps(at: date)
@@ -292,6 +298,12 @@ struct ActiveWorkoutView: View {
         .sensoryFeedback(.warning, trigger: waterRemindersShown) { _, _ in workoutHaptics }
         .sensoryFeedback(.impact(weight: .medium), trigger: zoneNudges) { _, _ in workoutHaptics }
         .onChange(of: engine.currentPosition) { _, _ in prepareInputs() }
+        .onChange(of: engine.activeRepTempoPosition) { _, position in
+            if repTempo?.position != position { repTempo = nil }
+        }
+        .onChange(of: engine.isPaused) { _, paused in
+            repTempo?.setPaused(workout: paused, at: engine.pausedAt ?? Date())
+        }
         .onChange(of: watchWorkout, initial: true) { _, workout in
             guard let watchControls else { return }
             watchControls.connector.updatePhoneWorkout(workout, id: watchControls.workoutID, command: handleWatchCommand)
@@ -301,20 +313,45 @@ struct ActiveWorkoutView: View {
                 bike.disconnect()
                 finishIfNeeded()
             } else {
+                updateLiveActivity(at: Date())
                 writeCheckpoint(at: Date())
             }
         }
+        .onAppear { liveActivity.observeHeartRate(heartRate) }
+        .onReceive(heartRate?.receivedSamples ?? Empty<HeartRateSample, Never>().eraseToAnyPublisher()) { _ in
+            guard scenePhase == .background, isRunning else { return }
+            let date = Date()
+            tickWorkout(at: date)
+            persistBackgroundWorkout(at: date)
+        }
         .onReceive(bike.$reading) { reading in
-            guard let reading, recordingMachine == bike.machine,
+            guard let reading else {
+                breakMachineContinuity()
+                return
+            }
+            let isBackground = scenePhase == .background
+            if isBackground, isRunning { tickWorkout(at: reading.date) }
+            defer {
+                if isBackground { persistBackgroundWorkout(at: reading.date) }
+            }
+            guard recordingMachine == bike.machine,
                   currentEchoPairing.map(isEchoConnected) ?? true else {
                 breakMachineContinuity()
                 return
             }
             if bike.machine == .bike { bikeRecorder.record(reading) }
             else { otherMachineRecorders[bike.machine, default: FitnessMachineRecorder()].record(reading) }
-            if let watts = reading.metrics.powerWatts,
-               case .working(let position, let since) = engine.phase, reading.date >= since {
-                echoPowerRecorder.record(watts: watts, machine: bike.machine, position: position, at: reading.date)
+            if case .working(let position, let since) = engine.phase, reading.date >= since {
+                if let watts = reading.metrics.powerWatts {
+                    echoPowerRecorder.record(watts: watts, machine: bike.machine, position: position, at: reading.date)
+                }
+                echoEquipmentRecorder.record(machine: bike.machine, position: position, at: reading.date,
+                                             cadenceRPM: reading.metrics.cadenceRPM, strokeRate: reading.metrics.strokesPerMinute,
+                                             paceSecondsPer500Meters: reading.metrics.paceSecondsPer500Meters)
+                if let distance = reading.metrics.distanceMeters {
+                    cardioDistanceRecorder.record(meters: Double(distance), at: reading.date, position: position,
+                                                  heartRate: heartRate?.latestWorkoutSample, maximumGap: 5)
+                }
             }
         }
         .onChange(of: currentEchoPairing, initial: true) { previous, current in
@@ -322,7 +359,7 @@ struct ActiveWorkoutView: View {
                 showingBikeConnection = false
                 bike.disconnect()
             }
-            if scenePhase != .background, let current { bike.reconnect(current) }
+            if let current, scenePhase != .background || isRunning { bike.reconnect(current) }
         }
         .onChange(of: hasAirBike) { _, available in
             if !available, currentEchoPairing == nil, bike.machine == .bike {
@@ -334,7 +371,7 @@ struct ActiveWorkoutView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
                 writeCheckpoint(at: Date(), beforeSuspension: true)
-                bike.disconnect()
+                if !isRunning { bike.disconnect() }
             }
             if phase == .active {
                 if let currentEchoPairing { bike.reconnect(currentEchoPairing) }
@@ -352,7 +389,7 @@ struct ActiveWorkoutView: View {
             case .resume:
                 if !waitingForEcho { engine.resume(at: at) }
             }
-            liveActivity.update(engine: engine, heartRate: heartRate?.bpm, now: at)
+            updateLiveActivity(at: at)
         }
         .sensoryFeedback(.success, trigger: engine.finishedSetCount) { _, _ in workoutHaptics }
         .sensoryFeedback(.selection, trigger: leadInSeconds) { _, remaining in
@@ -431,7 +468,7 @@ struct ActiveWorkoutView: View {
     }
 
     private var recordingMachine: RogueEchoMachine? {
-        guard scenePhase != .background, !engine.isPaused, case .working = engine.phase else { return nil }
+        guard !engine.isPaused, case .working = engine.phase else { return nil }
         if let currentEchoPairing { return currentEchoPairing.machine }
         return engine.currentBlock?.exerciseID == "air-bike" ? .bike : nil
     }
@@ -441,15 +478,12 @@ struct ActiveWorkoutView: View {
               let exercise = library.exercise(id: engine.plan.blocks[position.block].exerciseID) else { return nil }
         if exercise.kind == .cardio {
             guard let recordingMachine, bike.state == .connected, bike.machine == recordingMachine,
-                  currentEchoPairing.map(isEchoConnected) ?? true,
-                  let reading = bike.reading, reading.date >= startedAt, let watts = reading.metrics.powerWatts,
-                  let sample = heartRate?.latestWorkoutSample,
-                  let score = LiveWorkoutScore.cardio(watts: watts, powerDate: reading.date, heartRate: sample),
-                  score.value(at: now) != nil else { return nil }
-            return score
+                  currentEchoPairing.map(isEchoConnected) ?? true else { return nil }
+            return cardioDistanceRecorder.liveScore(position: position, startedAt: startedAt, now: now,
+                                                    heartRate: heartRate?.latestWorkoutSample, units: units)
         }
         guard exercise.isWeighted, weight.isFinite, weight > 0 else { return nil }
-        return .strength(weight: weight, units: units, startedAt: startedAt)
+        return .strengthTime(weight: weight, units: units, startedAt: startedAt)
     }
 
     private var echoConnectionPrompt: some View {
@@ -471,6 +505,8 @@ struct ActiveWorkoutView: View {
         bikeRecorder.breakContinuity()
         for machine in RogueEchoMachine.allCases { otherMachineRecorders[machine]?.breakContinuity() }
         echoPowerRecorder.breakContinuity()
+        echoEquipmentRecorder.breakContinuity()
+        cardioDistanceRecorder.breakContinuity()
     }
 
     private func tickWorkout(at date: Date) {
@@ -497,6 +533,8 @@ struct ActiveWorkoutView: View {
         let summaries = otherMachineRecorders.compactMapValues(\.summary)
         snapshot.rogueMachineSummaries = summaries.isEmpty ? nil : summaries
         snapshot.echoPowerSamples = echoPowerRecorder.samples.isEmpty ? nil : echoPowerRecorder.samples
+        snapshot.echoEquipmentSamples = echoEquipmentRecorder.samples.isEmpty ? nil : echoEquipmentRecorder.samples
+        snapshot.cardioDistance = cardioDistanceRecorder.intervals.isEmpty ? nil : cardioDistanceRecorder.intervals
         return snapshot
     }
 
@@ -578,6 +616,17 @@ struct ActiveWorkoutView: View {
         }
     }
 
+    private func persistBackgroundWorkout(at date: Date) {
+        updateLiveActivity(at: date)
+        if engine.isFinished {
+            finishIfNeeded()
+            // A Bluetooth notification can reach this method while its reading is still being published.
+            Task { bike.disconnect() }
+        } else if date.timeIntervalSince(lastCheckpointAt) >= 15 {
+            writeCheckpoint(at: date, beforeSuspension: true)
+        }
+    }
+
     private func finishIfNeeded() {
         guard completion == nil, !savingWorkout, let saveFinished else { return }
         savingWorkout = true
@@ -656,6 +705,19 @@ struct ActiveWorkoutView: View {
                     .foregroundStyle(DesignTokens.accent)
             }
             targetDisplay(planned.target)
+            if !isBenchmark, engine.canExtendCurrentTimedSet {
+                Menu {
+                    Button("Add 1 minute") { addExerciseTime(60) }
+                    Button("Add 5 minutes") { addExerciseTime(300) }
+                } label: {
+                    Label("Add time", systemImage: "plus.circle")
+                }
+                .buttonStyle(.bordered)
+            }
+            if engine.activeRepTempoPosition == position {
+                RepTempoControls(position: position, targetReps: planned.target.prescribedReps, canStart: !engine.isPaused,
+                                 tempo: $repTempo, playCue: PhoneRepTempoCue.play)
+            }
             if let score = liveWorkoutScore, let value = score.displayValue(at: now) {
                 LabeledContent(score.title, value: value)
                     .monospacedDigit()
@@ -718,7 +780,7 @@ struct ActiveWorkoutView: View {
                 HStack {
                     Button("Skip set") { engine.skipSet(at: Date()) }
                     Spacer()
-                    if engine.plan.interval?.format != .amrap {
+                    if !engine.isInUnlimitedRounds, engine.plan.interval?.format != .amrap {
                         Button(engine.isInSuperset ? "Add a round" : "Add a set", systemImage: "plus.circle") {
                             engine.addRound()
                         }
@@ -838,7 +900,10 @@ struct ActiveWorkoutView: View {
 
                 VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                     Text("Up next").font(.caption).foregroundStyle(.secondary)
-                    Label("\(exerciseName(block.exerciseID)) · set \(next.set + 1) of \(block.sets.count)",
+                    let name = exerciseName(block.exerciseID)
+                    Label(block.unlimitedRounds == true
+                          ? "\(name) · round \(next.set + 1)"
+                          : "\(name) · set \(next.set + 1) of \(block.sets.count)",
                           systemImage: exercise?.symbol ?? "figure.mixed.cardio")
                     VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                         Text(Self.describe(planned.target))
@@ -906,6 +971,18 @@ struct ActiveWorkoutView: View {
     private func range(for zone: Int) -> HeartRateRange? {
         HeartRateRange(zone: zone, maxHeartRate: maxHeartRate)
             ?? (zone == engine.plan.targetZone ? zoneRange : nil)
+    }
+
+    private func addExerciseTime(_ seconds: Int) {
+        let date = Date()
+        engine.extendCurrentTimedSet(by: seconds, at: date)
+        now = date
+        updateLiveActivity(at: date)
+    }
+
+    private func updateLiveActivity(at date: Date) {
+        liveActivity.update(engine: engine, heartRate: heartRate?.latestWorkoutSample,
+                            targetRange: engine.activeHeartRateZone.flatMap { range(for: $0) }, now: date)
     }
 
     /// During the steady part: says, taps the phone and the watch when heart rate has drifted out of the zone,
@@ -1019,12 +1096,14 @@ struct ActiveWorkoutView: View {
             }
             if let cap = engine.plan.interval?.capSeconds {
                 ProgressView(value: min(engine.activeSeconds(at: now), Double(cap)), total: Double(max(cap, 1)))
-            } else {
+            } else if !engine.plan.hasUnlimitedRounds {
                 ProgressView(value: Double(engine.finishedSetCount), total: Double(max(engine.plan.totalSets, 1)))
             }
             HStack {
                 if let progress = engine.intervalProgress {
                     Text(Self.progressText(progress))
+                } else if engine.plan.hasUnlimitedRounds {
+                    Text("\(engine.log.filter { !$0.skipped }.count) sets completed")
                 } else {
                     Text("\(engine.finishedSetCount) of \(engine.plan.totalSets) sets")
                 }
@@ -1037,6 +1116,10 @@ struct ActiveWorkoutView: View {
             }
             .font(.caption)
             .foregroundStyle(.secondary)
+            if engine.isInUnlimitedRounds {
+                Button("End rounds") { engine.finishRounds(at: Date()) }
+                    .buttonStyle(.bordered)
+            }
         }
         .padding(DesignTokens.spaceMD)
         .background(.regularMaterial)
@@ -1109,6 +1192,11 @@ struct ActiveWorkoutView: View {
         guard let watchControls, isRunning || leadIn != nil, let block = engine.currentBlock else { return nil }
         let exercise = library.exercise(id: block.exerciseID)
         let command = WatchPhoneWorkout.Command.current(in: engine, workoutID: watchControls.workoutID)
+        let score = liveWorkoutScore
+        let distanceScore: LiveWorkoutScore?
+        if case .distanceCardio? = score { distanceScore = score } else { distanceScore = nil }
+        let strengthTimeScore: LiveWorkoutScore?
+        if case .strengthTime? = score { strengthTimeScore = score } else { strengthTimeScore = nil }
         let working: Bool
         if case .working = engine.phase { working = true } else { working = false }
         return WatchPhoneWorkout(exercise: exerciseName(block.exerciseID),
@@ -1116,7 +1204,9 @@ struct ActiveWorkoutView: View {
                                  isPaused: engine.isPaused, command: command,
                                  reps: working && engine.currentSet.map({ needsRepEntry($0.target) }) == true ? reps : nil,
                                  weight: working && exercise?.isWeighted == true ? "\(Self.number(weight)) \(units.weightUnit)" : nil,
-                                 liveScore: liveWorkoutScore)
+                                 liveScore: distanceScore == nil && strengthTimeScore == nil ? score : nil,
+                                 repTempo: working && !engine.isPaused && repTempo?.position == engine.currentPosition ? repTempo : nil,
+                                 distanceScore: distanceScore, strengthTimeScore: strengthTimeScore)
     }
 
     private func handleWatchCommand(_ command: WatchPhoneWorkout.Command) -> Bool {
@@ -1391,9 +1481,11 @@ struct WorkoutPreview: View {
                 if let interval = plan.interval {
                     LabeledContent("Format", value: String(localized: String.LocalizationValue(interval.format.subtitle)))
                 }
-                LabeledContent("Estimated time", value: "\(Int(ceil(WorkoutEstimate.seconds(for: plan) / 60))) min")
-                if plan.interval?.format != .amrap {
-                    LabeledContent("Sets", value: "\(plan.totalSets)")
+                if !plan.hasUnlimitedRounds {
+                    LabeledContent("Estimated time", value: "\(Int(ceil(WorkoutEstimate.seconds(for: plan) / 60))) min")
+                    if plan.interval?.format != .amrap {
+                        LabeledContent("Sets", value: "\(plan.totalSets)")
+                    }
                 }
             }
             Section { FuelingChecklist(timing: .before) }
@@ -1406,7 +1498,8 @@ struct WorkoutPreview: View {
                             if block.supersetGroup != nil {
                                 let range = plan.blockRange(containing: index)
                                 if index == range.lowerBound || plan.blocks[index - 1].section != section {
-                                    Label("Superset", systemImage: "rectangle.stack")
+                                    Label(block.unlimitedRounds == true ? "Unlimited rounds" : "Superset",
+                                          systemImage: "rectangle.stack")
                                         .font(.subheadline.weight(.semibold))
                                         .accessibilityAddTraits(.isHeader)
                                         .supersetRowBackground(start: true)
@@ -1478,6 +1571,11 @@ enum PlanText {
     static func sets(_ block: PlannedBlock, format: IntervalSpec.Format? = nil) -> String {
         guard let first = block.sets.first else { return "" }
         let target = ActiveWorkoutView.describe(first.target)
+        if block.unlimitedRounds == true {
+            return block.sets.allSatisfy { $0.target == first.target }
+                ? String(localized: "\(target) a round")
+                : String(localized: "Targets vary by round")
+        }
         if format == .amrap { return String(localized: "\(target) a round") }
         let targets = block.sets.map(\.target)
         var text = targets.allSatisfy { $0 == first.target }

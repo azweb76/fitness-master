@@ -24,6 +24,27 @@ final class CustomBuilderTests: XCTestCase {
         XCTAssertEqual(plan.blocks.map(\.section), [.warmUp, .main, .coolDown])
     }
 
+    func testSupersetCardioUsesOneEffortAndZoneAcrossRounds() throws {
+        var bike = item("air-bike")
+        bike.targetRPEBySet = [0: 4, 1: 6, 2: 8]
+        bike.targetHeartRateZone = 2
+        let partner = item("push-up")
+        let group = CustomSuperset(exerciseIDs: [bike.id, partner.id], rounds: 3, restSeconds: 15)
+        var workout = CustomWorkout(name: "Circuit", items: [bike, partner], supersets: [group])
+        XCTAssertEqual(workout.plan.blocks[0].sets.map(\.targetRPE), [4, 6, 8])
+
+        workout.items[0].supersetEffort = .rpe(5)
+        workout.updateSuperset(group.id, rounds: 15, unlimitedRounds: true)
+        let saved = try JSONDecoder().decode(CustomWorkout.self, from: JSONEncoder().encode(workout))
+        XCTAssertEqual(saved.plan.blocks[0].sets.map(\.targetRPE), Array(repeating: 5, count: 15))
+        XCTAssertEqual(saved.plan.heartRateZone(at: 0), 2)
+
+        workout.items[0].supersetEffort = CustomItem.SupersetEffort.any
+        XCTAssertTrue(workout.plan.blocks[0].sets.allSatisfy { $0.targetRPE == nil })
+        XCTAssertEqual(workout.plan.heartRateZone(at: 0), 2)
+        XCTAssertEqual(workout.items[0].targetRPEBySet, [0: 4, 1: 6, 2: 8])
+    }
+
     func testSetSpecificTargetsOverrideExerciseDefaultsAndSurviveCoding() throws {
         var exercise = item("goblet-squat", sets: 3)
         exercise.weightBySet = [1: 30, 2: 0]

@@ -78,6 +78,8 @@ struct PlannedBlock: Codable, Hashable, Sendable {
     /// Neighbouring blocks with the same group form a superset: one set of each, back to back,
     /// then the rest of the round's last set. nil = a normal block.
     var supersetGroup: Int?
+    /// Repeat the group until the person finishes it.
+    var unlimitedRounds: Bool?
     /// A class station this block belongs to ("Cardio 1", "Floor 2", "Finisher"), shown in place of the section.
     var label: String?
     /// Nil inherits the workout's target for main cardio blocks.
@@ -123,6 +125,7 @@ struct WorkoutPlan: Identifiable, Codable, Hashable, Sendable {
     }
 
     var totalSets: Int { blocks.reduce(0) { $0 + $1.sets.count } }
+    var hasUnlimitedRounds: Bool { blocks.contains { $0.unlimitedRounds == true } }
 
     /// The order sets are done in. Normal blocks run all their sets in turn; a superset alternates
     /// between its exercises round by round (A1 B1, A2 B2, …), skipping exercises that ran out of sets.

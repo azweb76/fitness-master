@@ -882,6 +882,9 @@
     "Connect to iPhone to start or end a fast." : {
 
     },
+    "Connect to your iPhone to sync workouts and fasting." : {
+
+    },
     "Connected" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -957,6 +960,9 @@
           }
         }
       }
+    },
+    "Couldn’t sync. Try again." : {
+
     },
     "count your reps" : {
       "extractionState" : "stale",
@@ -2502,6 +2508,7 @@
       }
     },
     "Open Arizona Fit on your iPhone to send your plan here." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3701,6 +3708,9 @@
           }
         }
       }
+    },
+    "Synced with iPhone." : {
+
     },
     "Take the 25-minute benchmark and Arizona Fit builds your four-week plan." : {
       "extractionState" : "stale",

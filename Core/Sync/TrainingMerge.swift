@@ -21,6 +21,7 @@ enum TrainingMerge {
         }
 
         merged.deletedWorkoutIDs = local.deletedWorkoutIDs.union(remote.deletedWorkoutIDs)
+        merged.strengthScoreResetDates = local.strengthScoreResetDates.merging(remote.strengthScoreResetDates, uniquingKeysWith: max)
         let localWorkoutIDs = Set(local.workouts.map(\.id))
         let remoteWorkouts = Dictionary(remote.workouts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         merged.workouts = union(local.workouts, remote.workouts, id: \.id)

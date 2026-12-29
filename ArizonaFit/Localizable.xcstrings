@@ -412,16 +412,6 @@
         }
       }
     },
-    "%@ rounds · %@ s rest" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ rounds · %2$@ s rest"
-          }
-        }
-      }
-    },
     "%@ s per rep" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -432,6 +422,9 @@
           }
         }
       }
+    },
+    "%@ sets completed" : {
+
     },
     "%@ streak shields" : {
       "extractionState" : "manual",
@@ -4218,6 +4211,9 @@
         }
       }
     },
+    "Enter a round count from 1 to %@." : {
+
+    },
     "Equipment" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5026,6 +5022,9 @@
           }
         }
       }
+    },
+    "Gaps show time without recorded watts." : {
+
     },
     "Get a “Ready to start your fast?” reminder at your planned start time on fasting days." : {
       "localizations" : {
@@ -7022,6 +7021,9 @@
         }
       }
     },
+    "No scored workouts" : {
+
+    },
     "No sets logged for this muscle in this period." : {
 
     },
@@ -7051,6 +7053,9 @@
           }
         }
       }
+    },
+    "No timeline recorded" : {
+
     },
     "No workout fits that time" : {
       "extractionState" : "manual",
@@ -7367,6 +7372,9 @@
     "Ongoing" : {
 
     },
+    "Only workouts started after the reset will count toward the new record. Your past scores stay in Training History." : {
+
+    },
     "Open Arizona Fit on your iPhone to send your plan here." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7603,6 +7611,9 @@
       }
     },
     "Overnight" : {
+
+    },
+    "Pace" : {
 
     },
     "Pace and heart rate" : {
@@ -8706,6 +8717,9 @@
           }
         }
       }
+    },
+    "Repeat until you tap End rounds during the workout." : {
+
     },
     "Repeat workout" : {
       "extractionState" : "manual",
@@ -9971,6 +9985,9 @@
         }
       }
     },
+    "Speed" : {
+
+    },
     "Spoken coach" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -10349,6 +10366,9 @@
           }
         }
       }
+    },
+    "Strength score over time" : {
+
     },
     "Strength trends" : {
       "extractionState" : "stale",
@@ -11561,6 +11581,9 @@
           }
         }
       }
+    },
+    "Varies by round" : {
+
     },
     "Version" : {
       "extractionState" : "stale",

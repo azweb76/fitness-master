@@ -75,6 +75,7 @@ struct WorkoutLogDetailView: View {
     @State private var reviewingWeight = false
     @State private var editingSet: LoggedSetEditor.Selection?
     @State private var healthSamples: [HeartRateSample]?
+    @State private var companionDistance: Double?
     let workout: CompletedWorkout
     let units: UnitSystem
 
@@ -88,7 +89,10 @@ struct WorkoutLogDetailView: View {
     }
 
     var body: some View {
-        let cardioScores = ExerciseHistoryScore.cardio(workout: currentWorkout, healthSamples: healthSamples ?? [])
+        let cardioStats = CardioExerciseHistory.summarize(workout: currentWorkout, healthSamples: healthSamples ?? [],
+                                                         maxHeartRate: training.allowsOwnerServices ? health.maxHeartRate : nil,
+                                                         companionDistance: companionDistance)
+        let hasNonCardio = cardioStats.isEmpty || currentWorkout.log.contains { !$0.skipped && cardioStats[$0.exerciseID] == nil }
         List {
             Section {
                 LabeledContent("Date", value: workout.date.formatted(date: .abbreviated, time: .shortened))
@@ -122,11 +126,13 @@ struct WorkoutLogDetailView: View {
                 }
             }
             if workout.kind != .benchmark { SavedWorkoutFeedbackSection(workoutID: workout.id) }
-            if let summary = currentWorkout.indoorBikeSummary {
+            if let summary = currentWorkout.indoorBikeSummary,
+               !hasExerciseSummary(for: .bike, in: cardioStats) {
                 Section("Air bike") { FitnessMachineSummaryRows(summary: summary, units: units) }
             }
             ForEach(RogueEchoMachine.allCases) { machine in
-                if let summary = currentWorkout.rogueMachineSummaries?[machine] {
+                if let summary = currentWorkout.rogueMachineSummaries?[machine],
+                   !hasExerciseSummary(for: machine, in: cardioStats) {
                     Section(LocalizedStringKey(machine.equipment.displayName)) {
                         FitnessMachineSummaryRows(summary: summary, units: units)
                     }
@@ -135,9 +141,13 @@ struct WorkoutLogDetailView: View {
             if let route = workout.route, !route.isEmpty {
                 WorkoutRouteSection(workout: workout, route: route, units: units)
             }
-            WorkoutHeartRateSection(start: workout.summary.startedAt, end: workout.summary.endedAt, saved: workout.heartRate,
-                                    echoTrace: currentWorkout.echoTrace, healthSamples: healthSamples)
-            if let zones = workout.heartRateSummary { WorkoutZonesSection(summary: zones) }
+            if hasNonCardio {
+                WorkoutHeartRateSection(start: workout.summary.startedAt, end: workout.summary.endedAt, saved: workout.heartRate,
+                                        echoTrace: currentWorkout.echoTrace, healthSamples: healthSamples)
+                if let zones = workout.heartRateSummary { WorkoutZonesSection(summary: zones) }
+            } else if let recovery = workout.heartRateSummary?.recoveryBpm {
+                WorkoutZonesSection(summary: HeartRateSummary(zoneSeconds: [:], recoveryBpm: recovery))
+            }
             ForEach(exerciseOrder, id: \.self) { id in
                 let exercise = ExerciseLibrary.bundled.exercise(id: id)
                 Section {
@@ -147,14 +157,16 @@ struct WorkoutLogDetailView: View {
                             .font(.headline)
                     }
                     let entries = currentWorkout.log.indices.filter { currentWorkout.log[$0].exerciseID == id }
-                    if exercise?.kind == .cardio, let score = cardioScores[id] {
-                        LabeledContent("Cardio score", value: LiveWorkoutScore.cardioDisplayValue(score))
+                    if exercise?.kind == .cardio {
+                        CardioHistoryRows(data: CardioHistoryData(exercise: cardioStats[id]),
+                                          start: currentWorkout.summary.startedAt, end: currentWorkout.summary.endedAt, units: units)
                     }
                     if exercise?.isWeighted == true,
                        let score = ExerciseHistoryScore.strength(sets: entries.map { currentWorkout.log[$0] },
                                                                 workout: currentWorkout, units: units) {
-                        LabeledContent("Strength score", value: LiveWorkoutScore.strengthDisplayValue(score, units: units))
+                        LabeledContent("Workout strength score", value: ExerciseHistoryScore.strengthDisplayValue(score, units: units))
                     }
+                    if exercise?.isWeighted == true { ExerciseStrengthRecordRows(exerciseID: id) }
                     ForEach(Array(entries.enumerated()), id: \.element) { ordinal, index in
                         let set = currentWorkout.log[index]
                         if currentWorkout.kind != .benchmark, set.canCorrectReps || set.canCorrectWeight {
@@ -189,6 +201,12 @@ struct WorkoutLogDetailView: View {
             let samples = await health.heartRateSamples(from: workout.summary.startedAt, to: workout.summary.endedAt)
             guard !Task.isCancelled else { return }
             healthSamples = samples
+            if training.allowsOwnerServices, currentWorkout.cardioDistance == nil, currentWorkout.route == nil,
+               currentWorkout.indoorBikeSummary == nil, currentWorkout.rogueMachineSummaries == nil,
+               exerciseOrder.count == 1, let id = exerciseOrder.first, ExerciseLibrary.bundled.exercise(id: id)?.kind == .cardio {
+                let distance = await health.companionWorkoutDistance(from: workout.summary.startedAt, to: workout.summary.endedAt)
+                if !Task.isCancelled { companionDistance = distance }
+            }
         }
         .listStyle(.insetGrouped)
         .navigationTitle(workout.title)
@@ -197,6 +215,10 @@ struct WorkoutLogDetailView: View {
         .sheet(item: $editingSet) { selection in
             LoggedSetEditor(workoutID: workout.id, selection: selection)
         }
+    }
+
+    private func hasExerciseSummary(for machine: RogueEchoMachine, in stats: [String: CardioExerciseHistory]) -> Bool {
+        stats[machine.exerciseID]?.machineSummary != nil || stats[machine.genericExerciseID]?.machineSummary != nil
     }
 
     static func describe(_ set: LoggedSet, units: UnitSystem, workout: CompletedWorkout? = nil) -> String {

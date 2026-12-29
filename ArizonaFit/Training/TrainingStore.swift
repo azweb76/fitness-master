@@ -647,6 +647,15 @@ final class TrainingStore: ObservableObject {
         update { Self.removeWorkout(id, from: &$0) }
     }
 
+    func resetStrengthScore(for exerciseID: String, now: Date = Date()) async -> Bool {
+        let result = await updateInBackground(now: now) { data in
+            guard (data.strengthScoreResetDates[exerciseID] ?? .distantPast) < now else { return false }
+            data.strengthScoreResetDates[exerciseID] = now
+            return true
+        }
+        return result != .failed
+    }
+
     func deleteWorkoutInBackground(id: UUID) async {
         _ = await updateInBackground { data in
             guard !data.deletedWorkoutIDs.contains(id) else { return false }
@@ -759,7 +768,7 @@ final class TrainingStore: ObservableObject {
         workout.equipmentLocationID = workout.equipmentLocationID ?? existing?.equipmentLocationID ?? data.profile.defaultEquipmentLocation.id
         guard data.profile.workoutEquipmentLocation(workout.equipmentLocationID) != nil else { return nil }
         workout.name = workout.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        workout.items = workout.items.map(\.clamped)
+        workout.clampItems()
         workout.updatedAt = now
         return workout
     }
@@ -809,7 +818,7 @@ final class TrainingStore: ObservableObject {
             data.customWorkouts.append(contentsOf: draft.workouts.map { original in
                 var workout = original
                 workout.name = workout.name.trimmingCharacters(in: .whitespacesAndNewlines)
-                workout.items = workout.items.map(\.clamped)
+                workout.clampItems()
                 workout.updatedAt = now
                 return workout
             })

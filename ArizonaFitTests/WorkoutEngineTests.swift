@@ -33,6 +33,79 @@ final class WorkoutEngineTests: XCTestCase {
         XCTAssertEqual(countdown.remaining(at: start.advanced(by: .seconds(5))), 0)
     }
 
+    func testRepTempoGuidesPhasesAndStopsAtPrescribedCount() {
+        let tempo = RepTempo(position: .init(block: 0, set: 0), settings: .init(), targetReps: 2, now: t0)
+        XCTAssertEqual(tempo.frame(at: at(1)).phase, .ready)
+        XCTAssertEqual(tempo.frame(at: at(3)).phase, .lower)
+        XCTAssertEqual(tempo.frame(at: at(4.5)).progress, 0.5, accuracy: 0.0001)
+        XCTAssertEqual(tempo.frame(at: at(6)).phase, .hold)
+        XCTAssertEqual(tempo.frame(at: at(7)).phase, .lift)
+        XCTAssertEqual(tempo.frame(at: at(8)).cue, 2)
+        XCTAssertEqual(tempo.frame(at: at(13)).phase, .finished)
+        XCTAssertNil(tempo.frame(at: at(13)).nextBoundary)
+    }
+
+    func testLiftDropTempoStartsWithLiftAndUsesCuesByDefault() {
+        let tempo = RepTempo.start(position: .init(block: 0, set: 0), at: t0)
+        XCTAssertTrue(tempo.settings.cues)
+        XCTAssertEqual(tempo.frame(at: at(0.5)).phase, .lift)
+        XCTAssertEqual(tempo.frame(at: at(1)).progress, 0.5, accuracy: 0.0001)
+        XCTAssertEqual(tempo.frame(at: at(1.5)).phase, .lower)
+        XCTAssertEqual(tempo.frame(at: at(1.5)).progress, 0, accuracy: 0.0001)
+        XCTAssertEqual(tempo.frame(at: at(3)).progress, 0.5, accuracy: 0.0001)
+        XCTAssertEqual(tempo.frame(at: at(4.5)).phase, .lift)
+        XCTAssertEqual(tempo.frame(at: at(4.5)).cue, 2)
+    }
+
+    func testRepTempoIsAvailableOnlyDuringWorkingRepSets() throws {
+        let plan = WorkoutPlan(title: "Lift", blocks: [
+            .straightSets("db-row", count: 2, target: .reps(10), recovery: .rest(5)),
+            PlannedBlock("plank", sets: [PlannedSet(.duration(seconds: 10))]),
+        ])
+        var engine = WorkoutEngine(plan: plan)
+        XCTAssertNil(engine.activeRepTempoPosition)
+        engine.start(at: t0)
+        XCTAssertEqual(engine.activeRepTempoPosition, .init(block: 0, set: 0))
+        engine.completeSet(.init(reps: 10), at: at(40))
+        XCTAssertNil(engine.activeRepTempoPosition)
+        engine.tick(now: at(45))
+        let position = try XCTUnwrap(engine.activeRepTempoPosition)
+        var second = RepTempo.start(position: position, targetReps: engine.currentSet?.target.prescribedReps, at: at(45))
+        XCTAssertEqual(second.position, .init(block: 0, set: 1))
+        XCTAssertEqual(second.targetReps, 10)
+        XCTAssertEqual(second.frame(at: at(45.5)).phase, .lift)
+        engine.pause(at: at(48))
+        second.setPaused(workout: engine.isPaused, at: at(48))
+        XCTAssertTrue(second.isPaused)
+        engine.resume(at: at(49))
+        engine.completeSet(.init(reps: 10), at: at(85))
+        engine.tick(now: at(90))
+        XCTAssertNil(engine.activeRepTempoPosition)
+    }
+
+    func testRepTempoSteadyBeatSurvivesPausesAndMirrorsItsClock() throws {
+        var settings = RepTempo.Settings()
+        settings.mode = .beat
+        settings.repsPerMinute = 120
+        var tempo = RepTempo(position: .init(block: 0, set: 0), settings: settings, targetReps: nil, now: t0)
+        XCTAssertEqual(tempo.frame(at: at(3.5)).cue, 2)
+        tempo.setPaused(manually: true, at: at(3.75))
+        tempo.setPaused(workout: true, at: at(5))
+        tempo.setPaused(workout: false, at: at(7))
+        XCTAssertEqual(tempo.frame(at: at(8)).progress, 0.5, accuracy: 0.0001)
+        XCTAssertNil(tempo.frame(at: at(8)).nextBoundary)
+        tempo.setPaused(manually: false, at: at(8))
+        XCTAssertEqual(tempo.frame(at: at(8.25)).cue, 3)
+
+        let workout = WatchPhoneWorkout(exercise: "Squat", repTempo: tempo)
+        let data = try XCTUnwrap(WatchPhoneWorkout.statusMessage(workout)[WatchPhoneWorkout.statusKey] as? Data)
+        let decoded = try JSONDecoder().decode(WatchPhoneWorkout.self, from: data)
+        XCTAssertEqual(decoded.repTempo, tempo)
+        XCTAssertEqual(decoded.repTempo?.frame(at: at(8.25)).phase, .beat)
+        let olderStatus = Data(#"{"exercise":"Squat","isPaused":false}"#.utf8)
+        XCTAssertNil(try JSONDecoder().decode(WatchPhoneWorkout.self, from: olderStatus).repTempo)
+    }
+
     func testWatchCommandChangesWithTheActiveSetAndRest() throws {
         let plan = WorkoutPlan(title: "Test", blocks: [
             .straightSets("push-up", count: 2, target: .reps(10), recovery: .rest(20))
@@ -59,35 +132,42 @@ final class WorkoutEngineTests: XCTestCase {
         XCTAssertNil(WatchPhoneWorkout.Command.current(in: engine, workoutID: id))
     }
 
-    func testLiveCardioScoreUsesWattsPerBeatAndExpiresWhenEitherSensorIsStale() throws {
+    func testLiveCardioScoreUsesBeatsPerDistanceAndExpiresWhenEitherSensorIsStale() throws {
         let start = Date(timeIntervalSinceReferenceDate: 100)
-        let heartRate = HeartRateSample(date: start, bpm: 150)
-        let score = try XCTUnwrap(LiveWorkoutScore.cardio(watts: 180, powerDate: start + 7, heartRate: heartRate))
-        XCTAssertEqual(score.value(at: start + 9), 1.2)
+        let position = WorkoutPosition(block: 0, set: 0)
+        let heartRate = HeartRateSample(date: start + 2, bpm: 120)
+        var recorder = CardioDistanceRecorder()
+        recorder.record(meters: 500, at: start, position: position, heartRate: nil, maximumGap: 5)
+        recorder.record(meters: 510, at: start + 2, position: position, heartRate: heartRate, maximumGap: 5)
+        recorder.record(meters: 530, at: start + 5, position: position, heartRate: heartRate, maximumGap: 5)
+        let score = try XCTUnwrap(recorder.liveScore(position: position, startedAt: start, now: start + 6,
+                                                     heartRate: heartRate, units: .metric))
+        XCTAssertEqual(try XCTUnwrap(score.value(at: start + 6)), 1000.0 / 3, accuracy: 0.001)
         XCTAssertNil(score.value(at: start + 10))
-        XCTAssertNil(LiveWorkoutScore.cardio(watts: 180, powerDate: start + 10, heartRate: heartRate))
-        XCTAssertNil(LiveWorkoutScore.cardio(watts: 180, powerDate: start, heartRate: .init(date: start, bpm: 0)))
-        XCTAssertNil(LiveWorkoutScore.cardio(watts: -1, powerDate: start, heartRate: heartRate))
-        let fresh = try XCTUnwrap(LiveWorkoutScore.cardio(watts: 180, powerDate: start, heartRate: heartRate))
-        XCTAssertNil(fresh.value(at: start + 5))
+        recorder.breakContinuity()
+        recorder.record(meters: 900, at: start + 12, position: position, heartRate: nil, maximumGap: 5)
+        XCTAssertEqual(recorder.intervals.map(\.meters), [10, 20])
+        XCTAssertNil(CardioDistanceScore.value(bpm: 120, seconds: 60, meters: 0))
+        XCTAssertEqual(CardioDistanceScore.value(bpm: 120, seconds: 60, meters: 1000), 120)
+        XCTAssertEqual(CardioDistanceScore.value(bpm: 100, seconds: 60, meters: 1000), 100)
     }
 
     func testLiveStrengthScoreUsesCurrentSetTimeAndTravelsInWatchWorkoutStatus() throws {
         let start = Date(timeIntervalSinceReferenceDate: 100)
-        let score = LiveWorkoutScore.strength(weight: 40, units: .imperial, startedAt: start)
+        let score = LiveWorkoutScore.strengthTime(weight: 40, units: .imperial, startedAt: start)
         XCTAssertNil(score.value(at: start))
-        XCTAssertEqual(score.value(at: start + 15), 160)
-        XCTAssertEqual(score.value(at: start + 30), 80)
-        let changedLoad = LiveWorkoutScore.strength(weight: 20, units: .imperial, startedAt: start)
-        XCTAssertEqual(changedLoad.value(at: start + 30), 40)
-        XCTAssertNil(LiveWorkoutScore.strength(weight: 0, units: .imperial, startedAt: start).value(at: start + 15))
+        XCTAssertEqual(score.value(at: start + 15), 600)
+        XCTAssertEqual(score.value(at: start + 30), 1200)
+        let changedLoad = LiveWorkoutScore.strengthTime(weight: 20, units: .imperial, startedAt: start)
+        XCTAssertEqual(changedLoad.value(at: start + 30), 600)
+        XCTAssertNil(LiveWorkoutScore.strengthTime(weight: 0, units: .imperial, startedAt: start).value(at: start + 15))
 
-        let workout = WatchPhoneWorkout(exercise: "Dumbbell row", liveScore: score)
+        let workout = WatchPhoneWorkout(exercise: "Dumbbell row", strengthTimeScore: score)
         let status = WatchPhoneWorkout.statusMessage(workout)
         let data = try XCTUnwrap(status[WatchPhoneWorkout.statusKey] as? Data)
-        XCTAssertEqual(try JSONDecoder().decode(WatchPhoneWorkout.self, from: data).liveScore, score)
+        XCTAssertEqual(try JSONDecoder().decode(WatchPhoneWorkout.self, from: data).strengthTimeScore, score)
         let olderStatus = Data(#"{"exercise":"Dumbbell row","isPaused":false}"#.utf8)
-        XCTAssertNil(try JSONDecoder().decode(WatchPhoneWorkout.self, from: olderStatus).liveScore)
+        XCTAssertNil(try JSONDecoder().decode(WatchPhoneWorkout.self, from: olderStatus).strengthTimeScore)
     }
 
     func testExerciseHistoryStrengthScoreUsesActiveTimeAndDisplayUnits() throws {
@@ -104,10 +184,56 @@ final class WorkoutEngineTests: XCTestCase {
         let workout = CompletedWorkout(kind: .strengthA, title: plan.title, summary: try XCTUnwrap(engine.summary),
                                        log: engine.log, loggedWeightUnits: .imperial)
         let score = try XCTUnwrap(ExerciseHistoryScore.strength(sets: workout.log, workout: workout, units: .metric))
-        XCTAssertEqual(score, 80 * 0.45359237, accuracy: 0.0001)
+        XCTAssertEqual(score, 1500 * 0.45359237, accuracy: 0.0001)
         var quickLog = workout
         quickLog.kind = nil
         XCTAssertNil(ExerciseHistoryScore.strength(sets: quickLog.log, workout: quickLog, units: .metric))
+    }
+
+    func testBestStrengthScoreUsesWorkoutTotalsAndResetsOnlyOneExercise() throws {
+        func workout(startingAt start: Date, weights: [Double]) throws -> CompletedWorkout {
+            let plan = WorkoutPlan(title: "Weights", blocks: [
+                .straightSets("db-row", count: weights.count, target: .reps(10), recovery: .rest(0)),
+                PlannedBlock("goblet-squat", sets: [PlannedSet(.reps(10))]),
+            ])
+            var engine = WorkoutEngine(plan: plan)
+            engine.start(at: start)
+            for (index, weight) in weights.enumerated() {
+                engine.completeSet(.init(reps: 10, weight: weight), at: start + Double(index + 1) * 20)
+            }
+            engine.completeSet(.init(reps: 10, weight: 10), at: start + Double(weights.count + 1) * 20)
+            return CompletedWorkout(kind: .strengthA, title: plan.title, summary: try XCTUnwrap(engine.summary),
+                                    log: engine.log, loggedWeightUnits: .imperial)
+        }
+        let first = try workout(startingAt: t0, weights: [40, 40])
+        let later = try workout(startingAt: at(100), weights: [50])
+        let workouts = [later, first]
+        let scores = ExerciseHistoryScore.strengthScores(for: "db-row", workouts: workouts, units: .imperial)
+        XCTAssertEqual(scores.map(\.total), [1600, 1000])
+        XCTAssertEqual(scores.map(\.date), [first.date, later.date])
+        let before = ExerciseHistoryScore.bestStrength(in: scores, since: nil)
+        XCTAssertEqual(before?.total, 1600)
+        XCTAssertEqual(before?.date, first.date)
+
+        var phone = TrainingData()
+        phone.workouts = [first]
+        phone.strengthScoreResetDates["db-row"] = at(10)
+        var peer = TrainingData()
+        peer.workouts = [later]
+        peer.strengthScoreResetDates["db-row"] = t0
+        let merged = TrainingMerge.merge(local: peer, remote: phone)
+        let restored = try JSONDecoder().decode(TrainingData.self, from: JSONEncoder().encode(merged))
+        XCTAssertEqual(restored.strengthScoreResetDates["db-row"], at(10))
+        XCTAssertEqual(restored.workouts.count, 2)
+        let restoredScores = ExerciseHistoryScore.strengthScores(for: "db-row", workouts: restored.workouts, units: .imperial)
+        XCTAssertEqual(restoredScores.map(\.total), [1600, 1000])
+        let after = ExerciseHistoryScore.bestStrength(in: restoredScores, since: restored.strengthScoreResetDates["db-row"])
+        XCTAssertEqual(after?.total, 1000)
+        XCTAssertNil(restored.strengthScoreResetDates["goblet-squat"])
+        let squats = ExerciseHistoryScore.strengthScores(for: "goblet-squat", workouts: restored.workouts, units: .imperial)
+        XCTAssertEqual(ExerciseHistoryScore.bestStrength(in: squats, since: nil)?.total, 200)
+        XCTAssertEqual(ExerciseHistoryScore.strength(sets: first.log.filter { $0.exerciseID == "db-row" }, workout: first,
+                                                     units: .imperial), 1600)
     }
 
     let t0 = Date(timeIntervalSinceReferenceDate: 1_000_000)
@@ -371,6 +497,57 @@ final class SupersetTests: XCTestCase {
         engine.completeSet(SetResult(reps: 10), at: t0 + 20)           // B1
         engine.skipRest(at: t0 + 30)
         XCTAssertEqual(engine.currentPosition, WorkoutPosition(block: 1, set: 1))
+    }
+
+    func testUnlimitedSupersetRepeatsUntilEndedAndPreservesCompletedSets() throws {
+        let a = CustomItem(exerciseID: "push-up", sets: 1, goal: .reps(10), restSeconds: 0)
+        let b = CustomItem(exerciseID: "db-row", sets: 1, goal: .reps(10), restSeconds: 15)
+        let c = CustomItem(exerciseID: "plank", sets: 1, goal: .seconds(90), restSeconds: 0)
+        let group = CustomSuperset(exerciseIDs: [a.id, b.id], rounds: 1, restSeconds: 15, unlimitedRounds: true)
+        let workout = CustomWorkout(name: "Circuit", items: [a, b, c], supersets: [group])
+        let copy = workout.duplicated(name: "Copy")
+        var engine = WorkoutEngine(plan: copy.plan)
+        engine.start(at: t0)
+        for round in 0..<12 {
+            XCTAssertEqual(engine.intervalProgress, .openRound(round + 1))
+            engine.completeSet(SetResult(reps: 10), at: t0 + Double(round * 30 + 5))
+            engine.completeSet(SetResult(reps: 10), at: t0 + Double(round * 30 + 10))
+            guard case .resting = engine.phase else { return XCTFail("Expected rest between rounds") }
+            if round < 11 { engine.skipRest(at: t0 + Double(round * 30 + 25)) }
+        }
+        engine = try JSONDecoder().decode(WorkoutEngine.self, from: JSONEncoder().encode(engine))
+        engine.finishRounds(at: t0 + 340)
+        XCTAssertEqual(engine.currentPosition, WorkoutPosition(block: 2, set: 0))
+        XCTAssertEqual(engine.log.filter { !$0.skipped }.count, 24)
+        engine.tick(now: t0 + 430)
+        XCTAssertEqual(engine.log.last?.result?.durationSeconds, 90)
+        XCTAssertTrue(engine.isFinished)
+    }
+
+    func testCustomDurationPreservesExactSecondsPastOneHour() {
+        let exercise = CustomItem(exerciseID: "plank", sets: 1, goal: .seconds(3_727), restSeconds: 0)
+        let workout = CustomWorkout(name: "Timed", items: [exercise])
+        XCTAssertEqual(workout.plan.blocks.first?.sets.first?.target.timeLimitSeconds, 3_727)
+    }
+
+    func testFixedSupersetRoundCountSurvivesSavingAboveTen() throws {
+        let a = CustomItem(exerciseID: "push-up", sets: 1, goal: .reps(10), restSeconds: 0)
+        let b = CustomItem(exerciseID: "db-row", sets: 1, goal: .reps(10), restSeconds: 15)
+        let group = CustomSuperset(exerciseIDs: [a.id, b.id], rounds: 1, restSeconds: 15)
+        var workout = CustomWorkout(name: "Circuit", items: [a, b], supersets: [group])
+        workout.updateSuperset(group.id, rounds: 50)
+        workout.clampItems()
+        let restored = try JSONDecoder().decode(CustomWorkout.self, from: JSONEncoder().encode(workout))
+        XCTAssertEqual(restored.supersets?.first?.rounds, 50)
+        XCTAssertEqual(restored.plan.blocks.map { $0.sets.count }, [50, 50])
+        XCTAssertEqual(restored.plan.totalSets, 100)
+    }
+
+    func testUnlimitedRoundsPreviewDoesNotShowFixedSetCount() {
+        var block = PlannedBlock.straightSets("push-up", count: 10, target: .reps(8), recovery: .none)
+        XCTAssertEqual(PlanText.sets(block), "10 × 8 reps")
+        block.unlimitedRounds = true
+        XCTAssertEqual(PlanText.sets(block), "8 reps a round")
     }
 
     func testPlainPlansKeepTheirOrder() {
