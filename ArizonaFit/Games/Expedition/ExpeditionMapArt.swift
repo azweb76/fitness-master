@@ -7,7 +7,7 @@ struct ExpeditionMapArt {
     static let margin = 96.0
     static var height: Double { rowHeight * Double(ExpeditionLevel.all.count) + margin * 2 }
 
-    /// The furthest level that can be started. Mist covers what lies beyond it.
+    /// The furthest level that can be started. The levels beyond it are drawn with a lock.
     let openLevel: Int
     /// Stars by level. A level that isn't here hasn't been finished.
     let stars: [Int: Set<ExpeditionGame.Star>]
@@ -53,7 +53,6 @@ struct ExpeditionMapArt {
         for level in near.reversed() { land(context, size, level: level) }
         if near.lowerBound == 1 { sea(context, size) }
         trail(context, size, near)
-        if openLevel < count { mist(context, size, near) }
         for level in near { stop(context, size, level: level) }
         if near.contains(openLevel) { you(context, size) }
     }
@@ -305,17 +304,6 @@ struct ExpeditionMapArt {
         context.stroke(done, with: .color(Tone(0xF59A1B).color), style: StrokeStyle(lineWidth: 7, lineCap: .round))
     }
 
-    /// Everything past the next level is still in cloud.
-    private func mist(_ context: GraphicsContext, _ size: CGSize, _ levels: ClosedRange<Int>) {
-        let p = GameArt.point, edge = top(openLevel) - 26
-        guard levels.upperBound > openLevel else { return }
-        GameArt.fill(context, size, top: 0, bottom: edge, tonesWithOpacity: [(Tone(0xE8EEF8), 0.62), (Tone(0xE8EEF8), 0.62), (Tone(0xF4F7FC), 0.72)])
-        for index in 0..<14 {
-            let x = size.width * (Double(index % 7) + 0.6 * GameArt.noise(index, 1751)) / 6.4
-            GameArt.cloud(context, p(x, edge + 16 - (index < 7 ? 0 : 18)), 118 + 54 * GameArt.noise(index, 1752), Tone(0xFFFFFF), 0.97, salt: index)
-        }
-    }
-
     // MARK: Stops
 
     private func stop(_ context: GraphicsContext, _ size: CGSize, level number: Int) {
@@ -323,18 +311,16 @@ struct ExpeditionMapArt {
         let isOpen = number <= openLevel, isNext = number == openLevel && stars[number] == nil, r = isNext ? 35.0 : 30.0
         context.fill(GameArt.ellipse(p(center.x, center.y + r * 0.96), r * 1.9, r * 0.5), with: .color(.black.opacity(0.28)))
         if isNext { GameArt.glow(context, center, r * 2.5, Tone(0xFFF1A8), 0.95) }
-        // A thick coin: its edge, its rim, and a face in the land's color.
-        GameArt.disc(context, p(center.x, center.y + 5), r, (isOpen ? Tone(0xB4651A) : Tone(0x7C8698)).color)
+        // A thick coin: its edge, its rim, and a face in the land's color, or a dark one with a lock.
+        GameArt.disc(context, p(center.x, center.y + 5), r, (isOpen ? Tone(0xB4651A) : Tone(0x10142A)).color)
         GameArt.disc(context, center, r, (isOpen ? Tone(0xFFD45A) : Tone(0xC4CCDA)).color)
-        let face = isOpen ? [tone.mixed(with: Tone(0xFFFFFF), 0.25), tone.mixed(with: Tone(0x10142A), 0.28)] : [Tone(0xA8B2C4), Tone(0x8A94A8)]
+        let face = isOpen ? [tone.mixed(with: Tone(0xFFFFFF), 0.25), tone.mixed(with: Tone(0x10142A), 0.28)] : [Tone(0x56607A), Tone(0x2A3048)]
         context.fill(GameArt.ellipse(center, r * 1.64, r * 1.64), with: .linearGradient(Gradient(colors: face.map(\.color)), startPoint: p(0, center.y - r * 0.8), endPoint: p(0, center.y + r * 0.8)))
         if isOpen { GameArt.label(context, "\(number)", at: center, size: r * 0.98, color: .white) } else { lock(context, center, r * 0.42) }
 
-        // Its name once it's open, and always what it takes to get there.
         let middle = min(max(center.x, 92), size.width - 92), y = center.y + r + 23
-        if isOpen { GameArt.sign(context, level.title, at: p(middle, y), size: 13, fill: Tone(0x1C2030).color(0.88), text: .white, border: .white.opacity(0.25)) }
-        GameArt.sign(context, "\(level.machine.shortName) · \(level.distance)", at: p(middle, isOpen ? y + 23 : y), size: 12,
-                     fill: isOpen ? level.machine.tone.color : level.machine.tone.mixed(with: Tone(0x5A6478), 0.45).color(0.92), text: .white, border: .white.opacity(0.4))
+        GameArt.sign(context, level.title, at: p(middle, y), size: 13, fill: Tone(0x1C2030).color(0.88), text: .white, border: .white.opacity(0.25))
+        GameArt.sign(context, "\(level.machine.shortName) · \(level.distance)", at: p(middle, y + 23), size: 12, fill: level.machine.tone.color, text: .white, border: .white.opacity(0.4))
         guard let earned = stars[number] else { return }
         for (index, star) in ExpeditionGame.Star.allCases.enumerated() {
             let spot = p(center.x + Double(index - 1) * 21, center.y - r - (index == 1 ? 14 : 8))
