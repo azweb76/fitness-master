@@ -1,6 +1,778 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ comes after you. Stay above %lld W until it gives up." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ comes after you. Stay above %2$lld W until it gives up."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ te persigue. No bajes de %2$lld W hasta que se rinda."
+          }
+        }
+      }
+    },
+    "%@ · %lld min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$lld min"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld min"
+          }
+        }
+      }
+    },
+    "%lld of %lld relics" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld relics"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld de %2$lld reliquias"
+          }
+        }
+      }
+    },
+    "%lld of %lld stars" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld stars"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld de %2$lld estrellas"
+          }
+        }
+      }
+    },
+    "%lld of 3 stars" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld de 3 estrellas"
+          }
+        }
+      }
+    },
+    "A cloud of bats" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una nube de murciélagos"
+          }
+        }
+      }
+    },
+    "A dust devil" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un remolino de polvo"
+          }
+        }
+      }
+    },
+    "A giant wave" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una ola gigante"
+          }
+        }
+      }
+    },
+    "A rolling stone" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una bola de piedra"
+          }
+        }
+      }
+    },
+    "A runaway log" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un tronco desbocado"
+          }
+        }
+      }
+    },
+    "A surge of lava" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una oleada de lava"
+          }
+        }
+      }
+    },
+    "Against" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En contra"
+          }
+        }
+      }
+    },
+    "All three machines" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las tres máquinas"
+          }
+        }
+      }
+    },
+    "An angry thundercloud" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una nube de tormenta furiosa"
+          }
+        }
+      }
+    },
+    "An avalanche" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una avalancha"
+          }
+        }
+      }
+    },
+    "Angry geese" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gansos furiosos"
+          }
+        }
+      }
+    },
+    "Aurora Pass" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paso de la Aurora"
+          }
+        }
+      }
+    },
+    "Bike" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bici"
+          }
+        }
+      }
+    },
+    "Calm" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En calma"
+          }
+        }
+      }
+    },
+    "Caught! Keep going" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Te alcanzó! Sigue"
+          }
+        }
+      }
+    },
+    "Crystal Caverns" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cavernas de Cristal"
+          }
+        }
+      }
+    },
+    "Down into the dark, then a hard way back out." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bajada a la oscuridad y una salida dura."
+          }
+        }
+      }
+    },
+    "Each level has three stars: reach the end, win every relic, and beat the time." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada nivel tiene tres estrellas: llega al final, gana todas las reliquias y supera el tiempo."
+          }
+        }
+      }
+    },
+    "Echo Canyon" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cañón del Eco"
+          }
+        }
+      }
+    },
+    "Everything so far, once more, above the clouds." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todo lo anterior, otra vez, sobre las nubes."
+          }
+        }
+      }
+    },
+    "Expedition" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expedición"
+          }
+        }
+      }
+    },
+    "Expedition %lld: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Expedition %1$lld: %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expedición %1$lld: %2$@"
+          }
+        }
+      }
+    },
+    "Finish in %@ or less" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termina en %@ o menos"
+          }
+        }
+      }
+    },
+    "Fire Mountain" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Montaña de Fuego"
+          }
+        }
+      }
+    },
+    "Flat and fast, with sprints through the streets." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llano y rápido, con esprints por las calles."
+          }
+        }
+      }
+    },
+    "Gentle dunes along the lagoon." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dunas suaves junto a la laguna."
+          }
+        }
+      }
+    },
+    "Hold %lld W: %lld of %lld lanterns" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Hold %1$lld W: %2$lld of %3$lld lanterns"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén %1$lld W: %2$lld de %3$lld farolillos"
+          }
+        }
+      }
+    },
+    "Lantern City" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciudad de los Farolillos"
+          }
+        }
+      }
+    },
+    "Lanterns ahead: hold %lld W" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farolillos: mantén %lld W"
+          }
+        }
+      }
+    },
+    "Lanterns: hold the watts on the sign, not more, to light %lld of %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Lanterns: hold the watts on the sign, not more, to light %1$lld of %2$lld."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farolillos: mantén los vatios de la señal, sin pasarte, para encender %1$lld de %2$lld."
+          }
+        }
+      }
+    },
+    "Level %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Level %1$lld of %2$lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nivel %1$lld de %2$lld"
+          }
+        }
+      }
+    },
+    "Level %lld, %@, %lld minutes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Level %1$lld, %2$@, %3$lld minutes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nivel %1$lld, %2$@, %3$lld minutos"
+          }
+        }
+      }
+    },
+    "Level complete!" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Nivel completado!"
+          }
+        }
+      }
+    },
+    "Lost Temple" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Templo Perdido"
+          }
+        }
+      }
+    },
+    "Machine" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máquina"
+          }
+        }
+      }
+    },
+    "On the way" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el camino"
+          }
+        }
+      }
+    },
+    "One long, steady climb under the big trees." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una subida larga y constante bajo los grandes árboles."
+          }
+        }
+      }
+    },
+    "Outrun it! %lld W for %lld s" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Outrun it! %1$lld W for %2$lld s"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Escapa! %1$lld W durante %2$lld s"
+          }
+        }
+      }
+    },
+    "Palm Cove" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cala de las Palmeras"
+          }
+        }
+      }
+    },
+    "Reach the end" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llega al final"
+          }
+        }
+      }
+    },
+    "Redwood Trail" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sendero de las Secuoyas"
+          }
+        }
+      }
+    },
+    "Relics" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reliquias"
+          }
+        }
+      }
+    },
+    "Rolling hills, one straight after another." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colinas, una detrás de otra."
+          }
+        }
+      }
+    },
+    "Rower" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remo"
+          }
+        }
+      }
+    },
+    "Short, sharp climbs that never settle." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subidas cortas y duras, sin descanso."
+          }
+        }
+      }
+    },
+    "Ski" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esquí"
+          }
+        }
+      }
+    },
+    "Sky Islands" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Islas del Cielo"
+          }
+        }
+      }
+    },
+    "Sprint ahead: %lld W" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esprint: %lld W"
+          }
+        }
+      }
+    },
+    "Sprint! %lld of %lld flags" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sprint! %1$lld of %2$lld flags"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Esprinta! %1$lld de %2$lld banderas"
+          }
+        }
+      }
+    },
+    "Sprints, lanterns and chases along the way each win a relic and a burst of speed." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los esprints, los farolillos y las persecuciones del camino dan una reliquia y un impulso de velocidad."
+          }
+        }
+      }
+    },
+    "Sprints: go hard past the flags, up to %lld W. Win %lld of %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sprints: go hard past the flags, up to %1$lld W. Win %2$lld of %3$lld."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esprints: pasa fuerte las banderas, hasta %1$lld W. Gana %2$lld de %3$lld."
+          }
+        }
+      }
+    },
+    "Stars" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estrellas"
+          }
+        }
+      }
+    },
+    "Start level %lld" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empezar el nivel %lld"
+          }
+        }
+      }
+    },
+    "Steady power is what you can hold for the whole level. If a level feels too hard or too easy, change it here." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La potencia estable es la que puedes mantener todo el nivel. Si un nivel te resulta muy duro o muy fácil, cámbiala aquí."
+          }
+        }
+      }
+    },
+    "Steep ramps and fast drops through the gorge." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rampas duras y bajadas rápidas por el desfiladero."
+          }
+        }
+      }
+    },
+    "Steeper all the way to the crater." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada vez más empinado hasta el cráter."
+          }
+        }
+      }
+    },
+    "Sunflower Farms" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Granjas de Girasoles"
+          }
+        }
+      }
+    },
+    "Ten lands, each course longer than the last" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diez tierras, cada recorrido más largo que el anterior"
+          }
+        }
+      }
+    },
+    "The current runs against you on some stretches and carries you on others." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La corriente va en contra en algunos tramos y te lleva en otros."
+          }
+        }
+      }
+    },
+    "The festival dragon" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El dragón del festival"
+          }
+        }
+      }
+    },
+    "The steeper the trail, the more watts hold your speed. Nobody slides back." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuanto más empinado, más vatios necesitas para mantener la velocidad. Nadie se desliza hacia atrás."
+          }
+        }
+      }
+    },
+    "Travel the map one land at a time. Reaching the end of a level opens the next one on every machine." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recorre el mapa tierra a tierra. Al llegar al final de un nivel se abre el siguiente en todas las máquinas."
+          }
+        }
+      }
+    },
+    "Up to the pass in steps, then a long run down." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subida por tramos hasta el paso y una larga bajada."
+          }
+        }
+      }
+    },
+    "Win all %lld relics" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gana las %lld reliquias"
+          }
+        }
+      }
+    },
+    "With you" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A favor"
+          }
+        }
+      }
+    },
     "· lighter week" : {
       "extractionState" : "stale",
       "localizations" : {

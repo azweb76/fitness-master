@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Train > Games: six games played with your effort on an Echo Bike, Echo Rower or Echo Ski.
+/// Train > Games: games played with your effort on an Echo Bike, Echo Rower or Echo Ski.
 struct GamesView: View {
     @EnvironmentObject private var household: HouseholdStore
 
@@ -19,6 +19,15 @@ private struct GamesList: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: DesignTokens.spaceLG) {
+                VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
+                    Text("All three machines").font(DesignTokens.TypeStyle.title)
+                    NavigationLink {
+                        ExpeditionMapView(store: store)
+                    } label: {
+                        GameCard(kind: .expedition)
+                    }
+                    .buttonStyle(.plain)
+                }
                 ForEach(RogueEchoMachine.allCases.sorted { order($0) < order($1) }) { machine in
                     VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
                         Text(LocalizedStringKey(machine.equipment.displayName)).font(DesignTokens.TypeStyle.title)
@@ -89,7 +98,7 @@ struct GamePoster: View {
 
     /// Each game played for a while by a rider who does what it asks.
     private static let stills: [GameKind: any PowerGame] = {
-        let moments: [GameKind: TimeInterval] = [.gapJumper: 28, .hillClimb: 52, .rocketLaunch: 58, .zombieChase: 20, .longship: 22, .slalom: 21]
+        let moments: [GameKind: TimeInterval] = [.expedition: 26, .gapJumper: 28, .hillClimb: 52, .rocketLaunch: 58, .zombieChase: 20, .longship: 22, .slalom: 21]
         return Dictionary(uniqueKeysWithValues: moments.map { kind, moment in
             var game = GameFactory.make(GameConfiguration(kind: kind, minutes: 3, steadyWatts: 150, seed: 11))
             while game.elapsed < moment, !game.isOver {
@@ -100,7 +109,29 @@ struct GamePoster: View {
     }()
 }
 
-/// Length, power and course for one game.
+extension RogueEchoPairing {
+    /// The monitor at the place that has this machine, or at the default place.
+    static func forGames(on machine: RogueEchoMachine, profile: TrainingProfile, memberID: UUID) -> RogueEchoPairing {
+        let places = [profile.defaultEquipmentLocation] + profile.equipmentLocations
+        let place = places.first { $0.equipment.contains(machine.equipment) } ?? profile.defaultEquipmentLocation
+        return RogueEchoPairing(profileID: memberID, locationID: place.id, machine: machine)
+    }
+}
+
+/// Watts you can hold for a whole game, which every target is based on.
+struct SteadyPowerStepper: View {
+    let machine: RogueEchoMachine
+    @ObservedObject var store: GameStore
+
+    var body: some View {
+        Stepper(value: Binding(get: { store.book.steadyWatts(for: machine) }, set: { watts in store.update { $0.setSteadyWatts(watts, for: machine) } }),
+                in: GameConfiguration.steadyWattsRange, step: 10) {
+            LabeledContent("Steady power", value: "\(store.book.steadyWatts(for: machine)) W")
+        }
+    }
+}
+
+/// Length, power and course for one game. The expedition has a map instead.
 struct GameSetupView: View {
     let kind: GameKind
     @ObservedObject var store: GameStore
@@ -109,18 +140,11 @@ struct GameSetupView: View {
     @State private var session: GameSession?
     @State private var pairing = false
 
-    private var machine: RogueEchoMachine { kind.machine }
-
-    /// The place that has this machine, or the default place.
-    private var monitor: RogueEchoPairing {
-        let profile = training.profile
-        let places = [profile.defaultEquipmentLocation] + profile.equipmentLocations
-        let place = places.first { $0.equipment.contains(machine.equipment) } ?? profile.defaultEquipmentLocation
-        return RogueEchoPairing(profileID: household.active.id, locationID: place.id, machine: machine)
-    }
+    private var machine: RogueEchoMachine { configuration.machine }
+    private var monitor: RogueEchoPairing { .forGames(on: machine, profile: training.profile, memberID: household.active.id) }
 
     private var configuration: GameConfiguration {
-        GameConfiguration(kind: kind, minutes: store.book.minutes, steadyWatts: store.book.steadyWatts(for: machine),
+        GameConfiguration(kind: kind, minutes: store.book.minutes, steadyWatts: store.book.steadyWatts(for: kind.machine ?? .bike),
                           seed: .random(in: .min ... .max))
     }
 
@@ -139,10 +163,7 @@ struct GameSetupView: View {
                     ForEach(GameConfiguration.minuteOptions, id: \.self) { Text("\($0) min").tag($0) }
                 }
                 .pickerStyle(.segmented)
-                Stepper(value: Binding(get: { store.book.steadyWatts(for: machine) }, set: { watts in store.update { $0.setSteadyWatts(watts, for: machine) } }),
-                        in: GameConfiguration.steadyWattsRange, step: 10) {
-                    LabeledContent("Steady power", value: "\(store.book.steadyWatts(for: machine)) W")
-                }
+                SteadyPowerStepper(machine: machine, store: store)
                 if let best = store.book.best(for: configuration) {
                     LabeledContent(kind.isRace ? "Best time" : "Best score", value: kind.describe(best))
                 }

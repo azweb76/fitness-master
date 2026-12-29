@@ -48,9 +48,10 @@ struct GameHUD: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// The rocket needs a level, not just enough: this much either side counts.
+    /// The rocket and the expedition's lanterns need a level, not just enough: this much either side counts.
     private func tolerance(_ game: any PowerGame) -> Double? {
-        game is RocketLaunchGame ? RocketLaunchGame.tolerance * game.steadyWatts : nil
+        if let trip = game as? ExpeditionGame, trip.challenge?.kind == .lanterns { return ExpeditionGame.Challenge.tolerance * game.steadyWatts }
+        return game is RocketLaunchGame ? RocketLaunchGame.tolerance * game.steadyWatts : nil
     }
 
     // MARK: Numbers
@@ -59,6 +60,12 @@ struct GameHUD: View {
     private func stats(_ game: any PowerGame) -> some View {
         HStack(spacing: DesignTokens.spaceMD) {
             switch game {
+            case let game as ExpeditionGame:
+                stat("To go", "\(Int(max(game.course.length - game.distance, 0).rounded())) m")
+                stat("Time", ActiveWorkoutView.clock(game.elapsed))
+                if game.machine == .rower { stat("Water", current(game.grade)) } else { stat("Slope", "\(Int((game.grade * 100).rounded()))%") }
+                stat("Relics", "\(game.relics)/\(game.challenges.count)")
+                Spacer(minLength: 0)
             case let game as GapJumperGame:
                 Hearts(count: game.lives, of: GapJumperGame.startingLives)
                 stat("Points", "\(game.points)")
@@ -109,6 +116,8 @@ struct GameHUD: View {
     private func banner(_ game: any PowerGame) -> (text: String, isUrgent: Bool)? {
         let target = Int(game.targetWatts.rounded())
         switch game {
+        case let game as ExpeditionGame:
+            return trip(game, target: target)
         case let game as GapJumperGame:
             guard game.motion == .riding, game.building.isBigJump, !game.isFastEnough else { return nil }
             return (String(localized: "Big jump: \(target) W"), true)
@@ -127,6 +136,29 @@ struct GameHUD: View {
             return game.gap < 14 ? (String(localized: "They’re close!"), true) : nil
         default:
             return nil
+        }
+    }
+}
+
+private extension GameHUD {
+    func current(_ grade: Double) -> String {
+        if grade > 0.012 { return String(localized: "Against") }
+        return grade < -0.012 ? String(localized: "With you") : String(localized: "Calm")
+    }
+
+    /// What's next on an expedition, then how it's going.
+    func trip(_ game: ExpeditionGame, target: Int) -> (text: String, isUrgent: Bool)? {
+        if game.stumble > 0 { return (String(localized: "Caught! Keep going"), true) }
+        guard let challenge = game.challenge else { return nil }
+        let isActive = challenge.state == .active
+        switch challenge.kind {
+        case .sprint:
+            return (isActive ? String(localized: "Sprint! \(challenge.litCount) of \(ExpeditionGame.Challenge.needed) flags") : String(localized: "Sprint ahead: \(target) W"), true)
+        case .lanterns:
+            return (isActive ? String(localized: "Hold \(target) W: \(challenge.litCount) of \(ExpeditionGame.Challenge.needed) lanterns") : String(localized: "Lanterns ahead: hold \(target) W"), false)
+        case .chase:
+            let seconds = Int(challenge.secondsLeft.rounded(.up))
+            return (isActive ? String(localized: "Outrun it! \(target) W for \(seconds) s") : "\(game.level.chaser)!", true)
         }
     }
 }

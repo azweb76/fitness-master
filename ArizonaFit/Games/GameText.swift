@@ -3,6 +3,7 @@ import SwiftUI
 extension GameKind {
     var title: String {
         switch self {
+        case .expedition: String(localized: "Expedition")
         case .gapJumper: String(localized: "Gap jumper")
         case .hillClimb: String(localized: "Hill climb")
         case .rocketLaunch: String(localized: "Rocket launch")
@@ -14,6 +15,7 @@ extension GameKind {
 
     var tagline: String {
         switch self {
+        case .expedition: String(localized: "Ten lands, each course longer than the last")
         case .gapJumper: String(localized: "Build speed and leap the rooftops")
         case .hillClimb: String(localized: "Climb red rock country against your ghost")
         case .rocketLaunch: String(localized: "Hold the right power for each fuel ring")
@@ -25,6 +27,10 @@ extension GameKind {
 
     var rules: [String] {
         switch self {
+        case .expedition: [
+            String(localized: "Travel the map one land at a time. Reaching the end of a level opens the next one on every machine."),
+            String(localized: "Sprints, lanterns and chases along the way each win a relic and a burst of speed."),
+            String(localized: "Each level has three stars: reach the end, win every relic, and beat the time.")]
         case .gapJumper: [
             String(localized: "Your watts are your speed along the roofs."),
             String(localized: "The sign at each edge shows the watts that clear the gap. It turns green when you’re fast enough."),
@@ -52,21 +58,23 @@ extension GameKind {
         }
     }
 
-    /// "Pedal to start", for the machine this game uses.
-    var startPrompt: LocalizedStringKey {
-        switch machine {
-        case .bike: "Pedal to start"
-        case .rower: "Row to start"
-        case .ski: "Pull to start"
-        }
-    }
-
     /// How a result reads: a time, points, or kilometres.
     func describe(_ result: Int) -> String {
         switch self {
-        case .hillClimb, .longship: ActiveWorkoutView.clock(TimeInterval(result))
+        case .expedition, .hillClimb, .longship: ActiveWorkoutView.clock(TimeInterval(result))
         case .rocketLaunch: String(localized: "\(result) km")
         case .gapJumper, .zombieChase, .slalom: String(localized: "\(result) points")
+        }
+    }
+}
+
+extension RogueEchoMachine {
+    /// "Pedal to start", for this machine.
+    var startPrompt: LocalizedStringKey {
+        switch self {
+        case .bike: "Pedal to start"
+        case .rower: "Row to start"
+        case .ski: "Pull to start"
         }
     }
 }

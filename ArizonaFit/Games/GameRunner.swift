@@ -63,8 +63,8 @@ final class GameRunner: ObservableObject {
     }
 
     private static func makeEngine(_ configuration: GameConfiguration) -> WorkoutEngine {
-        WorkoutEngine(plan: WorkoutPlan(title: configuration.kind.title, blocks: [
-            PlannedBlock(configuration.kind.machine.exerciseID, sets: [PlannedSet(.maxDuration)]),
+        WorkoutEngine(plan: WorkoutPlan(title: configuration.title, blocks: [
+            PlannedBlock(configuration.machine.exerciseID, sets: [PlannedSet(.maxDuration)]),
         ]))
     }
 
@@ -76,7 +76,7 @@ final class GameRunner: ObservableObject {
         #endif
     }
 
-    var isReceiving: Bool { isPractice || (monitor.state == .connected && monitor.machine == configuration.kind.machine) }
+    var isReceiving: Bool { isPractice || (monitor.state == .connected && monitor.machine == configuration.machine) }
 
     // MARK: Commands
 
@@ -117,7 +117,7 @@ final class GameRunner: ObservableObject {
         finish()
     }
 
-    /// A hill climb rides the same course against the latest ghost. Every other game gets a new one.
+    /// A hill climb rides the same course against the latest ghost, and an expedition level is always the same. Every other game gets a new course.
     func playAgain(ghost: GhostRide?) {
         if configuration.kind != .hillClimb { configuration.seed = .random(in: .min ... .max) }
         frame.game = Self.makeGame(configuration, ghost: ghost)
@@ -128,6 +128,20 @@ final class GameRunner: ObservableObject {
         peakWatts = 0
         averageWatts = 0
         phase = .ready
+    }
+
+    /// Moves on to the expedition's next level, on the same machine.
+    func playNextLevel() {
+        guard let level = nextLevel else { return }
+        configuration.level = level.number
+        configuration.minutes = level.minutes
+        playAgain(ghost: nil)
+    }
+
+    /// The level after the one just finished.
+    var nextLevel: ExpeditionLevel? {
+        guard let trip = frame.game as? ExpeditionGame, trip.result != nil else { return nil }
+        return ExpeditionLevel.all.first { $0.number == trip.level.number + 1 }
     }
 
     // MARK: Every frame
@@ -196,8 +210,8 @@ final class GameRunner: ObservableObject {
         engine.resume(at: end)
         engine.completeSet(SetResult(), at: end)
         if let summary = recorder.summary {
-            if configuration.kind.machine == .bike { engine.indoorBikeSummary = summary }
-            else { engine.rogueMachineSummaries = [configuration.kind.machine: summary] }
+            if configuration.machine == .bike { engine.indoorBikeSummary = summary }
+            else { engine.rogueMachineSummaries = [configuration.machine: summary] }
         }
         engine.echoPowerSamples = power.samples.isEmpty ? nil : power.samples
         phase = .finished
@@ -209,7 +223,7 @@ final class GameRunner: ObservableObject {
         recordedReading = reading.date
         recorder.record(reading)
         if let watts = reading.metrics.powerWatts {
-            power.record(watts: watts, machine: configuration.kind.machine, position: WorkoutPosition(block: 0, set: 0), at: reading.date)
+            power.record(watts: watts, machine: configuration.machine, position: WorkoutPosition(block: 0, set: 0), at: reading.date)
         }
     }
 

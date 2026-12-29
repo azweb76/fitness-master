@@ -2,20 +2,22 @@ import Foundation
 
 /// The games you play with your effort on an Echo Bike, Echo Rower or Echo Ski.
 enum GameKind: String, Codable, CaseIterable, Hashable, Identifiable, Sendable {
-    case gapJumper, hillClimb, rocketLaunch, zombieChase, longship, slalom
+    case expedition, gapJumper, hillClimb, rocketLaunch, zombieChase, longship, slalom
 
     var id: Self { self }
 
-    var machine: RogueEchoMachine {
+    /// The machine a game is made for. Nil when it plays on all three.
+    var machine: RogueEchoMachine? {
         switch self {
+        case .expedition: nil
         case .gapJumper, .hillClimb, .rocketLaunch, .zombieChase: .bike
         case .longship: .rower
         case .slalom: .ski
         }
     }
 
-    /// The hill climb and the longship race are timed over a distance, so a lower result is better.
-    var isRace: Bool { self == .hillClimb || self == .longship }
+    /// These are timed over a distance, so a lower result is better.
+    var isRace: Bool { self == .expedition || self == .hillClimb || self == .longship }
 }
 
 struct GameConfiguration: Codable, Hashable, Sendable {
@@ -28,6 +30,12 @@ struct GameConfiguration: Codable, Hashable, Sendable {
     var steadyWatts: Int
     /// The same seed always builds the same course.
     var seed: UInt64
+    /// The expedition's level, from 1. Other games have no levels.
+    var level: Int?
+    /// The machine picked for a game that plays on all three.
+    var chosenMachine: RogueEchoMachine?
+
+    var machine: RogueEchoMachine { kind.machine ?? chosenMachine ?? .bike }
 
     static func defaultSteadyWatts(for machine: RogueEchoMachine) -> Int {
         switch machine {
@@ -93,6 +101,7 @@ extension PowerGame {
 enum GameFactory {
     static func make(_ configuration: GameConfiguration) -> any PowerGame {
         switch configuration.kind {
+        case .expedition: ExpeditionGame(configuration: configuration)
         case .gapJumper: GapJumperGame(configuration: configuration)
         case .hillClimb: HillClimbGame(configuration: configuration)
         case .rocketLaunch: RocketLaunchGame(configuration: configuration)

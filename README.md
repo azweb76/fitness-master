@@ -58,7 +58,7 @@ Build with Xcode 27.3 or later. Test the custom tools in a development build or 
 
 ## Games
 
-Train > Games has six games driven by the Echo machine's Bluetooth monitor: gap jumper, hill climb, rocket launch and zombie chase (bike), a longship race (rower) and a downhill slalom (ski). The rules are pure Swift in `Core/Games` and take watts from any source; the art is drawn with `Canvas` in `ArizonaFit/Games/Scenes`, a function of the game's state alone. Results, saved hill courses and ghosts stay on the device in `games.json`. Development builds have a "Practice without a machine" button with a watts slider, which also works in the simulator.
+Train > Games has seven games driven by the Echo machine's Bluetooth monitor. Expedition plays on all three machines: a map of ten levels, each a longer course through its own landscape, with sprints, lanterns and chases to win (courses in `Core/Games/ExpeditionLevels.swift`, art in `ArizonaFit/Games/Expedition`). The other six are gap jumper, hill climb, rocket launch and zombie chase (bike), a longship race (rower) and a downhill slalom (ski). The rules are pure Swift in `Core/Games` and take watts from any source; the art is drawn with `Canvas` in `ArizonaFit/Games/Scenes`, a function of the game's state alone. Results, saved hill courses and ghosts stay on the device in `games.json`. Development builds have a "Practice without a machine" button with a watts slider, which also works in the simulator.
 
 ## Docs
 

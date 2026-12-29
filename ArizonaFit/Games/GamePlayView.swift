@@ -107,16 +107,19 @@ struct GamePlayView: View {
         case .finished:
             GameResultPanel(runner: runner, isBest: isBest, best: store.book.best(for: runner.configuration), saved: saved,
                             retrySave: { Task { await saveWorkout() } },
-                            playAgain: {
-                                saved = nil
-                                isBest = false
-                                runner.playAgain(ghost: store.book.course(matching: runner.configuration)?.ghost)
-                                startHeartRate()
-                            }, close: onClose)
+                            playAgain: { again { runner.playAgain(ghost: store.book.course(matching: runner.configuration)?.ghost) } },
+                            playNext: { again { runner.playNextLevel() } }, close: onClose)
         }
     }
 
     // MARK: Results
+
+    private func again(_ start: () -> Void) {
+        saved = nil
+        isBest = false
+        start()
+        startHeartRate()
+    }
 
     private func startHeartRate() {
         guard training.allowsOwnerServices, app.activeWorkout == nil, !app.heartRate.isRunning else { return }
@@ -188,9 +191,9 @@ private struct GameStartPanel: View {
         VStack {
             Spacer()
             GamePanel {
-                Text(runner.configuration.kind.title).font(.title.weight(.bold))
+                Text(runner.configuration.title).font(.title.weight(.bold))
                 if runner.isReceiving {
-                    Text(runner.configuration.kind.startPrompt).font(.title2)
+                    Text(runner.configuration.machine.startPrompt).font(.title2)
                 } else {
                     MonitorStatus(monitor: monitor, connect: connect)
                 }
@@ -253,12 +256,14 @@ private struct GameResultPanel: View {
     let saved: WorkoutSaveResult?
     let retrySave: () -> Void
     let playAgain: () -> Void
+    let playNext: () -> Void
     let close: () -> Void
 
     var body: some View {
         let game = runner.frame.game, kind = runner.configuration.kind
         GamePanel {
             Text(headline(game)).font(.title.weight(.bold))
+            if let trip = game as? ExpeditionGame, trip.result != nil { TripStars(trip: trip) }
             if let result = game.result {
                 Text(kind.describe(result))
                     .font(.system(size: 46, weight: .heavy, design: .rounded))
@@ -283,9 +288,16 @@ private struct GameResultPanel: View {
             case .noSets, nil:
                 EmptyView()
             }
-            Button(action: playAgain) { Text(kind == .hillClimb ? "Ride it again" : "Play again").font(.headline).frame(maxWidth: .infinity) }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+            if let next = runner.nextLevel {
+                Button(action: playNext) { Text("Next: \(next.title)").font(.headline).frame(maxWidth: .infinity) }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                Button("Play again", action: playAgain)
+            } else {
+                Button(action: playAgain) { Text(kind == .hillClimb ? "Ride it again" : "Play again").font(.headline).frame(maxWidth: .infinity) }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+            }
             Button("Done", action: close)
         }
     }
@@ -301,6 +313,7 @@ private struct GameResultPanel: View {
     private func headline(_ game: any PowerGame) -> LocalizedStringKey {
         guard game.isOver else { return "Game ended" }
         switch game {
+        case is ExpeditionGame: return "Level complete!"
         case let game as GapJumperGame: return game.lives > 0 ? "You made it across town" : "Out of lives"
         case is HillClimbGame: return "Summit!"
         case let game as RocketLaunchGame: return game.fuel > 0 ? "Mission complete" : "Out of fuel"
@@ -310,6 +323,24 @@ private struct GameResultPanel: View {
         case is SlalomGame: return "Bottom of the run"
         default: return "Game ended"
         }
+    }
+}
+
+/// The stars this trip earned, and its relics.
+private struct TripStars: View {
+    let trip: ExpeditionGame
+
+    var body: some View {
+        HStack(spacing: DesignTokens.spaceSM) {
+            ForEach(ExpeditionGame.Star.allCases, id: \.self) { star in
+                Image(systemName: trip.stars.contains(star) ? "star.fill" : "star")
+                    .font(.largeTitle)
+                    .foregroundStyle(trip.stars.contains(star) ? Color.yellow : .secondary)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(trip.stars.count) of 3 stars")
+        Text("\(trip.relics) of \(trip.challenges.count) relics").font(.headline)
     }
 }
 

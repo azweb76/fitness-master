@@ -138,6 +138,7 @@ final class PowerGamesTests: XCTestCase {
         XCTAssertGreaterThan(HillClimbGame.speed(effort: 0.6, grade: 0.15), 0.5, "a tired rider still gets over a kicker")
         XCTAssertGreaterThan(HillClimbGame.effort(grade: 0.12), HillClimbGame.effort(grade: 0.04))
         XCTAssertGreaterThan(HillClimbGame.speed(effort: 0, grade: -0.05), 3)
+        XCTAssertEqual(HillClimbGame.speed(effort: 20, grade: 0), 15, "a sprint far above a low steady power")
     }
 
     func testGhostRidesTheSameCourse() {

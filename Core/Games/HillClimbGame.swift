@@ -10,8 +10,6 @@ struct HillCourse: Hashable, Sendable {
     let heights: [Double]
 
     init(seed: UInt64, length: Double) {
-        self.seed = seed
-        self.length = length
         var random = GameRandom(seed: seed)
         // Knots of the slope: (distance, grade). The road blends from one to the next.
         var knots: [(x: Double, grade: Double)] = [(0, 0), (50, 0)]
@@ -40,8 +38,14 @@ struct HillCourse: Hashable, Sendable {
         // The last pull up to the summit.
         let finale = max(length - 70, (knots.last?.x ?? 0) + 5)
         knots += [(finale, 0.09), (length - 12, 0.09), (length, 0), (length + 400, 0)]
-        knots.sort { $0.x < $1.x }
+        self.init(seed: seed, length: length, knots: knots)
+    }
 
+    /// A road through knots of (distance, grade), blending from one to the next.
+    init(seed: UInt64, length: Double, knots: [(x: Double, grade: Double)]) {
+        self.seed = seed
+        self.length = length
+        let knots = knots.sorted { $0.x < $1.x }
         let count = Int((length + 300) / Self.spacing) + 1
         var grades: [Double] = [], heights: [Double] = []
         var height = 0.0, knot = 0
@@ -123,7 +127,7 @@ struct HillClimbGame: PowerGame {
         let slowest = grade < -0.02 ? 3 + 30 * -grade
             : effort >= 0.5 ? 0.7 + 1.5 * (effort - 0.5)
             : grade > 0.02 ? -min(2.5, grade * 25) : 0
-        return goal.clamped(to: slowest...15)
+        return min(max(goal, slowest), 15)
     }
 
     mutating func step(_ dt: TimeInterval, input: GameInput) {
