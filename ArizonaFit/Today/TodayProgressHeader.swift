@@ -54,13 +54,17 @@ struct TodayGoalTile<Detail: View>: View {
     var innerProgress: Double? = nil
     var progressColor: Color? = nil
     var innerProgressColor: Color? = nil
+    /// Where you should be by now, as a dot on the ring (0 to 1); nil for no dot.
+    var marker: Double? = nil
+    /// What VoiceOver says for the dot, since the ring itself is hidden from it.
+    var markerLabel: String? = nil
     @ViewBuilder let detail: Detail
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
             HStack(spacing: DesignTokens.spaceXS) {
                 GoalRing(progress: progress, innerProgress: innerProgress,
-                         progressColor: progressColor, innerProgressColor: innerProgressColor)
+                         progressColor: progressColor, innerProgressColor: innerProgressColor, marker: marker)
                     .frame(width: ringSize, height: ringSize)
                     .accessibilityHidden(true)
                 Text(title)
@@ -71,6 +75,29 @@ struct TodayGoalTile<Detail: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+        .modifier(OptionalAccessibilityValue(value: markerLabel))
+    }
+}
+
+private struct OptionalAccessibilityValue: ViewModifier {
+    let value: String?
+
+    func body(content: Content) -> some View {
+        if let value {
+            content.accessibilityValue(Text(value))
+        } else {
+            content
+        }
+    }
+}
+
+/// Where a ring's marker dot sits: on the ring's center line, clockwise from the top.
+enum RingMarker {
+    static func point(fraction: Double, in size: CGSize) -> CGPoint {
+        let clamped = fraction.isFinite ? min(max(fraction, 0), 1) : 0
+        let radius = min(size.width, size.height) / 2
+        let angle = clamped * 2 * Double.pi - Double.pi / 2
+        return CGPoint(x: size.width / 2 + radius * cos(angle), y: size.height / 2 + radius * sin(angle))
     }
 }
 
@@ -79,6 +106,10 @@ private struct GoalRing: View {
     let innerProgress: Double?
     let progressColor: Color?
     let innerProgressColor: Color?
+    let marker: Double?
+
+    /// Wider than the ring's line so it shows over the filled arc and the empty track alike.
+    private let markerSize: CGFloat = 8
 
     var body: some View {
         ZStack {
@@ -102,6 +133,15 @@ private struct GoalRing: View {
                     .stroke(progressColor ?? (progress >= 1 ? DesignTokens.complete : DesignTokens.accent),
                             style: StrokeStyle(lineWidth: 4, lineCap: .round))
                     .rotationEffect(.degrees(-90))
+            }
+            if let marker {
+                GeometryReader { proxy in
+                    Circle()
+                        .fill(Color.primary)
+                        .overlay(Circle().stroke(DesignTokens.secondaryGroupedBackground, lineWidth: 1.5))
+                        .frame(width: markerSize, height: markerSize)
+                        .position(RingMarker.point(fraction: marker, in: proxy.size))
+                }
             }
         }
     }

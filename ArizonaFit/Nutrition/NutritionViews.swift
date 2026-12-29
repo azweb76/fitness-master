@@ -30,18 +30,17 @@ struct TodayHydrationProgress: View {
         let expected = readsWater ? hours?.expectedProgressToday(at: now, calendar: calendar) : nil
         let total = readsWater ? snapshot?.total(.water, day: today) : nil
         let units = training.profile.units
+        let expectedLabel = expected.map {
+            String(localized: "Expected \($0.formatted(.percent.precision(.fractionLength(0)))) by now")
+        }
         return TodayGoalTile(title: compact ? "Water" : "Water today",
                              progress: goal > 0 ? total.map { $0 / Double(goal) } : nil,
-                             innerProgress: expected, progressColor: .blue) {
+                             progressColor: .blue, marker: expected, markerLabel: expectedLabel) {
             Text(NutritionText.water(total, units: units))
                 .font(.subheadline.weight(.semibold))
                 .monospacedDigit()
             if readsWater, goal > 0 {
                 Text("Daily goal \(NutritionText.water(Double(goal), units: units))")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            if let expected {
-                Text("Expected \(expected.formatted(.percent.precision(.fractionLength(0)))) by now")
                     .font(.caption).foregroundStyle(.secondary)
             }
             if health.nutritionReads.contains(.caffeine) {
