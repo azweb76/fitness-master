@@ -35,6 +35,11 @@ struct GamePlayView: View {
                 Spacer()
             }
             panel
+            #if DEBUG
+            if runner.phase == .playing {
+                PracticeSlider(runner: runner).frame(maxHeight: .infinity, alignment: .bottom)
+            }
+            #endif
         }
         .overlay(alignment: .topTrailing) { cornerButton.padding(DesignTokens.spaceSM) }
         .background(.black)
@@ -193,9 +198,6 @@ private struct GameStartPanel: View {
                 Button("Practice without a machine") { runner.practiceWatts = 150 }.font(.footnote)
                 #endif
             }
-            #if DEBUG
-            PracticeSlider(runner: runner)
-            #endif
         }
     }
 }

@@ -18,7 +18,7 @@ struct ZombieChaseScene {
             Tone.along([Tone(0x070B1F), Tone(0x142850), Tone(0x3E6FB0)], dawn), Tone.along([Tone(0x10203F), Tone(0x4A4580), Tone(0x9FB6DA)], dawn),
             Tone.along([Tone(0x1D3A54), Tone(0xB0607A), Tone(0xFFB27A)], dawn), Tone.along([Tone(0x2F5B60), Tone(0xF29070), Tone(0xFFE0A0)], dawn)])
         GameArt.stars(context, size, bottom: ground, time: time, opacity: 0.9 * (1 - dawn))
-        let moon = p(size.width * 0.3, size.height * (0.33 + 0.3 * night)), moonRadius = min(size.width, size.height) * 0.12
+        let moon = p(size.width * 0.3, size.height * (0.37 + 0.26 * night)), moonRadius = min(size.width, size.height) * 0.12
         let moonlight = 1 - dawn * 0.9
         GameArt.glow(context, moon, moonRadius * 3.4, Tone(0xCFE8D8), 0.5 * moonlight)
         GameArt.disc(context, moon, moonRadius, Tone(0xF3F1D8).color(moonlight))

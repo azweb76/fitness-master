@@ -33,13 +33,17 @@ struct GameHUD: View {
                 }
             }
         }
+        // Full width before a game starts too, so the shading behind the numbers reaches both edges.
+        .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(.white)
         .shadow(color: .black.opacity(0.45), radius: 3, y: 1)
         .padding(.horizontal, DesignTokens.spaceMD)
         .padding(.top, DesignTokens.spaceXS)
         .padding(.bottom, DesignTokens.spaceXL)
         .background(alignment: .top) {
-            LinearGradient(colors: [.black.opacity(0.5), .black.opacity(0)], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+            // Stays dark behind every number, so white text reads over snow, sunsets and the moon.
+            LinearGradient(stops: [.init(color: .black.opacity(0.55), location: 0), .init(color: .black.opacity(0.42), location: 0.8),
+                                   .init(color: .black.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
         }
         .accessibilityElement(children: .combine)
     }
@@ -145,18 +149,18 @@ private struct PowerBar: View {
                 let width = proxy.size.width
                 let goal = width * min(target / limit, 1)
                 ZStack(alignment: .leading) {
-                    Capsule().fill(.black.opacity(0.35))
+                    Capsule().fill(.black.opacity(0.35)).frame(height: 12)
                     if let tolerance {
                         Capsule().fill(.white.opacity(0.35))
-                            .frame(width: width * 2 * tolerance / limit)
+                            .frame(width: width * 2 * tolerance / limit, height: 12)
                             .offset(x: max(goal - width * tolerance / limit, 0))
                     }
                     Capsule().fill(isOnTarget ? Color.green : .orange)
-                        .frame(width: max(width * min(watts / limit, 1), 0))
+                        .frame(width: max(width * min(watts / limit, 1), 0), height: 12)
                     Rectangle().fill(.white).frame(width: 3, height: 20).offset(x: min(goal, width - 3))
                 }
             }
-            .frame(height: 12)
+            .frame(height: 20)
             Text("Target \(Int(target.rounded())) W").font(.subheadline.weight(.bold)).monospacedDigit()
         }
     }

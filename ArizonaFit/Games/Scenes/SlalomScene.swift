@@ -91,18 +91,21 @@ struct SlalomScene {
             context.fill(GameArt.polygon([project(side * 9.6, far, 0), project(side * 9.6, near, 0), project(side * 60, near, 0), project(side * 60, far, 0)]),
                          with: .linearGradient(Gradient(colors: [Tone(0xC9E0F4).color(0.6), Tone(0xBAD5EE).color(0.8)]), startPoint: project(0, far, 0), endPoint: project(0, near, 0)))
         }
+        // The ridges share one color, so they are one shape: much cheaper than 17 tall ones.
+        var ridges = Path()
         for index in -8...8 {
             let x = Double(index) * 1.15
-            context.fill(GameArt.polygon([project(x - 0.05, far, 0), project(x + 0.05, far, 0), project(x + 0.05, near, 0), project(x - 0.05, near, 0)]), with: .color(Tone(0x9CC3E6).color(0.32)))
+            ridges.addPath(GameArt.polygon([project(x - 0.05, far, 0), project(x + 0.05, far, 0), project(x + 0.05, near, 0), project(x - 0.05, near, 0)]))
         }
+        context.fill(ridges, with: .color(Tone(0x9CC3E6).color(0.32)))
         let spacing = 5.0
         let first = Int((eye / spacing).rounded(.up))
-        for index in first..<(first + 22) {
+        for index in first..<(first + 16) {
             let z = Double(index) * spacing - eye
             guard z > near else { continue }
             let wobble = GameArt.noise(index, 12) * 3 - 1.5
             context.fill(GameArt.polygon([project(-9.6, z + 0.9, 0), project(wobble, z + 1.3, 0), project(9.6, z + 0.9, 0), project(9.6, z, 0), project(wobble, z + 0.4, 0), project(-9.6, z, 0)]),
-                         with: .color((index % 2 == 0 ? Tone(0xA9CBEA) : Tone(0xFFFFFF)).color(0.4 * (1 - z / 115))))
+                         with: .color((index % 2 == 0 ? Tone(0xA9CBEA) : Tone(0xFFFFFF)).color(0.4 * (1 - z / 82))))
         }
         // Sparkles in the snow.
         for index in Int(eye / 1.7)...Int((eye + 45) / 1.7) {
@@ -117,6 +120,18 @@ struct SlalomScene {
     private func pine(_ context: GraphicsContext, at foot: CGPoint, height: Double, haze: Double, salt: Int) {
         let p = GameArt.point
         let light = Tone(0x3F8A6B).mixed(with: Tone(0xBBD9EE), haze * 0.8), dark = Tone(0x1C4F49).mixed(with: Tone(0xA9CBE4), haze * 0.8)
+        // Far trees are a few points tall: two flat shapes look the same and keep the frame rate up.
+        if height < 34 {
+            var boughs = Path(), snow = Path()
+            for tier in 0..<3 {
+                let half = height * (0.27 - 0.07 * Double(tier)), y = foot.y - height * (0.08 + 0.27 * Double(tier)), top = y - height * 0.38
+                boughs.addPath(GameArt.polygon([p(foot.x, top), p(foot.x + half, y), p(foot.x - half, y)]))
+                snow.addPath(GameArt.polygon([p(foot.x, top), p(foot.x + half * 0.8, y - height * 0.03), p(foot.x - half * 0.3, y - height * 0.09)]))
+            }
+            context.fill(boughs, with: .color(dark.mixed(with: light, 0.4).color))
+            context.fill(snow, with: .color(.white.opacity(0.8 - 0.3 * haze)))
+            return
+        }
         context.fill(GameArt.ellipse(p(foot.x + height * 0.12, foot.y), height * 0.62, height * 0.09), with: .color(Tone(0x6D9CC8).color(0.4 * (1 - haze))))
         context.fill(Path(CGRect(x: foot.x - height * 0.03, y: foot.y - height * 0.14, width: height * 0.06, height: height * 0.14)), with: .color(Tone(0x5B4033).mixed(with: Tone(0xBBD9EE), haze).color))
         for tier in 0..<4 {
