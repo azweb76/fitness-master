@@ -15,7 +15,7 @@ struct RocketLaunchGame: PowerGame {
     /// Seconds of flight visible ahead of the rocket.
     static let lookAhead: TimeInterval = 7
     /// How far from a ring's centre still counts, in effort.
-    static let tolerance = 0.17
+    static let tolerance = 0.2
     static let tankSeconds = 45.0
 
     let configuration: GameConfiguration
@@ -86,7 +86,7 @@ struct RocketLaunchGame: PowerGame {
                 rings[index].state = .caught(at: elapsed)
                 ringsCaught += 1
                 combo += 1
-                fuel = min(fuel + 0.13, 1)
+                fuel = min(fuel + 0.15, 1)
                 altitudeKilometers += 2 * Double(min(combo, 5))
                 boostedAt = elapsed
                 events.append(.collected)

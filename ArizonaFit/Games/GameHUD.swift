@@ -58,6 +58,7 @@ struct GameHUD: View {
             case let game as GapJumperGame:
                 Hearts(count: game.lives, of: GapJumperGame.startingLives)
                 stat("Points", "\(game.points)")
+                stat("Edge", "\(Int(game.distanceToEdge.rounded())) m")
                 stat("Left", ActiveWorkoutView.clock(max(game.timeLimit - game.elapsed, 0)))
             case let game as HillClimbGame:
                 stat("Slope", "\(Int((game.grade * 100).rounded()))%")

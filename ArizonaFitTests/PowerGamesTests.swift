@@ -71,6 +71,29 @@ final class PowerGamesTests: XCTestCase {
         XCTAssertEqual(filter.watts, 0)
     }
 
+    /// A real rider takes time to speed up, and the monitor reports once a second, about a second late.
+    func testEveryGameIsFairWithMonitorLag() {
+        for kind in GameKind.allCases {
+            for seed in UInt64(1)...8 {
+                var game = GameFactory.make(configuration(kind, minutes: 5, seed: seed))
+                var filter = PowerFilter(), legs = 0.0, history: [Double] = [], shown = 0.0, events: [GameEvent] = []
+                while !game.isOver, game.elapsed < 1_200 {
+                    let wanted = min(game.targetWatts * 1.05, 330)
+                    legs += min(max((wanted - legs) * 1.5, -60), 60) / 30
+                    history.append(legs)
+                    if history.count % 30 == 0 { shown = history[max(history.count - 25, 0)] }
+                    filter.step(1.0 / 30, latest: shown, age: 0.5)
+                    game.advance(1.0 / 30, input: GameInput(watts: filter.watts, strokeRate: 27))
+                    events += game.takeEvents()
+                }
+                let missed = events.filter { $0 == .missed }.count, collected = events.filter { $0 == .collected }.count
+                XCTAssertFalse(events.contains(.lostLife), "\(kind) \(seed)")
+                XCTAssertLessThanOrEqual(missed * 6, collected, "\(kind) \(seed)")
+                XCTAssertNotNil(game.result)
+            }
+        }
+    }
+
     // MARK: Gap jumper
 
     func testGapJumperNeedsTheSpeedItAsksFor() {
