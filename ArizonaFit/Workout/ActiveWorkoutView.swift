@@ -719,21 +719,22 @@ struct ActiveWorkoutView: View {
             scrollsIfTall {
                 VStack(spacing: DesignTokens.spaceXS) {
                     if let left = engine.capRemainingSeconds(at: now) {
-                        IntervalClock(seconds: left, caption: "left in the AMRAP")
+                        IntervalClock(seconds: left, caption: "left in the AMRAP", isCompact: true)
                     }
                     ExerciseHeader(exercise: exercise, name: exerciseName(block.exerciseID), section: block.section,
                                    setNumber: position.set + 1, setCount: block.sets.count,
                                    progressText: engine.intervalProgress.map(Self.progressText) ?? stationProgress(position),
                                    station: block.label, isCompact: true)
-                    targetDisplay(planned.target)
-                    if let note = supersetNote(position) {
+                    targetDisplay(planned.target, isCompact: true)
+                    // The bar below already names what comes next in an AMRAP.
+                    if engine.plan.interval?.format != .amrap, let note = supersetNote(position) {
                         Label(note, systemImage: "arrow.triangle.2.circlepath")
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(DesignTokens.accent)
                     }
                     if engine.activeRepTempoPosition == position {
                         RepTempoControls(position: position, targetReps: planned.target.prescribedReps, canStart: !engine.isPaused,
-                                         tempo: $repTempo, playCue: PhoneRepTempoCue.play)
+                                         isCompact: true, tempo: $repTempo, playCue: PhoneRepTempoCue.play)
                     }
                     if let score = liveWorkoutScore, let value = score.displayValue(at: now) {
                         HStack(spacing: DesignTokens.spaceXS) {
@@ -943,7 +944,7 @@ struct ActiveWorkoutView: View {
         let exercise = library.exercise(id: block.exerciseID)
         return VStack(spacing: spacing) {
             if let left = engine.capRemainingSeconds(at: now) {
-                IntervalClock(seconds: left, caption: "left in the AMRAP")
+                IntervalClock(seconds: left, caption: "left in the AMRAP", isCompact: isTight)
             }
             ExerciseHeader(exercise: exercise, name: exerciseName(block.exerciseID), section: block.section,
                            setNumber: position.set + 1, setCount: block.sets.count,
@@ -954,7 +955,7 @@ struct ActiveWorkoutView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(DesignTokens.accent)
             }
-            targetDisplay(planned.target)
+            targetDisplay(planned.target, isCompact: isTight && engine.capRemainingSeconds(at: now) != nil)
             if canAddTime { addTimeMenu.buttonStyle(.bordered) }
             if engine.activeRepTempoPosition == position {
                 RepTempoControls(position: position, targetReps: planned.target.prescribedReps, canStart: !engine.isPaused,
@@ -971,12 +972,17 @@ struct ActiveWorkoutView: View {
     }
 
     @ViewBuilder
-    private func targetDisplay(_ target: SetTarget) -> some View {
+    private func targetDisplay(_ target: SetTarget, isCompact: Bool = false) -> some View {
         VStack(spacing: DesignTokens.spaceXXS) {
             switch target {
             case .reps(let count):
-                BigNumber(text: "\(count)")
-                Text("reps").font(.title3).foregroundStyle(.secondary)
+                // On one line where height is short.
+                let layout = isCompact ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: DesignTokens.spaceXS))
+                    : AnyLayout(VStackLayout(spacing: DesignTokens.spaceXXS))
+                layout {
+                    BigNumber(text: "\(count)")
+                    Text("reps").font(.title3).foregroundStyle(.secondary)
+                }
             case .maxReps:
                 BigNumber(text: "Max")
                 Text("as many good reps as you can").font(.title3).foregroundStyle(.secondary)
@@ -1620,11 +1626,15 @@ struct ExerciseHeader: View {
 struct IntervalClock: View {
     let seconds: TimeInterval
     let caption: LocalizedStringKey
+    /// On one line, for where height is short.
+    var isCompact = false
 
     var body: some View {
-        VStack(spacing: 0) {
+        let layout = isCompact ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: DesignTokens.spaceXS))
+            : AnyLayout(VStackLayout(spacing: 0))
+        layout {
             Text(ActiveWorkoutView.clock(seconds))
-                .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                .font(.system(isCompact ? .title2 : .largeTitle, design: .rounded).weight(.bold))
                 .monospacedDigit()
                 .foregroundStyle(seconds <= 10 ? DesignTokens.partial : DesignTokens.accent)
                 .contentTransition(.numericText())

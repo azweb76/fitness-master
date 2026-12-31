@@ -15,7 +15,7 @@ struct ExpeditionMapView: View {
         let height: CGFloat
     }
 
-    /// The map keeps its shape on an iPad, with sea on both sides.
+    /// The map keeps its shape on an iPad, with sea on both sides. On a phone it goes from edge to edge.
     private static let widest: CGFloat = 620
     private static let stopSize: CGFloat = 150
 
@@ -31,7 +31,9 @@ struct ExpeditionMapView: View {
         GeometryReader { proxy in
             // The first layout pass can have no height yet, and the starting position is only read once.
             if proxy.size.height > 0 {
-                map(in: proxy.size, tabBar: proxy.safeAreaInsets.bottom).ignoresSafeArea(edges: .bottom)
+                let sides = isShort ? proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing : 0
+                map(in: CGSize(width: proxy.size.width + sides, height: proxy.size.height), tabBar: proxy.safeAreaInsets.bottom)
+                    .ignoresSafeArea(edges: isShort ? [.horizontal, .bottom] : .bottom)
             }
         }
         .background(Tone(0x1FA6C4).color)
@@ -42,7 +44,7 @@ struct ExpeditionMapView: View {
 
     /// The map runs on behind the tab bar, with room to scroll its foot clear of it.
     private func map(in size: CGSize, tabBar: CGFloat) -> some View {
-        let width = min(size.width, Self.widest), openLevel = openLevel
+        let width = isShort ? size.width : min(size.width, Self.widest), openLevel = openLevel
         return ScrollViewReader { scroll in
             ZStack {
                 ScrollView {

@@ -5,12 +5,13 @@ struct RepTempoControls: View {
     let position: WorkoutPosition
     var targetReps: Int? = nil
     var canStart = true
+    var isCompact = false
     @Binding var tempo: RepTempo?
     let playCue: (RepTempo.Phase) -> Void
 
     var body: some View {
         if let tempo, tempo.position == position {
-            RepTempoDisplay(tempo: tempo, stop: { self.tempo = nil }, restart: canStart ? start : nil, playCue: playCue)
+            RepTempoDisplay(tempo: tempo, isCompact: isCompact, stop: { self.tempo = nil }, restart: canStart ? start : nil, playCue: playCue)
         } else {
             Button(action: start) { Label("Start pacing", systemImage: "metronome") }
                 .buttonStyle(.bordered)
@@ -26,6 +27,8 @@ struct RepTempoControls: View {
 
 struct RepTempoDisplay: View {
     let tempo: RepTempo
+    /// The phase and the button share a line, for where height is short.
+    var isCompact = false
     var stop: (() -> Void)? = nil
     var restart: (() -> Void)? = nil
     var playCue: ((RepTempo.Phase) -> Void)? = nil
@@ -44,20 +47,38 @@ struct RepTempoDisplay: View {
                         .buttonStyle(.bordered)
                 }
             } else {
-                VStack(spacing: 6) {
-                    if frame.phase == .lift || frame.phase == .lower {
-                        Text(frame.phase == .lift ? "Lift" : "Drop").font(.title2.bold())
-                        ProgressView(value: frame.progress).accessibilityHidden(true)
-                    }
-                    if let stop {
-                        Button("Stop pacing", systemImage: "stop.fill", action: stop)
-                            .buttonStyle(.bordered)
+                let isMoving = frame.phase == .lift || frame.phase == .lower
+                VStack(spacing: isCompact ? 3 : 6) {
+                    if isCompact {
+                        HStack(spacing: 16) {
+                            if isMoving { phaseName(frame.phase) }
+                            stopButton
+                        }
+                        if isMoving { ProgressView(value: frame.progress).accessibilityHidden(true) }
+                    } else {
+                        if isMoving {
+                            phaseName(frame.phase)
+                            ProgressView(value: frame.progress).accessibilityHidden(true)
+                        }
+                        stopButton
                     }
                 }
                 .frame(maxWidth: .infinity)
             }
         }
         .task(id: cuesEnabled ? tempo : nil) { if cuesEnabled { await cueBoundaries() } }
+    }
+
+    private func phaseName(_ phase: RepTempo.Phase) -> some View {
+        Text(phase == .lift ? "Lift" : "Drop").font(.title2.bold())
+    }
+
+    @ViewBuilder
+    private var stopButton: some View {
+        if let stop {
+            Button("Stop pacing", systemImage: "stop.fill", action: stop)
+                .buttonStyle(.bordered)
+        }
     }
 
     private func cueBoundaries() async {
