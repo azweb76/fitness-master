@@ -117,6 +117,8 @@ final class AppModel: ObservableObject {
     var resumedWorkout: WorkoutCheckpoint?
     var checkpointWriteID: UUID?
     var finishingCheckpointRequestID: UUID?
+    /// The game on screen. It saves itself when it ends.
+    var openGameID: UUID?
 
     private var canStartWorkout: Bool {
         !training.loadFailed && workoutRecovery == .none && activeWorkout == nil && benchmark == nil

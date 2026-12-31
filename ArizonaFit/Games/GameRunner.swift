@@ -205,17 +205,13 @@ final class GameRunner: ObservableObject {
     }
 
     private func finish() {
-        let now = Date()
-        // A game ended from the pause screen stopped when it was paused.
-        let end = engine.pausedAt ?? now
-        engine.resume(at: end)
-        engine.completeSet(SetResult(), at: end)
-        if let summary = recorder.summary {
-            if configuration.machine == .bike { engine.indoorBikeSummary = summary }
-            else { engine.rogueMachineSummaries = [configuration.machine: summary] }
-        }
-        engine.echoPowerSamples = power.samples.isEmpty ? nil : power.samples
+        engine = endedEngine ?? engine
         phase = .finished
+    }
+
+    /// The workout so far, as if the game ended now. Nil before the game starts.
+    var endedEngine: WorkoutEngine? {
+        engine.endingGame(at: Date(), on: configuration.machine, totals: recorder.summary, power: power.samples)
     }
 
     /// Records the machine's own numbers while the game runs, the same way a guided workout does.

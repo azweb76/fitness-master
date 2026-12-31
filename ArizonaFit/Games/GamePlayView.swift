@@ -16,9 +16,8 @@ struct GamePlayView: View {
     @State private var connecting = false
     @State private var isBest = false
     @State private var saved: WorkoutSaveResult?
-
-    /// Shorter games count for scores, not as workouts.
-    private static let shortestWorkout = 60
+    /// The workout behind the game just finished.
+    @State private var workout: WorkoutCheckpoint?
 
     init(session: GameSession, pairing: RogueEchoPairing, store: GameStore, onClose: @escaping () -> Void) {
         self.store = store
@@ -56,7 +55,12 @@ struct GamePlayView: View {
             startHeartRate()
         }
         .onDisappear {
+            runner.pause()
+            keepOpenGame()
             runner.close()
+            app.openGameID = nil
+            // A game left unfinished counts as far as it got.
+            Task { await app.saveInterruptedGames() }
             UIApplication.shared.isIdleTimerDisabled = false
             if app.activeWorkout == nil { app.heartRate.stop() }
         }
@@ -66,12 +70,21 @@ struct GamePlayView: View {
             case .inactive: runner.pause()
             case .background:
                 runner.pause()
+                keepOpenGame()
                 runner.monitor.disconnect()
             @unknown default: break
             }
         }
         .onChange(of: runner.phase) { _, phase in
-            if phase == .finished { finish() }
+            switch phase {
+            case .paused: keepOpenGame()
+            case .finished: finish()
+            case .ready, .countdown, .playing: break
+            }
+        }
+        .task(id: runner.phase == .playing) {
+            guard runner.phase == .playing else { return }
+            while (try? await Task.sleep(for: .seconds(30))) != nil { keepOpenGame(inBackground: true) }
         }
     }
 
@@ -107,7 +120,7 @@ struct GamePlayView: View {
             GamePausePanel(runner: runner, monitor: runner.monitor, connect: { connecting = true })
         case .finished:
             GameResultPanel(runner: runner, isBest: isBest, best: store.book.best(for: runner.configuration), saved: saved,
-                            retrySave: { Task { await saveWorkout() } },
+                            retrySave: { if let workout { save(workout) } },
                             playAgain: { again { runner.playAgain(ghost: store.book.course(matching: runner.configuration)?.ghost) } },
                             playNext: playNextLevel, close: onClose)
         }
@@ -117,6 +130,7 @@ struct GamePlayView: View {
 
     private func again(_ start: () -> Void) {
         saved = nil
+        workout = nil
         isBest = false
         start()
         startHeartRate()
@@ -138,12 +152,24 @@ struct GamePlayView: View {
     private func finish() {
         guard !runner.isPractice else { return }
         isBest = store.record(runner.frame.game)
-        Task { await saveWorkout() }
+        let workout = app.gameWorkout(runner.engine, id: runner.workoutID)
+        self.workout = workout
+        if app.activeWorkout == nil { app.heartRate.stop() }
+        if let workout { save(workout) }
     }
 
-    private func saveWorkout() async {
-        guard let summary = runner.engine.summary, summary.activeSeconds >= Self.shortestWorkout else { return }
-        saved = await app.saveGameWorkout(runner.engine, id: runner.workoutID)
+    private func save(_ workout: WorkoutCheckpoint) {
+        Task {
+            let result = await app.saveGameWorkout(workout)
+            // The next game can start before this one is saved.
+            if runner.workoutID == workout.request.id { saved = result }
+        }
+    }
+
+    private func keepOpenGame(inBackground: Bool = false) {
+        guard !runner.isPractice, runner.phase != .finished, let engine = runner.endedEngine,
+              let game = app.gameWorkout(engine, id: runner.workoutID) else { return }
+        app.keepOpenGame(game, inBackground: inBackground)
     }
 }
 

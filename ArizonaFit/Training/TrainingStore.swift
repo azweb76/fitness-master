@@ -22,6 +22,8 @@ final class TrainingStore: ObservableObject {
     var workoutCheckpointFile: JSONFileStore<WorkoutCheckpoint> {
         JSONFileStore(url: file.url.appendingPathExtension("active"))
     }
+    /// Games not yet in workout history.
+    var gameWorkoutsFolder: URL { file.url.appendingPathExtension("games") }
 
     private let ownerFile: JSONFileStore<TrainingData>
     private let savedPlansOnly: Bool
@@ -1138,7 +1140,7 @@ extension JSONFileStore where Value == TrainingData {
     }
 
     func clearAuxiliaryFiles() throws {
-        for fileURL in backups + ["active", "damaged"].map({ url.appendingPathExtension($0) }) {
+        for fileURL in backups + ["active", "damaged", "games"].map({ url.appendingPathExtension($0) }) {
             try Self(url: fileURL).delete()
         }
     }

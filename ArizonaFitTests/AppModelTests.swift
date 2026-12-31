@@ -625,6 +625,56 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(saved.echoTrace, EchoWorkoutTrace(power: [beforePause, afterPause], heartRate: heartRate))
     }
 
+    private func game(lasting seconds: TimeInterval, watts: Int = 140, from start: Date) throws -> WorkoutEngine {
+        var engine = WorkoutEngine(plan: WorkoutPlan(title: "Level 1", blocks: [
+            PlannedBlock(RogueEchoMachine.bike.exerciseID, sets: [PlannedSet(.maxDuration)]),
+        ]))
+        engine.start(at: start)
+        return try XCTUnwrap(engine.endingGame(at: start + seconds, on: .bike,
+                                               totals: FitnessMachineSummary(peakPowerWatts: watts), power: []))
+    }
+
+    func testShortGameIsSavedAsOneWorkout() async throws {
+        let start = Date(timeIntervalSince1970: 1_800_000_000), id = UUID()
+        let model = makeModel()
+        XCTAssertNil(model.gameWorkout(try game(lasting: 30, watts: 0, from: start), id: id))
+        let short = try XCTUnwrap(model.gameWorkout(try game(lasting: 12, from: start), id: id))
+        for _ in 1...2 {
+            guard case .saved = await model.saveGameWorkout(short) else { return XCTFail("Expected the game to save") }
+        }
+        await model.saveInterruptedGames()
+        let workouts = makeModel().training.data.workouts
+        XCTAssertEqual(workouts.map(\.id), [id])
+        XCTAssertEqual(workouts.first?.kind, .cardio)
+        XCTAssertEqual(workouts.first?.summary.activeSeconds, 12)
+        let left = await GameWorkoutFiles(folder: model.training.gameWorkoutsFolder).load()
+        XCTAssertTrue(left.isEmpty)
+    }
+
+    func testGameCutOffByTheAppClosingIsSavedOnce() async throws {
+        let start = Date(timeIntervalSince1970: 1_800_000_000), id = UUID()
+        let playing = makeModel()
+        let early = try XCTUnwrap(playing.gameWorkout(try game(lasting: 30, from: start), id: id))
+        playing.keepOpenGame(early, inBackground: true)
+        playing.keepOpenGame(try XCTUnwrap(playing.gameWorkout(try game(lasting: 50, from: start), id: id)), inBackground: false)
+        // The game is still on screen.
+        await playing.saveInterruptedGames()
+        XCTAssertTrue(playing.training.data.workouts.isEmpty)
+
+        let relaunched = makeModel()
+        await relaunched.saveInterruptedGames()
+        await relaunched.saveInterruptedGames()
+        XCTAssertEqual(relaunched.training.data.workouts.map(\.id), [id])
+        XCTAssertEqual(relaunched.training.data.workouts.first?.summary.activeSeconds, 50)
+
+        // A deleted game stays deleted.
+        relaunched.training.deleteWorkout(id: id)
+        relaunched.keepOpenGame(early, inBackground: false)
+        let last = makeModel()
+        await last.saveInterruptedGames()
+        XCTAssertTrue(last.training.data.workouts.isEmpty)
+    }
+
     func testFinishingRemainingExercisesFromSummaryAdvancesProgramOnce() async throws {
         let plan = WorkoutPlan(title: "Test", blocks: [
             .straightSets("push-up", count: 2, target: .reps(5), recovery: .none)

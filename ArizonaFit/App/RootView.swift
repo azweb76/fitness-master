@@ -172,7 +172,10 @@ struct RootView: View {
                 await app.refreshReminder()
             }
         }
-        .task(id: training.generation) { training.startXPDecayIfNeeded() }
+        .task(id: training.generation) {
+            training.startXPDecayIfNeeded()
+            await app.saveInterruptedGames()
+        }
         .onChange(of: training.data.hasCompletedOnboarding) { _, _ in training.startXPDecayIfNeeded() }
         .task { await SiriIndexing.indexExercises() }
         .onChange(of: intents.pending, initial: true) { _, request in

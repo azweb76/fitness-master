@@ -240,6 +240,63 @@ final class PowerGamesTests: XCTestCase {
         }
     }
 
+    // MARK: Workouts
+
+    private func startedGame(at start: Date) -> WorkoutEngine {
+        var engine = WorkoutEngine(plan: WorkoutPlan(title: "Level 1", blocks: [
+            PlannedBlock(RogueEchoMachine.bike.exerciseID, sets: [PlannedSet(.maxDuration)]),
+        ]))
+        engine.start(at: start)
+        return engine
+    }
+
+    func testEveryGamePlayedIsAWorkoutWhateverItsLength() throws {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let ridden = FitnessMachineSummary(distanceMeters: 12, peakPowerWatts: 140)
+        XCTAssertNil(WorkoutEngine(plan: startedGame(at: start).plan).endingGame(at: start, on: .bike, totals: ridden, power: []))
+        for machine in RogueEchoMachine.allCases {
+            for seconds in [2.0, 45, 59, 60, 7_200] {
+                let game = try XCTUnwrap(startedGame(at: start).endingGame(at: start + seconds, on: machine, totals: ridden, power: []))
+                XCTAssertTrue(game.isPlayedGame, "\(seconds) s")
+                XCTAssertEqual(game.summary?.activeSeconds, Int(seconds))
+                XCTAssertEqual(game.log.first?.result?.durationSeconds, Int(seconds))
+            }
+        }
+        let rowed = try XCTUnwrap(startedGame(at: start).endingGame(at: start + 30, on: .rower, totals: ridden, power: []))
+        XCTAssertEqual(rowed.rogueMachineSummaries, [.rower: ridden])
+        XCTAssertNil(rowed.indoorBikeSummary)
+    }
+
+    func testAGameNobodyRodeIsNotAWorkout() throws {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        for totals in [nil, FitnessMachineSummary(distanceMeters: 0, energyKilocalories: 0, peakPowerWatts: 0)] {
+            XCTAssertEqual(startedGame(at: start).endingGame(at: start + 90, on: .bike, totals: totals, power: [])?.isPlayedGame, false)
+        }
+        XCTAssertFalse(startedGame(at: start).isPlayedGame)
+    }
+
+    func testAPausedGameEndsWhereItWasPaused() throws {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let ridden = FitnessMachineSummary(peakPowerWatts: 140)
+        var engine = startedGame(at: start)
+        engine.pause(at: start + 20)
+        engine.resume(at: start + 50)
+        engine.pause(at: start + 70)
+        let ended = try XCTUnwrap(engine.endingGame(at: start + 3_600, on: .ski, totals: ridden, power: []))
+        XCTAssertEqual(ended.summary?.activeSeconds, 40)
+        XCTAssertEqual(ended.summary?.endedAt, start + 70)
+        XCTAssertEqual(ended.completedPauses, [DateInterval(start: start + 20, end: start + 50)])
+        // The open game carries on, and ending an ended game changes nothing.
+        XCTAssertFalse(engine.isFinished)
+        XCTAssertEqual(ended.endingGame(at: start + 9_000, on: .ski, totals: nil, power: []), ended)
+
+        let log = TrainingLog(workouts: [CompletedWorkout(kind: .cardio, title: "Level 1", summary: try XCTUnwrap(ended.summary), log: ended.log)])
+        XCTAssertEqual(log.history.count, 1)
+        XCTAssertEqual(log.minutes(on: start), 40.0 / 60, accuracy: 0.001)
+        XCTAssertEqual(log.workoutDays.count, 1)
+        XCTAssertEqual(log.streak(now: start + 100), 1)
+    }
+
     // MARK: Results
 
     func testBookKeepsBestResultsAndRecentCourses() throws {
