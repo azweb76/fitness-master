@@ -56,6 +56,10 @@ Build with Xcode 27.3 or later. Test the custom tools in a development build or 
 | 8 | Heat-smart cardio, spoken coach, historical walk and run routes, interval timers, sore-spot swaps, class-style HIIT, Zone 2 cardio — built; needs a first Xcode build and dogfood |
 | 10 | Echo machine games — rules tested; screens need a first Xcode build and dogfood |
 
+## Bike rides
+
+Train > Bike rides turns a smart trainer (such as a Tacx NEO) into a side-scrolling ride: interval climbs by watts, or Zone 2 by heart rate, on a road or a mountain bike trail of any length. The trail and scenery are generated, so every ride is new. The trainer acts out the hills and the Zwift Ride handlebar shifts gears. See [docs/bike-rides.md](docs/bike-rides.md) and [docs/bike-test.md](docs/bike-test.md).
+
 ## Games
 
 Train > Games has seven games driven by the Echo machine's Bluetooth monitor. Expedition uses all three machines: a map of 36 levels through twelve lands, from 500 m to 12 km, where each level is a longer course on the bike, the rower or the ski trainer, with sprints, lanterns and chases to win. Its four difficulties make every level one, two, three or four times as long, and each has its own progress (courses in `Core/Games/ExpeditionLevels.swift`, art in `ArizonaFit/Games/Expedition`). The other six are gap jumper, hill climb, rocket launch and zombie chase (bike), a longship race (rower) and a downhill slalom (ski). The rules are pure Swift in `Core/Games` and take watts from any source; the art is drawn with `Canvas` in `ArizonaFit/Games/Scenes`, a function of the game's state alone. Results, saved hill courses and ghosts stay on the device in `games.json`. Every game you ride, row or ski is saved as a cardio workout, whatever its length. A game cut short by the app closing is saved the next time it opens. Development builds have a "Practice without a machine" button with a watts slider, which also works in the simulator.

@@ -416,7 +416,7 @@ struct VolcanoArt: LandscapeArt {
         let p = GameArt.point, unit = view.unit, base = view.ground + view.sink(0.12) + unit * 0.4
         GameArt.fill(context, view.size, bottom: base, tones: [Tone(0x120A12), Tone(0x3A1218), Tone(0x8E2A1C), Tone(0xF07A2A)])
         // The cone grows as you climb toward it.
-        let near = 0.8 + 0.45 * view.game.progress, mouth = p(view.width * 0.63 - view.scroll(0.004), base - unit * 7.4 * near)
+        let near = 0.8 + 0.45 * view.progress, mouth = p(view.width * 0.63 - view.scroll(0.004), base - unit * 7.4 * near)
         plume(context, view, mouth: mouth)
         cone(context, view, mouth: mouth, base: base, scale: near)
         let ridge = GameArt.ridge(view.size, base: base, height: unit * 2.8, step: unit * 2.4, offset: view.scroll(0.1), salt: 1501, sharpness: 1)

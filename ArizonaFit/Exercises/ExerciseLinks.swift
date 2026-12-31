@@ -219,6 +219,7 @@ struct WorkoutLogDetailView: View {
 
     private func hasExerciseSummary(for machine: RogueEchoMachine, in stats: [String: CardioExerciseHistory]) -> Bool {
         stats[machine.exerciseID]?.machineSummary != nil || stats[machine.genericExerciseID]?.machineSummary != nil
+            || (machine == .bike && stats[WorkoutEngine.rideExerciseID]?.machineSummary != nil)
     }
 
     static func describe(_ set: LoggedSet, units: UnitSystem, workout: CompletedWorkout? = nil) -> String {

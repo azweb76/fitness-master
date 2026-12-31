@@ -170,7 +170,7 @@ private extension GameHUD {
 }
 
 /// Fills with your watts. The line is the target, and the bar turns green when you're there.
-private struct PowerBar: View {
+struct PowerBar: View {
     let watts: Double
     let target: Double
     let tolerance: Double?
@@ -237,7 +237,7 @@ private struct FuelGauge: View {
     }
 }
 
-private struct GameHeartRate: View {
+struct GameHeartRate: View {
     @ObservedObject var heartRate: LiveHeartRate
 
     var body: some View {

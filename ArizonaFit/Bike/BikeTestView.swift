@@ -62,7 +62,7 @@ struct BikeTestView: View {
 }
 
 /// How one device is doing, in a line.
-private struct DeviceStatus: View {
+struct DeviceStatus: View {
     let title: LocalizedStringKey
     let name: String?
     let isConnected: Bool

@@ -125,6 +125,11 @@ struct CardioExerciseHistory {
            !(exerciseIDs.contains(machine.exerciseID) && exerciseIDs.contains(machine.genericExerciseID)) {
             return machine == .bike ? workout.indoorBikeSummary : workout.rogueMachineSummaries?[machine]
         }
+        // A ride on a smart trainer. With an air bike in the same workout, the numbers are the air bike's.
+        if exerciseID == WorkoutEngine.rideExerciseID,
+           exerciseIDs.isDisjoint(with: [RogueEchoMachine.bike.exerciseID, RogueEchoMachine.bike.genericExerciseID]) {
+            return workout.indoorBikeSummary
+        }
         return nil
     }
 

@@ -184,7 +184,7 @@ private struct GameCanvas: View {
     }
 }
 
-private struct CircleButton: View {
+struct CircleButton: View {
     let title: LocalizedStringKey
     let symbol: String
     let action: () -> Void
@@ -203,7 +203,7 @@ private struct CircleButton: View {
 
 /// A dark glass card in the middle of the scene. When it's taller than the screen, as with the
 /// results on a phone held sideways, it scrolls instead of being cut off.
-private struct GamePanel<Content: View>: View {
+struct GamePanel<Content: View>: View {
     /// How wide the card gets on a phone held sideways.
     var widthSideways: CGFloat = 520
     @ViewBuilder let content: Content

@@ -49,7 +49,7 @@ struct WorkoutHeartRateSection: View {
             }
             if showsPower {
                 VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
-                    Text("Echo power (watts)").font(.subheadline.weight(.semibold))
+                    Text("Power (watts)").font(.subheadline.weight(.semibold))
                     powerChart
                     if echoTrace?.hasPowerGap == true {
                         Text("Gaps show time without recorded watts.")
@@ -118,7 +118,7 @@ struct WorkoutHeartRateSection: View {
             }
         }
         .frame(height: 160)
-        .accessibilityLabel("Echo power chart in watts")
+        .accessibilityLabel("Power chart in watts")
     }
 
     @AxisContentBuilder

@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Where everything on an expedition stands on screen. The traveller stays put and the world moves.
+/// Where everything beside a trail stands on screen. The traveller stays put and the world moves.
+/// An expedition level and a bike ride both fill it in, so they share every landscape.
 struct TrailView {
-    let game: ExpeditionGame
     let size: CGSize
     /// Points in a metre.
     let unit: Double
@@ -11,49 +11,73 @@ struct TrailView {
     let ground: Double
     let distance: Double
     let time: Double
+    /// How far along the trip is, from 0 to 1.
+    let progress: Double
+    let isRiver: Bool
+    /// The sun is down, so a land that has one leaves it out.
+    let isNight: Bool
+    /// Every trip starts somewhere else in its land, so the same land never repeats itself.
+    private let start: Double
+    /// The trail's height and slope, in metres, at a place along it.
+    private let heightAt: (Double) -> Double
+    private let gradeAt: (Double) -> Double
     private let climbed: Double
 
     /// Drawn steeper than ridden, so a slope reads at a glance.
     private static let steepness = 1.7
 
-    init(game: ExpeditionGame, size: CGSize) {
-        self.game = game
+    /// - Parameter metres: How much trail fits across an upright screen.
+    init(size: CGSize, across metres: Double = 13, distance: Double, time: Double, progress: Double, isRiver: Bool = false, isNight: Bool,
+         start: Double, heightAt: @escaping (Double) -> Double, gradeAt: @escaping (Double) -> Double) {
         self.size = size
-        let isUpright = size.height > size.width
-        unit = isUpright ? size.width / 13 : min(size.height / 11.5, size.width / 20)
+        let isUpright = size.height > size.width, zoom = metres / 13
+        unit = isUpright ? size.width / metres : min(size.height / (11.5 * zoom), size.width / (20 * zoom))
         riderX = size.width * (isUpright ? 0.38 : 0.36)
         ground = size.height * (isUpright ? 0.66 : 0.74)
-        distance = game.distance
-        time = game.elapsed
-        climbed = game.course.height(at: game.distance)
+        self.distance = distance
+        self.time = time
+        self.progress = progress
+        self.isRiver = isRiver
+        self.isNight = isNight
+        self.start = start
+        self.heightAt = heightAt
+        self.gradeAt = gradeAt
+        climbed = heightAt(distance)
+    }
+
+    init(game: ExpeditionGame, size: CGSize) {
+        let course = game.course
+        self.init(size: size, distance: game.distance, time: game.elapsed, progress: game.progress, isRiver: game.machine == .rower,
+                  isNight: game.level.mood == .night, start: Double(game.level.number - 1) * 173,
+                  heightAt: { course.height(at: $0) }, gradeAt: { course.grade(at: $0) })
     }
 
     /// Phone on its side: too short for things that hang down or stand up in front.
     var isShort: Bool { size.height < unit * 17 }
 
-    var isRiver: Bool { game.machine == .rower }
-    /// The sun is down, so a land that has one leaves it out.
-    var isNight: Bool { game.level.mood == .night }
     var width: Double { size.width }
     var height: Double { size.height }
     /// The stretch of trail on screen, in metres.
     var from: Double { distance - riderX / unit - 1.5 }
     var to: Double { distance + (size.width - riderX) / unit + 1.5 }
+    /// The outline of the trail, from one edge of the screen to the other.
+    var line: [CGPoint] {
+        let steps = 72
+        return (0...steps).map { screen(from + (to - from) * Double($0) / Double(steps)) }
+    }
 
     /// A river has no hills: the current does that work, and shows in the water.
     func screen(_ metres: Double, lift: Double = 0) -> CGPoint {
-        let rise = isRiver ? 0 : (game.course.height(at: metres) - climbed) * Self.steepness
+        let rise = isRiver ? 0 : (heightAt(metres) - climbed) * Self.steepness
         return CGPoint(x: riderX + (metres - distance) * unit, y: ground - (rise + lift) * unit)
     }
 
     func slope(at metres: Double) -> Angle {
-        isRiver ? .zero : .radians(-atan(game.course.grade(at: metres) * Self.steepness))
+        isRiver ? .zero : .radians(-atan(gradeAt(metres) * Self.steepness))
     }
 
     /// How far a layer has scrolled, in points. `depth` 0 is the sky, 1 is the trail.
-    /// Every level starts somewhere else in its land, so the same land never repeats itself.
     func scroll(_ depth: Double) -> Double { (distance + (depth < 0.02 ? 0 : start)) * unit * depth }
-    private var start: Double { Double(game.level.number - 1) * 173 }
 
     /// Climbing lowers the distant land a little. It never falls out of view.
     func sink(_ depth: Double) -> Double { isRiver ? 0 : (climbed * depth).clamped(to: -1.5...1.5) * unit }
@@ -125,22 +149,21 @@ struct ExpeditionScene {
         let view = TrailView(game: game, size: size), art = game.level.landscape.art
         art.backdrop(context, view)
 
-        let steps = 72
-        let line = (0...steps).map { view.screen(view.from + (view.to - view.from) * Double($0) / Double(steps)) }
+        let line = view.line
         for index in Int(view.from / art.spacing) - 1...Int(view.to / art.spacing) + 1 {
             let place = (Double(index) + 0.7 * GameArt.noise(index, 401)) * art.spacing
             guard place > 5, place < game.course.length - 5 || place > game.course.length + 6 else { continue }
             let foot = view.screen(place)
             art.object(context, view, index: index + game.level.number * 211, foot: CGPoint(x: foot.x, y: foot.y + (view.isRiver ? -0.42 : 0.06) * view.unit))
         }
-        if view.isRiver { river(context, view, art) } else { trail(context, view, art.trail, line: line) }
+        if view.isRiver { river(context, view, art) } else { view.drawGround(context, art.trail, line: line) }
         art.below(context, view, trail: line)
-        if !view.isRiver { surface(context, view, art.trail, line: line) }
+        if !view.isRiver { view.drawSurface(context, art.trail, line: line) }
         let mood = MoodArt(mood: game.level.mood, isDark: game.level.landscape.isDark)
         mood.light(context, view)
 
         for challenge in game.challenges { draw(challenge, context, view) }
-        finish(context, view)
+        view.drawFinish(context, at: game.course.length)
         chase(context, view, art)
         traveller(context, view, isSnow: art.trail.isSnow)
         relic(context, view)
@@ -149,32 +172,6 @@ struct ExpeditionScene {
     }
 
     // MARK: Trail
-
-    private func trail(_ context: GraphicsContext, _ view: TrailView, _ style: TrailStyle, line: [CGPoint]) {
-        guard let first = line.first, let last = line.last, !style.ground.isEmpty else { return }
-        let top = Double(line.map(\.y).min() ?? 0)
-        context.fill(GameArt.polygon(line + [CGPoint(x: last.x, y: view.height + 2), CGPoint(x: first.x, y: view.height + 2)]),
-                     with: .linearGradient(Gradient(colors: style.ground.map(\.color)), startPoint: CGPoint(x: 0, y: top),
-                                           endPoint: CGPoint(x: 0, y: max(view.height, top + 1))))
-    }
-
-    /// The way you ride on, over whatever the landscape put in the ground.
-    private func surface(_ context: GraphicsContext, _ view: TrailView, _ style: TrailStyle, line: [CGPoint]) {
-        let unit = view.unit
-        func lowered(_ metres: Double) -> [CGPoint] { line.map { CGPoint(x: $0.x, y: $0.y + metres * unit) } }
-        GameArt.line(context, lowered(0.44), style.edge.color, unit * 0.36)
-        GameArt.line(context, lowered(0.2), style.surface.color, unit * 0.48)
-        if let joints = style.joints {
-            var gaps = Path()
-            for index in Int(view.from / joints)...Int(view.to / joints) + 1 {
-                let spot = view.screen(Double(index) * joints)
-                gaps.move(to: CGPoint(x: spot.x, y: spot.y + unit * 0.02))
-                gaps.addLine(to: CGPoint(x: spot.x - unit * 0.08, y: spot.y + unit * 0.42))
-            }
-            context.stroke(gaps, with: .color(style.surface.mixed(with: Tone(0), 0.45).color(0.7)), lineWidth: max(unit * 0.05, 1))
-        }
-        GameArt.line(context, lowered(-0.01), style.shine.color, unit * 0.08)
-    }
 
     /// A river instead of a trail. White water runs against you on a climb and with you on a descent.
     private func river(_ context: GraphicsContext, _ view: TrailView, _ art: any LandscapeArt) {
@@ -333,16 +330,43 @@ struct ExpeditionScene {
             RelicArt.draw(c, at: center, size: unit * 1.15, tone: game.level.landscape.relic)
         }
     }
+}
 
-    private func finish(_ context: GraphicsContext, _ view: TrailView) {
-        let end = game.course.length
-        guard end < view.to + 3, end > view.from - 3 else { return }
-        let unit = view.unit, foot = view.screen(end), tall = unit * 4.1
+// What an expedition and a bike ride draw the same way.
+extension TrailView {
+    func drawGround(_ context: GraphicsContext, _ style: TrailStyle, line: [CGPoint]) {
+        guard let first = line.first, let last = line.last, !style.ground.isEmpty else { return }
+        let top = Double(line.map(\.y).min() ?? 0)
+        context.fill(GameArt.polygon(line + [CGPoint(x: last.x, y: size.height + 2), CGPoint(x: first.x, y: size.height + 2)]),
+                     with: .linearGradient(Gradient(colors: style.ground.map(\.color)), startPoint: CGPoint(x: 0, y: top),
+                                           endPoint: CGPoint(x: 0, y: max(size.height, top + 1))))
+    }
+
+    /// The way you ride on, over whatever the landscape put in the ground.
+    func drawSurface(_ context: GraphicsContext, _ style: TrailStyle, line: [CGPoint]) {
+        func lowered(_ metres: Double) -> [CGPoint] { line.map { CGPoint(x: $0.x, y: $0.y + metres * unit) } }
+        GameArt.line(context, lowered(0.44), style.edge.color, unit * 0.36)
+        GameArt.line(context, lowered(0.2), style.surface.color, unit * 0.48)
+        if let joints = style.joints {
+            var gaps = Path()
+            for index in Int(from / joints)...Int(to / joints) + 1 {
+                let spot = screen(Double(index) * joints)
+                gaps.move(to: CGPoint(x: spot.x, y: spot.y + unit * 0.02))
+                gaps.addLine(to: CGPoint(x: spot.x - unit * 0.08, y: spot.y + unit * 0.42))
+            }
+            context.stroke(gaps, with: .color(style.surface.mixed(with: Tone(0), 0.45).color(0.7)), lineWidth: max(unit * 0.05, 1))
+        }
+        GameArt.line(context, lowered(-0.01), style.shine.color, unit * 0.08)
+    }
+
+    func drawFinish(_ context: GraphicsContext, at end: Double) {
+        guard end < to + 3, end > from - 3 else { return }
+        let foot = screen(end), tall = unit * 4.1
         for side in [-1.5, 1.5] {
             let post = CGPoint(x: foot.x + side * unit, y: foot.y + unit * 0.15)
             GameArt.line(context, [post, CGPoint(x: post.x, y: foot.y - tall)], Tone(0x5A3A28).color, unit * 0.24)
             GameArt.line(context, [CGPoint(x: post.x - unit * 0.05, y: post.y), CGPoint(x: post.x - unit * 0.05, y: foot.y - tall)], Tone(0x9A6A48).color, unit * 0.07)
-            let wave = sin(view.time * 5 + side) * unit * 0.12, pole = CGPoint(x: post.x, y: foot.y - tall)
+            let wave = sin(time * 5 + side) * unit * 0.12, pole = CGPoint(x: post.x, y: foot.y - tall)
             GameArt.line(context, [pole, CGPoint(x: pole.x, y: pole.y - unit)], Tone(0xF4F6FA).color, unit * 0.07)
             context.fill(GameArt.polygon([CGPoint(x: pole.x, y: pole.y - unit), CGPoint(x: pole.x + unit * 0.95, y: pole.y - unit * 0.72 + wave), CGPoint(x: pole.x, y: pole.y - unit * 0.42)]), with: .color(Tone(0xFFC928).color))
         }

@@ -250,7 +250,7 @@ final class GameRunner: ObservableObject {
 
 /// Calls back once per screen refresh with the seconds since the last one.
 @MainActor
-private final class DisplayLink: NSObject {
+final class DisplayLink: NSObject {
     private let action: (TimeInterval) -> Void
     private var link: CADisplayLink?
     private var last: CFTimeInterval?

@@ -39,9 +39,9 @@ struct WorkoutBrowserView: View {
                         Label("Games", systemImage: "gamecontroller")
                     }
                     NavigationLink {
-                        BikeTestView()
+                        BikeRidesView()
                     } label: {
-                        Label("Bike test", systemImage: "bicycle")
+                        Label("Bike rides", systemImage: "bicycle")
                     }
                 }
             }

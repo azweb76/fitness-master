@@ -69,7 +69,7 @@ struct ZoneTwoSection: View {
 }
 
 /// A reminder to turn on live heart rate, which the nudges need.
-private struct ZoneTwoHeartRateNote: View {
+struct ZoneTwoHeartRateNote: View {
     @ObservedObject var heartRate: LiveHeartRate
 
     var body: some View {

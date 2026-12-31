@@ -190,6 +190,8 @@ struct CyclistArt {
     var helmet = Tone(0xFFFFFF)
     var frame = Tone(0x2AD4C4)
     var tire = Tone(0x14161C)
+    /// Wide on a mountain bike.
+    var tireWidth = 0.055
     /// Turns of the crank, and distance rolled in metres.
     var crank = 0.0
     var rolled = 0.0
@@ -238,7 +240,7 @@ struct CyclistArt {
         // Far leg, wheels, frame, near leg, then the rider's body on top.
         leg(0.5, shade(shorts.mixed(with: Tone(0), 0.35)), shade(skin.mixed(with: Tone(0x5A3526), 0.45)))
         for (index, wheel) in [rear, front].enumerated() {
-            c.stroke(GameArt.ellipse(wheel, radius * 2 - 0.05, radius * 2 - 0.05), with: .color(shade(tire)), lineWidth: 0.055)
+            c.stroke(GameArt.ellipse(wheel, radius * 2 - 0.05, radius * 2 - 0.05), with: .color(shade(tire)), lineWidth: tireWidth)
             c.stroke(GameArt.ellipse(wheel, radius * 2 - 0.13, radius * 2 - 0.13), with: .color(shade(frame.mixed(with: Tone(0xFFFFFF), 0.5)).opacity(0.8)), lineWidth: 0.02)
             let turn = rolled / radius + Double(index)
             for spoke in 0..<6 {

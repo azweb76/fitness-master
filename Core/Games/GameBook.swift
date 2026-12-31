@@ -31,6 +31,14 @@ struct GameBook: Codable, Hashable, Sendable {
     private var trips: [String: ExpeditionRecord]?
     /// Optional, because books from before the expedition had difficulties don't have it.
     private var expeditionDifficulty: ExpeditionDifficulty?
+    /// Optional, because books from before the bike rides don't have it.
+    private var ridePlan: RidePlan?
+
+    /// The bike ride set up last. The next one starts from it.
+    var ride: RidePlan {
+        get { ridePlan ?? RidePlan() }
+        set { ridePlan = newValue }
+    }
 
     private static func key(_ configuration: GameConfiguration) -> String {
         "\(configuration.kind.rawValue).\(configuration.minutes)"

@@ -1,6 +1,548 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Practice without a trainer" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Practicar sin rodillo"
+          }
+        }
+      }
+    },
+    "Start pedaling" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empieza a pedalear"
+          }
+        }
+      }
+    },
+    "Press a button on the handlebar to wake it, or shift on the screen." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulsa un botón del manillar para activarlo, o cambia de marcha en la pantalla."
+          }
+        }
+      }
+    },
+    "Connect again" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar de nuevo"
+          }
+        }
+      }
+    },
+    "Which one is your trainer?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cuál es tu rodillo?"
+          }
+        }
+      }
+    },
+    "Pedal to wake the trainer." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedalea para activar el rodillo."
+          }
+        }
+      }
+    },
+    "End ride" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminar la ruta"
+          }
+        }
+      }
+    },
+    "Ride complete!" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Ruta completada!"
+          }
+        }
+      }
+    },
+    "Ride ended" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruta terminada"
+          }
+        }
+      }
+    },
+    "%lld of %lld climbs held" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld climbs held"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld de %2$lld subidas mantenidas"
+          }
+        }
+      }
+    },
+    "%@ of the steady part in Zone 2" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ de la parte constante en la zona 2"
+          }
+        }
+      }
+    },
+    "Climbed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desnivel"
+          }
+        }
+      }
+    },
+    "Ride a new trail" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hacer una ruta nueva"
+          }
+        }
+      }
+    },
+    "Ride this trail again" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repetir esta ruta"
+          }
+        }
+      }
+    },
+    "Climb held!" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Subida mantenida!"
+          }
+        }
+      }
+    },
+    "Top of the climb" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Final de la subida"
+          }
+        }
+      }
+    },
+    "Ease off. The hills are getting easier too." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baja el ritmo. Las cuestas también se suavizan."
+          }
+        }
+      }
+    },
+    "A little harder" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un poco más fuerte"
+          }
+        }
+      }
+    },
+    "Back in Zone 2" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De vuelta en la zona 2"
+          }
+        }
+      }
+    },
+    "Ride" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruta"
+          }
+        }
+      }
+    },
+    "Intervals" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intervalos"
+          }
+        }
+      }
+    },
+    "Climbs" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subidas"
+          }
+        }
+      }
+    },
+    "Trail" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camino"
+          }
+        }
+      }
+    },
+    "Mountain bike" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bicicleta de montaña"
+          }
+        }
+      }
+    },
+    "Road" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carretera"
+          }
+        }
+      }
+    },
+    "Every climb is hard work, and every way down is a rest." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada subida es trabajo duro y cada bajada es un descanso."
+          }
+        }
+      }
+    },
+    "The hills get easier when your heart rate goes over Zone 2, and come back when it settles." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las cuestas se suavizan cuando tu frecuencia cardíaca pasa de la zona 2 y vuelven cuando se calma."
+          }
+        }
+      }
+    },
+    "About %@ at your power. Any distance works. Steady power is what you can hold for about an hour." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unos %@ con tu potencia. Vale cualquier distancia. La potencia constante es la que puedes mantener cerca de una hora."
+          }
+        }
+      }
+    },
+    "Bike rides" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rutas en bicicleta"
+          }
+        }
+      }
+    },
+    "Short and steep" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cortas y empinadas"
+          }
+        }
+      }
+    },
+    "3 minutes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3 minutos"
+          }
+        }
+      }
+    },
+    "8 minutes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "8 minutos"
+          }
+        }
+      }
+    },
+    "Zone 2 road ride" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruta de carretera en zona 2"
+          }
+        }
+      }
+    },
+    "Zone 2 trail ride" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruta de montaña en zona 2"
+          }
+        }
+      }
+    },
+    "Interval road ride" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruta de carretera con intervalos"
+          }
+        }
+      }
+    },
+    "Interval trail ride" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruta de montaña con intervalos"
+          }
+        }
+      }
+    },
+    "Climb: %lld W" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subida: %lld W"
+          }
+        }
+      }
+    },
+    "Climb: %lld W, %@ left" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Climb: %1$lld W, %2$@ left"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subida: %1$lld W, quedan %2$@"
+          }
+        }
+      }
+    },
+    "Climb in %lld s: %lld W" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Climb in %1$lld s: %2$lld W"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subida en %1$lld s: %2$lld W"
+          }
+        }
+      }
+    },
+    "Zone 2: %lld to %lld bpm. Waiting for your heart rate." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Zone 2: %1$lld to %2$lld bpm. Waiting for your heart rate."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zona 2: de %1$lld a %2$lld lpm. Esperando tu frecuencia cardíaca."
+          }
+        }
+      }
+    },
+    "Zone 2: %lld to %lld bpm. A little harder." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Zone 2: %1$lld to %2$lld bpm. A little harder."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zona 2: de %1$lld a %2$lld lpm. Un poco más fuerte."
+          }
+        }
+      }
+    },
+    "Zone 2: %lld to %lld bpm. Right there." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Zone 2: %1$lld to %2$lld bpm. Right there."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zona 2: de %1$lld a %2$lld lpm. Justo ahí."
+          }
+        }
+      }
+    },
+    "Zone 2: %lld to %lld bpm. Ease off." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Zone 2: %1$lld to %2$lld bpm. Ease off."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zona 2: de %1$lld a %2$lld lpm. Baja el ritmo."
+          }
+        }
+      }
+    },
+    "Climb %lld" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subida %lld"
+          }
+        }
+      }
+    },
+    "Steady" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Constante"
+          }
+        }
+      }
+    },
+    "%@ mph" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ mph"
+          }
+        }
+      }
+    },
+    "%@ km/h" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ km/h"
+          }
+        }
+      }
+    },
+    "%lld ft" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ft"
+          }
+        }
+      }
+    },
+    "Power (watts)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Potencia (vatios)"
+          }
+        }
+      }
+    },
+    "Power chart in watts" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gráfico de potencia en vatios"
+          }
+        }
+      }
+    },
     "Hold Zone 2 for me" : {
       "localizations" : {
         "es" : {
@@ -6165,9 +6707,6 @@
         }
       }
     },
-    "Echo power (watts)" : {
-
-    },
     "Edge" : {
       "localizations" : {
         "es" : {
@@ -9668,7 +10207,14 @@
       }
     },
     "Now" : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora"
+          }
+        }
+      }
     },
     "Obliques" : {
       "extractionState" : "stale",
@@ -12703,7 +13249,14 @@
       }
     },
     "Speed" : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velocidad"
+          }
+        }
+      }
     },
     "Spoken coach" : {
       "extractionState" : "stale",

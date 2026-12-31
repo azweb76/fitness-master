@@ -1,6 +1,6 @@
 # Bike test
 
-Train > Bike test connects a smart trainer and the Zwift Ride handlebar, and lets the shifters change the trainer's resistance. It's the first step toward bike rides.
+Train > Bike rides > Bike test connects a smart trainer and the Zwift Ride handlebar, and lets the shifters change the trainer's resistance. The rides themselves are in [bike-rides.md](bike-rides.md).
 
 ## How it works
 
@@ -20,14 +20,14 @@ Train > Bike test connects a smart trainer and the Zwift Ride handlebar, and let
 ## Check on the Mac
 
 1. Run the whole test plan. `SmartTrainerTests` covers the messages, the gears, the calibration and the buttons, and `ZoneShifterTests` the shifting by heart rate.
-2. In a simulator, open Train > Bike test. There's no Bluetooth, so both devices say so. The gear buttons on the screen still work, from 1 to 21, starting at 5. Change every calibration setting, leave and come back.
+2. In a simulator, open Train > Bike rides > Bike test. There's no Bluetooth, so both devices say so. The gear buttons on the screen still work, from 1 to 21, starting at 5. Change every calibration setting, leave and come back.
 3. Turn on Hold Zone 2 for me with live heart rate off: the heart rate settings open. Close them: it says to choose a watch or a sensor, and the gear doesn't move. In the simulator there may be no max heart rate. Then the switch is off until you enter one under Heart rate settings.
 4. Look at it sideways, with the largest text size, and in Spanish.
 
 ## Check on the bike
 
 1. Close Zwift and the Tacx app on every device. The trainer talks to one app at a time.
-2. Open Train > Bike test. Pedal to wake the trainer, and press a button on each side of the handlebar.
+2. Open Train > Bike rides > Bike test. Pedal to wake the trainer, and press a button on each side of the handlebar.
 3. Both should say Connected.
 4. Keep an even cadence and press a right shifter a few times: the gear number goes up and the pedals get heavier. The left shifters go back down. "Resistance" is the trainer's own measurement, in newtons, so it should follow.
 5. Go from gear 1 to 21 at an even cadence. "Resistance" should go up by about the same number of newtons at every shift (about 4 or 5), and you should feel each one. Each shift comes with a short push in the pedals and a buzz in the left side of the handlebar. If the push comes late, that's the trainer's own delay.
