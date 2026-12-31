@@ -7,7 +7,7 @@ struct ZombieChaseScene {
     func draw(in context: GraphicsContext, size: CGSize) {
         let p = GameArt.point, time = game.elapsed, night = game.night
         let upright = size.height > size.width
-        let unit = max(size.width / 11, min(size.height / 8, size.width / 19))
+        let unit = GameArt.unit(size, across: 11, tall: 8, wide: 19)
         let ground = size.height * (upright ? 0.66 : 0.76)
         let riderX = size.width * (upright ? 0.68 : 0.64)
         let distance = game.distance

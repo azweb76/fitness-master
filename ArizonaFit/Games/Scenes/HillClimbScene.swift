@@ -9,7 +9,7 @@ struct HillClimbScene {
 
     func draw(in context: GraphicsContext, size: CGSize) {
         let p = GameArt.point
-        let unit = max(size.width / 13, min(size.height / 9, size.width / 20))
+        let unit = GameArt.unit(size, across: 13, tall: 9, wide: 20)
         let riderX = size.width * 0.36
         let ground = size.height * (size.height > size.width ? 0.64 : 0.7)
         let distance = game.distance

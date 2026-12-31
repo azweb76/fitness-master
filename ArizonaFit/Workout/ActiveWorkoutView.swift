@@ -32,6 +32,7 @@ struct ActiveWorkoutView: View {
     @State private var confirmEnd = false
     @State private var liveActivity = WorkoutLiveActivity()
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var infoExercise: Exercise?
@@ -791,13 +792,13 @@ struct ActiveWorkoutView: View {
             .padding(.horizontal, DesignTokens.spaceMD)
         }
         ScrollView {
-            if horizontalSizeClass == .regular {
-                // iPad / large landscape: big number on the left, logging on the right.
-                HStack(alignment: .center, spacing: DesignTokens.spaceXL) {
+            if usesSideBySide {
+                // iPad, or a phone turned sideways: big number on the left, logging on the right.
+                HStack(alignment: .center, spacing: isLandscapePhone ? DesignTokens.spaceLG : DesignTokens.spaceXL) {
                     header.frame(maxWidth: .infinity)
                     controls.frame(maxWidth: 420)
                 }
-                .padding(DesignTokens.spaceXL)
+                .padding(isLandscapePhone ? DesignTokens.spaceMD : DesignTokens.spaceXL)
             } else {
                 VStack(spacing: DesignTokens.spaceLG) {
                     header
@@ -869,63 +870,84 @@ struct ActiveWorkoutView: View {
         let block = engine.plan.blocks[next.block]
         let exercise = library.exercise(id: block.exerciseID)
         let planned = block.sets[next.set]
-        ScrollView {
-            VStack(spacing: DesignTokens.spaceLG) {
-                if let left = engine.capRemainingSeconds(at: now) {
-                    IntervalClock(seconds: left, caption: "left in the AMRAP")
-                }
-                if let progress = engine.intervalProgress {
-                    Text(Self.progressText(progress)).font(.headline).foregroundStyle(.secondary)
-                }
-                Label(kind == .walk ? "Walk" : "Rest", systemImage: kind == .walk ? "figure.walk" : "pause.circle")
-                    .font(.title2.weight(.semibold))
-                    .symbolRenderingMode(.hierarchical)
-                BigNumber(text: Self.clock(engine.remainingSeconds(at: now) ?? 0))
-                HStack(spacing: DesignTokens.spaceMD) {
-                    Button("−15 s") { engine.adjustRest(by: -15, at: Date()) }
-                        .buttonStyle(.bordered)
-                    Button("+15 s") { engine.adjustRest(by: 15, at: Date()) }
-                        .buttonStyle(.bordered)
-                }
-                .disabled(engine.isPaused)
-                Button {
-                    engine.skipRest(at: Date())
-                } label: {
-                    Text("Start next set").font(.headline).frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .disabled(engine.isPaused)
-                .padding(.horizontal, DesignTokens.spaceMD)
-
-                VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
-                    Text("Up next").font(.caption).foregroundStyle(.secondary)
-                    let name = exerciseName(block.exerciseID)
-                    Label(block.unlimitedRounds == true
-                          ? "\(name) · round \(next.set + 1)"
-                          : "\(name) · set \(next.set + 1) of \(block.sets.count)",
-                          systemImage: exercise?.symbol ?? "figure.mixed.cardio")
-                    VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
-                        Text(Self.describe(planned.target))
-                        if exercise?.isWeighted == true {
-                            LabeledContent("Weight", value: "\(Self.number(weight)) \(units.weightUnit)")
-                        }
-                        if exercise?.kind == .cardio, let effort = planned.targetRPE {
-                            Text("Target RPE \(effort) out of 10")
-                        }
-                        if let zone = engine.plan.heartRateZone(at: next.block, library: library) {
-                            Text("Zone \(zone)")
-                        }
-                    }
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                }
-                .fmCard()
-                .padding(.horizontal, DesignTokens.spaceMD)
+        let clockSide = VStack(spacing: DesignTokens.spaceLG) {
+            if let left = engine.capRemainingSeconds(at: now) {
+                IntervalClock(seconds: left, caption: "left in the AMRAP")
             }
-            .padding(DesignTokens.spaceMD)
+            if let progress = engine.intervalProgress {
+                Text(Self.progressText(progress)).font(.headline).foregroundStyle(.secondary)
+            }
+            Label(kind == .walk ? "Walk" : "Rest", systemImage: kind == .walk ? "figure.walk" : "pause.circle")
+                .font(.title2.weight(.semibold))
+                .symbolRenderingMode(.hierarchical)
+            BigNumber(text: Self.clock(engine.remainingSeconds(at: now) ?? 0))
+            HStack(spacing: DesignTokens.spaceMD) {
+                Button("−15 s") { engine.adjustRest(by: -15, at: Date()) }
+                    .buttonStyle(.bordered)
+                Button("+15 s") { engine.adjustRest(by: 15, at: Date()) }
+                    .buttonStyle(.bordered)
+            }
+            .disabled(engine.isPaused)
+        }
+        let nextSide = VStack(spacing: DesignTokens.spaceLG) {
+            Button {
+                engine.skipRest(at: Date())
+            } label: {
+                Text("Start next set").font(.headline).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .disabled(engine.isPaused)
+            .padding(.horizontal, usesSideBySide ? 0 : DesignTokens.spaceMD)
+
+            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                Text("Up next").font(.caption).foregroundStyle(.secondary)
+                let name = exerciseName(block.exerciseID)
+                Label(block.unlimitedRounds == true
+                      ? "\(name) · round \(next.set + 1)"
+                      : "\(name) · set \(next.set + 1) of \(block.sets.count)",
+                      systemImage: exercise?.symbol ?? "figure.mixed.cardio")
+                VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                    Text(Self.describe(planned.target))
+                    if exercise?.isWeighted == true {
+                        LabeledContent("Weight", value: "\(Self.number(weight)) \(units.weightUnit)")
+                    }
+                    if exercise?.kind == .cardio, let effort = planned.targetRPE {
+                        Text("Target RPE \(effort) out of 10")
+                    }
+                    if let zone = engine.plan.heartRateZone(at: next.block, library: library) {
+                        Text("Zone \(zone)")
+                    }
+                }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            }
+            .fmCard()
+            .padding(.horizontal, usesSideBySide ? 0 : DesignTokens.spaceMD)
+        }
+        ScrollView {
+            if usesSideBySide {
+                // A phone turned sideways or an iPad: the rest clock on the left, what's next on the right.
+                HStack(alignment: .center, spacing: DesignTokens.spaceLG) {
+                    clockSide.frame(maxWidth: .infinity)
+                    nextSide.frame(maxWidth: 420)
+                }
+                .padding(DesignTokens.spaceMD)
+            } else {
+                VStack(spacing: DesignTokens.spaceLG) {
+                    clockSide
+                    nextSide
+                }
+                .padding(DesignTokens.spaceMD)
+            }
         }
     }
+
+    /// Wide enough for two columns: an iPad, or a phone turned sideways.
+    private var usesSideBySide: Bool { horizontalSizeClass == .regular || verticalSizeClass == .compact }
+
+    /// A phone held sideways, where height is short.
+    private var isLandscapePhone: Bool { verticalSizeClass == .compact }
 
     // MARK: Water
 
@@ -1066,33 +1088,39 @@ struct ActiveWorkoutView: View {
     }
 
     private var progressBar: some View {
-        VStack(spacing: DesignTokens.spaceXS) {
-            if engine.waitingForEquipment == true {
-                Text("Waiting for monitor").font(.subheadline.weight(.semibold)).foregroundStyle(DesignTokens.partial)
-            } else if engine.isPaused {
-                Text("Paused").font(.subheadline.weight(.semibold)).foregroundStyle(DesignTokens.partial)
-            }
-            if let heartRate { LiveHeartRateBadge(heartRate: heartRate) }
-            if !isBenchmark, !engine.isPaused, case .working(let position, _) = engine.phase,
-               let exercise = engine.currentBlock.flatMap({ library.exercise(id: $0.exerciseID) }),
-               exercise.kind == .cardio {
-                Menu {
-                    HeartRateZonePicker(zone: Binding(
-                        get: { engine.plan.heartRateZone(at: position.block, library: library) },
-                        set: { engine.selectHeartRateZone($0, forBlock: position.block, library: library) }
-                    ))
-                } label: {
-                    if let zone = engine.plan.heartRateZone(at: position.block, library: library) {
-                        if let range = range(for: zone), let heartRate {
-                            ZoneTargetBadge(zone: zone, range: range, heartRate: heartRate)
-                        } else {
-                            Label("Zone \(zone)", systemImage: "heart")
-                        }
-                    } else {
-                        Label("Target heart-rate zone", systemImage: "heart")
-                    }
+        // Sideways the status, heart rate and zone share one row, so the bar takes less of the short screen.
+        let statusLayout = isLandscapePhone
+            ? AnyLayout(HStackLayout(spacing: DesignTokens.spaceMD))
+            : AnyLayout(VStackLayout(spacing: DesignTokens.spaceXS))
+        return VStack(spacing: DesignTokens.spaceXS) {
+            statusLayout {
+                if engine.waitingForEquipment == true {
+                    Text("Waiting for monitor").font(.subheadline.weight(.semibold)).foregroundStyle(DesignTokens.partial)
+                } else if engine.isPaused {
+                    Text("Paused").font(.subheadline.weight(.semibold)).foregroundStyle(DesignTokens.partial)
                 }
-                .accessibilityHint("Choose a target for this cardio exercise")
+                if let heartRate { LiveHeartRateBadge(heartRate: heartRate) }
+                if !isBenchmark, !engine.isPaused, case .working(let position, _) = engine.phase,
+                   let exercise = engine.currentBlock.flatMap({ library.exercise(id: $0.exerciseID) }),
+                   exercise.kind == .cardio {
+                    Menu {
+                        HeartRateZonePicker(zone: Binding(
+                            get: { engine.plan.heartRateZone(at: position.block, library: library) },
+                            set: { engine.selectHeartRateZone($0, forBlock: position.block, library: library) }
+                        ))
+                    } label: {
+                        if let zone = engine.plan.heartRateZone(at: position.block, library: library) {
+                            if let range = range(for: zone), let heartRate {
+                                ZoneTargetBadge(zone: zone, range: range, heartRate: heartRate)
+                            } else {
+                                Label("Zone \(zone)", systemImage: "heart")
+                            }
+                        } else {
+                            Label("Target heart-rate zone", systemImage: "heart")
+                        }
+                    }
+                    .accessibilityHint("Choose a target for this cardio exercise")
+                }
             }
             if let cap = engine.plan.interval?.capSeconds {
                 ProgressView(value: min(engine.activeSeconds(at: now), Double(cap)), total: Double(max(cap, 1)))
@@ -1121,7 +1149,8 @@ struct ActiveWorkoutView: View {
                     .buttonStyle(.bordered)
             }
         }
-        .padding(DesignTokens.spaceMD)
+        .padding(.horizontal, DesignTokens.spaceMD)
+        .padding(.vertical, isLandscapePhone ? DesignTokens.spaceXS : DesignTokens.spaceMD)
         .background(.regularMaterial)
     }
 

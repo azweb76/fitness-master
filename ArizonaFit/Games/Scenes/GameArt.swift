@@ -44,6 +44,14 @@ enum GameArt {
 
     static func point(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
 
+    /// The size of one scene unit. Upright, `across` units fill the width. Sideways, the scene is framed by
+    /// its height (`tall` units top to bottom), capped so that at least `wide` units fit across, so the
+    /// riders and the ground stay in view under the numbers instead of being zoomed in by the width.
+    static func unit(_ size: CGSize, across: Double, tall: Double, wide: Double) -> Double {
+        let width = Double(size.width), height = Double(size.height)
+        return height > width ? width / across : min(height / tall, width / wide)
+    }
+
     static func fill(_ context: GraphicsContext, _ size: CGSize, top: Double = 0, bottom: Double? = nil, tones: [Tone]) {
         let bottom = bottom ?? size.height
         context.fill(Path(CGRect(x: 0, y: top, width: size.width, height: max(bottom - top, 0))),

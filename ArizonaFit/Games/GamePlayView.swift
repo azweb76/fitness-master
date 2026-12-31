@@ -201,18 +201,25 @@ private struct CircleButton: View {
     }
 }
 
-/// A dark glass card in the middle of the scene.
+/// A dark glass card in the middle of the scene. When it's taller than the screen, as with the
+/// results on a phone held sideways, it scrolls instead of being cut off.
 private struct GamePanel<Content: View>: View {
     @ViewBuilder let content: Content
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     var body: some View {
-        VStack(spacing: DesignTokens.spaceMD) { content }
+        let isShort = verticalSizeClass == .compact
+        let stack = VStack(spacing: isShort ? DesignTokens.spaceSM : DesignTokens.spaceMD) { content }
             .multilineTextAlignment(.center)
-            .padding(DesignTokens.spaceLG)
-            .frame(maxWidth: 420)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-            .environment(\.colorScheme, .dark)
-            .padding(DesignTokens.spaceLG)
+            .padding(isShort ? DesignTokens.spaceMD : DesignTokens.spaceLG)
+        ViewThatFits(in: .vertical) {
+            stack
+            ScrollView { stack }.scrollBounceBehavior(.basedOnSize)
+        }
+        .frame(maxWidth: isShort ? 520 : 420)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .environment(\.colorScheme, .dark)
+        .padding(isShort ? DesignTokens.spaceSM : DesignTokens.spaceLG)
     }
 }
 

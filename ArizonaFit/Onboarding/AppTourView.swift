@@ -5,6 +5,7 @@ struct AppTourView: View {
     /// Called when the person finishes or skips; nil when pushed (then Back closes it).
     let onDone: (() -> Void)?
     @State private var page = 0
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     private struct Page: Identifiable {
         var symbol: String
@@ -27,25 +28,29 @@ struct AppTourView: View {
     ]
 
     var body: some View {
-        VStack(spacing: DesignTokens.spaceLG) {
+        VStack(spacing: isShort ? DesignTokens.spaceXS : DesignTokens.spaceLG) {
             TabView(selection: $page) {
                 ForEach(Array(pages.enumerated()), id: \.offset) { index, item in
-                    VStack(spacing: DesignTokens.spaceLG) {
-                        Spacer()
+                    // Centered when it fits; scrolls when the phone is turned sideways and it doesn't.
+                    let content = VStack(spacing: isShort ? DesignTokens.spaceSM : DesignTokens.spaceLG) {
                         Image(systemName: item.symbol)
-                            .font(.system(size: 72))
+                            .font(.system(size: isShort ? 40 : 72))
                             .symbolRenderingMode(.hierarchical)
                             .foregroundStyle(DesignTokens.accent)
                             .accessibilityHidden(true)
                         Text(LocalizedStringKey(item.title)).font(DesignTokens.TypeStyle.hero).multilineTextAlignment(.center)
                         Text(LocalizedStringKey(item.text))
-                            .font(.title3)
+                            .font(isShort ? .body : .title3)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: 520)
-                        Spacer()
                     }
                     .padding(.horizontal, DesignTokens.spaceLG)
+                    .padding(.bottom, DesignTokens.spaceXL)
+                    ViewThatFits(in: .vertical) {
+                        content.frame(maxHeight: .infinity)
+                        ScrollView { content }
+                    }
                     .tag(index)
                 }
             }
@@ -61,11 +66,15 @@ struct AppTourView: View {
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .padding(.horizontal, DesignTokens.spaceLG)
+                .frame(maxWidth: 520)
                 Button("Skip") { onDone() }
-                    .padding(.bottom, DesignTokens.spaceMD)
+                    .padding(.bottom, isShort ? DesignTokens.spaceXS : DesignTokens.spaceMD)
                     .opacity(page < pages.count - 1 ? 1 : 0)
             }
         }
         .background(DesignTokens.groupedBackground.ignoresSafeArea())
     }
+
+    /// A phone held sideways.
+    private var isShort: Bool { verticalSizeClass == .compact }
 }

@@ -7,7 +7,7 @@ struct LongshipScene {
     func draw(in context: GraphicsContext, size: CGSize) {
         let p = GameArt.point, time = game.elapsed, distance = game.distance
         let upright = size.height > size.width
-        let unit = max(size.width / 15, min(size.height / 9, size.width / 24))
+        let unit = GameArt.unit(size, across: 15, tall: 9, wide: 24)
         let shore = size.height * (upright ? 0.44 : 0.42)
 
         GameArt.fill(context, size, bottom: shore + unit, tones: [Tone(0x2C5D8F), Tone(0x6FA3BF), Tone(0xF6C99B), Tone(0xFFE6BD)])

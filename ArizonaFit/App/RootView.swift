@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct RootView: View {
     @EnvironmentObject private var app: AppModel
@@ -197,13 +198,15 @@ struct RootView: View {
     }
 }
 
-/// Tab bar on iPhone; sidebar on iPad and other regular-width layouts.
+/// Tab bar on iPhone; sidebar on iPad in regular width.
 struct MainTabView: View {
     @EnvironmentObject private var app: AppModel
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
-        if horizontalSizeClass == .regular {
+        // Larger iPhones turn regular-width when held sideways. Switching layouts there would rebuild
+        // every tab and close an open game, so iPhones keep the tab bar in any orientation.
+        if MainTabView.usesSidebar(horizontalSizeClass: horizontalSizeClass, idiom: UIDevice.current.userInterfaceIdiom) {
             NavigationSplitView {
                 List(selection: Binding<AppTab?>(
                     get: { app.selectedTab },
@@ -225,6 +228,10 @@ struct MainTabView: View {
                 }
             }
         }
+    }
+
+    static func usesSidebar(horizontalSizeClass: UserInterfaceSizeClass?, idiom: UIUserInterfaceIdiom) -> Bool {
+        horizontalSizeClass == .regular && idiom != .phone
     }
 
     @ViewBuilder

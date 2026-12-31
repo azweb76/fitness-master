@@ -7,7 +7,7 @@ struct GapJumperScene {
     func draw(in context: GraphicsContext, size: CGSize) {
         let time = game.elapsed, x = game.x
         // Metres to points: keep about 18 m of roof in view on a phone held upright, more on a wide screen.
-        let unit = max(size.width / 18, min(size.height / 17, size.width / 30))
+        let unit = GameArt.unit(size, across: 18, tall: 17, wide: 30)
         let riderX = size.width * 0.24
         let ground = size.height * 0.68
         let p = GameArt.point
