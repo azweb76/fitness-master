@@ -877,14 +877,78 @@ struct ActiveWorkoutView: View {
         let block = engine.plan.blocks[position.block]
         let planned = block.sets[position.set]
         let exercise = library.exercise(id: block.exerciseID)
-        let header = VStack(spacing: DesignTokens.spaceLG) {
+        if usesSideBySide {
+            // iPad: big number on the left, logging on the right.
+            ScrollView {
+                HStack(alignment: .center, spacing: DesignTokens.spaceXL) {
+                    uprightHeader(position, spacing: DesignTokens.spaceLG).frame(maxWidth: .infinity)
+                    VStack(spacing: DesignTokens.spaceLG) {
+                        if needsRepEntry(planned.target) { repEntry(exercise: exercise) }
+                        cue(exercise, target: planned.target)
+                        uprightButtons(exercise: exercise, target: planned.target)
+                    }
+                    .frame(maxWidth: 420)
+                }
+                .padding(DesignTokens.spaceXL)
+            }
+        } else {
+            // The buttons stay on screen. The rest takes its full size when it fits above them, tightens up when it
+            // doesn't, and scrolls if it's still too tall.
+            VStack(spacing: 0) {
+                ViewThatFits(in: .vertical) {
+                    uprightContent(position, isTight: false)
+                    uprightContent(position, isTight: true)
+                    ScrollView { uprightContent(position, isTight: true) }
+                }
+                .frame(maxHeight: .infinity, alignment: .top)
+                uprightButtons(exercise: exercise, target: planned.target)
+                    .padding(.horizontal, DesignTokens.spaceMD)
+                    .padding(.vertical, DesignTokens.spaceXS)
+            }
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    private func uprightContent(_ position: WorkoutPosition, isTight: Bool) -> some View {
+        let block = engine.plan.blocks[position.block], target = block.sets[position.set].target
+        let exercise = library.exercise(id: block.exerciseID)
+        let spacing = isTight ? DesignTokens.spaceSM : DesignTokens.spaceLG
+        return VStack(spacing: spacing) {
+            uprightHeader(position, spacing: spacing, isTight: isTight)
+            if needsRepEntry(target) { repEntry(exercise: exercise) }
+            cue(exercise, target: target)
+        }
+        .padding(.horizontal, DesignTokens.spaceMD)
+        .padding(.vertical, isTight ? DesignTokens.spaceXS : DesignTokens.spaceMD)
+        .frame(maxWidth: .infinity)
+    }
+
+    private func uprightButtons(exercise: Exercise?, target: SetTarget) -> some View {
+        VStack(spacing: DesignTokens.spaceSM) {
+            completeButton(exercise: exercise, target: target)
+            HStack {
+                Button("Skip set") { engine.skipSet(at: Date()) }
+                Spacer()
+                addSetButton
+            }
+            .disabled(engine.isPaused)
+        }
+        .padding(.horizontal, DesignTokens.spaceMD)
+    }
+
+    private func uprightHeader(_ position: WorkoutPosition, spacing: CGFloat, isTight: Bool = false) -> some View {
+        let block = engine.plan.blocks[position.block]
+        let planned = block.sets[position.set]
+        let exercise = library.exercise(id: block.exerciseID)
+        return VStack(spacing: spacing) {
             if let left = engine.capRemainingSeconds(at: now) {
                 IntervalClock(seconds: left, caption: "left in the AMRAP")
             }
             ExerciseHeader(exercise: exercise, name: exerciseName(block.exerciseID), section: block.section,
                            setNumber: position.set + 1, setCount: block.sets.count,
                            progressText: engine.intervalProgress.map(Self.progressText) ?? stationProgress(position),
-                           station: block.label)
+                           station: block.label, isCompact: isTight)
             if let note = supersetNote(position) {
                 Label(note, systemImage: "arrow.triangle.2.circlepath")
                     .font(.subheadline.weight(.semibold))
@@ -903,40 +967,6 @@ struct ActiveWorkoutView: View {
             }
             machineStatus
             setNotes(planned, exercise: exercise)
-        }
-        let controls = VStack(spacing: DesignTokens.spaceLG) {
-            if needsRepEntry(planned.target) {
-                repEntry(exercise: exercise)
-            }
-            cue(exercise, target: planned.target)
-            VStack(spacing: DesignTokens.spaceSM) {
-                completeButton(exercise: exercise, target: planned.target)
-                HStack {
-                    Button("Skip set") { engine.skipSet(at: Date()) }
-                    Spacer()
-                    addSetButton
-                }
-                .disabled(engine.isPaused)
-            }
-            .padding(.horizontal, DesignTokens.spaceMD)
-        }
-        ScrollView {
-            if usesSideBySide {
-                // iPad: big number on the left, logging on the right.
-                HStack(alignment: .center, spacing: DesignTokens.spaceXL) {
-                    header.frame(maxWidth: .infinity)
-                    controls.frame(maxWidth: 420)
-                }
-                .padding(DesignTokens.spaceXL)
-            } else {
-                VStack(spacing: DesignTokens.spaceLG) {
-                    header
-                    controls
-                }
-                .padding(DesignTokens.spaceMD)
-                .frame(maxWidth: 560)
-                .frame(maxWidth: .infinity)
-            }
         }
     }
 
@@ -1544,7 +1574,7 @@ struct ExerciseHeader: View {
     var progressText: LocalizedStringKey? = nil
     /// A class station ("Cardio 1", "Floor 2"), shown in place of the section.
     var station: String? = nil
-    /// One or two short lines, for a phone turned sideways.
+    /// Two short lines, for where height is short.
     var isCompact = false
 
     var body: some View {

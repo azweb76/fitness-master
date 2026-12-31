@@ -204,6 +204,8 @@ private struct CircleButton: View {
 /// A dark glass card in the middle of the scene. When it's taller than the screen, as with the
 /// results on a phone held sideways, it scrolls instead of being cut off.
 private struct GamePanel<Content: View>: View {
+    /// How wide the card gets on a phone held sideways.
+    var widthSideways: CGFloat = 520
     @ViewBuilder let content: Content
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
@@ -216,7 +218,7 @@ private struct GamePanel<Content: View>: View {
             stack
             ScrollView { stack }.scrollBounceBehavior(.basedOnSize)
         }
-        .frame(maxWidth: isShort ? 520 : 420)
+        .frame(maxWidth: isShort ? widthSideways : 420)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
         .environment(\.colorScheme, .dark)
         .padding(isShort ? DesignTokens.spaceSM : DesignTokens.spaceLG)
@@ -300,54 +302,87 @@ private struct GameResultPanel: View {
     let playAgain: () -> Void
     let playNext: () -> Void
     let close: () -> Void
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     var body: some View {
-        let game = runner.frame.game, kind = runner.configuration.kind
-        GamePanel {
-            Text(headline(game)).font(.title.weight(.bold))
-            if let trip = game as? ExpeditionGame, trip.result != nil { TripStars(trip: trip) }
-            if let result = game.result {
-                Text((game as? ExpeditionGame)?.level.distance ?? kind.describe(result))
-                    .font(.system(size: 46, weight: .heavy, design: .rounded))
-                    .monospacedDigit()
-                if isBest {
-                    Label(kind == .expedition ? "Best average yet: \(kind.describe(result))" : "New best", systemImage: "trophy.fill").font(.headline).foregroundStyle(.yellow)
-                } else if let best {
-                    Text("Your best: \(kind.describe(best))").foregroundStyle(.secondary)
-                }
-            }
-            HStack(spacing: DesignTokens.spaceLG) {
-                stat("Average", "\(Int(runner.averageWatts.rounded())) W")
-                stat("Peak power", "\(Int(runner.peakWatts.rounded())) W")
-                if kind != .expedition { stat("Time", ActiveWorkoutView.clock(game.elapsed)) }
-            }
-            switch saved {
-            case .saved:
-                Label("Saved to your workouts", systemImage: "checkmark.circle.fill").font(.subheadline).foregroundStyle(.green)
-            case .failed(let error):
-                Text(error).font(.subheadline)
-                Button("Retry save", action: retrySave)
-            case .noSets, nil:
-                EmptyView()
-            }
-            if let next = runner.nextLevel {
-                Button(action: playNext) {
-                    VStack(spacing: DesignTokens.spaceXXS) {
-                        Text("Next: \(next.title)").font(.headline)
-                        Text(next.requirement).font(.subheadline)
+        GamePanel(widthSideways: 680) {
+            if verticalSizeClass == .compact {
+                // Sideways: how it went on the left, what's next on the right, so the buttons are all on screen.
+                HStack(spacing: DesignTokens.spaceLG) {
+                    VStack(spacing: DesignTokens.spaceXS) { outcome }.frame(maxWidth: .infinity)
+                    VStack(spacing: DesignTokens.spaceSM) {
+                        stats
+                        saveStatus
+                        nextButtons
                     }
                     .frame(maxWidth: .infinity)
                 }
+            } else {
+                outcome
+                stats
+                saveStatus
+                nextButtons
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var outcome: some View {
+        let game = runner.frame.game, kind = runner.configuration.kind
+        Text(headline(game)).font(.title.weight(.bold))
+        if let trip = game as? ExpeditionGame, trip.result != nil { TripStars(trip: trip) }
+        if let result = game.result {
+            Text((game as? ExpeditionGame)?.level.distance ?? kind.describe(result))
+                .font(.system(size: 46, weight: .heavy, design: .rounded))
+                .monospacedDigit()
+            if isBest {
+                Label(kind == .expedition ? "Best average yet: \(kind.describe(result))" : "New best", systemImage: "trophy.fill").font(.headline).foregroundStyle(.yellow)
+            } else if let best {
+                Text("Your best: \(kind.describe(best))").foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var stats: some View {
+        HStack(spacing: DesignTokens.spaceLG) {
+            stat("Average", "\(Int(runner.averageWatts.rounded())) W")
+            stat("Peak power", "\(Int(runner.peakWatts.rounded())) W")
+            if runner.configuration.kind != .expedition { stat("Time", ActiveWorkoutView.clock(runner.frame.game.elapsed)) }
+        }
+    }
+
+    @ViewBuilder
+    private var saveStatus: some View {
+        switch saved {
+        case .saved:
+            Label("Saved to your workouts", systemImage: "checkmark.circle.fill").font(.subheadline).foregroundStyle(.green)
+        case .failed(let error):
+            Text(error).font(.subheadline)
+            Button("Retry save", action: retrySave)
+        case .noSets, nil:
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private var nextButtons: some View {
+        if let next = runner.nextLevel {
+            Button(action: playNext) {
+                VStack(spacing: DesignTokens.spaceXXS) {
+                    Text("Next: \(next.title)").font(.headline)
+                    Text(next.requirement).font(.subheadline)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            Button("Play again", action: playAgain)
+        } else {
+            Button(action: playAgain) { Text(runner.configuration.kind == .hillClimb ? "Ride it again" : "Play again").font(.headline).frame(maxWidth: .infinity) }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
-                Button("Play again", action: playAgain)
-            } else {
-                Button(action: playAgain) { Text(kind == .hillClimb ? "Ride it again" : "Play again").font(.headline).frame(maxWidth: .infinity) }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-            }
-            Button("Done", action: close)
         }
+        Button("Done", action: close)
     }
 
     private func stat(_ title: LocalizedStringKey, _ value: String) -> some View {

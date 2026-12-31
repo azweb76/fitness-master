@@ -6,6 +6,14 @@ struct ExpeditionMapView: View {
     /// The map stays put behind an open level, and catches up when you come back to it.
     @State private var isShowing = false
     @State private var hasMoved = false
+    /// Goes up to open the map again at the level you're on.
+    @State private var opening = 0
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    private struct Opening: Hashable {
+        let count: Int
+        let height: CGFloat
+    }
 
     /// The map keeps its shape on an iPad, with sea on both sides.
     private static let widest: CGFloat = 620
@@ -22,7 +30,9 @@ struct ExpeditionMapView: View {
     var body: some View {
         GeometryReader { proxy in
             // The first layout pass can have no height yet, and the starting position is only read once.
-            if proxy.size.height > 0 { map(in: proxy.size) }
+            if proxy.size.height > 0 {
+                map(in: proxy.size, tabBar: proxy.safeAreaInsets.bottom).ignoresSafeArea(edges: .bottom)
+            }
         }
         .background(Tone(0x1FA6C4).color)
         .safeAreaInset(edge: .top, spacing: 0) { header }
@@ -30,42 +40,57 @@ struct ExpeditionMapView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func map(in size: CGSize) -> some View {
+    /// The map runs on behind the tab bar, with room to scroll its foot clear of it.
+    private func map(in size: CGSize, tabBar: CGFloat) -> some View {
         let width = min(size.width, Self.widest), openLevel = openLevel
         return ScrollViewReader { scroll in
-            ScrollView {
-                VStack(spacing: 0) {
-                    strip(ExpeditionMapArt.topMargin, width: width)
-                    // Lazy, so only the lands near the screen are drawn.
-                    LazyVStack(spacing: 0) {
-                        ForEach((0..<ExpeditionMapArt.landCount).reversed(), id: \.self) { land in
-                            section(land, width: width)
+            ZStack {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        strip(ExpeditionMapArt.topMargin, width: width)
+                        // Lazy, so only the lands near the screen are drawn.
+                        LazyVStack(spacing: 0) {
+                            ForEach((0..<ExpeditionMapArt.landCount).reversed(), id: \.self) { land in
+                                section(land, width: width)
+                            }
                         }
+                        strip(ExpeditionMapArt.bottomMargin, width: width)
                     }
-                    strip(ExpeditionMapArt.bottomMargin, width: width)
+                    .frame(width: width)
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, tabBar)
                 }
-                .frame(width: width)
-                .frame(maxWidth: .infinity)
+                .defaultScrollAnchor(Self.anchor(showing: openLevel, in: size.height))
+                // Turning the phone changes how much of the map shows, so it opens again at your level.
+                .id(Opening(count: opening, height: size.height))
             }
-            .defaultScrollAnchor(anchor(showing: openLevel, in: size.height))
             .onChange(of: openLevel) { _, level in
                 guard isShowing else { return hasMoved = true }
-                withAnimation { scroll.scrollTo(ExpeditionMapArt.land(of: level), anchor: .center) }
+                if isShort { opening += 1 }
+                else { withAnimation { scroll.scrollTo(ExpeditionMapArt.land(of: level), anchor: .center) } }
             }
             .onAppear {
                 isShowing = true
-                if hasMoved { scroll.scrollTo(ExpeditionMapArt.land(of: openLevel), anchor: .center) }
+                if hasMoved {
+                    // A whole land doesn't fit on a phone held sideways, so go to the level itself.
+                    if isShort { opening += 1 }
+                    else { scroll.scrollTo(ExpeditionMapArt.land(of: openLevel), anchor: .center) }
+                }
                 hasMoved = false
             }
             .onDisappear { isShowing = false }
         }
     }
 
-    /// The point of the map to line up with the same point of the screen, so that a level opens in the middle.
-    private func anchor(showing level: Int, in height: CGFloat) -> UnitPoint {
-        let map = CGFloat(ExpeditionMapArt.height), middle = CGFloat(ExpeditionMapArt.center(level, width: 0).y)
+    private var isShort: Bool { verticalSizeClass == .compact }
+
+    /// The point of the map to line up with the same point of the screen, so that a level opens in the middle of
+    /// the `height` above the tab bar. A level's name and distance hang below its marker, so the marker goes a
+    /// little higher.
+    static func anchor(showing level: Int, in height: CGFloat) -> UnitPoint {
+        let map = CGFloat(ExpeditionMapArt.height), marker = CGFloat(ExpeditionMapArt.center(level, width: 0).y)
         guard map > height else { return .top }
-        return UnitPoint(x: 0.5, y: min(max((middle - height / 2) / (map - height), 0), 1))
+        return UnitPoint(x: 0.5, y: min(max((marker + 23 - height / 2) / (map - height), 0), 1))
     }
 
     private func section(_ land: Int, width: CGFloat) -> some View {
@@ -87,23 +112,39 @@ struct ExpeditionMapView: View {
     }
 
     private var header: some View {
-        VStack(spacing: DesignTokens.spaceXS) {
-            DifficultyPicker(store: store).pickerStyle(.segmented)
-            Text(store.book.difficulty.summary).font(.caption).foregroundStyle(.secondary)
-            progress
+        Group {
+            if isShort {
+                // Sideways it's one row, to leave the short screen to the map.
+                HStack(spacing: DesignTokens.spaceMD) {
+                    starCount
+                    DifficultyPicker(store: store).pickerStyle(.segmented)
+                    levelCount
+                }
+                .lineLimit(1)
+            } else {
+                VStack(spacing: DesignTokens.spaceXS) {
+                    DifficultyPicker(store: store).pickerStyle(.segmented)
+                    Text(store.book.difficulty.summary).font(.caption).foregroundStyle(.secondary)
+                    HStack {
+                        starCount
+                        Spacer()
+                        levelCount
+                    }
+                }
+            }
         }
+        .font(.subheadline.weight(.semibold))
         .padding(.horizontal, DesignTokens.spaceMD)
         .padding(.vertical, DesignTokens.spaceXS)
         .background(.bar)
     }
 
-    private var progress: some View {
-        HStack {
-            Label("\(store.book.stars(on: store.book.difficulty)) of \(ExpeditionLevel.all.count * ExpeditionGame.Star.allCases.count) stars", systemImage: "star.fill")
-            Spacer()
-            Text("Level \(openLevel) of \(ExpeditionLevel.all.count)")
-        }
-        .font(.subheadline.weight(.semibold))
+    private var starCount: some View {
+        Label("\(store.book.stars(on: store.book.difficulty)) of \(ExpeditionLevel.all.count * ExpeditionGame.Star.allCases.count) stars", systemImage: "star.fill")
+    }
+
+    private var levelCount: some View {
+        Text("Level \(openLevel) of \(ExpeditionLevel.all.count)")
     }
 
     /// The place to tap over a level drawn on the map.

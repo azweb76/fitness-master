@@ -31,6 +31,21 @@ final class LandscapeLayoutTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testTheExpeditionMapOpensWithTheLevelClearOfTheTabBar() {
+        // Sideways and upright: the visible height, and the tab bar under it.
+        for (height, tabBar) in [(CGFloat(200), CGFloat(64)), (520, 83)] {
+            let map = CGFloat(ExpeditionMapArt.height), last = ExpeditionLevel.all.count
+            for level in 1...last {
+                // The scroll view covers the tab bar too, and its content ends that much lower.
+                let offset = ExpeditionMapView.anchor(showing: level, in: height).y * (map + tabBar - (height + tabBar))
+                let marker = CGFloat(ExpeditionMapArt.center(level, width: 0).y) - offset
+                XCTAssertGreaterThanOrEqual(marker - 34, 0, "level \(level)")
+                XCTAssertLessThanOrEqual(marker + 81, height, "level \(level)")
+            }
+        }
+    }
+
     func testIPhonesKeepTheTabBarWhenTurned() {
         XCTAssertFalse(MainTabView.usesSidebar(horizontalSizeClass: .regular, idiom: .phone))
         XCTAssertFalse(MainTabView.usesSidebar(horizontalSizeClass: .compact, idiom: .phone))
