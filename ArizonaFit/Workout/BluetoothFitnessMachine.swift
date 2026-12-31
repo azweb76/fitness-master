@@ -48,6 +48,26 @@ struct RogueEchoPairing: Equatable {
         }
     }
 
+    /// Earlier versions gave the one person on the device a new ID at every launch, so their monitors are saved
+    /// under IDs nobody has any more. Moves them to the ID that person now keeps. Call it only when the household
+    /// is first saved, while there's nobody else they could belong to. Where two different monitors were saved for
+    /// the same machine and place, neither is moved.
+    static func adoptEarlierMonitors(for profileID: UUID, in defaults: UserDefaults = .standard) {
+        let prefix = "rogueEcho."
+        let earlier = defaults.dictionaryRepresentation().keys.filter { key in
+            guard key.hasPrefix(prefix), let id = UUID(uuidString: String(key.dropFirst(prefix.count).prefix(36))) else { return false }
+            return id != profileID
+        }
+        // What follows the ID: ".<location>.<machine>".
+        for (place, keys) in Dictionary(grouping: earlier, by: { String($0.dropFirst(prefix.count + 36)) }) {
+            let monitors = keys.sorted().compactMap { device(at: $0, in: defaults) }
+            guard let monitor = monitors.last, monitors.allSatisfy({ $0.id == monitor.id }) else { continue }
+            let key = "\(prefix)\(profileID)\(place)"
+            if defaults.object(forKey: key) == nil { defaults.set([monitor.id.uuidString, monitor.name], forKey: key) }
+            keys.forEach { defaults.removeObject(forKey: $0) }
+        }
+    }
+
     private static func device(at key: String, in defaults: UserDefaults) -> BluetoothFitnessMachine.Device? {
         guard let saved = defaults.stringArray(forKey: key), saved.count == 2,
               let id = UUID(uuidString: saved[0]) else { return nil }
@@ -167,6 +187,18 @@ final class BluetoothFitnessMachine: NSObject, ObservableObject {
             guard !Task.isCancelled else { return }
             self?.fail(String(localized: "Couldn’t connect. Wake the monitor and try again."), canRetry: true)
         }
+    }
+
+    /// The exercise that wanted the monitor is over: stops trying to connect. A monitor that's already connected
+    /// stays connected, and a scan by hand carries on.
+    func stopTrying() {
+        let wasTrying = keepTrying != nil
+        keepTrying = nil
+        setAsideTrying = nil
+        retry?.cancel()
+        retry = nil
+        attempts = 0
+        if wasTrying, state != .connected { teardown() }
     }
 
     /// Ends the connection and stops trying again.

@@ -565,6 +565,24 @@ final class HouseholdTests: XCTestCase {
         try file.delete()
         XCTAssertEqual(Household.load(from: file).members.count, 1)
     }
+
+    func testAPersonKeepsTheirIDFromTheFirstLaunch() throws {
+        let file = JSONFileStore<Household>(url: FileManager.default.temporaryDirectory.appendingPathComponent("household-\(UUID()).json"))
+        defer { try? file.delete() }
+        var created = 0
+        let first = Household.load(from: file) { _ in created += 1 }
+        XCTAssertEqual(Household.load(from: file) { _ in created += 1 }, first)
+        XCTAssertEqual(created, 1)
+    }
+
+    func testADamagedHouseholdFileIsLeftAlone() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("household-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let damaged = Data("not json".utf8)
+        try damaged.write(to: url)
+        _ = Household.load(from: JSONFileStore(url: url)) { _ in XCTFail("Not a new household") }
+        XCTAssertEqual(try Data(contentsOf: url), damaged)
+    }
 }
 
 final class CustomWorkoutTests: XCTestCase {

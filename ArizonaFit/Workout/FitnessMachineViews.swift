@@ -75,25 +75,49 @@ struct RogueEchoPairingSettings: View {
 struct FitnessMachineMetricsView: View {
     let data: FitnessMachineData
     let units: UnitSystem
+    /// Side by side with the number above its name, for a phone turned sideways.
+    var isCompact = false
 
     var body: some View {
-        VStack(spacing: DesignTokens.spaceXS) {
-            if let watts = data.powerWatts { LabeledContent("Power", value: "\(watts.formatted()) W") }
-            if let rpm = data.cadenceRPM {
-                LabeledContent("Cadence", value: "\(rpm.formatted(.number.precision(.fractionLength(0...1)))) rpm")
-            }
-            if let strokes = data.strokesPerMinute {
-                LabeledContent("Stroke rate", value: "\(strokes.formatted(.number.precision(.fractionLength(0...1)))) spm")
-            }
-            if let pace = data.paceSecondsPer500Meters, pace > 0 {
-                LabeledContent("Pace", value: "\(ActiveWorkoutView.clock(TimeInterval(pace))) / 500 m")
-            }
-            if let speed = data.speedKilometersPerHour {
-                let display = units.displayDistance(meters: speed * 1000)
-                LabeledContent("Speed", value: "\(display.formatted(.number.precision(.fractionLength(1)))) \(units.distanceUnit)/h")
-            }
+        if isCompact {
+            HStack(alignment: .top, spacing: DesignTokens.spaceSM) { rows }
+                .labeledContentStyle(NumberAboveName())
+                .monospacedDigit()
+        } else {
+            VStack(spacing: DesignTokens.spaceXS) { rows }
+                .monospacedDigit()
         }
-        .monospacedDigit()
+    }
+
+    private struct NumberAboveName: LabeledContentStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            VStack(spacing: 0) {
+                configuration.content.font(.headline)
+                configuration.label.font(.caption).foregroundStyle(.secondary)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    @ViewBuilder
+    private var rows: some View {
+        if let watts = data.powerWatts { LabeledContent("Power", value: "\(watts.formatted()) W") }
+        if let rpm = data.cadenceRPM {
+            LabeledContent("Cadence", value: "\(rpm.formatted(.number.precision(.fractionLength(0...1)))) rpm")
+        }
+        if let strokes = data.strokesPerMinute {
+            LabeledContent("Stroke rate", value: "\(strokes.formatted(.number.precision(.fractionLength(0...1)))) spm")
+        }
+        if let pace = data.paceSecondsPer500Meters, pace > 0 {
+            LabeledContent("Pace", value: "\(ActiveWorkoutView.clock(TimeInterval(pace))) / 500 m")
+        }
+        if let speed = data.speedKilometersPerHour {
+            let display = units.displayDistance(meters: speed * 1000)
+            LabeledContent("Speed", value: "\(display.formatted(.number.precision(.fractionLength(1)))) \(units.distanceUnit)/h")
+        }
     }
 }
 

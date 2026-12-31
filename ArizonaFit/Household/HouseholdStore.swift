@@ -8,9 +8,9 @@ final class HouseholdStore: ObservableObject {
     @Published var saveError: String?
     private let file: JSONFileStore<Household>
 
-    init(file: JSONFileStore<Household> = Household.file) {
+    init(file: JSONFileStore<Household> = Household.file, onCreate: (Household) -> Void = { _ in }) {
         self.file = file
-        self.household = Household.load(from: file)
+        self.household = Household.load(from: file, onCreate: onCreate)
     }
 
     var members: [HouseholdMember] { household.members }

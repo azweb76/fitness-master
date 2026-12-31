@@ -63,7 +63,19 @@ struct Household: Codable, Hashable, Sendable {
 
     static let file = JSONFileStore<Household>.applicationSupport(named: "household.json")
 
-    static func load(from file: JSONFileStore<Household> = Household.file) -> Household {
-        (try? file.load()) ?? Household()
+    /// The saved household. The first time, a new one is made and saved straight away, so this person keeps the
+    /// same ID from then on: their saved monitors are found by it. `onCreate` runs only when that happens.
+    /// A file that can't be read is left alone.
+    static func load(from file: JSONFileStore<Household> = Household.file,
+                     onCreate: (Household) -> Void = { _ in }) -> Household {
+        do {
+            if let saved = try file.load() { return saved }
+            let new = Household()
+            try file.save(new)
+            onCreate(new)
+            return new
+        } catch {
+            return Household()
+        }
     }
 }

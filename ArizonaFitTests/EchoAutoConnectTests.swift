@@ -73,6 +73,45 @@ final class EchoAutoConnectTests: XCTestCase {
         XCTAssertEqual(garage.device(in: defaults)?.id, new.id)
     }
 
+    func testMonitorsSavedUnderEarlierIDsMoveToThePersonWhoKeepsOne() {
+        let bike = device("Echo Bike"), rower = device("Echo Rower")
+        let earlier = (0..<9).map { _ in UUID() }
+        for id in earlier { defaults.set([bike.id.uuidString, bike.name], forKey: "rogueEcho.\(id).home.bike") }
+        defaults.set([rower.id.uuidString, rower.name], forKey: "rogueEcho.\(earlier[3]).home.rower")
+        RogueEchoPairing.adoptEarlierMonitors(for: dan, in: defaults)
+        XCTAssertEqual(RogueEchoPairing(profileID: dan, locationID: "home", machine: .bike).device(in: defaults)?.id, bike.id)
+        XCTAssertEqual(RogueEchoPairing(profileID: dan, locationID: "gym", machine: .rower).device(in: defaults)?.id, rower.id)
+        for id in earlier { XCTAssertNil(RogueEchoPairing(profileID: id, locationID: "home", machine: .bike).device(in: defaults)) }
+    }
+
+    func testEarlierMonitorsAreNotGuessedBetweenOrPutOverANewOne() {
+        let one = device("One"), two = device("Two"), kept = device("Kept")
+        defaults.set([one.id.uuidString, one.name], forKey: "rogueEcho.\(UUID()).home.bike")
+        defaults.set([two.id.uuidString, two.name], forKey: "rogueEcho.\(UUID()).home.bike")
+        defaults.set([one.id.uuidString, one.name], forKey: "rogueEcho.\(UUID()).home.ski")
+        let ski = RogueEchoPairing(profileID: dan, locationID: "home", machine: .ski)
+        ski.save(kept, in: defaults)
+        RogueEchoPairing.adoptEarlierMonitors(for: dan, in: defaults)
+        XCTAssertNil(RogueEchoPairing(profileID: dan, locationID: "home", machine: .bike).device(in: defaults))
+        XCTAssertEqual(ski.device(in: defaults)?.id, kept.id)
+    }
+
+    @MainActor
+    func testStopTryingEndsAnAutomaticTryButNotAScanByHand() {
+        let pairing = RogueEchoPairing(profileID: UUID(), locationID: "home", machine: .bike)
+        pairing.save(device("Asleep"))
+        defer { pairing.forget() }
+        let bike = BluetoothFitnessMachine()
+        bike.reconnect(pairing)
+        XCTAssertEqual(bike.state, .scanning)
+        bike.stopTrying()
+        XCTAssertEqual(bike.state, .idle)
+        bike.scan(for: .bike)
+        bike.stopTrying()
+        XCTAssertEqual(bike.state, .scanning)
+        bike.disconnect()
+    }
+
     func testRetriesAreQuickAtFirstThenSteady() {
         XCTAssertEqual((0..<5).map { BluetoothFitnessMachine.retryDelay(afterAttempt: $0) }, [3, 3, 3, 3, 3])
         XCTAssertEqual(BluetoothFitnessMachine.retryDelay(afterAttempt: 5), 10)

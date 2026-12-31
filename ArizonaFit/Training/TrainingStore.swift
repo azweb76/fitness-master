@@ -10,7 +10,7 @@ final class TrainingStore: ObservableObject {
     /// The app's store. Siri intents use it too, so a log from Siri shows up immediately and isn't overwritten.
     /// It holds the training of whoever is active in the household.
     static let shared: TrainingStore = {
-        let household = Household.load()
+        let household = Household.load(onCreate: { RogueEchoPairing.adoptEarlierMonitors(for: $0.primary.id) })
         return TrainingStore(file: .applicationSupport(named: Household.fileName(for: household.active)),
                              isPrimaryUser: household.active.isPrimary, savedPlansOnly: true)
     }()

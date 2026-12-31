@@ -137,7 +137,7 @@ final class AppModel: ObservableObject {
          health: HealthService? = nil,
          household: HouseholdStore? = nil) {
         self.defaults = defaults
-        self.household = household ?? HouseholdStore()
+        self.household = household ?? HouseholdStore(onCreate: { RogueEchoPairing.adoptEarlierMonitors(for: $0.primary.id) })
         self.training = training ?? TrainingStore.shared
         self.health = health ?? HealthService(defaults: defaults)
         self.cloud = CloudSyncService(store: self.training)

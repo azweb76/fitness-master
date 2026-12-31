@@ -362,9 +362,14 @@ struct ActiveWorkoutView: View {
             }
             if let current, scenePhase != .background || isRunning { bike.reconnect(current) }
         }
-        .onChange(of: airBikePairing, initial: true) { _, pairing in
+        .onChange(of: airBikePairing, initial: true) { previous, pairing in
+            guard currentEchoPairing == nil else { return }
             // A plain air bike exercise: connect the last Echo Bike monitor, if there is one, with no taps.
-            if let pairing, currentEchoPairing == nil, scenePhase != .background || isRunning { bike.reconnect(pairing) }
+            if let pairing {
+                if scenePhase != .background || isRunning { bike.reconnect(pairing) }
+            } else if previous != nil {
+                bike.stopTrying()
+            }
         }
         .onChange(of: hasAirBike) { _, available in
             if !available, currentEchoPairing == nil, bike.machine == .bike {
@@ -701,6 +706,174 @@ struct ActiveWorkoutView: View {
 
     @ViewBuilder
     private func workingView(_ position: WorkoutPosition) -> some View {
+        if isLandscapePhone { sidewaysWorkingView(position) } else { uprightWorkingView(position) }
+    }
+
+    /// A phone turned sideways: the clock or reps on the left, the machine or logging on the right, and the main
+    /// button always on screen. Either side scrolls by itself if it's too tall, such as with very large text.
+    private func sidewaysWorkingView(_ position: WorkoutPosition) -> some View {
+        let block = engine.plan.blocks[position.block]
+        let planned = block.sets[position.set]
+        let exercise = library.exercise(id: block.exerciseID)
+        return HStack(spacing: DesignTokens.spaceLG) {
+            scrollsIfTall {
+                VStack(spacing: DesignTokens.spaceXS) {
+                    if let left = engine.capRemainingSeconds(at: now) {
+                        IntervalClock(seconds: left, caption: "left in the AMRAP")
+                    }
+                    ExerciseHeader(exercise: exercise, name: exerciseName(block.exerciseID), section: block.section,
+                                   setNumber: position.set + 1, setCount: block.sets.count,
+                                   progressText: engine.intervalProgress.map(Self.progressText) ?? stationProgress(position),
+                                   station: block.label, isCompact: true)
+                    targetDisplay(planned.target)
+                    if let note = supersetNote(position) {
+                        Label(note, systemImage: "arrow.triangle.2.circlepath")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(DesignTokens.accent)
+                    }
+                    if engine.activeRepTempoPosition == position {
+                        RepTempoControls(position: position, targetReps: planned.target.prescribedReps, canStart: !engine.isPaused,
+                                         tempo: $repTempo, playCue: PhoneRepTempoCue.play)
+                    }
+                    if let score = liveWorkoutScore, let value = score.displayValue(at: now) {
+                        HStack(spacing: DesignTokens.spaceXS) {
+                            Text(score.title).foregroundStyle(.secondary)
+                            Text(value).monospacedDigit()
+                        }
+                        .font(.footnote)
+                        .accessibilityElement(children: .combine)
+                    }
+                    setNotes(planned, exercise: exercise)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            VStack(spacing: DesignTokens.spaceXS) {
+                scrollsIfTall {
+                    VStack(spacing: DesignTokens.spaceXS) {
+                        machineStatus
+                        if needsRepEntry(planned.target) {
+                            repEntry(exercise: exercise)
+                        } else {
+                            cue(exercise, target: planned.target)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                completeButton(exercise: exercise, target: planned.target)
+                HStack {
+                    Button("Skip set") { engine.skipSet(at: Date()) }
+                    Spacer()
+                    if canAddTime {
+                        addTimeMenu
+                        Spacer()
+                    }
+                    addSetButton
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .disabled(engine.isPaused)
+            }
+            .frame(maxWidth: 420)
+        }
+        .padding(.horizontal, DesignTokens.spaceMD)
+        .padding(.vertical, DesignTokens.spaceXS)
+    }
+
+    /// Centered when it fits, and scrolling when it doesn't.
+    private func scrollsIfTall(@ViewBuilder _ content: () -> some View) -> some View {
+        let content = content()
+        return ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+        }
+        .frame(maxHeight: .infinity)
+    }
+
+    private var canAddTime: Bool { !isBenchmark && engine.canExtendCurrentTimedSet }
+
+    private var addTimeMenu: some View {
+        Menu {
+            Button("Add 1 minute") { addExerciseTime(60) }
+            Button("Add 5 minutes") { addExerciseTime(300) }
+        } label: {
+            Label("Add time", systemImage: "plus.circle")
+        }
+    }
+
+    /// Live numbers from the connected machine, or a way to connect it.
+    @ViewBuilder
+    private var machineStatus: some View {
+        if !engine.isPaused, let recordingMachine {
+            if bike.state == .connected, bike.machine == recordingMachine {
+                if let reading = bike.reading, now.timeIntervalSince(reading.date) <= 5 {
+                    FitnessMachineMetricsView(data: reading.metrics, units: units, isCompact: isLandscapePhone).fmCard()
+                } else {
+                    Text("Waiting for workout data. Start moving on the machine.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            } else if case .failed = bike.state {
+                Button("Reconnect monitor", systemImage: "antenna.radiowaves.left.and.right") { showingBikeConnection = true }
+                    .font(.subheadline)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func setNotes(_ planned: PlannedSet, exercise: Exercise?) -> some View {
+        if exercise?.kind == .cardio, let targetRPE = planned.targetRPE {
+            Text("Target RPE \(targetRPE) out of 10")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        if let left = engine.windowRemainingSeconds(at: now) {
+            Text("\(Self.clock(left)) left in this minute")
+                .font(.headline)
+                .monospacedDigit()
+                .foregroundStyle(left <= 10 ? DesignTokens.partial : .secondary)
+        }
+    }
+
+    @ViewBuilder
+    private func cue(_ exercise: Exercise?, target: SetTarget) -> some View {
+        if isBenchmark, BenchmarkTest.runWalk12.matches(exerciseID: exercise?.id ?? "", target: target) {
+            Text(exercise?.id ?? "" == ExerciseLibrary.ID.briskWalk
+                 ? "Walk for the full 12 minutes."
+                 : "Run, walk, or alternate for the full 12 minutes.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+        } else if let cue = exercise?.cues.first {
+            Text(cue)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+    }
+
+    private func completeButton(exercise: Exercise?, target: SetTarget) -> some View {
+        Button {
+            completeSet(exercise: exercise, target: target)
+        } label: {
+            Text(primaryLabel(target))
+                .font(.headline)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
+        .disabled(engine.isPaused)
+    }
+
+    @ViewBuilder
+    private var addSetButton: some View {
+        if !engine.isInUnlimitedRounds, engine.plan.interval?.format != .amrap {
+            Button(engine.isInSuperset ? "Add a round" : "Add a set", systemImage: "plus.circle") {
+                engine.addRound()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func uprightWorkingView(_ position: WorkoutPosition) -> some View {
         let block = engine.plan.blocks[position.block]
         let planned = block.sets[position.set]
         let exercise = library.exercise(id: block.exerciseID)
@@ -718,15 +891,7 @@ struct ActiveWorkoutView: View {
                     .foregroundStyle(DesignTokens.accent)
             }
             targetDisplay(planned.target)
-            if !isBenchmark, engine.canExtendCurrentTimedSet {
-                Menu {
-                    Button("Add 1 minute") { addExerciseTime(60) }
-                    Button("Add 5 minutes") { addExerciseTime(300) }
-                } label: {
-                    Label("Add time", systemImage: "plus.circle")
-                }
-                .buttonStyle(.bordered)
-            }
+            if canAddTime { addTimeMenu.buttonStyle(.bordered) }
             if engine.activeRepTempoPosition == position {
                 RepTempoControls(position: position, targetReps: planned.target.prescribedReps, canStart: !engine.isPaused,
                                  tempo: $repTempo, playCue: PhoneRepTempoCue.play)
@@ -736,68 +901,20 @@ struct ActiveWorkoutView: View {
                     .monospacedDigit()
                     .fmCard()
             }
-            if !engine.isPaused, let recordingMachine {
-                if bike.state == .connected, bike.machine == recordingMachine {
-                    if let reading = bike.reading, now.timeIntervalSince(reading.date) <= 5 {
-                        FitnessMachineMetricsView(data: reading.metrics, units: units).fmCard()
-                    } else {
-                        Text("Waiting for workout data. Start moving on the machine.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                } else if case .failed = bike.state {
-                    Button("Reconnect monitor", systemImage: "antenna.radiowaves.left.and.right") { showingBikeConnection = true }
-                        .font(.subheadline)
-                }
-            }
-            if exercise?.kind == .cardio, let targetRPE = planned.targetRPE {
-                Text("Target RPE \(targetRPE) out of 10")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            if let left = engine.windowRemainingSeconds(at: now) {
-                Text("\(Self.clock(left)) left in this minute")
-                    .font(.headline)
-                    .monospacedDigit()
-                    .foregroundStyle(left <= 10 ? DesignTokens.partial : .secondary)
-            }
+            machineStatus
+            setNotes(planned, exercise: exercise)
         }
         let controls = VStack(spacing: DesignTokens.spaceLG) {
             if needsRepEntry(planned.target) {
                 repEntry(exercise: exercise)
             }
-            if isBenchmark, BenchmarkTest.runWalk12.matches(exerciseID: block.exerciseID, target: planned.target) {
-                Text(block.exerciseID == ExerciseLibrary.ID.briskWalk
-                     ? "Walk for the full 12 minutes."
-                     : "Run, walk, or alternate for the full 12 minutes.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            } else if let cue = exercise?.cues.first {
-                Text(cue)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
+            cue(exercise, target: planned.target)
             VStack(spacing: DesignTokens.spaceSM) {
-                Button {
-                    completeSet(exercise: exercise, target: planned.target)
-                } label: {
-                    Text(primaryLabel(planned.target))
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .disabled(engine.isPaused)
-
+                completeButton(exercise: exercise, target: planned.target)
                 HStack {
                     Button("Skip set") { engine.skipSet(at: Date()) }
                     Spacer()
-                    if !engine.isInUnlimitedRounds, engine.plan.interval?.format != .amrap {
-                        Button(engine.isInSuperset ? "Add a round" : "Add a set", systemImage: "plus.circle") {
-                            engine.addRound()
-                        }
-                    }
+                    addSetButton
                 }
                 .disabled(engine.isPaused)
             }
@@ -805,12 +922,12 @@ struct ActiveWorkoutView: View {
         }
         ScrollView {
             if usesSideBySide {
-                // iPad, or a phone turned sideways: big number on the left, logging on the right.
-                HStack(alignment: .center, spacing: isLandscapePhone ? DesignTokens.spaceLG : DesignTokens.spaceXL) {
+                // iPad: big number on the left, logging on the right.
+                HStack(alignment: .center, spacing: DesignTokens.spaceXL) {
                     header.frame(maxWidth: .infinity)
                     controls.frame(maxWidth: 420)
                 }
-                .padding(isLandscapePhone ? DesignTokens.spaceMD : DesignTokens.spaceXL)
+                .padding(DesignTokens.spaceXL)
             } else {
                 VStack(spacing: DesignTokens.spaceLG) {
                     header
@@ -1100,70 +1217,102 @@ struct ActiveWorkoutView: View {
     }
 
     private var progressBar: some View {
-        // Sideways the status, heart rate and zone share one row, so the bar takes less of the short screen.
-        let statusLayout = isLandscapePhone
-            ? AnyLayout(HStackLayout(spacing: DesignTokens.spaceMD))
-            : AnyLayout(VStackLayout(spacing: DesignTokens.spaceXS))
-        return VStack(spacing: DesignTokens.spaceXS) {
-            statusLayout {
-                if engine.waitingForEquipment == true {
-                    Text("Waiting for monitor").font(.subheadline.weight(.semibold)).foregroundStyle(DesignTokens.partial)
-                } else if engine.isPaused {
-                    Text("Paused").font(.subheadline.weight(.semibold)).foregroundStyle(DesignTokens.partial)
+        VStack(spacing: isLandscapePhone ? DesignTokens.spaceXXS : DesignTokens.spaceXS) {
+            if isLandscapePhone {
+                // Sideways everything shares one row, so the bar takes as little of the short screen as it can.
+                barProgress
+                HStack(spacing: DesignTokens.spaceMD) {
+                    barSetCount.font(.caption).foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                    barStatus
+                    barEndRounds
+                    Spacer(minLength: 0)
+                    barNext.font(.caption).foregroundStyle(.secondary)
                 }
-                if let heartRate { LiveHeartRateBadge(heartRate: heartRate) }
-                if !isBenchmark, !engine.isPaused, case .working(let position, _) = engine.phase,
-                   let exercise = engine.currentBlock.flatMap({ library.exercise(id: $0.exerciseID) }),
-                   exercise.kind == .cardio {
-                    Menu {
-                        HeartRateZonePicker(zone: Binding(
-                            get: { engine.plan.heartRateZone(at: position.block, library: library) },
-                            set: { engine.selectHeartRateZone($0, forBlock: position.block, library: library) }
-                        ))
-                    } label: {
-                        if let zone = engine.plan.heartRateZone(at: position.block, library: library) {
-                            if let range = range(for: zone), let heartRate {
-                                ZoneTargetBadge(zone: zone, range: range, heartRate: heartRate)
-                            } else {
-                                Label("Zone \(zone)", systemImage: "heart")
-                            }
-                        } else {
-                            Label("Target heart-rate zone", systemImage: "heart")
-                        }
-                    }
-                    .accessibilityHint("Choose a target for this cardio exercise")
+            } else {
+                barStatus
+                barProgress
+                HStack {
+                    barSetCount
+                    Spacer()
+                    barNext
                 }
-            }
-            if let cap = engine.plan.interval?.capSeconds {
-                ProgressView(value: min(engine.activeSeconds(at: now), Double(cap)), total: Double(max(cap, 1)))
-            } else if !engine.plan.hasUnlimitedRounds {
-                ProgressView(value: Double(engine.finishedSetCount), total: Double(max(engine.plan.totalSets, 1)))
-            }
-            HStack {
-                if let progress = engine.intervalProgress {
-                    Text(Self.progressText(progress))
-                } else if engine.plan.hasUnlimitedRounds {
-                    Text("\(engine.log.filter { !$0.skipped }.count) sets completed")
-                } else {
-                    Text("\(engine.finishedSetCount) of \(engine.plan.totalSets) sets")
-                }
-                Spacer()
-                if let next = engine.upNext {
-                    let block = engine.plan.blocks[next.block]
-                    Text("Next: \(exerciseName(block.exerciseID))")
-                        .lineLimit(1)
-                }
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            if engine.isInUnlimitedRounds {
-                Button("End rounds") { engine.finishRounds(at: Date()) }
-                    .buttonStyle(.bordered)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                barEndRounds
             }
         }
         .padding(.horizontal, DesignTokens.spaceMD)
-        .padding(.vertical, isLandscapePhone ? DesignTokens.spaceXS : DesignTokens.spaceMD)
+        .padding(.vertical, isLandscapePhone ? DesignTokens.spaceXXS : DesignTokens.spaceMD)
         .background(.regularMaterial)
+    }
+
+    @ViewBuilder
+    private var barStatus: some View {
+        if engine.waitingForEquipment == true {
+            Text("Waiting for monitor").font(.subheadline.weight(.semibold)).foregroundStyle(DesignTokens.partial)
+        } else if engine.isPaused {
+            Text("Paused").font(.subheadline.weight(.semibold)).foregroundStyle(DesignTokens.partial)
+        }
+        if let heartRate { LiveHeartRateBadge(heartRate: heartRate) }
+        if !isBenchmark, !engine.isPaused, case .working(let position, _) = engine.phase,
+           let exercise = engine.currentBlock.flatMap({ library.exercise(id: $0.exerciseID) }),
+           exercise.kind == .cardio {
+            Menu {
+                HeartRateZonePicker(zone: Binding(
+                    get: { engine.plan.heartRateZone(at: position.block, library: library) },
+                    set: { engine.selectHeartRateZone($0, forBlock: position.block, library: library) }
+                ))
+            } label: {
+                if let zone = engine.plan.heartRateZone(at: position.block, library: library) {
+                    if let range = range(for: zone), let heartRate {
+                        ZoneTargetBadge(zone: zone, range: range, heartRate: heartRate)
+                    } else {
+                        Label("Zone \(zone)", systemImage: "heart")
+                    }
+                } else {
+                    Label("Target heart-rate zone", systemImage: "heart")
+                }
+            }
+            .accessibilityHint("Choose a target for this cardio exercise")
+        }
+    }
+
+    @ViewBuilder
+    private var barProgress: some View {
+        if let cap = engine.plan.interval?.capSeconds {
+            ProgressView(value: min(engine.activeSeconds(at: now), Double(cap)), total: Double(max(cap, 1)))
+        } else if !engine.plan.hasUnlimitedRounds {
+            ProgressView(value: Double(engine.finishedSetCount), total: Double(max(engine.plan.totalSets, 1)))
+        }
+    }
+
+    @ViewBuilder
+    private var barSetCount: some View {
+        if let progress = engine.intervalProgress {
+            Text(Self.progressText(progress))
+        } else if engine.plan.hasUnlimitedRounds {
+            Text("\(engine.log.filter { !$0.skipped }.count) sets completed")
+        } else {
+            Text("\(engine.finishedSetCount) of \(engine.plan.totalSets) sets")
+        }
+    }
+
+    @ViewBuilder
+    private var barNext: some View {
+        if let next = engine.upNext {
+            let block = engine.plan.blocks[next.block]
+            Text("Next: \(exerciseName(block.exerciseID))")
+                .lineLimit(1)
+        }
+    }
+
+    @ViewBuilder
+    private var barEndRounds: some View {
+        if engine.isInUnlimitedRounds {
+            Button("End rounds") { engine.finishRounds(at: Date()) }
+                .buttonStyle(.bordered)
+        }
     }
 
     // MARK: Actions
@@ -1372,10 +1521,12 @@ struct BigNumber: View {
     let text: String
     /// Grows with Dynamic Type (shrinks to fit when it would overflow).
     @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 88
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     var body: some View {
         Text(text)
-            .font(.system(size: size, weight: .semibold, design: .rounded))
+            // A little smaller on a phone turned sideways, where height is short.
+            .font(.system(size: verticalSizeClass == .compact ? size * 0.85 : size, weight: .semibold, design: .rounded))
             .monospacedDigit()
             .minimumScaleFactor(0.5)
             .lineLimit(1)
@@ -1393,30 +1544,45 @@ struct ExerciseHeader: View {
     var progressText: LocalizedStringKey? = nil
     /// A class station ("Cardio 1", "Floor 2"), shown in place of the section.
     var station: String? = nil
+    /// One or two short lines, for a phone turned sideways.
+    var isCompact = false
 
     var body: some View {
-        VStack(spacing: DesignTokens.spaceXS) {
-            Text((station.map { String(localized: String.LocalizationValue($0)) } ?? section.title).uppercased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-            Image(systemName: exercise?.symbol ?? "figure.mixed.cardio")
-                .font(.system(size: 44))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(DesignTokens.accent)
-                .accessibilityHidden(true)
-            Text(name)
-                .font(DesignTokens.TypeStyle.hero)
-                .multilineTextAlignment(.center)
-            Group {
-                if let progressText {
-                    Text(progressText)
-                } else {
-                    Text("Set \(setNumber) of \(setCount)")
+        if isCompact {
+            VStack(spacing: 0) {
+                Text(name)
+                    .font(.title2.bold())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                HStack(spacing: DesignTokens.spaceXS) {
+                    if let station { Text(String(localized: String.LocalizationValue(station))) }
+                    progress
                 }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
             }
-            .font(.headline)
-            .foregroundStyle(.secondary)
+        } else {
+            VStack(spacing: DesignTokens.spaceXS) {
+                Text((station.map { String(localized: String.LocalizationValue($0)) } ?? section.title).uppercased())
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Image(systemName: exercise?.symbol ?? "figure.mixed.cardio")
+                    .font(.system(size: 44))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(DesignTokens.accent)
+                    .accessibilityHidden(true)
+                Text(name)
+                    .font(DesignTokens.TypeStyle.hero)
+                    .multilineTextAlignment(.center)
+                progress
+                    .font(.headline)
+                    .foregroundStyle(.secondary)
+            }
         }
+    }
+
+    private var progress: Text {
+        if let progressText { Text(progressText) } else { Text("Set \(setNumber) of \(setCount)") }
     }
 }
 
