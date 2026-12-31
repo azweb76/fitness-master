@@ -242,7 +242,15 @@ final class SmartTrainer: NSObject, ObservableObject {
     // MARK: Steering
 
     /// The slope to act out, as rise over run.
-    func set(grade: Double) { steering?.set(grade: grade) }
+    /// - Parameter isUrgent: Sends it right away, for a shift.
+    func set(grade: Double, isUrgent: Bool = false) {
+        steering?.set(grade: grade, isUrgent: isUrgent)
+        if isUrgent { sendNext() }
+    }
+
+    private func sendNext() {
+        if let message = steering?.next(at: ProcessInfo.processInfo.systemUptime) { write(message) }
+    }
 
     /// Back to the flat, now. Called whenever nobody is riding.
     func rest() {
@@ -269,7 +277,7 @@ final class SmartTrainer: NSObject, ObservableObject {
         pump = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self else { return }
-                if let message = self.steering?.next(at: ProcessInfo.processInfo.systemUptime) { self.write(message) }
+                self.sendNext()
                 try? await Task.sleep(for: .milliseconds(100))
             }
         }
@@ -329,6 +337,8 @@ final class SmartTrainer: NSObject, ObservableObject {
             guard let answer = FitnessMachineControl.Answer(value) else { return }
             steering?.receive(answer)
             reply = steering?.reply ?? .none
+            // A shift may have been waiting for this answer.
+            sendNext()
         case powerData:
             reading.take(watts: CyclingPower.watts(value).map(Double.init), cadence: nil, at: now)
         case modelUUID: model = String(decoding: value, as: UTF8.self).trimmingCharacters(in: .controlCharacters)

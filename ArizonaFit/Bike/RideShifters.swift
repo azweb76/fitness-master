@@ -64,6 +64,16 @@ final class RideShifters: NSObject, ObservableObject {
         if let peripheral { central?.cancelPeripheralConnection(peripheral) }
     }
 
+    /// A short vibration in the handlebar, on the side that's connected.
+    func buzz() {
+        guard state == .connected, let peripheral, let command = characteristics[command] else { return }
+        peripheral.writeValue(Data(RideShifterReader.buzz), for: command, type: Self.writeType(command))
+    }
+
+    private static func writeType(_ command: CBCharacteristic) -> CBCharacteristicWriteType {
+        command.properties.contains(.writeWithoutResponse) ? .withoutResponse : .withResponse
+    }
+
     private func clear() {
         wait?.cancel()
         wait = nil
@@ -142,7 +152,7 @@ final class RideShifters: NSObject, ObservableObject {
             return
         }
         for uuid in [buttons, answer] { if let found = characteristics[uuid] { peripheral.setNotifyValue(true, for: found) } }
-        let kind: CBCharacteristicWriteType = command.properties.contains(.writeWithoutResponse) ? .withoutResponse : .withResponse
+        let kind = Self.writeType(command)
         wait?.cancel()
         wait = Task { [weak self] in
             for hello in RideShifterReader.hellos + RideShifterReader.hellos {

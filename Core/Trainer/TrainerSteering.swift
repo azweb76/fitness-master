@@ -45,6 +45,8 @@ struct TrainerSteering: Sendable {
     private(set) var grade = 0.0
     private var queue: [[UInt8]]
     private var sent: (grade: Double, time: TimeInterval)?
+    /// The next slope comes from a shift, so it doesn't wait its turn.
+    private var isUrgent = false
     /// The command an answer is due for.
     private var pending: (command: UInt8, time: TimeInterval)?
     private var hasAsked = false
@@ -68,8 +70,10 @@ struct TrainerSteering: Sendable {
     /// Back to the flat. A slope stays on a trainer until the next one, so this is always the last thing it hears.
     var flat: [UInt8] { Self.slope(0, signal: signal) }
 
-    mutating func set(grade: Double) {
+    /// - Parameter isUrgent: Skips the pause between two slopes, for a shift.
+    mutating func set(grade: Double, isUrgent: Bool = false) {
         self.grade = grade.isFinite ? grade.clamped(to: TrainerRoad.grades) : 0
+        if isUrgent { self.isUrgent = true }
     }
 
     /// The next message to write, or nil when there's nothing to say yet.
@@ -80,9 +84,9 @@ struct TrainerSteering: Sendable {
         }
         if !queue.isEmpty { return send(queue.removeFirst(), at: time) }
         if let sent {
-            let wait = time - sent.time
-            guard wait >= Self.interval else { return nil }
-            if abs(sent.grade - grade) < Self.step {
+            let wait = time - sent.time, isSame = abs(sent.grade - grade) < Self.step
+            guard wait >= Self.interval || (isUrgent && !isSame) else { return nil }
+            if isSame {
                 // The Tacx says what became of a slope only when it's asked.
                 if signal == .tacx, reply == .none, !hasAsked {
                     hasAsked = true
@@ -93,6 +97,7 @@ struct TrainerSteering: Sendable {
         }
         sent = (grade, time)
         hasAsked = false
+        isUrgent = false
         return send(Self.slope(grade, signal: signal), at: time)
     }
 

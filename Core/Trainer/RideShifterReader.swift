@@ -17,6 +17,9 @@ struct RideShifterReader: Sendable {
     /// Until it hears this, the handlebar sends nothing. Newer firmware can want two more bytes.
     static let hellos: [[UInt8]] = [Array("RideOn".utf8), Array("RideOn".utf8) + [2, 3]]
 
+    /// Makes the handlebar vibrate. The last byte picks one of its patterns, a short one.
+    static let buzz: [UInt8] = [0x12, 0x12, 0x08, 0x0A, 0x06, 0x08, 0x02, 0x10, 0x00, 0x18, 0x20]
+
     /// Two buttons on each side. Left is easier and right is harder.
     static let easier: UInt32 = 0x0100 | 0x0200
     static let harder: UInt32 = 0x1000 | 0x2000

@@ -84,6 +84,29 @@ final class SmartTrainerTests: XCTestCase {
         XCTAssertEqual(steering.reply, .accepted)
     }
 
+    func testAShiftDoesNotWaitItsTurn() {
+        var tacx = TrainerSteering(signal: .tacx)
+        _ = tacx.next(at: 0)
+        _ = tacx.next(at: 0.1)
+        XCTAssertEqual(tacx.next(at: 0.2), FitnessEquipment.slope(0))
+        tacx.set(grade: 0.04, isUrgent: true)
+        XCTAssertEqual(tacx.next(at: 0.21), FitnessEquipment.slope(0.04))
+        tacx.set(grade: 0.05)
+        XCTAssertNil(tacx.next(at: 0.3), "Only the shift skips the pause")
+        XCTAssertEqual(tacx.next(at: 0.5), FitnessEquipment.slope(0.05))
+
+        var standard = TrainerSteering(signal: .fitnessMachine)
+        _ = standard.next(at: 0)
+        standard.receive(FitnessMachineControl.Answer([0x80, 0x00, 1])!)
+        _ = standard.next(at: 0.1)
+        standard.receive(FitnessMachineControl.Answer([0x80, 0x07, 1])!)
+        XCTAssertEqual(standard.next(at: 0.2), FitnessMachineControl.slope(0))
+        standard.set(grade: 0.04, isUrgent: true)
+        XCTAssertNil(standard.next(at: 0.21), "One command at a time")
+        standard.receive(FitnessMachineControl.Answer([0x80, 0x11, 1])!)
+        XCTAssertEqual(standard.next(at: 0.22), FitnessMachineControl.slope(0.04))
+    }
+
     func testSlopesStayInRange() {
         var steering = TrainerSteering(signal: .tacx)
         steering.set(grade: 0.6)
@@ -136,10 +159,41 @@ final class SmartTrainerTests: XCTestCase {
         }
     }
 
+    func testGearOneIsLightAtAnyCadence() {
+        let real = 2.4286
+        for cadence in [60.0, 80, 100] {
+            let wheel = cadence / 60 * real * TrainerRoad.wheelMetres
+            func force(_ ratio: Double) -> Double {
+                trainerForce(TrainerRoad.trainerGrade(road: 0.02, ratio: ratio, realRatio: real, wheelSpeed: wheel, kilograms: 84), wheelSpeed: wheel, kilograms: 84)
+            }
+            // 0.75 was the easiest gear before.
+            XCTAssertLessThan(force(VirtualGears.ratios[0]), force(0.75) * 0.7)
+        }
+    }
+
+    func testTheResistanceLevelScalesTheForce() {
+        let wheel = 6.0
+        func force(_ resistance: Int) -> Double {
+            trainerForce(TrainerRoad.trainerGrade(road: 0.02, ratio: 2.4, realRatio: 2.4286, wheelSpeed: wheel, kilograms: 84, resistance: resistance),
+                         wheelSpeed: wheel, kilograms: 84)
+        }
+        XCTAssertEqual(force(50), force(100) / 2, accuracy: 0.01)
+        XCTAssertEqual(force(150), force(100) * 1.5, accuracy: 0.01)
+    }
+
+    func testAShiftKicksTheWayYouShifted() {
+        XCTAssertEqual(ShiftKick.force(20, after: nil), 20)
+        XCTAssertEqual(ShiftKick.force(20, after: .harder), 30)
+        XCTAssertEqual(ShiftKick.force(20, after: .easier), 10)
+        XCTAssertEqual(ShiftKick.force(100, after: .harder), 120, "Never a jolt")
+        XCTAssertEqual(ShiftKick.force(4, after: .harder), 9, "Enough to notice")
+        XCTAssertEqual(ShiftKick.force(4, after: .easier), 0, "Never pushes the wheel")
+    }
+
     func testTheTrainerNeverDrivesItsOwnWheel() {
         for road in [-0.2, -0.08, -0.03, 0] {
             for wheel in stride(from: 0.0, through: 14, by: 0.5) {
-                for ratio in [0.75, 2.4, 5.49] {
+                for ratio in [0.5, 2.4, 5.49] {
                     let grade = TrainerRoad.trainerGrade(road: road, ratio: ratio, realRatio: 3, wheelSpeed: wheel, kilograms: 84)
                     XCTAssertGreaterThanOrEqual(trainerForce(grade, wheelSpeed: wheel, kilograms: 84), -0.001)
                 }
@@ -204,6 +258,19 @@ final class SmartTrainerTests: XCTestCase {
     }
 
     // MARK: Remembered devices
+
+    func testTheResistanceLevelIsRememberedPerPerson() throws {
+        let suite = "BikeResistanceTests", defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let person = UUID()
+        XCTAssertEqual(BikeResistance.saved(for: person, in: defaults), 100)
+        BikeResistance.save(70, for: person, in: defaults)
+        XCTAssertEqual(BikeResistance.saved(for: person, in: defaults), 70)
+        XCTAssertEqual(BikeResistance.saved(for: UUID(), in: defaults), 100)
+        BikeResistance.save(900, for: person, in: defaults)
+        XCTAssertEqual(BikeResistance.saved(for: person, in: defaults), 150)
+    }
 
     func testDevicesAreRememberedPerPersonAndRole() throws {
         let suite = "SmartTrainerTests", defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

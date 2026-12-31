@@ -41,6 +41,26 @@
         }
       }
     },
+    "Resistance level" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nivel de resistencia"
+          }
+        }
+      }
+    },
+    "Makes every gear lighter or heavier. 100% is the real road. It’s saved for next time." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hace todas las marchas más ligeras o más duras. El 100 % es la carretera real. Se guarda para la próxima vez."
+          }
+        }
+      }
+    },
     "Resistance signal" : {
       "localizations" : {
         "es" : {

@@ -25,6 +25,7 @@ struct BikeTestView: View {
                 drive.shifters.searchAgain(BikePairing(profileID: profileID, role: .shifters))
             }
             GearSection(drive: drive, trainer: drive.trainer)
+            ResistanceSection(drive: drive)
         }
         .navigationTitle("Bike test")
         .navigationBarTitleDisplayMode(.inline)
@@ -218,6 +219,20 @@ private struct GearSection: View {
     }
 }
 
+private struct ResistanceSection: View {
+    @ObservedObject var drive: BikeDrive
+
+    var body: some View {
+        Section {
+            Stepper(value: $drive.resistance, in: BikeResistance.range, step: BikeResistance.step) {
+                LabeledContent("Resistance level", value: "\(drive.resistance)%")
+            }
+        } footer: {
+            Text("Makes every gear lighter or heavier. 100% is the real road. It’s saved for next time.")
+        }
+    }
+}
+
 /// The findings as text, to paste into a chat. Holds no names or addresses of devices.
 private struct CopyResults: View {
     let drive: BikeDrive
@@ -238,7 +253,7 @@ private struct CopyResults: View {
         Services: \(trainer.services.map(\.uuidString).joined(separator: ", "))
         Signal: \(trainer.signal?.rawValue ?? "none") of \(trainer.signals.map(\.rawValue).joined(separator: ", ")), answer \(trainer.reply), devices heard \(trainer.seenCount)
         Handlebar: \(shifters.state), side \(shifters.side.map { "\($0)" } ?? "remembered"), last button \(shifters.lastButtons.map { String($0, radix: 16) } ?? "none")
-        Gear \(drive.gears.number), shifts \(drive.shiftCount), slope \(trainer.grade), \(Int(now.watts)) W, \(Int(now.cadence)) rpm, \(now.speed) m/s
+        Gear \(drive.gears.number), resistance \(drive.resistance)%, shifts \(drive.shiftCount), slope \(trainer.grade), \(Int(now.watts)) W, \(Int(now.cadence)) rpm, \(now.speed) m/s
         """
     }
 }

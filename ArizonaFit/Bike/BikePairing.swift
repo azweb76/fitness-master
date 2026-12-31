@@ -24,3 +24,15 @@ struct BikePairing: Equatable {
 
     func forget(in defaults: UserDefaults = .standard) { defaults.removeObject(forKey: key) }
 }
+
+extension BikeResistance {
+    private static func key(_ profileID: UUID) -> String { "bike.\(profileID).resistance" }
+
+    static func saved(for profileID: UUID, in defaults: UserDefaults = .standard) -> Int {
+        (defaults.object(forKey: key(profileID)) as? Int)?.clamped(to: range) ?? standard
+    }
+
+    static func save(_ percent: Int, for profileID: UUID, in defaults: UserDefaults = .standard) {
+        defaults.set(percent, forKey: key(profileID))
+    }
+}
