@@ -65,8 +65,12 @@ enum RideGround: String, Codable, CaseIterable, Hashable, Identifiable, Sendable
 /// Everything that decides a ride. The same plan always makes the same trail.
 struct RidePlan: Codable, Hashable, Sendable {
     static let steadyWattsRange = 50...450
-    /// The shortest ride there's room to warm up in. There's no longest.
-    static let leastMetres = 500.0
+    /// The shortest ride there's room to warm up in, and one longer than anybody rides, so a slip of the finger
+    /// can't ask for more time than a clock can show.
+    static let metresRange = 500.0...10_000_000
+
+    /// A length there can be a ride for.
+    static func rideable(_ metres: Double) -> Double { metres.isFinite ? metres.clamped(to: metresRange) : metresRange.lowerBound }
 
     var goal = RideGoal.zoneTwo
     var intervals = RideIntervals.climbs
@@ -84,7 +88,7 @@ struct RidePlan: Codable, Hashable, Sendable {
     /// because zone 2 hills are eased.
     var estimatedSeconds: TimeInterval {
         let (effort, pace) = goal == .intervals ? (0.72, 0.84) : (0.68, 1.0)
-        return metres / (pace * RidePhysics.steadySpeed(watts: effort * Double(steadyWatts), grade: 0, kilograms: kilograms, rolling: ground.rolling))
+        return Self.rideable(metres) / (pace * RidePhysics.steadySpeed(watts: effort * Double(steadyWatts), grade: 0, kilograms: kilograms, rolling: ground.rolling))
     }
 }
 

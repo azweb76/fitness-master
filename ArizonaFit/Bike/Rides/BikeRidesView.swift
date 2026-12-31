@@ -133,7 +133,7 @@ private struct RideSetup: View {
     private func distance(_ units: UnitSystem) -> Binding<Double> {
         Binding(get: { units.displayDistance(meters: plan.metres) }, set: { value in
             guard value.isFinite else { return }
-            store.update { $0.ride.metres = max(units.meters(fromDisplay: value), RidePlan.leastMetres) }
+            store.update { $0.ride.metres = RidePlan.rideable(units.meters(fromDisplay: value)) }
         })
     }
 }

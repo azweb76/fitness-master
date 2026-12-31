@@ -117,7 +117,7 @@ struct TrailCourse: Sendable {
 
     init(plan: RidePlan) {
         var plan = plan
-        plan.metres = plan.metres.isFinite ? max(plan.metres, RidePlan.leastMetres) : RidePlan.leastMetres
+        plan.metres = RidePlan.rideable(plan.metres)
         self.plan = plan
         random = GameRandom(seed: plan.seed)
         // Its own numbers, so the scenery doesn't change with the hills.

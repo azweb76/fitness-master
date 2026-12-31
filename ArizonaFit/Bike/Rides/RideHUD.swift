@@ -125,7 +125,7 @@ private struct ZoneBar: View {
                 }
             }
             .frame(height: 24)
-            Text(label(bpm)).font(.subheadline.weight(.bold)).monospacedDigit()
+            Text(label(bpm)).font(.subheadline.weight(.bold)).monospacedDigit().fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -144,13 +144,16 @@ struct RideDeck: View {
     @ObservedObject var frame: RideFrame
     @ObservedObject var drive: BikeDrive
     @ObservedObject var shifters: RideShifters
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    private var isShort: Bool { verticalSizeClass == .compact }
 
     var body: some View {
         HStack(spacing: DesignTokens.spaceMD) {
             HStack(spacing: DesignTokens.spaceXS) {
                 if shifters.state != .connected { shiftButton(.easier, "minus", "Easier gear") }
                 VStack(spacing: 0) {
-                    Text("Gear").font(.caption.weight(.semibold)).opacity(0.85)
+                    Text("Gear").font(.caption.weight(.semibold)).opacity(0.85).fixedSize()
                     Text("\(drive.gears.number)")
                         .font(.system(size: 40, weight: .black, design: .rounded))
                         .monospacedDigit()
@@ -171,8 +174,10 @@ struct RideDeck: View {
         .padding(.horizontal, DesignTokens.spaceMD)
         .padding(.vertical, DesignTokens.spaceXS)
         .background(.black.opacity(0.4), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .frame(maxWidth: 520)
+        // On a phone held sideways it stands to the right, clear of the rider.
+        .frame(maxWidth: isShort ? 380 : 520)
         .padding(DesignTokens.spaceSM)
+        .frame(maxWidth: .infinity, alignment: isShort ? .trailing : .center)
     }
 
     private func shiftButton(_ shift: Shift, _ symbol: String, _ title: LocalizedStringKey) -> some View {

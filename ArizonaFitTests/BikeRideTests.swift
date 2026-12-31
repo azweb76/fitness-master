@@ -78,8 +78,13 @@ final class BikeRideTests: XCTestCase {
         for metres in [0, -5, .nan, .infinity] as [Double] {
             var odd = plan(.intervals)
             odd.metres = metres
-            XCTAssertEqual(TrailCourse(plan: odd).length, RidePlan.leastMetres)
+            XCTAssertEqual(TrailCourse(plan: odd).length, RidePlan.metresRange.lowerBound)
         }
+        // A slip of the finger, or one saved earlier, still has a time that can be shown.
+        var endless = plan(.zoneTwo)
+        endless.metres = 1e30
+        XCTAssertEqual(TrailCourse(plan: endless).length, RidePlan.metresRange.upperBound)
+        XCTAssertFalse(Duration.seconds(endless.estimatedSeconds).formatted(.units(allowed: [.hours, .minutes], width: .wide)).isEmpty)
     }
 
     func testEveryClimbTakesAsLongAsTheWorkAtTheTarget() {
