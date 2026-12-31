@@ -362,6 +362,10 @@ struct ActiveWorkoutView: View {
             }
             if let current, scenePhase != .background || isRunning { bike.reconnect(current) }
         }
+        .onChange(of: airBikePairing, initial: true) { _, pairing in
+            // A plain air bike exercise: connect the last Echo Bike monitor, if there is one, with no taps.
+            if let pairing, currentEchoPairing == nil, scenePhase != .background || isRunning { bike.reconnect(pairing) }
+        }
         .onChange(of: hasAirBike) { _, available in
             if !available, currentEchoPairing == nil, bike.machine == .bike {
                 showingBikeConnection = false
@@ -375,7 +379,7 @@ struct ActiveWorkoutView: View {
                 if !isRunning { bike.disconnect() }
             }
             if phase == .active {
-                if let currentEchoPairing { bike.reconnect(currentEchoPairing) }
+                if let pairing = currentEchoPairing ?? airBikePairing { bike.reconnect(pairing) }
                 if leadIn != nil { beginLeadIn() }
                 if coachOn { coach.resumePlayback() }
             }
@@ -454,6 +458,14 @@ struct ActiveWorkoutView: View {
         guard let equipmentProfileID, let location = workoutEquipmentLocation,
               let block = engine.currentBlock, let machine = echoMachine(for: block.exerciseID) else { return nil }
         return RogueEchoPairing(profileID: equipmentProfileID, locationID: location.id, machine: machine)
+    }
+
+    /// For a plain air bike exercise: the Echo Bike pairing, so the last bike monitor this person connected is
+    /// found again. Nothing happens if they've never connected one.
+    private var airBikePairing: RogueEchoPairing? {
+        guard hasAirBike, engine.currentBlock?.exerciseID == RogueEchoMachine.bike.genericExerciseID,
+              let equipmentProfileID, let location = workoutEquipmentLocation else { return nil }
+        return RogueEchoPairing(profileID: equipmentProfileID, locationID: location.id, machine: .bike)
     }
 
     private func isEchoConnected(_ pairing: RogueEchoPairing) -> Bool {

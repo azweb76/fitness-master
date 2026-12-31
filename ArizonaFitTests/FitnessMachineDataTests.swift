@@ -194,7 +194,7 @@ final class FitnessMachineDataTests: XCTestCase {
         }
     }
 
-    func testRememberedMonitorIsScopedToTheProfileLocationAndMachine() throws {
+    func testRememberedMonitorIsScopedToTheProfileAndMachine() throws {
         let suite = "FitnessMachineDataTests.\(UUID())"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
@@ -203,7 +203,8 @@ final class FitnessMachineDataTests: XCTestCase {
         let pairing = RogueEchoPairing(profileID: profileID, locationID: "gym", machine: .bike)
         pairing.save(device, in: defaults)
         XCTAssertEqual(pairing.device(in: defaults)?.id, device.id)
-        XCTAssertNil(RogueEchoPairing(profileID: profileID, locationID: "home", machine: .bike).device(in: defaults))
+        // The last monitor this person connected for the bike is found at their other locations too.
+        XCTAssertEqual(RogueEchoPairing(profileID: profileID, locationID: "home", machine: .bike).device(in: defaults)?.id, device.id)
         XCTAssertNil(RogueEchoPairing(profileID: profileID, locationID: "gym", machine: .rower).device(in: defaults))
         XCTAssertNil(RogueEchoPairing(profileID: UUID(), locationID: "gym", machine: .bike).device(in: defaults))
         pairing.forget(in: defaults)

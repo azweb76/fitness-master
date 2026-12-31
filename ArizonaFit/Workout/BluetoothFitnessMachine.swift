@@ -3,24 +3,56 @@ import CoreBluetooth
 import Foundation
 
 /// Core Bluetooth identifiers are local to the phone and are never synced with training data.
+/// A monitor is saved for the person, the equipment location and the machine, and the last monitor each person
+/// connected for each machine is remembered too, so it's found at any location without being picked again.
 struct RogueEchoPairing: Equatable {
     let profileID: UUID
     let locationID: String
     let machine: RogueEchoMachine
 
     private var key: String { "rogueEcho.\(profileID).\(locationID).\(machine.rawValue)" }
+    /// The last monitor this person connected for this machine, wherever it was.
+    private var lastKey: String { "rogueEchoLast.\(profileID).\(machine.rawValue)" }
 
+    /// The monitor saved for this location, else the last one this person connected for this machine, else the one
+    /// monitor saved for this machine at their other locations. Never a guess between two different monitors.
     func device(in defaults: UserDefaults = .standard) -> BluetoothFitnessMachine.Device? {
-        guard let saved = defaults.stringArray(forKey: key), saved.count == 2,
-              let id = UUID(uuidString: saved[0]) else { return nil }
-        return .init(id: id, name: saved[1])
+        if let here = Self.device(at: key, in: defaults) { return here }
+        if let last = Self.device(at: lastKey, in: defaults) { return last }
+        let prefix = "rogueEcho.\(profileID).", suffix = ".\(machine.rawValue)"
+        let saved = defaults.dictionaryRepresentation().keys
+            .filter { $0.hasPrefix(prefix) && $0.hasSuffix(suffix) }
+            .sorted()
+            .compactMap { Self.device(at: $0, in: defaults) }
+        guard let first = saved.first, saved.allSatisfy({ $0.id == first.id }) else { return nil }
+        return first
     }
 
     func save(_ device: BluetoothFitnessMachine.Device, in defaults: UserDefaults = .standard) {
         defaults.set([device.id.uuidString, device.name], forKey: key)
+        defaults.set([device.id.uuidString, device.name], forKey: lastKey)
     }
 
-    func forget(in defaults: UserDefaults = .standard) { defaults.removeObject(forKey: key) }
+    /// Forgets the monitor shown for this pairing, here and as the last one used, so it isn't found again.
+    func forget(in defaults: UserDefaults = .standard) {
+        let shown = device(in: defaults)
+        defaults.removeObject(forKey: key)
+        if let shown, Self.device(at: lastKey, in: defaults)?.id == shown.id { defaults.removeObject(forKey: lastKey) }
+        // Copies of the same monitor at other locations would bring it straight back.
+        if let shown {
+            let prefix = "rogueEcho.\(profileID).", suffix = ".\(machine.rawValue)"
+            for other in defaults.dictionaryRepresentation().keys where other.hasPrefix(prefix) && other.hasSuffix(suffix)
+                && Self.device(at: other, in: defaults)?.id == shown.id {
+                defaults.removeObject(forKey: other)
+            }
+        }
+    }
+
+    private static func device(at key: String, in defaults: UserDefaults) -> BluetoothFitnessMachine.Device? {
+        guard let saved = defaults.stringArray(forKey: key), saved.count == 2,
+              let id = UUID(uuidString: saved[0]) else { return nil }
+        return .init(id: id, name: saved[1])
+    }
 }
 
 @MainActor
@@ -50,11 +82,28 @@ final class BluetoothFitnessMachine: NSObject, ObservableObject {
     private var selectedDevice: Device?
     private var pairingToSave: RogueEchoPairing?
     private var timeout: Task<Void, Never>?
+    /// The monitor an exercise or game needs: tried again while it's asleep, out of range or drops out,
+    /// until it connects or the screen no longer needs it.
+    private var keepTrying: RogueEchoPairing?
+    /// Set aside while the person scans by hand, and picked up again if they leave without connecting.
+    private var setAsideTrying: RogueEchoPairing?
+    private var retry: Task<Void, Never>?
+    private var attempts = 0
     private var fragments = FitnessMachineData()
     private var fragmentDate: Date?
 
+    /// A scan by hand when `target` is nil: it lists every monitor nearby, and any automatic retry waits.
     func scan(for machine: RogueEchoMachine, matching target: Device? = nil) {
-        disconnect()
+        if target == nil, keepTrying != nil {
+            setAsideTrying = keepTrying
+            keepTrying = nil
+        }
+        retry?.cancel()
+        startScan(for: machine, matching: target)
+    }
+
+    private func startScan(for machine: RogueEchoMachine, matching target: Device?) {
+        teardown()
         self.machine = machine
         self.target = target
         devices = []
@@ -64,10 +113,22 @@ final class BluetoothFitnessMachine: NSObject, ObservableObject {
         else { central = CBCentralManager(delegate: self, queue: .main) }
     }
 
-    func reconnect(_ pairing: RogueEchoPairing) {
+    /// Connects to the monitor saved for this pairing, with no taps. With `keepTrying` it tries again every few
+    /// seconds while the monitor is asleep or out of range, and after the connection drops, until `disconnect()`.
+    func reconnect(_ pairing: RogueEchoPairing, keepTrying: Bool = true) {
         guard let saved = pairing.device() else { return }
+        if self.keepTrying != pairing { attempts = 0 }
+        self.keepTrying = keepTrying ? pairing : nil
+        setAsideTrying = nil
         if machine == pairing.machine, selectedDevice?.id == saved.id, state == .connected || state == .connecting { return }
-        scan(for: pairing.machine, matching: saved)
+        if machine == pairing.machine, target?.id == saved.id, state == .scanning { return }
+        retry?.cancel()
+        startScan(for: pairing.machine, matching: saved)
+    }
+
+    /// Seconds to wait before the next try: quick at first, while the person wakes the monitor, then every 10 s.
+    nonisolated static func retryDelay(afterAttempt attempt: Int) -> Double {
+        attempt < 5 ? 3 : 10
     }
 
     func stopScan() {
@@ -79,6 +140,11 @@ final class BluetoothFitnessMachine: NSObject, ObservableObject {
 
     func stopManualScan() {
         if target == nil { stopScan() }
+        // Left the connection screen without connecting: go back to trying the saved monitor.
+        if let setAside = setAsideTrying, state != .connected, state != .connecting {
+            setAsideTrying = nil
+            reconnect(setAside)
+        }
     }
 
     func connect(_ device: Device, remembering pairing: RogueEchoPairing?) {
@@ -88,7 +154,7 @@ final class BluetoothFitnessMachine: NSObject, ObservableObject {
 
     private func connect(_ device: Device, peripheral: CBPeripheral, central: CBCentralManager,
                          remembering pairing: RogueEchoPairing? = nil) {
-        disconnect()
+        teardown()
         self.peripheral = peripheral
         selectedDevice = device
         pairingToSave = pairing
@@ -99,11 +165,21 @@ final class BluetoothFitnessMachine: NSObject, ObservableObject {
         timeout = Task { [weak self] in
             try? await Task.sleep(for: .seconds(12))
             guard !Task.isCancelled else { return }
-            self?.fail(String(localized: "Couldn’t connect. Wake the monitor and try again."))
+            self?.fail(String(localized: "Couldn’t connect. Wake the monitor and try again."), canRetry: true)
         }
     }
 
+    /// Ends the connection and stops trying again.
     func disconnect() {
+        keepTrying = nil
+        setAsideTrying = nil
+        retry?.cancel()
+        retry = nil
+        attempts = 0
+        teardown()
+    }
+
+    private func teardown() {
         timeout?.cancel()
         timeout = nil
         central?.stopScan()
@@ -122,9 +198,19 @@ final class BluetoothFitnessMachine: NSObject, ObservableObject {
         state = .idle
     }
 
-    private func fail(_ message: String) {
-        disconnect()
+    private func fail(_ message: String, canRetry: Bool = false) {
+        teardown()
         state = .failed(message)
+        guard canRetry, let pairing = keepTrying else { return }
+        let delay = Self.retryDelay(afterAttempt: attempts)
+        attempts += 1
+        retry?.cancel()
+        retry = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled, let self, self.keepTrying == pairing, case .failed = self.state,
+                  let saved = pairing.device() else { return }
+            self.startScan(for: pairing.machine, matching: saved)
+        }
     }
 
     private func updateRadioState(_ central: CBCentralManager) {
@@ -141,7 +227,7 @@ final class BluetoothFitnessMachine: NSObject, ObservableObject {
                 try? await Task.sleep(for: .seconds(15))
                 guard !Task.isCancelled else { return }
                 guard let self else { return }
-                if self.target != nil { self.fail(String(localized: "Monitor not found. Wake it and try again.")) }
+                if self.target != nil { self.fail(String(localized: "Monitor not found. Wake it and try again."), canRetry: true) }
                 else { self.stopScan() }
             }
         case .unauthorized:
@@ -158,7 +244,7 @@ final class BluetoothFitnessMachine: NSObject, ObservableObject {
     }
 
     private func connectionLost() {
-        fail(String(localized: "Monitor connection lost. Reconnect to resume recording metrics."))
+        fail(String(localized: "Monitor connection lost. Reconnect to resume recording metrics."), canRetry: true)
     }
 
     private func incompatibleBike() {
@@ -224,7 +310,11 @@ extension BluetoothFitnessMachine: @preconcurrency CBCentralManagerDelegate, @pr
         }
         timeout?.cancel()
         if let selectedDevice { pairingToSave?.save(selectedDevice) }
+        // A monitor picked by hand for an exercise or game is tried again if it drops out.
+        if let picked = pairingToSave ?? setAsideTrying { keepTrying = picked }
+        setAsideTrying = nil
         pairingToSave = nil
+        attempts = 0
         state = .connected
     }
 
