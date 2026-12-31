@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Train > Games > Expedition: the map, with every level you've opened a tap away.
+/// Train > Games > Expedition: the map, with every level's details a tap away.
 struct ExpeditionMapView: View {
     @ObservedObject var store: GameStore
     /// The map stays put behind an open level, and catches up when you come back to it.
@@ -162,7 +162,6 @@ struct ExpeditionMapView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .disabled(!isOpen)
             .accessibilityLabel("Level \(level.number), \(level.title), \(level.requirement)")
             .accessibilityValue(isOpen ? Text("\(stars[level.number]?.count ?? 0) of 3 stars") : Text("Locked"))
             Spacer(minLength: 0)
@@ -197,7 +196,7 @@ private struct ExpeditionLevelView: View {
     private var level: ExpeditionLevel { .level(number, store.book.difficulty) }
     private var machine: RogueEchoMachine { level.machine }
     private var monitor: RogueEchoPairing { .forGames(on: machine, profile: training.profile, memberID: household.active.id) }
-    /// Changing the difficulty here can land on one where this level isn't open yet.
+    /// Any level can be looked at, but only an open one can be started.
     private var isOpen: Bool { store.book.isOpen(level: number, on: store.book.difficulty) }
     private var record: ExpeditionRecord? { store.book.record(level: number, on: store.book.difficulty) }
 
