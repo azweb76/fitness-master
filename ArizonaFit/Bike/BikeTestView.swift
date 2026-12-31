@@ -301,6 +301,8 @@ private struct ZoneSection: View {
     /// The source or the zone may be another one now.
     private func restart() {
         guard let held = drive.heldZone else { return }
+        // Without a max heart rate there's no zone left to hold.
+        guard let zone else { return end() }
         if held != zone { drive.hold(zone) }
         if app.activeWorkout == nil { heartRate.stop() }
         listen()

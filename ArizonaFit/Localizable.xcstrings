@@ -9726,7 +9726,14 @@
       }
     },
     "Off" : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivado"
+          }
+        }
+      }
     },
     "OK" : {
       "extractionState" : "stale",
