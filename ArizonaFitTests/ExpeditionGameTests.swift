@@ -291,7 +291,7 @@ final class ExpeditionGameTests: XCTestCase {
             XCTAssertNil(game.result)
             XCTAssertEqual(game.stars, [])
             XCTAssertFalse(book.record(game, at: Date(timeIntervalSince1970: 0)))
-            XCTAssertEqual(book.openLevel, 1)
+            XCTAssertEqual(book.openLevel(on: .easy), 1)
 
             let finished = play(game) { $0.targetWatts }.game
             XCTAssertNotNil(finished.result)
@@ -313,11 +313,11 @@ final class ExpeditionGameTests: XCTestCase {
 
     func testFinishingOpensTheNextLevelWhateverItsMachine() throws {
         var book = GameBook()
-        XCTAssertEqual(book.openLevel, 1)
+        XCTAssertEqual(book.openLevel(on: .easy), 1)
         let date = Date(timeIntervalSince1970: 0)
         let first = play(trip(1)) { _ in 90 }.game
         XCTAssertTrue(book.record(first, at: date))
-        XCTAssertEqual(book.openLevel, 2)
+        XCTAssertEqual(book.openLevel(on: .easy), 2)
         XCTAssertEqual(book.stars(on: .easy), 1)
 
         // A stronger trip keeps its average, and stars add up.
@@ -329,12 +329,12 @@ final class ExpeditionGameTests: XCTestCase {
         XCTAssertEqual(book.best(for: better.configuration), better.result)
 
         XCTAssertTrue(book.record(play(trip(2)) { $0.targetWatts }.game, at: date))
-        XCTAssertEqual(book.openLevel, 3)
+        XCTAssertEqual(book.openLevel(on: .easy), 3)
         // Skipping ahead opens nothing.
         _ = book.record(play(trip(9)) { $0.targetWatts }.game, at: date)
-        XCTAssertEqual(book.openLevel, 3)
+        XCTAssertEqual(book.openLevel(on: .easy), 3)
         for level in 3...36 { _ = book.record(play(trip(level)) { _ in 300 }.game, at: date) }
-        XCTAssertEqual(book.openLevel, 36)
+        XCTAssertEqual(book.openLevel(on: .easy), 36)
         XCTAssertEqual(try JSONDecoder().decode(GameBook.self, from: JSONEncoder().encode(book)), book)
     }
 
@@ -351,9 +351,9 @@ final class ExpeditionGameTests: XCTestCase {
         XCTAssertEqual(book.courses.first?.configuration.machine, .bike)
         XCTAssertEqual(book.steadyWatts(for: .rower), 140)
         XCTAssertEqual(book.minutes, 10)
-        XCTAssertEqual(book.openLevel, 1)
+        XCTAssertEqual(book.openLevel(on: .easy), 1)
         XCTAssertTrue(book.record(play(trip(1)) { $0.targetWatts }.game, at: Date(timeIntervalSince1970: 0)))
-        XCTAssertEqual(book.openLevel, 2)
+        XCTAssertEqual(book.openLevel(on: .easy), 2)
         XCTAssertEqual(book.courses.count, 1)
     }
 
@@ -367,26 +367,40 @@ final class ExpeditionGameTests: XCTestCase {
         XCTAssertEqual(book.difficulty, .easy)
         XCTAssertEqual(book.record(level: 1, on: .easy), ExpeditionRecord(bestWatts: 171, stars: [.finish, .power]))
         XCTAssertEqual(book.stars(on: .easy), 3)
-        XCTAssertEqual(book.openLevel, 3)
+        XCTAssertEqual(book.openLevel(on: .easy), 3)
 
-        // Another difficulty has the same levels open, and its own stars.
+        // Another difficulty starts at level 1, with nothing finished.
         book.difficulty = .hard
-        XCTAssertEqual(book.openLevel, 3)
-        XCTAssertEqual(book.stars(on: .hard), 0)
-        XCTAssertNil(book.record(level: 1, on: .hard))
-        let date = Date(timeIntervalSince1970: 0), hard = play(trip(1, on: .hard)) { _ in 100 }.game
-        XCTAssertTrue(book.record(hard, at: date), "the first hard trip is a best, though an easy one was stronger")
-        XCTAssertEqual(book.best(for: hard.configuration), hard.result)
-        XCTAssertEqual(book.stars(on: .hard), 1)
-        XCTAssertEqual(book.record(level: 1, on: .easy)?.bestWatts, 171)
-        XCTAssertEqual(book.stars(on: .easy), 3)
-
-        // Finishing the furthest level opens the next, whatever the difficulty.
-        XCTAssertTrue(book.record(play(trip(3, on: .medium)) { _ in 100 }.game, at: date))
-        XCTAssertEqual(book.openLevel, 4)
+        for difficulty in ExpeditionDifficulty.allCases where difficulty != .easy {
+            XCTAssertEqual(book.openLevel(on: difficulty), 1)
+            XCTAssertEqual(book.stars(on: difficulty), 0)
+            XCTAssertNil(book.record(level: 1, on: difficulty))
+            XCTAssertFalse(book.isOpen(level: 2, on: difficulty))
+        }
         let copy = try JSONDecoder().decode(GameBook.self, from: JSONEncoder().encode(book))
         XCTAssertEqual(copy, book)
         XCTAssertEqual(copy.difficulty, .hard)
+    }
+
+    /// Finishing level 1 on Easy doesn't finish it on Medium.
+    func testEachDifficultyHasItsOwnProgress() throws {
+        var book = GameBook()
+        let date = Date(timeIntervalSince1970: 0)
+        func finish(_ level: Int, on difficulty: ExpeditionDifficulty) -> Bool { book.record(play(trip(level, on: difficulty)) { _ in 100 }.game, at: date) }
+        XCTAssertTrue(finish(1, on: .easy))
+        XCTAssertTrue(finish(2, on: .easy))
+        XCTAssertEqual(ExpeditionDifficulty.allCases.map { book.openLevel(on: $0) }, [3, 1, 1, 1])
+        XCTAssertTrue(finish(1, on: .medium), "the first trip is a best, whatever Easy says")
+        XCTAssertEqual(ExpeditionDifficulty.allCases.map { book.openLevel(on: $0) }, [3, 2, 1, 1])
+        XCTAssertEqual(ExpeditionDifficulty.allCases.map { book.stars(on: $0) }, [2, 1, 0, 0])
+        XCTAssertNil(book.record(level: 2, on: .medium))
+        XCTAssertNil(book.best(for: trip(2, on: .medium).configuration))
+
+        // A level finished while every difficulty shared its open levels can still be played, and opens nothing on its own.
+        XCTAssertTrue(finish(4, on: .hard))
+        XCTAssertEqual(book.openLevel(on: .hard), 1)
+        XCTAssertEqual((1...5).map { book.isOpen(level: $0, on: .hard) }, [true, false, false, true, false])
+        XCTAssertEqual(try JSONDecoder().decode(GameBook.self, from: JSONEncoder().encode(book)), book)
     }
 
     func testEveryGameKnowsItsMachine() {

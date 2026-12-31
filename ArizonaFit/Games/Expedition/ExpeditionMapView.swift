@@ -3,10 +3,15 @@ import SwiftUI
 /// Train > Games > Expedition: the map, with every level you've opened a tap away.
 struct ExpeditionMapView: View {
     @ObservedObject var store: GameStore
+    /// The map stays put behind an open level, and catches up when you come back to it.
+    @State private var isShowing = false
+    @State private var hasMoved = false
 
     /// The map keeps its shape on an iPad, with sea on both sides.
     private static let widest: CGFloat = 620
     private static let stopSize: CGFloat = 150
+
+    private var openLevel: Int { store.book.openLevel(on: store.book.difficulty) }
 
     private var stars: [Int: Set<ExpeditionGame.Star>] {
         var stars: [Int: Set<ExpeditionGame.Star>] = [:]
@@ -26,7 +31,7 @@ struct ExpeditionMapView: View {
     }
 
     private func map(in size: CGSize) -> some View {
-        let width = min(size.width, Self.widest), openLevel = store.book.openLevel
+        let width = min(size.width, Self.widest), openLevel = openLevel
         return ScrollViewReader { scroll in
             ScrollView {
                 VStack(spacing: 0) {
@@ -44,8 +49,15 @@ struct ExpeditionMapView: View {
             }
             .defaultScrollAnchor(anchor(showing: openLevel, in: size.height))
             .onChange(of: openLevel) { _, level in
+                guard isShowing else { return hasMoved = true }
                 withAnimation { scroll.scrollTo(ExpeditionMapArt.land(of: level), anchor: .center) }
             }
+            .onAppear {
+                isShowing = true
+                if hasMoved { scroll.scrollTo(ExpeditionMapArt.land(of: openLevel), anchor: .center) }
+                hasMoved = false
+            }
+            .onDisappear { isShowing = false }
         }
     }
 
@@ -68,7 +80,7 @@ struct ExpeditionMapView: View {
     }
 
     private func strip(_ strip: ClosedRange<Double>, width: CGFloat) -> some View {
-        let art = ExpeditionMapArt(openLevel: store.book.openLevel, stars: stars, difficulty: store.book.difficulty)
+        let art = ExpeditionMapArt(openLevel: openLevel, stars: stars, difficulty: store.book.difficulty)
         return Canvas { context, size in art.draw(in: context, width: Double(size.width), strip: strip) }
             .frame(width: width, height: CGFloat(strip.upperBound - strip.lowerBound))
             .accessibilityHidden(true)
@@ -89,14 +101,14 @@ struct ExpeditionMapView: View {
         HStack {
             Label("\(store.book.stars(on: store.book.difficulty)) of \(ExpeditionLevel.all.count * ExpeditionGame.Star.allCases.count) stars", systemImage: "star.fill")
             Spacer()
-            Text("Level \(store.book.openLevel) of \(ExpeditionLevel.all.count)")
+            Text("Level \(openLevel) of \(ExpeditionLevel.all.count)")
         }
         .font(.subheadline.weight(.semibold))
     }
 
     /// The place to tap over a level drawn on the map.
     private func stop(_ level: ExpeditionLevel, width: CGFloat) -> some View {
-        let isOpen = level.number <= store.book.openLevel
+        let isOpen = store.book.isOpen(level: level.number, on: store.book.difficulty)
         let leading = width * CGFloat(ExpeditionMapArt.across(level.number)) - Self.stopSize / 2
         return HStack(spacing: 0) {
             NavigationLink {
@@ -117,7 +129,7 @@ struct ExpeditionMapView: View {
     }
 }
 
-/// Sets the length of every level. Stars and best averages are kept for each one.
+/// Sets the length of every level. Each difficulty has its own progress.
 private struct DifficultyPicker: View {
     @ObservedObject var store: GameStore
 
@@ -142,6 +154,8 @@ private struct ExpeditionLevelView: View {
     private var level: ExpeditionLevel { .level(number, store.book.difficulty) }
     private var machine: RogueEchoMachine { level.machine }
     private var monitor: RogueEchoPairing { .forGames(on: machine, profile: training.profile, memberID: household.active.id) }
+    /// Changing the difficulty here can land on one where this level isn't open yet.
+    private var isOpen: Bool { store.book.isOpen(level: number, on: store.book.difficulty) }
     private var record: ExpeditionRecord? { store.book.record(level: number, on: store.book.difficulty) }
 
     private var configuration: GameConfiguration {
@@ -197,13 +211,19 @@ private struct ExpeditionLevelView: View {
         .navigationTitle(level.title)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
-            Button {
-                session = GameSession(configuration: configuration, ghost: nil)
-            } label: {
-                Text("Start level \(level.number)").font(.headline).frame(maxWidth: .infinity)
+            VStack(spacing: DesignTokens.spaceXS) {
+                if !isOpen {
+                    Label("Locked on \(store.book.difficulty.title). You’re on level \(store.book.openLevel(on: store.book.difficulty)) there.", systemImage: "lock.fill").font(.subheadline)
+                }
+                Button {
+                    session = GameSession(configuration: configuration, ghost: nil)
+                } label: {
+                    Text("Start level \(level.number)").font(.headline).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .disabled(!isOpen)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
             .padding(DesignTokens.spaceMD)
             .background(.regularMaterial)
         }

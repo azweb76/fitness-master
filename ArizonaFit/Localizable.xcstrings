@@ -1,6 +1,22 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Locked on %@. You’re on level %lld there." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Locked on %1$@. You’re on level %2$lld there."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bloqueado en dificultad %1$@. Ahí vas por el nivel %2$lld."
+          }
+        }
+      }
+    },
     "Laps" : {
       "localizations" : {
         "es" : {

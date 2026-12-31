@@ -56,13 +56,17 @@ struct GameBook: Codable, Hashable, Sendable {
         difficulty == .easy ? String(level) : "\(level)x\(difficulty.rawValue)"
     }
 
-    /// Averages and stars are kept apart for each difficulty.
+    /// Each difficulty is its own trip up the map: its levels, averages and stars are kept apart.
     func record(level: Int, on difficulty: ExpeditionDifficulty) -> ExpeditionRecord? { trips?[Self.key(level: level, on: difficulty)] }
 
-    /// The furthest level you can start. Finishing a level opens the next one, on every difficulty.
-    var openLevel: Int {
-        let finished = ExpeditionLevel.all.prefix { level in ExpeditionDifficulty.allCases.contains { record(level: level.number, on: $0) != nil } }
-        return min(finished.count + 1, ExpeditionLevel.all.count)
+    /// The level you're on. Finishing a level opens the next one, on the same difficulty.
+    func openLevel(on difficulty: ExpeditionDifficulty) -> Int {
+        min(ExpeditionLevel.all.prefix { record(level: $0.number, on: difficulty) != nil }.count + 1, ExpeditionLevel.all.count)
+    }
+
+    /// You can start every level up to the one you're on, and any you've finished before.
+    func isOpen(level: Int, on difficulty: ExpeditionDifficulty) -> Bool {
+        level <= openLevel(on: difficulty) || record(level: level, on: difficulty) != nil
     }
 
     func stars(on difficulty: ExpeditionDifficulty) -> Int {

@@ -7,7 +7,7 @@ struct ExpeditionMapArt {
     static let margin = 96.0
     static var height: Double { rowHeight * Double(ExpeditionLevel.all.count) + margin * 2 }
 
-    /// The furthest level that can be started. The levels beyond it are drawn with a lock.
+    /// The level you're on. The levels beyond it are drawn with a lock, unless they've been finished.
     let openLevel: Int
     /// Stars by level. A level that isn't here hasn't been finished.
     let stars: [Int: Set<ExpeditionGame.Star>]
@@ -309,7 +309,7 @@ struct ExpeditionMapArt {
 
     private func stop(_ context: GraphicsContext, _ size: CGSize, level number: Int) {
         let p = GameArt.point, level = ExpeditionLevel.level(number, difficulty), center = Self.center(number, width: size.width), tone = level.landscape.relic
-        let isOpen = number <= openLevel, isNext = number == openLevel && stars[number] == nil, r = isNext ? 35.0 : 30.0
+        let isOpen = number <= openLevel || stars[number] != nil, isNext = number == openLevel && stars[number] == nil, r = isNext ? 35.0 : 30.0
         context.fill(GameArt.ellipse(p(center.x, center.y + r * 0.96), r * 1.9, r * 0.5), with: .color(.black.opacity(0.28)))
         if isNext { GameArt.glow(context, center, r * 2.5, Tone(0xFFF1A8), 0.95) }
         // A thick coin: its edge, its rim, and a face in the land's color, or a dark one with a lock.
