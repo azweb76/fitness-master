@@ -1,6 +1,126 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Hold Zone 2 for me" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantenerme en la zona 2"
+          }
+        }
+      }
+    },
+    "Choose your watch or a heart-rate sensor first." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige primero tu reloj o un sensor de frecuencia cardíaca."
+          }
+        }
+      }
+    },
+    "Time in Zone 2" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiempo en la zona 2"
+          }
+        }
+      }
+    },
+    "Heart rate settings" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes de frecuencia cardíaca"
+          }
+        }
+      }
+    },
+    "It shifts one gear at a time and then waits, because your heart takes most of a minute to follow your legs. Your own shifts still work: after you go easier, it won’t go back up until you do." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia una marcha cada vez y luego espera, porque el corazón tarda casi un minuto en seguir a las piernas. Tus cambios siguen funcionando: si bajas de marcha, no volverá a subir hasta que lo hagas tú."
+          }
+        }
+      }
+    },
+    "Not shifting until your heart rate comes in." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No cambia hasta que llegue tu frecuencia cardíaca."
+          }
+        }
+      }
+    },
+    "Start pedaling, at a pace you can keep up." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empieza a pedalear a un ritmo que puedas mantener."
+          }
+        }
+      }
+    },
+    "Pedal a little faster, so it can use a harder gear." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedalea un poco más rápido para que pueda usar una marcha más dura."
+          }
+        }
+      }
+    },
+    "Below Zone 2. Shift up yourself to let it go harder." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por debajo de la zona 2. Sube tú de marcha para que pueda seguir."
+          }
+        }
+      }
+    },
+    "On the way up to Zone 2." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subiendo hacia la zona 2."
+          }
+        }
+      }
+    },
+    "In Zone 2. Keep this cadence." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la zona 2. Mantén esta cadencia."
+          }
+        }
+      }
+    },
+    "Above Zone 2, going easier." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por encima de la zona 2, bajando."
+          }
+        }
+      }
+    },
     "Calibration" : {
       "localizations" : {
         "es" : {

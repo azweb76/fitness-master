@@ -4,6 +4,7 @@ import UIKit
 /// Connects to the smart trainer and the Zwift handlebar, and lets the shifters change the trainer's resistance.
 /// When something doesn't connect it says which one, and what was found.
 struct BikeTestView: View {
+    @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var household: HouseholdStore
     @EnvironmentObject private var training: TrainingStore
     @EnvironmentObject private var insights: InsightsLoader
@@ -25,6 +26,7 @@ struct BikeTestView: View {
                 drive.shifters.searchAgain(BikePairing(profileID: profileID, role: .shifters))
             }
             GearSection(drive: drive, trainer: drive.trainer)
+            if training.allowsOwnerServices { ZoneSection(drive: drive, heartRate: app.heartRate, health: app.health) }
             CalibrationSection(drive: drive)
         }
         .navigationTitle("Bike test")
@@ -34,12 +36,15 @@ struct BikeTestView: View {
         }
         .onAppear {
             drive.road = Self.testRoad
+            drive.heartRate = { [heartRate = app.heartRate] in heartRate.latestWorkoutSample }
             UIApplication.shared.isIdleTimerDisabled = true
             drive.connect(profileID: profileID, riderKilograms: kilograms)
         }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
             drive.disconnect()
+            if drive.heldZone != nil, app.activeWorkout == nil { app.heartRate.stop() }
+            drive.hold(nil)
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
@@ -219,6 +224,89 @@ private struct GearSection: View {
     }
 }
 
+/// Lets the bike shift by itself, to keep a heart rate in Zone 2.
+private struct ZoneSection: View {
+    @ObservedObject var drive: BikeDrive
+    @ObservedObject var heartRate: LiveHeartRate
+    @ObservedObject var health: HealthService
+    @EnvironmentObject private var app: AppModel
+    @State private var settingUp = false
+
+    private var zone: HeartRateRange? { HeartRateRange(zone: ZoneTwo.zone, maxHeartRate: health.maxHeartRate) }
+
+    var body: some View {
+        Section {
+            Toggle("Hold Zone 2 for me", isOn: Binding(get: { drive.heldZone != nil }, set: { $0 ? begin() : end() })).disabled(zone == nil)
+            if drive.heldZone != nil {
+                TimelineView(.periodic(from: .now, by: 1)) { _ in
+                    if let shifter = drive.zoneShifter {
+                        VStack(alignment: .leading, spacing: DesignTokens.spaceXS) {
+                            if heartRate.source == .off { Text("Choose your watch or a heart-rate sensor first.") } else { LiveHeartRateBadge(heartRate: heartRate) }
+                            Text(advice(shifter)).foregroundStyle(.secondary)
+                            if let share = shifter.share { LabeledContent("Time in Zone 2", value: share.formatted(.percent.precision(.fractionLength(0)))) }
+                        }
+                    }
+                }
+            }
+            if let zone { LabeledContent("Your Zone 2", value: "\(zone.low)–\(zone.high) bpm") }
+            Button("Heart rate settings") { settingUp = true }
+                .sheet(isPresented: $settingUp, onDismiss: restart) { settings }
+        } footer: {
+            if zone == nil {
+                Text("Add your birthday in Apple Health, or your max heart rate in Settings > Heart rate, to see your Zone 2.")
+            } else {
+                Text("It shifts one gear at a time and then waits, because your heart takes most of a minute to follow your legs. Your own shifts still work: after you go easier, it won’t go back up until you do.")
+            }
+        }
+    }
+
+    private var settings: some View {
+        NavigationStack {
+            List {
+                HeartRateSettingsSection(heartRate: heartRate, health: health)
+                MaxHeartRateSection(health: health)
+            }
+            .navigationTitle("Heart rate")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { settingUp = false } } }
+        }
+    }
+
+    private func advice(_ shifter: ZoneShifter) -> LocalizedStringKey {
+        switch shifter.status {
+        case .noHeartRate: "Not shifting until your heart rate comes in."
+        case .notPedaling: "Start pedaling, at a pace you can keep up."
+        case .slowPedals: "Pedal a little faster, so it can use a harder gear."
+        case .below: shifter.ceiling == drive.gears.number ? "Below Zone 2. Shift up yourself to let it go harder." : "On the way up to Zone 2."
+        case .inZone: "In Zone 2. Keep this cadence."
+        case .above: "Above Zone 2, going easier."
+        }
+    }
+
+    private func begin() {
+        drive.hold(zone)
+        if heartRate.source == .off { settingUp = true } else { listen() }
+    }
+
+    private func end() {
+        drive.hold(nil)
+        if app.activeWorkout == nil { heartRate.stop() }
+    }
+
+    /// The same indoor mode as a HIIT class.
+    private func listen() {
+        if app.activeWorkout == nil, !heartRate.isRunning { heartRate.start(kind: .hiit) }
+    }
+
+    /// The source or the zone may be another one now.
+    private func restart() {
+        guard let held = drive.heldZone else { return }
+        if held != zone { drive.hold(zone) }
+        if app.activeWorkout == nil { heartRate.stop() }
+        listen()
+    }
+}
+
 /// Everything that sets how the gears feel. It works while you pedal, so you can feel each change.
 private struct CalibrationSection: View {
     @ObservedObject var drive: BikeDrive
@@ -276,6 +364,7 @@ private struct CopyResults: View {
         Signal: \(trainer.signal?.rawValue ?? "none") of \(trainer.signals.map(\.rawValue).joined(separator: ", ")), answer \(trainer.reply), devices heard \(trainer.seenCount)
         Handlebar: \(shifters.state), side \(shifters.side.map { "\($0)" } ?? "remembered"), last button \(shifters.lastButtons.map { String($0, radix: 16) } ?? "none")
         Level \(set.level)% of \(set.road)% road, gear 1 \(set.gearOne)%, shift size \(set.shiftSize)%, push \(set.push)
+        Zone: \(drive.zoneShifter.map { "\($0.zone.low)-\($0.zone.high) bpm, \($0.status), \($0.shifts) shifts, share \($0.share ?? 0)" } ?? "off"), heart rate \(drive.heartRate().map { "\(Int($0.bpm)), \(Int(Date().timeIntervalSince($0.date))) s old" } ?? "none")
         Gear \(drive.gears.number), shifts \(drive.shiftCount), slope \(trainer.grade), \(Int(now.watts)) W, \(Int(now.cadence)) rpm, \(now.speed) m/s
         """
     }

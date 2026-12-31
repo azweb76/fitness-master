@@ -17,6 +17,13 @@ final class BikeDrive: ObservableObject {
         didSet { if let profileID, calibration != oldValue { calibration.save(for: profileID) } }
     }
 
+    /// The heart rates it keeps you in by shifting by itself. Nil when you do the shifting.
+    @Published private(set) var heldZone: HeartRateRange?
+    /// Does that. It changes many times a second, so it isn't published.
+    private(set) var zoneShifter: ZoneShifter?
+    /// The latest heart rate, and when it was read.
+    var heartRate: () -> HeartRateSample? = { nil }
+
     /// The slope of the road you're on, as rise over run.
     var road = 0.0
     var haptics = true
@@ -54,7 +61,19 @@ final class BikeDrive: ObservableObject {
         shifters.disconnect()
     }
 
+    /// Keeps your heart rate in a zone from now on, or stops doing that.
+    func hold(_ zone: HeartRateRange?) {
+        zoneShifter = zone.map(ZoneShifter.init)
+        heldZone = zone
+    }
+
+    /// Someone pressed a shifter.
     func shift(_ shift: Shift) {
+        change(shift)
+        zoneShifter?.tookOver(shift, gear: gears.number)
+    }
+
+    private func change(_ shift: Shift) {
         guard gears.shift(shift) else { return }
         shiftCount += 1
         if isRiding {
@@ -74,6 +93,7 @@ final class BikeDrive: ObservableObject {
         guard trainer.state == .connected else { return }
         let reading = trainer.reading.current(at: now)
         realGear.observe(cadence: reading.cadence, wheelSpeed: reading.speed, dt: dt)
+        if let shift = zoneShifter?.step(dt, heartRate: heartRate(), cadence: reading.cadence, gear: gears.number, now: now) { change(shift) }
         // Nobody pedaling: back to the flat, so the wheel can run down.
         idle = reading.watts < 5 && reading.cadence < 5 ? idle + dt : 0
         guard idle <= 3 else {

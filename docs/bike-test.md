@@ -13,14 +13,16 @@ Train > Bike test connects a smart trainer and the Zwift Ride handlebar, and let
   - *Gear 1*, 50% to 300%: how light the easiest gear is. The others move along with it.
   - *Shift size*, 50% to 200%: what one shift changes.
   - *Push when you shift*: off, or one, two or three gears further for a moment.
+- **Hold Zone 2.** Shifts by itself to keep your heart rate in the app's own Zone 2, from the Apple Watch or a Bluetooth sensor (`Core/Trainer/ZoneShifter.swift`). It goes by where your heart rate will be in about half a minute, shifts one gear at a time, waits about 45 seconds before a harder gear and 10 to 22 before an easier one. It doesn't shift without a heart rate from the last 20 seconds, when you stop pedaling, or to a harder gear under 55 turns a minute. Your own shifts still count: after you go easier, it doesn't go above that gear until you go harder yourself. `ZoneShifterTests` tries it on made-up riders whose heart rate follows late.
 - **Safety.** The slope stays between -3% and 20%. The trainer goes back to the flat when you stop pedaling, leave the screen, switch apps or disconnect. If the phone dies in the middle, the last slope can stay on: unplug the trainer or connect again.
 - **Remembered.** The last trainer and handlebar are saved for each person and connect by themselves the next time.
 
 ## Check on the Mac
 
-1. Run the whole test plan. `SmartTrainerTests` covers the messages, the gears and the buttons.
-2. In a simulator, open Train > Bike test. There's no Bluetooth, so both devices say so. The gear buttons on the screen still work, from 1 to 24.
-3. Look at it sideways, with the largest text size, and in Spanish.
+1. Run the whole test plan. `SmartTrainerTests` covers the messages, the gears, the calibration and the buttons, and `ZoneShifterTests` the shifting by heart rate.
+2. In a simulator, open Train > Bike test. There's no Bluetooth, so both devices say so. The gear buttons on the screen still work, from 1 to 21, starting at 5. Change every calibration setting, leave and come back.
+3. Turn on Hold Zone 2 for me with live heart rate off: the heart rate settings open. Close them: it says to choose a watch or a sensor, and the gear doesn't move. In the simulator there may be no max heart rate. Then the switch is off until you enter one under Heart rate settings.
+4. Look at it sideways, with the largest text size, and in Spanish.
 
 ## Check on the bike
 
@@ -30,5 +32,7 @@ Train > Bike test connects a smart trainer and the Zwift Ride handlebar, and let
 4. Keep an even cadence and press a right shifter a few times: the gear number goes up and the pedals get heavier. The left shifters go back down. "Resistance" is the trainer's own measurement, in newtons, so it should follow.
 5. Go from gear 1 to 21 at an even cadence. "Resistance" should go up by about the same number of newtons at every shift (about 4 or 5), and you should feel each one. Each shift comes with a short push in the pedals and a buzz in the left side of the handlebar. If the push comes late, that's the trainer's own delay.
 6. In Calibration the resistance level should read 100% and feel like the level you had before. Gear 5 now is about what gear 12 was. Change each setting and feel it in the same gear. Leave the screen and come back: they're still there. "Back to the usual" undoes them.
-7. If the handlebar doesn't connect, use the plus and minus on the screen. That tests the trainer alone.
-8. If something fails, the screen says which device and what it found. "Copy results" puts the details on the clipboard, without device names or addresses.
+7. Turn on Hold Zone 2 for me. Pick the watch (keep Arizona Fit open on it) or a sensor. Your heart rate should show within about 20 seconds. Pedal at an even 75 to 85 turns a minute for 15 to 20 minutes, and let it shift. It should get to Zone 2 in a few minutes without shooting past it, and then shift only now and then. "Time in Zone 2" says how well it did.
+8. While it holds the zone, take the watch or strap off for a minute: it should say it's not shifting, and the gear should stay. Shift easier yourself: it shouldn't go back up on its own.
+9. If the handlebar doesn't connect, use the plus and minus on the screen. That tests the trainer alone.
+10. If something fails, the screen says which device and what it found. "Copy results" puts the details on the clipboard, without device names or addresses.
