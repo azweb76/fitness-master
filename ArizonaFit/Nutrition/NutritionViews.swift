@@ -33,9 +33,14 @@ struct TodayHydrationProgress: View {
         let expectedLabel = expected.map {
             String(localized: "Expected \($0.formatted(.percent.precision(.fractionLength(0)))) by now")
         }
+        // Compared as shown, so the plus never appears beside two equal amounts.
+        let isPastGoal = goal > 0 && total.map {
+            $0 > Double(goal) && NutritionText.water($0, units: units) != NutritionText.water(Double(goal), units: units)
+        } ?? false
         return TodayGoalTile(title: compact ? "Water" : "Water today",
                              progress: goal > 0 ? total.map { $0 / Double(goal) } : nil,
-                             progressColor: .blue, marker: expected, markerLabel: expectedLabel) {
+                             progressColor: .blue, marker: expected, markerLabel: expectedLabel,
+                             pastGoalLabel: isPastGoal ? String(localized: "Past your daily goal") : nil) {
             Text(NutritionText.water(total, units: units))
                 .font(.subheadline.weight(.semibold))
                 .monospacedDigit()

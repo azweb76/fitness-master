@@ -14,6 +14,9 @@ struct FastingState: Codable, Equatable, Sendable {
         func progress(at date: Date) -> Double {
             min(1, elapsed(at: date) / (Double(goalHours) * 3600))
         }
+
+        /// Times show in whole minutes, so a fast is past its goal from the first minute over.
+        func isPastGoal(at date: Date) -> Bool { date.timeIntervalSince(goalDate) >= 60 }
     }
 
     struct LoggedFast: Codable, Equatable, Sendable {

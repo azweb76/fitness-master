@@ -14,7 +14,8 @@ struct TodayFastingProgress: View {
                 let goal = store.state.weeklyGoal
                 TodayGoalTile(title: "Fasting", progress: store.state.active?.progress(at: now),
                               innerProgress: Double(count) / Double(goal),
-                              innerProgressColor: DesignTokens.complete) {
+                              innerProgressColor: DesignTokens.complete,
+                              pastGoalLabel: Self.pastGoalLabel(store.state, count: count, at: now)) {
                     Text("\(count.formatted()) of \(goal.formatted()) this week")
                         .font(.subheadline.weight(.semibold))
                     if count >= goal {
@@ -27,6 +28,14 @@ struct TodayFastingProgress: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint("Opens fasting progress")
+    }
+
+    /// The week's fasts and the fast that's running each have a goal, and either can be passed.
+    static func pastGoalLabel(_ state: FastingState, count: Int, at now: Date) -> String? {
+        var parts: [String] = []
+        if count > state.weeklyGoal { parts.append(String(localized: "Past your weekly goal")) }
+        if state.active?.isPastGoal(at: now) == true { parts.append(String(localized: "Past this fast’s goal")) }
+        return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
 }
 

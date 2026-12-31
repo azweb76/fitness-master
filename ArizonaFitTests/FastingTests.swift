@@ -22,6 +22,22 @@ final class FastingTests: XCTestCase {
         XCTAssertTrue(state.startReminderDays.isEmpty)
     }
 
+    func testTheTodayCircleShowsAPlusOnlyPastAGoal() throws {
+        let start = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 21, hour: 19)))
+        var state = FastingState()
+        state.isEnabled = true
+        state.weeklyGoal = 3
+        XCTAssertNil(TodayFastingProgress.pastGoalLabel(state, count: 2, at: start))
+        XCTAssertNil(TodayFastingProgress.pastGoalLabel(state, count: 3, at: start))
+        XCTAssertEqual(TodayFastingProgress.pastGoalLabel(state, count: 5, at: start), "Past your weekly goal")
+
+        state.start(at: start)
+        let goal = start + 12 * 3600
+        XCTAssertNil(TodayFastingProgress.pastGoalLabel(state, count: 3, at: goal + 59))
+        XCTAssertEqual(TodayFastingProgress.pastGoalLabel(state, count: 3, at: goal + 60), "Past this fast’s goal")
+        XCTAssertEqual(TodayFastingProgress.pastGoalLabel(state, count: 4, at: goal + 60), "Past your weekly goal, Past this fast’s goal")
+    }
+
     func testPlannedDaysUseTheirOwnDurationAndOtherDaysUseTheDefault() throws {
         let monday = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 21, hour: 19)))
         let tuesday = monday + 24 * 3600

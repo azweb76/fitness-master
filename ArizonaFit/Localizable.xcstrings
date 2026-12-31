@@ -43,6 +43,36 @@
         }
       }
     },
+    "Past this fast’s goal" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has superado el objetivo de este ayuno"
+          }
+        }
+      }
+    },
+    "Past your daily goal" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has superado tu objetivo diario"
+          }
+        }
+      }
+    },
+    "Past your weekly goal" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has superado tu objetivo semanal"
+          }
+        }
+      }
+    },
     "Win %lld of %lld relics" : {
       "localizations" : {
         "en" : {

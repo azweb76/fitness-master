@@ -33,7 +33,8 @@ struct TodayProgressHeader: View {
     private var workoutProgress: some View {
         let minutes = log.minutes(on: now)
         let streak = log.streakStatus(now: now)
-        return TodayGoalTile(title: "Activity", progress: minutes / Double(max(1, goal))) {
+        return TodayGoalTile(title: "Activity", progress: minutes / Double(max(1, goal)),
+                             pastGoalLabel: Int(minutes) > max(1, goal) ? String(localized: "Past your daily goal") : nil) {
             Text("\(Int(minutes).formatted()) of \(goal.formatted()) min today")
                 .font(.subheadline.weight(.semibold))
                 .monospacedDigit()
@@ -58,13 +59,16 @@ struct TodayGoalTile<Detail: View>: View {
     var marker: Double? = nil
     /// What VoiceOver says for the dot, since the ring itself is hidden from it.
     var markerLabel: String? = nil
+    /// What VoiceOver says once you've gone past the goal. The ring shows a plus whenever this is set.
+    var pastGoalLabel: String? = nil
     @ViewBuilder let detail: Detail
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
             HStack(spacing: DesignTokens.spaceXS) {
                 GoalRing(progress: progress, innerProgress: innerProgress,
-                         progressColor: progressColor, innerProgressColor: innerProgressColor, marker: marker)
+                         progressColor: progressColor, innerProgressColor: innerProgressColor, marker: marker,
+                         isPastGoal: pastGoalLabel != nil)
                     .frame(width: ringSize, height: ringSize)
                     .accessibilityHidden(true)
                 Text(title)
@@ -75,7 +79,12 @@ struct TodayGoalTile<Detail: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .modifier(OptionalAccessibilityValue(value: markerLabel))
+        .modifier(OptionalAccessibilityValue(value: spokenValue))
+    }
+
+    private var spokenValue: String? {
+        let parts = [pastGoalLabel, markerLabel].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
 }
 
@@ -107,6 +116,8 @@ private struct GoalRing: View {
     let progressColor: Color?
     let innerProgressColor: Color?
     let marker: Double?
+    /// A full ring looks the same at the goal and past it, so past it there's a plus in the middle.
+    let isPastGoal: Bool
 
     /// Wider than the ring's line so it shows over the filled arc and the empty track alike.
     private let markerSize: CGFloat = 8
@@ -133,6 +144,17 @@ private struct GoalRing: View {
                     .stroke(progressColor ?? (progress >= 1 ? DesignTokens.complete : DesignTokens.accent),
                             style: StrokeStyle(lineWidth: 4, lineCap: .round))
                     .rotationEffect(.degrees(-90))
+            }
+            if isPastGoal {
+                GeometryReader { proxy in
+                    Image(systemName: "plus")
+                        .resizable()
+                        .scaledToFit()
+                        .fontWeight(.black)
+                        .foregroundStyle(progressColor ?? DesignTokens.complete)
+                        .frame(width: proxy.size.width * 0.36, height: proxy.size.height * 0.36)
+                        .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+                }
             }
             if let marker {
                 GeometryReader { proxy in
