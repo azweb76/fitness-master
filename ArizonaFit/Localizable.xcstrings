@@ -1,6 +1,48 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Laps" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vueltas"
+          }
+        }
+      }
+    },
+    "Levels run from %@ to %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Levels run from %1$@ to %2$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los niveles van de %1$@ a %2$@."
+          }
+        }
+      }
+    },
+    "Win %lld of %lld relics" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Win %1$lld of %2$lld relics"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gana %1$lld de %2$lld reliquias"
+          }
+        }
+      }
+    },
     "Difficulty" : {
       "localizations" : {
         "es" : {
@@ -47,46 +89,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Legendaria"
-          }
-        }
-      }
-    },
-    "Levels run from 500 m to 4 km." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los niveles van de 500 m a 4 km."
-          }
-        }
-      }
-    },
-    "Every level is twice as long." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cada nivel es el doble de largo."
-          }
-        }
-      }
-    },
-    "Every level is three times as long." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cada nivel es el triple de largo."
-          }
-        }
-      }
-    },
-    "Every level is four times as long." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cada nivel es el cuádruple de largo."
           }
         }
       }

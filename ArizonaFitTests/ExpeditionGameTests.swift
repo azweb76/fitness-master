@@ -43,7 +43,12 @@ final class ExpeditionGameTests: XCTestCase {
     func testThirtySixLevelsEachLongerAndDifferent() {
         let levels = ExpeditionLevel.all
         XCTAssertEqual(levels.map(\.number), Array(1...36))
-        XCTAssertEqual(levels.map(\.metres), Array(stride(from: 500, through: 4_000, by: 100)))
+        XCTAssertEqual([1, 18, 36].map { ExpeditionLevel.level($0).metres }, [500, 3_800, 12_000])
+        // Each step up is at least as long as an earlier one, give or take the rounding to 100 m.
+        let steps = zip(levels, levels.dropFirst()).map { $1.metres - $0.metres }
+        XCTAssertTrue(steps.allSatisfy { $0 >= 100 })
+        XCTAssertTrue(zip(steps, steps.dropFirst()).allSatisfy { $1 >= $0 - 100 }, "\(steps)")
+        XCTAssertGreaterThan(steps.suffix(5).reduce(0, +), steps.prefix(5).reduce(0, +) * 4)
         XCTAssertEqual(Set(levels.map { $0.slopes.map { "\($0.share):\($0.percent)" }.joined() }).count, levels.count)
         for level in levels {
             let course = level.course
@@ -72,7 +77,7 @@ final class ExpeditionGameTests: XCTestCase {
             for watts in [80.0, 150, 260] {
                 let game = play(trip(level)) { _ in watts }.game
                 XCTAssertTrue(game.isOver)
-                XCTAssertEqual(game.distance, Double(400 + 100 * level))
+                XCTAssertEqual(game.distance, Double(ExpeditionLevel.level(level).metres))
                 XCTAssertEqual(Double(game.result ?? 0), watts, accuracy: watts * 0.08)
             }
         }
@@ -161,14 +166,14 @@ final class ExpeditionGameTests: XCTestCase {
     // MARK: Difficulty
 
     func testHarderTripsAreTwoThreeAndFourTimesAsLong() {
-        XCTAssertEqual(ExpeditionDifficulty.allCases.map(\.laps), [1, 2, 3, 4])
+        XCTAssertEqual(ExpeditionDifficulty.allCases.map { ExpeditionLevel.level(36, $0).metres }, [12_000, 24_000, 36_000, 48_000])
         for level in ExpeditionLevel.all {
             let easy = level.course
             for difficulty in ExpeditionDifficulty.allCases {
                 let long = level.on(difficulty), course = long.course, name = "level \(level.number), \(difficulty)"
-                XCTAssertEqual(long.metres, level.metres * difficulty.laps, name)
+                XCTAssertEqual(long.metres, level.metres * difficulty.rawValue, name)
                 XCTAssertEqual(course.length, Double(long.metres))
-                XCTAssertEqual(long.stops.count, level.stops.count * difficulty.laps)
+                XCTAssertEqual(long.stops.count, level.stops.count * difficulty.rawValue)
                 XCTAssertEqual(course.grades.max() ?? 0, easy.grades.max() ?? 1, accuracy: 0.02, "no steeper: \(name)")
                 XCTAssertEqual(course.grade(at: course.length), 0, accuracy: 0.01)
                 XCTAssertEqual(Set(long.stops.map { "\($0.kind) \($0.effort)" }), Set(level.stops.map { "\($0.kind) \($0.effort)" }), "asks for the same watts: \(name)")
@@ -184,21 +189,26 @@ final class ExpeditionGameTests: XCTestCase {
         for level in numbers {
             for difficulty in ExpeditionDifficulty.allCases {
                 let game = trip(level, on: difficulty), name = "level \(level), \(difficulty)"
-                XCTAssertEqual(game.course.length, Double((400 + 100 * level) * difficulty.laps))
+                XCTAssertEqual(game.course.length, Double(ExpeditionLevel.level(level).metres * difficulty.rawValue))
                 for (first, second) in zip(game.challenges, game.challenges.dropFirst()) {
                     XCTAssertGreaterThan(second.start, first.end + game.feel.cruise * 10, name)
                     // A long level is never a long wait for something to happen.
-                    XCTAssertLessThan(second.start - first.end, game.course.length / Double(difficulty.laps), name)
+                    XCTAssertLessThan(second.start - first.end, game.feel.cruise * 195, name)
                 }
                 XCTAssertLessThan(game.challenges.last?.end ?? .infinity, game.course.length - 10, name)
             }
         }
     }
 
+    /// A long trip can miss a few and still win the star. A short one can't.
+    func testRelicStarForgivesAFewMissesOnLongTrips() {
+        XCTAssertEqual([2, 4, 7, 9, 10, 14, 28, 84].map(ExpeditionGame.relicsNeeded), [2, 4, 7, 9, 9, 13, 26, 76])
+    }
+
     func testEveryStarCanBeWonOnEveryDifficulty() {
         for level in numbers {
-            // The longest trips take a while to play, so each level checks one of the longer ones.
-            let difficulty = [ExpeditionDifficulty.legendary, .medium, .hard][(level - 1) % 3]
+            // The longest trips take a while to play, so each level checks one of them, and only the last is the full 48 km.
+            let difficulty: ExpeditionDifficulty = level <= 9 || level == 36 ? .legendary : level <= 18 ? .hard : .medium
             let game = play(trip(level, on: difficulty)) { $0.targetWatts * ($0.challenge?.kind == .lanterns ? 1 : 1.04) }.game
             XCTAssertEqual(game.stars, [.finish, .relics, .power], "level \(level), \(difficulty): \(game.averageWatts) W, \(game.relics) relics")
             XCTAssertEqual(game.distance, Double(ExpeditionLevel.level(level, difficulty).metres))

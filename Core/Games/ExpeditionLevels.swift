@@ -29,11 +29,10 @@ enum Mood: Hashable, Sendable {
 
 /// How long every level is. The climbs and the challenges ask for the same watts: there's just more of them.
 enum ExpeditionDifficulty: Int, Codable, CaseIterable, Hashable, Identifiable, Sendable {
-    /// The raw value is how many times the course is laid end to end.
+    /// The raw value is how many times as long as easy it is.
     case easy = 1, medium, hard, legendary
 
     var id: Self { self }
-    var laps: Int { rawValue }
 }
 
 /// One stop on the expedition map: a course that is always the same, on one machine, and longer than the one before it.
@@ -59,8 +58,11 @@ struct ExpeditionLevel: Hashable, Identifiable, Sendable {
     let shape: CourseShape
     /// The course: how long each stretch is, relative to the others, and its slope in percent.
     /// On the rower a climb is a current against you and a descent is one that carries you.
+    /// This is one lap. A long level has more of them, laid end to end.
     let slopes: [(share: Double, percent: Double)]
+    /// The challenges of the whole trip, and of one lap.
     private(set) var stops: [Stop]
+    private let lapStops: [Stop]
     private(set) var difficulty = ExpeditionDifficulty.easy
 
     init(_ number: Int, _ landscape: Landscape, _ machine: RogueEchoMachine, _ mood: Mood, _ shape: CourseShape,
@@ -73,16 +75,25 @@ struct ExpeditionLevel: Hashable, Identifiable, Sendable {
         self.slopes = slopes
         // Spread along the course, with room to get going first and to recover between them.
         let count = Double(stops.count)
-        self.stops = stops.enumerated().map { index, stop in
+        lapStops = stops.enumerated().map { index, stop in
             var stop = stop
             stop.position = (Double(index) + 0.4) / count
             return stop
         }
+        self.stops = []
+        layStops()
     }
 
     var id: Int { number }
-    /// From start to finish: 500 m, and 100 m more on every level. Harder trips are two, three or four times that.
-    var metres: Int { (400 + 100 * number) * difficulty.laps }
+    /// How much each level is stretched past an even 100 m more than the last. It grows from 1 to 3 along the map,
+    /// so the distances climb faster and faster.
+    private var growth: Double { pow(3, Double(number - 1) / 35) }
+
+    /// From start to finish: 500 m on the first level and 12 km on the last. Harder trips are two, three or four times that.
+    var metres: Int { Int((Double(400 + 100 * number) * growth / 100).rounded()) * 100 * difficulty.rawValue }
+
+    /// Times round the slopes and challenges: enough that a long level isn't a long wait for something to happen.
+    var laps: Int { Int(growth.rounded()) * difficulty.rawValue }
 
     static func == (left: Self, right: Self) -> Bool { left.number == right.number && left.difficulty == right.difficulty }
     func hash(into hasher: inout Hasher) {
@@ -94,30 +105,34 @@ struct ExpeditionLevel: Hashable, Identifiable, Sendable {
         all[((number ?? 1) - 1).clamped(to: 0...(all.count - 1))].on(difficulty)
     }
 
-    /// This level at another length. The first lap is always the easy course.
+    /// This level at another length. It always starts with the whole easy course.
     func on(_ difficulty: ExpeditionDifficulty) -> ExpeditionLevel {
         guard difficulty != self.difficulty else { return self }
-        let first = Self.all[number - 1].stops, laps = Double(difficulty.laps)
         var level = self
         level.difficulty = difficulty
-        level.stops = []
-        for lap in 0..<difficulty.laps {
+        level.layStops()
+        return level
+    }
+
+    private mutating func layStops() {
+        let lap = lapStops, laps = laps
+        stops = []
+        for number in 0..<laps {
             // Every lap starts on another challenge, unless that would put the same kind twice in a row.
-            let shift = first.indices.map { (lap + $0) % first.count }.first { first[$0].kind != level.stops.last?.kind } ?? 0
-            level.stops += first.indices.map { index in
-                var stop = first[(index + shift) % first.count]
-                stop.position = (Double(lap) + first[index].position) / laps
+            let shift = lap.indices.map { (number + $0) % lap.count }.first { lap[$0].kind != stops.last?.kind } ?? 0
+            stops += lap.indices.map { index in
+                var stop = lap[(index + shift) % lap.count]
+                stop.position = (Double(number) + lap[index].position) / Double(laps)
                 return stop
             }
         }
-        return level
     }
 
     /// Metres and slopes to travel.
     var course: HillCourse {
-        let length = Double(metres), total = slopes.reduce(0) { $0 + $1.share } * Double(difficulty.laps)
+        let length = Double(metres), total = slopes.reduce(0) { $0 + $1.share } * Double(laps)
         var knots: [(x: Double, grade: Double)] = [(0, 0)], x = 0.0
-        let stretches = (0..<difficulty.laps).flatMap { _ in slopes }
+        let stretches = (0..<laps).flatMap { _ in slopes }
         for (index, slope) in stretches.enumerated() {
             let end = x + slope.share / total * length, blend = min((end - x) * 0.25, 14), grade = slope.percent / 100
             // Every course starts and ends on the level, so the first and last stretches blend to flat.

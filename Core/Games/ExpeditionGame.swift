@@ -27,6 +27,7 @@ struct ExpeditionGame: PowerGame {
         var end: Double { start + length }
         var spacing: Double { length / Double(Self.marks) }
         var litCount: Int { lit.filter { $0 }.count }
+        var isSettled: Bool { state != .ahead && state != .active }
         var isWon: Bool { if case .won = state { true } else { false } }
 
         /// Where a mark stands along the course.
@@ -100,6 +101,9 @@ struct ExpeditionGame: PowerGame {
     /// The average watts that win the power star.
     static func starWatts(steadyWatts: Int) -> Int { Int((Double(steadyWatts) * powerStar).rounded()) }
 
+    /// The relics that win their star: every one on a short level, and nine in ten once there are ten or more.
+    static func relicsNeeded(of count: Int) -> Int { (count * 9 + 9) / 10 }
+
     /// The challenge you're in, or the one you've been warned about.
     var challenge: Challenge? { challenges.first { $0.state == .active } ?? challenges.first { $0.state == .ahead && $0.isAnnounced } }
 
@@ -109,7 +113,7 @@ struct ExpeditionGame: PowerGame {
     var stars: Set<Star> {
         guard let result else { return [] }
         var stars: Set<Star> = [.finish]
-        if relics == challenges.count { stars.insert(.relics) }
+        if relics >= Self.relicsNeeded(of: challenges.count) { stars.insert(.relics) }
         if result >= Self.starWatts(steadyWatts: configuration.steadyWatts) { stars.insert(.power) }
         return stars
     }
@@ -137,7 +141,9 @@ struct ExpeditionGame: PowerGame {
         speed.ease(to: goal, over: stumble > 0 ? 0.4 : goal > speed ? feel.gather : feel.coast, dt: dt)
         distance += speed * (1 + feel.surge * sin(strokes * 2 * .pi)) * dt
 
-        for index in challenges.indices {
+        // Only the challenge you're on, and the one after it, can change.
+        let next = challenges.firstIndex { !$0.isSettled } ?? challenges.count
+        for index in next..<min(next + 2, challenges.count) {
             var challenge = challenges[index]
             step(&challenge, effort: effort, dt: dt)
             challenges[index] = challenge

@@ -69,9 +69,14 @@ extension ExpeditionGame.Star {
     func goal(on level: ExpeditionLevel, steadyWatts: Int) -> String {
         switch self {
         case .finish: String(localized: "Go the whole \(level.distance)")
-        case .relics: String(localized: "Win all \(level.stops.count) relics")
+        case .relics: relics(of: level.stops.count)
         case .power: String(localized: "Average \(ExpeditionGame.starWatts(steadyWatts: steadyWatts)) W or more")
         }
+    }
+
+    private func relics(of count: Int) -> String {
+        let needed = ExpeditionGame.relicsNeeded(of: count)
+        return needed < count ? String(localized: "Win \(needed) of \(count) relics") : String(localized: "Win all \(count) relics")
     }
 }
 
@@ -86,12 +91,8 @@ extension ExpeditionDifficulty {
     }
 
     var summary: String {
-        switch self {
-        case .easy: String(localized: "Levels run from 500 m to 4 km.")
-        case .medium: String(localized: "Every level is twice as long.")
-        case .hard: String(localized: "Every level is three times as long.")
-        case .legendary: String(localized: "Every level is four times as long.")
-        }
+        let last = ExpeditionLevel.all.count
+        return String(localized: "Levels run from \(ExpeditionLevel.level(1, self).distance) to \(ExpeditionLevel.level(last, self).distance).")
     }
 }
 

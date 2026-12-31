@@ -53,7 +53,7 @@ struct GameBook: Codable, Hashable, Sendable {
 
     /// Easy keeps the plain number, which is how levels were kept before there were difficulties.
     private static func key(level: Int, on difficulty: ExpeditionDifficulty) -> String {
-        difficulty == .easy ? String(level) : "\(level)x\(difficulty.laps)"
+        difficulty == .easy ? String(level) : "\(level)x\(difficulty.rawValue)"
     }
 
     /// Averages and stars are kept apart for each difficulty.

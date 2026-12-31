@@ -363,34 +363,33 @@ extension RogueEchoMachine {
     }
 }
 
-/// A level's course from the side: hills for the bike and skis, and the strength of the current for the rower.
+/// One lap of a level's course from the side, because a long level is the same slopes over again: hills for the bike and skis, and the strength of the current for the rower.
 struct CourseMapArt {
     let level: ExpeditionLevel
     let course: HillCourse
     let isRiver: Bool
 
     func draw(in context: GraphicsContext, size: CGSize) {
-        let p = GameArt.point, steps = 100 * level.difficulty.laps, top = 22.0, tall: Double = size.height - top - 4
+        let p = GameArt.point, steps = 100, top = 22.0, tall: Double = size.height - top - 4
+        let laps = Double(level.laps), lap = course.length / laps
         let values = (0...steps).map { step -> Double in
-            let x = course.length * Double(step) / Double(steps)
+            let x = lap * Double(step) / Double(steps)
             return isRiver ? course.grade(at: x) : course.height(at: x)
         }
         let low = values.min() ?? 0, span = max((values.max() ?? 1) - low, isRiver ? 0.1 : 8)
         let line = values.enumerated().map { step, value in p(size.width * Double(step) / Double(steps), top + tall * (0.86 - 0.8 * (value - low) / span)) }
         let tone = level.landscape.relic, dark = tone.mixed(with: Tone(0x10142A), 0.35)
         context.fill(GameArt.polygon(line + [p(size.width, size.height), p(0, size.height)]), with: .linearGradient(Gradient(colors: [tone.color, dark.color]), startPoint: p(0, top), endPoint: p(0, size.height)))
-        // Smaller marks on a long course, so they stay apart.
-        let mark = min(6.5, size.width / Double(level.stops.count) * 0.42)
-        for stop in level.stops {
-            let spot = line[min(Int(stop.position * Double(steps)), steps)], center = p(min(max(spot.x, 9), size.width - 9), spot.y - 4.5 - mark)
+        for stop in level.stops.prefix(level.stops.count / level.laps) {
+            let spot = line[min(Int(stop.position * laps * Double(steps)), steps)], center = p(min(max(spot.x, 9), size.width - 9), spot.y - 11)
             let tone = switch stop.kind {
             case .sprint: Tone(0xF59A1B)
             case .lanterns: Tone(0x2D7BD8)
             case .chase: Tone(0xE23B32)
             }
             GameArt.line(context, [spot, center], tone.color, 2)
-            GameArt.disc(context, center, mark, .white)
-            GameArt.disc(context, center, mark * 0.77, tone.color)
+            GameArt.disc(context, center, 6.5, .white)
+            GameArt.disc(context, center, 5, tone.color)
         }
     }
 }

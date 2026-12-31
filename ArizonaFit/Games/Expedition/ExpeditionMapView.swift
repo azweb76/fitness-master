@@ -165,6 +165,7 @@ private struct ExpeditionLevelView: View {
                 LabeledContent("Machine", value: machine.shortName)
                 DifficultyPicker(store: store)
                 LabeledContent("Distance", value: level.distance)
+                if level.laps > 1 { LabeledContent("Laps", value: level.laps.formatted()) }
                 if let record { LabeledContent("Best average", value: GameKind.expedition.describe(record.bestWatts)) }
             }
             Section("Stars") {
@@ -236,7 +237,7 @@ private struct ExpeditionLevelView: View {
     }
 }
 
-/// The course from start to finish, with its challenges marked.
+/// One lap of the course, with its challenges marked.
 private struct CourseMap: View {
     let level: ExpeditionLevel
 
