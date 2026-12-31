@@ -36,13 +36,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arizona Fit uses Bluetooth to show live readings from your heart-rate sensor or fitness machine and save workout metrics."
+            "value" : "Arizona Fit uses Bluetooth to show live readings from your heart-rate sensor or fitness machine, set a bike trainer’s resistance and save workout metrics."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arizona Fit usa Bluetooth para mostrar en directo los datos de tu sensor de frecuencia cardiaca o máquina de ejercicio y guardar los datos del entrenamiento."
+            "value" : "Arizona Fit usa Bluetooth para mostrar en directo los datos de tu sensor de frecuencia cardiaca o máquina de ejercicio, ajustar la resistencia de un rodillo de bicicleta y guardar los datos del entrenamiento."
           }
         }
       }

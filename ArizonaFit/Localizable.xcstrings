@@ -1,6 +1,476 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Bike test" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prueba de la bici"
+          }
+        }
+      }
+    },
+    "Connecting…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectando…"
+          }
+        }
+      }
+    },
+    "Not connected" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin conexión"
+          }
+        }
+      }
+    },
+    "Trainer" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rodillo"
+          }
+        }
+      }
+    },
+    "Resistance signal" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Señal de resistencia"
+          }
+        }
+      }
+    },
+    "Try the other signal" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probar la otra señal"
+          }
+        }
+      }
+    },
+    "Firmware" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firmware"
+          }
+        }
+      }
+    },
+    "This trainer sends its numbers, but offers no way to change its resistance." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este rodillo envía sus datos, pero no permite cambiar la resistencia."
+          }
+        }
+      }
+    },
+    "Pedal to wake the trainer. Close Zwift and the Tacx app on every device, because it talks to one app at a time." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedalea para activar el rodillo. Cierra Zwift y la app de Tacx en todos los dispositivos, porque solo se comunica con una app a la vez."
+          }
+        }
+      }
+    },
+    "Look for another trainer" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar otro rodillo"
+          }
+        }
+      }
+    },
+    "Zwift handlebar" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manillar de Zwift"
+          }
+        }
+      }
+    },
+    "Only the right side was found, so only its buttons work. Press a button on the left side, then look again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo se encontró el lado derecho, así que solo funcionan sus botones. Pulsa un botón del lado izquierdo y vuelve a buscar."
+          }
+        }
+      }
+    },
+    "Last button" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Último botón"
+          }
+        }
+      }
+    },
+    "None yet" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguno aún"
+          }
+        }
+      }
+    },
+    "Press any button on both sides of the handlebar to wake it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulsa cualquier botón en los dos lados del manillar para activarlo."
+          }
+        }
+      }
+    },
+    "Look for another handlebar" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar otro manillar"
+          }
+        }
+      }
+    },
+    "Left shifter: easier" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambio izquierdo: más suave"
+          }
+        }
+      }
+    },
+    "Right shifter: harder" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambio derecho: más duro"
+          }
+        }
+      }
+    },
+    "Button %@, not a shifter" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Botón %@, no es un cambio"
+          }
+        }
+      }
+    },
+    "Easier gear" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcha más suave"
+          }
+        }
+      }
+    },
+    "Harder gear" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcha más dura"
+          }
+        }
+      }
+    },
+    "Gear" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcha"
+          }
+        }
+      }
+    },
+    "Cadence" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cadencia"
+          }
+        }
+      }
+    },
+    "Resistance" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resistencia"
+          }
+        }
+      }
+    },
+    "Connect the trainer, then shift to feel the resistance change." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta el rodillo y cambia de marcha para notar el cambio de resistencia."
+          }
+        }
+      }
+    },
+    "The trainer took the last change. Slope sent: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El rodillo aplicó el último cambio. Pendiente enviada: %@"
+          }
+        }
+      }
+    },
+    "The trainer refused the last change. Slope sent: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El rodillo rechazó el último cambio. Pendiente enviada: %@"
+          }
+        }
+      }
+    },
+    "Slope sent: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pendiente enviada: %@"
+          }
+        }
+      }
+    },
+    "Copied" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiado"
+          }
+        }
+      }
+    },
+    "Copy results" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar resultados"
+          }
+        }
+      }
+    },
+    "Tacx (FE-C)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tacx (FE-C)"
+          }
+        }
+      }
+    },
+    "Standard (FTMS)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estándar (FTMS)"
+          }
+        }
+      }
+    },
+    "Allow Bluetooth for Arizona Fit in the Settings app." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite el Bluetooth para Arizona Fit en la app Ajustes."
+          }
+        }
+      }
+    },
+    "Turn on Bluetooth to connect to the handlebar." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa el Bluetooth para conectar el manillar."
+          }
+        }
+      }
+    },
+    "This device doesn’t support Bluetooth controllers." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo no admite mandos Bluetooth."
+          }
+        }
+      }
+    },
+    "No Zwift handlebar found. Press a button on it to wake it, and close Zwift on every device." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontró el manillar de Zwift. Pulsa un botón para activarlo y cierra Zwift en todos los dispositivos."
+          }
+        }
+      }
+    },
+    "The handlebar connected, but its buttons can’t be read." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El manillar se conectó, pero no se pueden leer sus botones."
+          }
+        }
+      }
+    },
+    "The handlebar connected but didn’t answer. If it was updated to 1.3 or later, open it in Zwift first, then close Zwift." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El manillar se conectó, pero no respondió. Si se actualizó a la versión 1.3 o posterior, ábrelo primero en Zwift y luego cierra Zwift."
+          }
+        }
+      }
+    },
+    "The handlebar’s connection was lost." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se perdió la conexión con el manillar."
+          }
+        }
+      }
+    },
+    "Turn on Bluetooth to connect to the trainer." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa el Bluetooth para conectar el rodillo."
+          }
+        }
+      }
+    },
+    "This device doesn’t support Bluetooth trainers." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo no admite rodillos Bluetooth."
+          }
+        }
+      }
+    },
+    "No Bluetooth devices heard at all. Turn Bluetooth off and on, then try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se detectó ningún dispositivo Bluetooth. Desactiva y activa el Bluetooth, y vuelve a intentarlo."
+          }
+        }
+      }
+    },
+    "No Tacx found among %lld Bluetooth devices nearby. Pedal to wake it, and close Zwift and the Tacx app on every device." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontró un Tacx entre %lld dispositivos Bluetooth cercanos. Pedalea para activarlo y cierra Zwift y la app de Tacx en todos los dispositivos."
+          }
+        }
+      }
+    },
+    "The trainer connected, but Arizona Fit can’t read it. It offered: %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El rodillo se conectó, pero Arizona Fit no puede leerlo. Ofrece: %@."
+          }
+        }
+      }
+    },
+    "Fitness machine" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máquina de ejercicio"
+          }
+        }
+      }
+    },
+    "The trainer’s connection was lost." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se perdió la conexión con el rodillo."
+          }
+        }
+      }
+    },
+    "%lld N" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld N"
+          }
+        }
+      }
+    },
     "Locked on %@. You’re on level %lld there." : {
       "localizations" : {
         "en" : {

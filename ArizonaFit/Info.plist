@@ -33,7 +33,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Arizona Fit uses your location to check the heat before outdoor walks and runs when you turn on the heat check.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Arizona Fit uses Bluetooth to show live readings from your heart-rate sensor or fitness machine and save workout metrics.</string>
+	<string>Arizona Fit uses Bluetooth to show live readings from your heart-rate sensor or fitness machine, set a bike trainer’s resistance and save workout metrics.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>bluetooth-central</string>

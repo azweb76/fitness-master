@@ -38,6 +38,11 @@ struct WorkoutBrowserView: View {
                     } label: {
                         Label("Games", systemImage: "gamecontroller")
                     }
+                    NavigationLink {
+                        BikeTestView()
+                    } label: {
+                        Label("Bike test", systemImage: "bicycle")
+                    }
                 }
             }
             if !exercises.isEmpty {
