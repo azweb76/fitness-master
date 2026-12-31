@@ -25,7 +25,7 @@ struct BikeTestView: View {
                 drive.shifters.searchAgain(BikePairing(profileID: profileID, role: .shifters))
             }
             GearSection(drive: drive, trainer: drive.trainer)
-            ResistanceSection(drive: drive)
+            CalibrationSection(drive: drive)
         }
         .navigationTitle("Bike test")
         .navigationBarTitleDisplayMode(.inline)
@@ -171,7 +171,7 @@ private struct GearSection: View {
                             .monospacedDigit()
                             .contentTransition(.numericText())
                             .animation(.snappy, value: drive.gears.number)
-                        Text("of \(VirtualGears.ratios.count)").font(.caption).foregroundStyle(.secondary)
+                        Text("of \(VirtualGears.count)").font(.caption).foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity)
                     .accessibilityElement(children: .combine)
@@ -219,16 +219,38 @@ private struct GearSection: View {
     }
 }
 
-private struct ResistanceSection: View {
+/// Everything that sets how the gears feel. It works while you pedal, so you can feel each change.
+private struct CalibrationSection: View {
     @ObservedObject var drive: BikeDrive
+    private static let cadence = 80.0
 
     var body: some View {
+        let usual = BikeCalibration(road: drive.calibration.road)
         Section {
-            Stepper(value: $drive.resistance, in: BikeResistance.range, step: BikeResistance.step) {
-                LabeledContent("Resistance level", value: "\(drive.resistance)%")
+            percent("Resistance level", \.level, BikeCalibration.levels, step: 5)
+            percent("Gear 1", \.gearOne, BikeCalibration.gearOnes, step: 10)
+            percent("Shift size", \.shiftSize, BikeCalibration.shiftSizes, step: 10)
+            Picker("Push when you shift", selection: $drive.calibration.push) {
+                Text("Off").tag(0)
+                Text("Light").tag(1)
+                Text("Medium").tag(2)
+                Text("Strong").tag(3)
             }
+            if drive.calibration != usual { Button("Back to the usual") { drive.calibration = usual } }
+        } header: {
+            Text("Calibration")
         } footer: {
-            Text("Makes every gear lighter or heavier. 100% is the real road. It’s saved for next time.")
+            let least = drive.watts(gear: 1, cadence: Self.cadence), most = drive.watts(gear: VirtualGears.count, cadence: Self.cadence)
+            let step = (most - least) / Double(VirtualGears.count - 1)
+            Text("At \(Int(Self.cadence)) turns a minute, gear 1 takes about \(watts(least)) and every shift up adds about \(watts(step)). The level changes every gear. Everything is saved for next time.")
+        }
+    }
+
+    private func watts(_ watts: Double) -> String { "\(Int(watts.rounded())) W" }
+
+    private func percent(_ title: LocalizedStringKey, _ path: WritableKeyPath<BikeCalibration, Int>, _ range: ClosedRange<Int>, step: Int) -> some View {
+        Stepper(value: Binding(get: { drive.calibration[keyPath: path] }, set: { drive.calibration[keyPath: path] = $0 }), in: range, step: step) {
+            LabeledContent(title, value: "\(drive.calibration[keyPath: path])%")
         }
     }
 }
@@ -246,14 +268,15 @@ private struct CopyResults: View {
     }
 
     private var report: String {
-        let trainer = drive.trainer, shifters = drive.shifters, now = trainer.reading.current(at: Date())
+        let trainer = drive.trainer, shifters = drive.shifters, now = trainer.reading.current(at: Date()), set = drive.calibration
         return """
         Bike test
         Trainer: \(trainer.state), model \(trainer.model ?? "unknown"), firmware \(trainer.firmware ?? "unknown")
         Services: \(trainer.services.map(\.uuidString).joined(separator: ", "))
         Signal: \(trainer.signal?.rawValue ?? "none") of \(trainer.signals.map(\.rawValue).joined(separator: ", ")), answer \(trainer.reply), devices heard \(trainer.seenCount)
         Handlebar: \(shifters.state), side \(shifters.side.map { "\($0)" } ?? "remembered"), last button \(shifters.lastButtons.map { String($0, radix: 16) } ?? "none")
-        Gear \(drive.gears.number), resistance \(drive.resistance)%, shifts \(drive.shiftCount), slope \(trainer.grade), \(Int(now.watts)) W, \(Int(now.cadence)) rpm, \(now.speed) m/s
+        Level \(set.level)% of \(set.road)% road, gear 1 \(set.gearOne)%, shift size \(set.shiftSize)%, push \(set.push)
+        Gear \(drive.gears.number), shifts \(drive.shiftCount), slope \(trainer.grade), \(Int(now.watts)) W, \(Int(now.cadence)) rpm, \(now.speed) m/s
         """
     }
 }

@@ -12,15 +12,13 @@ final class BikeDrive: ObservableObject {
     @Published private(set) var gears = VirtualGears()
     /// Shifts so far, and where the last one came from. A change of resistance shows beside it.
     @Published private(set) var shiftCount = 0
-    /// How hard every gear is, in percent. Saved for each person.
-    @Published var resistance = BikeResistance.standard {
-        didSet { if let profileID, resistance != oldValue { BikeResistance.save(resistance, for: profileID) } }
+    /// How hard the gears are. Saved for each person.
+    @Published var calibration = BikeCalibration() {
+        didSet { if let profileID, calibration != oldValue { calibration.save(for: profileID) } }
     }
 
     /// The slope of the road you're on, as rise over run.
     var road = 0.0
-    /// Your speed in the ride, in metres a second. Nil when there's no ride, only a test.
-    var roadSpeed: Double?
     var haptics = true
 
     private var realGear = RealGear()
@@ -43,7 +41,7 @@ final class BikeDrive: ObservableObject {
         if let riderKilograms, riderKilograms > 20 { self.riderKilograms = riderKilograms }
         if self.profileID != profileID {
             self.profileID = nil
-            resistance = BikeResistance.saved(for: profileID)
+            calibration = .saved(for: profileID)
             self.profileID = profileID
         }
         trainer.connect(BikePairing(profileID: profileID, role: .trainer), riderKilograms: self.riderKilograms)
@@ -116,7 +114,15 @@ final class BikeDrive: ObservableObject {
 
     private func wantedGrade(_ wheelSpeed: Double) -> Double {
         TrainerRoad.trainerGrade(
-            road: road, ratio: gears.ratio, realRatio: realGear.ratio, wheelSpeed: wheelSpeed, roadSpeed: roadSpeed,
-            kilograms: riderKilograms + TrainerRoad.bikeKilograms, resistance: resistance, shift: fresh?.shift)
+            road: road, gear: gears.number, realRatio: realGear.ratio, wheelSpeed: wheelSpeed,
+            kilograms: riderKilograms + TrainerRoad.bikeKilograms, calibration: calibration, shift: fresh?.shift)
+    }
+
+    /// The watts a gear asks for on this road at a cadence.
+    func watts(gear: Int, cadence: Double) -> Double {
+        let wheelSpeed = cadence / 60 * realGear.ratio * TrainerRoad.wheelMetres
+        return wheelSpeed * TrainerRoad.trainerForce(
+            road: road, gear: gear, realRatio: realGear.ratio, wheelSpeed: wheelSpeed,
+            kilograms: riderKilograms + TrainerRoad.bikeKilograms, calibration: calibration)
     }
 }

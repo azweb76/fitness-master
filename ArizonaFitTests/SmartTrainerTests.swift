@@ -119,14 +119,13 @@ final class SmartTrainerTests: XCTestCase {
 
     // MARK: Gears
 
-    func testGearsStopAtBothEnds() {
+    func testThereAreTwentyOneGears() {
         var gears = VirtualGears()
-        XCTAssertEqual(gears.number, 12)
-        XCTAssertEqual(gears.ratio, 2.40)
+        XCTAssertEqual(gears.number, 5)
         XCTAssertTrue(gears.shift(.harder))
-        XCTAssertEqual(gears.number, 13)
+        XCTAssertEqual(gears.number, 6)
         for _ in 0..<40 { gears.shift(.harder) }
-        XCTAssertEqual(gears.number, 24)
+        XCTAssertEqual(gears.number, 21)
         XCTAssertFalse(gears.shift(.harder))
         for _ in 0..<40 { gears.shift(.easier) }
         XCTAssertEqual(gears.number, 1)
@@ -138,68 +137,67 @@ final class SmartTrainerTests: XCTestCase {
         kilograms * TrainerRoad.gravity * (grade + TrainerRoad.rolling) + 0.5 * TrainerRoad.drag * wheelSpeed * wheelSpeed
     }
 
-    func testTheRealGearNeedsNoHelp() {
-        // Pedaling at 80 a minute in a real gear of 3, with the virtual gear on 3 too: the trainer's slope is the road's slope.
-        let wheel = 80.0 / 60 * 3 * TrainerRoad.wheelMetres
-        XCTAssertEqual(TrainerRoad.trainerGrade(road: 0.05, ratio: 3, realRatio: 3, wheelSpeed: wheel, kilograms: 84), 0.05, accuracy: 0.0001)
+    /// What the trainer does in a gear, on a frame with a real gear of 2.43.
+    private func force(_ gear: Int, _ calibration: BikeCalibration = BikeCalibration(), road: Double = 0.02, cadence: Double = 80, shift: Shift? = nil) -> Double {
+        let wheel = cadence / 60 * 2.4286 * TrainerRoad.wheelMetres
+        let grade = TrainerRoad.trainerGrade(road: road, gear: gear, realRatio: 2.4286, wheelSpeed: wheel, kilograms: 84, calibration: calibration, shift: shift)
+        return trainerForce(grade, wheelSpeed: wheel, kilograms: 84)
     }
 
-    func testEveryShiftUpIsHarderAndTheWorkAddsUp() {
-        let real = 2.4286, wheel = 70.0 / 60 * real * TrainerRoad.wheelMetres
-        var last = 0.0
-        for ratio in VirtualGears.ratios {
-            let grade = TrainerRoad.trainerGrade(road: 0.02, ratio: ratio, realRatio: real, wheelSpeed: wheel, kilograms: 84)
-            let watts = trainerForce(grade, wheelSpeed: wheel, kilograms: 84) * wheel
-            XCTAssertGreaterThan(watts, last)
-            last = watts
-            // The watts are those of the road at the gear's own speed.
-            let speed = 70.0 / 60 * ratio * TrainerRoad.wheelMetres
-            let road = trainerForce(0.02, wheelSpeed: speed, kilograms: 84) * speed
-            XCTAssertEqual(watts, road, accuracy: 0.5)
-        }
-    }
-
-    func testGearOneIsLightAtAnyCadence() {
-        let real = 2.4286
-        for cadence in [60.0, 80, 100] {
-            let wheel = cadence / 60 * real * TrainerRoad.wheelMetres
-            func force(_ ratio: Double) -> Double {
-                trainerForce(TrainerRoad.trainerGrade(road: 0.02, ratio: ratio, realRatio: real, wheelSpeed: wheel, kilograms: 84), wheelSpeed: wheel, kilograms: 84)
+    func testEveryShiftIsTheSameStep() {
+        for road in [0, 0.02, 0.06] {
+            for cadence in [60.0, 80, 95] {
+                let forces = (1...VirtualGears.count).map { force($0, road: road, cadence: cadence) }
+                let steps = zip(forces, forces.dropFirst()).map { $1 - $0 }
+                XCTAssertGreaterThan(steps[0], 1.5, "Enough to feel on \(road) at \(cadence)")
+                for step in steps { XCTAssertEqual(step, steps[0], accuracy: 0.01) }
             }
-            // 0.75 was the easiest gear before.
-            XCTAssertLessThan(force(VirtualGears.ratios[0]), force(0.75) * 0.7)
+        }
+        // On the test road at 80 turns a minute a shift is about 31 watts.
+        let wheel = 80.0 / 60 * 2.4286 * TrainerRoad.wheelMetres
+        XCTAssertEqual((force(9) - force(8)) * wheel, 31, accuracy: 1)
+        XCTAssertLessThan(force(1) * wheel, 40, "Gear 1 is light")
+    }
+
+    func testTheFirstAndLastGearsAreThoseOfARealBike() {
+        let road = BikeCalibration(road: 100), wheel = 80.0 / 60 * 2.4286 * TrainerRoad.wheelMetres
+        for (gear, ratio) in [(1, VirtualGears.easiest), (VirtualGears.count, VirtualGears.hardest)] {
+            // The watts are those of the road at the gear's own speed.
+            let speed = 80.0 / 60 * ratio * TrainerRoad.wheelMetres
+            XCTAssertEqual(force(gear, road) * wheel, trainerForce(0.02, wheelSpeed: speed, kilograms: 84) * speed, accuracy: 0.5)
         }
     }
 
-    func testTheResistanceLevelScalesTheForce() {
-        let wheel = 6.0
-        func force(_ resistance: Int) -> Double {
-            trainerForce(TrainerRoad.trainerGrade(road: 0.02, ratio: 2.4, realRatio: 2.4286, wheelSpeed: wheel, kilograms: 84, resistance: resistance),
-                         wheelSpeed: wheel, kilograms: 84)
+    func testCalibrationChangesWhatItSays() {
+        let usual = BikeCalibration()
+        for gear in [1, 5, 14] {
+            XCTAssertEqual(force(gear, .init(level: 50)), force(gear, usual) / 2, accuracy: 0.01)
+            XCTAssertEqual(force(gear, .init(level: 150)), force(gear, usual) * 1.5, accuracy: 0.01)
         }
-        XCTAssertEqual(force(50), force(100) / 2, accuracy: 0.01)
-        XCTAssertEqual(force(150), force(100) * 1.5, accuracy: 0.01)
+        XCTAssertEqual(force(1, .init(gearOne: 200)), force(1, usual) * 2, accuracy: 0.01)
+        XCTAssertEqual(force(7, .init(shiftSize: 150)) - force(6, .init(shiftSize: 150)), (force(7, usual) - force(6, usual)) * 1.5, accuracy: 0.01)
+        XCTAssertEqual(force(1, .init(shiftSize: 150)), force(1, usual), accuracy: 0.01)
     }
 
-    func testAShiftKicksTheWayYouShifted() {
-        XCTAssertEqual(ShiftKick.force(20, after: nil), 20)
-        XCTAssertEqual(ShiftKick.force(20, after: .harder), 30)
-        XCTAssertEqual(ShiftKick.force(20, after: .easier), 10)
-        XCTAssertEqual(ShiftKick.force(100, after: .harder), 120, "Never a jolt")
-        XCTAssertEqual(ShiftKick.force(4, after: .harder), 9, "Enough to notice")
-        XCTAssertEqual(ShiftKick.force(4, after: .easier), 0, "Never pushes the wheel")
+    func testAShiftPushesTheWayYouShifted() {
+        let usual = BikeCalibration()
+        XCTAssertEqual(force(6, usual, shift: .harder), force(7, usual), accuracy: 0.01)
+        XCTAssertEqual(force(6, usual, shift: .easier), force(5, usual), accuracy: 0.01)
+        XCTAssertEqual(force(6, .init(push: 3), shift: .harder), force(9, usual), accuracy: 0.01)
+        XCTAssertEqual(force(6, .init(push: 0), shift: .harder), force(6, usual), accuracy: 0.01)
+        XCTAssertGreaterThanOrEqual(force(1, .init(push: 3), shift: .easier), -0.001, "Never pushes the wheel")
     }
 
     func testTheTrainerNeverDrivesItsOwnWheel() {
         for road in [-0.2, -0.08, -0.03, 0] {
             for wheel in stride(from: 0.0, through: 14, by: 0.5) {
-                for ratio in [0.5, 2.4, 5.49] {
-                    let grade = TrainerRoad.trainerGrade(road: road, ratio: ratio, realRatio: 3, wheelSpeed: wheel, kilograms: 84)
+                for gear in [1, 11, 21] {
+                    let grade = TrainerRoad.trainerGrade(road: road, gear: gear, realRatio: 3, wheelSpeed: wheel, kilograms: 84)
                     XCTAssertGreaterThanOrEqual(trainerForce(grade, wheelSpeed: wheel, kilograms: 84), -0.001)
                 }
             }
         }
-        XCTAssertEqual(TrainerRoad.trainerGrade(road: .nan, ratio: 2, realRatio: 3, wheelSpeed: 5, kilograms: 84), 0)
+        XCTAssertEqual(TrainerRoad.trainerGrade(road: .nan, gear: 5, realRatio: 3, wheelSpeed: 5, kilograms: 84), 0)
     }
 
     func testTheRealGearIsFoundFromYourPedaling() {
@@ -259,17 +257,31 @@ final class SmartTrainerTests: XCTestCase {
 
     // MARK: Remembered devices
 
-    func testTheResistanceLevelIsRememberedPerPerson() throws {
-        let suite = "BikeResistanceTests", defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+    func testTheOldLevelIsTheNewHundredPercent() throws {
+        let suite = "BikeCalibrationTests", defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defaults.removePersistentDomain(forName: suite)
         defer { defaults.removePersistentDomain(forName: suite) }
-        let person = UUID()
-        XCTAssertEqual(BikeResistance.saved(for: person, in: defaults), 100)
-        BikeResistance.save(70, for: person, in: defaults)
-        XCTAssertEqual(BikeResistance.saved(for: person, in: defaults), 70)
-        XCTAssertEqual(BikeResistance.saved(for: UUID(), in: defaults), 100)
-        BikeResistance.save(900, for: person, in: defaults)
-        XCTAssertEqual(BikeResistance.saved(for: person, in: defaults), 150)
+        let person = UUID(), old = UUID()
+        XCTAssertEqual(BikeCalibration.saved(for: person, in: defaults), BikeCalibration())
+        XCTAssertEqual(BikeCalibration().road, 60)
+        // Saved by the version before, as a share of the real road.
+        defaults.set(70, forKey: "bike.\(old).resistance")
+        var calibration = BikeCalibration.saved(for: old, in: defaults)
+        XCTAssertEqual(calibration, BikeCalibration(level: 100, road: 70))
+        // Saving and opening again, however often, leaves it there.
+        for _ in 0..<3 {
+            calibration.save(for: old, in: defaults)
+            calibration = .saved(for: old, in: defaults)
+            XCTAssertEqual(calibration, BikeCalibration(level: 100, road: 70))
+        }
+        calibration.level = 40
+        calibration.shiftSize = 130
+        calibration.save(for: old, in: defaults)
+        XCTAssertEqual(BikeCalibration.saved(for: old, in: defaults), calibration)
+        XCTAssertEqual(BikeCalibration.saved(for: person, in: defaults), BikeCalibration())
+        calibration.level = 9_000
+        calibration.save(for: old, in: defaults)
+        XCTAssertEqual(BikeCalibration.saved(for: old, in: defaults).level, 250)
     }
 
     func testDevicesAreRememberedPerPersonAndRole() throws {

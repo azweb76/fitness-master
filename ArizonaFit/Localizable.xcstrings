@@ -1,6 +1,92 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Calibration" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calibración"
+          }
+        }
+      }
+    },
+    "Gear 1" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcha 1"
+          }
+        }
+      }
+    },
+    "Shift size" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamaño del cambio"
+          }
+        }
+      }
+    },
+    "Push when you shift" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empujón al cambiar"
+          }
+        }
+      }
+    },
+    "Light" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suave"
+          }
+        }
+      }
+    },
+    "Strong" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fuerte"
+          }
+        }
+      }
+    },
+    "Back to the usual" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a lo habitual"
+          }
+        }
+      }
+    },
+    "At %lld turns a minute, gear 1 takes about %@ and every shift up adds about %@. The level changes every gear. Everything is saved for next time." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "At %1$lld turns a minute, gear 1 takes about %2$@ and every shift up adds about %3$@. The level changes every gear. Everything is saved for next time."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A %1$lld vueltas por minuto, la marcha 1 pide unos %2$@ y cada marcha más añade unos %3$@. El nivel cambia todas las marchas. Todo se guarda para la próxima vez."
+          }
+        }
+      }
+    },
     "Bike test" : {
       "localizations" : {
         "es" : {
@@ -47,16 +133,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nivel de resistencia"
-          }
-        }
-      }
-    },
-    "Makes every gear lighter or heavier. 100% is the real road. It’s saved for next time." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hace todas las marchas más ligeras o más duras. El 100 % es la carretera real. Se guarda para la próxima vez."
           }
         }
       }
