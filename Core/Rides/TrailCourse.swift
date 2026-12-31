@@ -59,6 +59,51 @@ struct TrailFeature: Hashable, Sendable {
     }
 }
 
+enum TrailSide: Hashable, Sendable {
+    case left, right
+}
+
+/// A rock on a mountain bike trail, to steer around.
+struct TrailRock: Hashable, Sendable {
+    let place: Double
+    /// Where it lies across the trail: -1 is the left edge and 1 the right.
+    let side: Double
+    /// As wide as this much of half the trail, to each side of its middle.
+    static let reach = 0.28
+}
+
+/// A stretch where the trail splits in two and comes back together. One line goes over a hill and the other stays low.
+/// Both are the same length.
+struct TrailFork: Hashable, Sendable {
+    let start: Double
+    let length: Double
+    /// The line that goes over the hill.
+    let high: TrailSide
+    /// Metres the hill adds at its top.
+    let height: Double
+
+    var end: Double { start + length }
+
+    private func along(_ x: Double) -> Double { ((x - start) / length).clamped(to: 0...1) }
+
+    /// How much higher the hill's line is here, and how much steeper.
+    func lift(at x: Double) -> Double {
+        let wave = sin(.pi * along(x))
+        return height * wave * wave
+    }
+
+    func grade(at x: Double) -> Double {
+        guard x > start, x < end else { return 0 }
+        return height * .pi / length * sin(2 * .pi * along(x))
+    }
+
+    /// How far apart the two lines are, from 0 where they meet to 1.
+    func spread(at x: Double) -> Double {
+        let t = along(x), edge = (min(t, 1 - t) / 0.25).clamped(to: 0...1)
+        return edge * edge * (3 - 2 * edge)
+    }
+}
+
 /// A stretch with the same scenery and light.
 struct SceneryStretch: Hashable, Sendable {
     enum Land: Hashable, Sendable {
@@ -161,6 +206,91 @@ struct TrailCourse: Sendable {
 
     private func piece(at x: Double) -> Piece? { Self.find(pieces, x) { $0.start } }
 
+    // MARK: Bends, rocks and forks
+
+    // These come straight from the seed and the place, so they need no building and never change the hills.
+
+    private func dice(_ index: Int, _ salt: UInt64) -> GameRandom {
+        GameRandom(seed: plan.seed ^ salt ^ (UInt64(truncatingIfNeeded: index) &* 0xD6E8_FEB8_6659_FD93))
+    }
+
+    private static let bendRun = 140.0, rockRun = 35.0, forkRun = 700.0
+
+    private func bendValue(_ index: Int) -> Double {
+        // The start is straight, so the first thing you see is the trail.
+        guard index > 0 else { return 0 }
+        var dice = dice(index, 0xBE2D)
+        guard !dice.chance(0.3) else { return 0 }
+        let radius = dice.value(plan.ground == .mountainBike ? 110...380 : 190...620)
+        return (dice.chance(0.5) ? 1 : -1) / radius
+    }
+
+    /// How sharply the trail turns here, in turns of a radian a metre. Right is positive. Only for the eyes.
+    func bend(at x: Double) -> Double {
+        let cell = max(x, 0) / Self.bendRun, index = Int(cell), t = cell - Double(index)
+        let from = bendValue(index), to = bendValue(index + 1)
+        return from + (to - from) * t * t * (3 - 2 * t)
+    }
+
+    /// How far the trail has turned by here, in radians.
+    func turned(at x: Double) -> Double {
+        let cell = max(x, 0) / Self.bendRun, index = Int(cell), t = cell - Double(index)
+        var sum = 0.0, from = bendValue(0)
+        for next in 0..<index {
+            let to = bendValue(next + 1)
+            sum += (from + to) / 2
+            from = to
+        }
+        let to = bendValue(index + 1)
+        return (sum + from * t + (to - from) * (t * t * t - t * t * t * t / 2)) * Self.bendRun
+    }
+
+    private func forkValue(_ index: Int) -> TrailFork? {
+        guard index >= 0, plan.hasObstacles else { return nil }
+        var dice = dice(index, 0xF02C)
+        guard dice.chance(0.55) else { return nil }
+        let start = Double(index) * Self.forkRun + dice.value(150...300)
+        let fork = TrailFork(start: start.rounded(), length: dice.value(180...300).rounded(), high: dice.chance(0.5) ? .left : .right, height: dice.value(3...6))
+        // Never on a climb you're working on, in the first metres or across the finish.
+        guard fork.start > 300, fork.end < length - 150, fork.end < built,
+              let from = section(at: fork.start), !from.isWork, from.kind != .warmUp, from.kind != .coolDown, fork.end < from.end else { return nil }
+        return fork
+    }
+
+    /// The fork you're on at `x`.
+    func fork(at x: Double) -> TrailFork? {
+        guard let fork = forkValue(Int(x / Self.forkRun)), x >= fork.start, x <= fork.end else { return nil }
+        return fork
+    }
+
+    /// The forks that are anywhere between two places.
+    func forks(from: Double, to: Double) -> [TrailFork] {
+        (Int(max(from, 0) / Self.forkRun)...Int(max(to, 0) / Self.forkRun)).compactMap { forkValue($0) }.filter { $0.end >= from && $0.start <= to }
+    }
+
+    /// The next fork that starts after `x` and within `metres`.
+    func nextFork(after x: Double, within metres: Double) -> TrailFork? {
+        forks(from: x, to: x + metres).first { $0.start > x }
+    }
+
+    private func rockValue(_ index: Int) -> TrailRock? {
+        guard plan.ground == .mountainBike, plan.hasObstacles, index >= 0 else { return nil }
+        var dice = dice(index, 0x20C5)
+        guard dice.chance(0.4) else { return nil }
+        let rock = TrailRock(place: Double(index) * Self.rockRun + dice.value(4...31), side: dice.value(-0.75...0.75))
+        // Not where there's something else to look at: a climb to work on, a jump, a fork, the start or the finish.
+        guard rock.place > 120, rock.place < length - 40, rock.place + 30 < built, section(at: rock.place)?.isWork != true,
+              [-14.0, -7, 0, 7, 14].allSatisfy({ feature(at: rock.place + $0) == nil }),
+              forks(from: rock.place - 25, to: rock.place + 25).isEmpty else { return nil }
+        return rock
+    }
+
+    /// The rocks after `from` and up to `to`.
+    func rocks(from: Double, to: Double) -> [TrailRock] {
+        guard to > from else { return [] }
+        return (Int(max(from, 0) / Self.rockRun)...Int(max(to, 0) / Self.rockRun)).compactMap { rockValue($0) }.filter { $0.place > from && $0.place <= to }
+    }
+
     private static func find<T>(_ list: [T], _ x: Double, _ start: (T) -> Double) -> T? {
         index(list, x, start).map { list[$0] }
     }
@@ -197,7 +327,7 @@ struct TrailCourse: Sendable {
         let room = coolDownStart - built
         guard room > 1 else { return addEasy(.coolDown, to: length, effort: plan.goal == .intervals ? 0.5 : nil, steepest: 0.01) }
         switch plan.goal {
-        case .zoneTwo: addRolling(to: coolDownStart)
+        case .zoneTwo, .freeRide: addRolling(to: coolDownStart)
         case .intervals:
             if sections.last?.isWork == true { return addRest(room: room) }
             let grade = random.value(plan.intervals.grades)
@@ -253,14 +383,16 @@ struct TrailCourse: Sendable {
     /// Hills for a steady ride: up and down in turn, never steep for long, and never far from where they started.
     private mutating func addRolling(to limit: Double) {
         // In pieces of a few kilometres, so a very long ride isn't built all at once.
-        let start = built, end = min(built + 4_000, limit), isTrail = plan.ground == .mountainBike
+        let start = built, end = min(built + 4_000, limit), isTrail = plan.ground == .mountainBike, isFree = plan.goal == .freeRide
+        // A free ride wanders further from where it started, over bigger hills.
+        let steep = isFree ? (isTrail ? 0.02...0.085 : 0.015...0.07) : (isTrail ? 0.015...0.06 : 0.01...0.045)
         while end - built > 1 {
-            let left = end - built, run = min(random.value(isTrail ? 40...130 : 90...320), left)
-            let pull = (lastHeight / 60).clamped(to: -1...1)
+            let left = end - built, run = min(random.value(isTrail ? 40...130 : 90...320) * (isFree ? 1.5 : 1), left)
+            let pull = (lastHeight / (isFree ? 160 : 60)).clamped(to: -1...1)
             let grade: Double
             if random.chance(0.22) { grade = random.value(-0.006...0.006) }
-            else if random.value(-1...1) > pull { grade = random.value(isTrail ? 0.015...0.06 : 0.01...0.045) }
-            else { grade = -random.value(isTrail ? 0.015...0.06 : 0.01...0.045) }
+            else if random.value(-1...1) > pull { grade = random.value(steep) }
+            else { grade = -random.value(steep) }
             let piece = left - run < 40 ? left : run, from = built
             add(grade: grade, length: piece)
             addFeature(from: from, to: built, grade: grade)

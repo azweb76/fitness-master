@@ -6,6 +6,8 @@ struct RideInput: Hashable, Sendable {
     /// Turns of the pedals a minute.
     var cadence = 0.0
     var heartRate: Double?
+    /// Where you steer: -1 is left, 1 is right.
+    var steer = 0.0
 }
 
 enum RideEvent: Hashable, Sendable {
@@ -15,6 +17,13 @@ enum RideEvent: Hashable, Sendable {
     case jumped, landed
     case zone(ZoneNudge)
     case finished
+    /// The trail splits soon, and you took one of its lines.
+    case forkAhead, forked(isHigh: Bool)
+    case hitRock
+    case sprint, sprintOver
+    case lap(BikeRide.Lap)
+    /// You went by the pacer, or it went by you.
+    case passedPacer, pacerPassed
 }
 
 /// Eases the hills so they don't push your heart rate out of its zone.
@@ -73,6 +82,37 @@ struct BikeRide: Sendable {
         }
     }
 
+    /// A stretch you marked with the lap button.
+    struct Lap: Hashable, Sendable {
+        let number: Int
+        let seconds: TimeInterval
+        let metres: Double
+        let watts: Double
+    }
+
+    /// A short burst: for a few seconds the bike goes as if you pushed harder than you do. Then it fills up again.
+    struct Boost: Hashable, Sendable {
+        static let seconds: TimeInterval = 8, refill: TimeInterval = 75, gain = 1.3
+
+        /// From 0 to 1. Full is ready.
+        fileprivate(set) var charge = 1.0
+        fileprivate(set) var left: TimeInterval = 0
+
+        var isOn: Bool { left > 0 }
+        var isReady: Bool { charge >= 1 && !isOn }
+    }
+
+    /// A rider who holds a set power on the same trail, from the same start.
+    struct Pacer: Hashable, Sendable {
+        /// Its steady power. On an interval ride it does the climbs and the rests at their share of it.
+        let watts: Double
+        fileprivate(set) var distance = 0.0
+        fileprivate(set) var speed = 0.0
+    }
+
+    /// How fast steering takes you across the trail: halves of its width a second.
+    static let steerSpeed = 1.1
+
     let plan: RidePlan
     /// The heart rates to stay in on a zone 2 ride. Nil without a max heart rate to work from.
     let zone: HeartRateRange?
@@ -95,24 +135,53 @@ struct BikeRide: Sendable {
     /// Seconds with a heart rate on the steady part, and how many of them were in the zone.
     private(set) var measuredSeconds: TimeInterval = 0
     private(set) var zoneSeconds: TimeInterval = 0
+    /// Where you are across the trail: -1 is the left edge and 1 the right. On a fork, across the line you took.
+    private(set) var lateral = 0.0
+    /// The line you're on while the trail is split.
+    private(set) var line: TrailSide?
+    private(set) var rocksHit = 0
+    private(set) var rocksPassed = 0
+    private(set) var boost = Boost()
+    private(set) var laps: [Lap] = []
+    private(set) var pacer: Pacer?
+    private var lapStart: (elapsed: TimeInterval, distance: Double, work: Double) = (0, 0, 0)
+    private var isAheadOfPacer: Bool?
     private var heartRate: Double?
     private var coach = ZoneCoach()
     private var warnedFor: Double?
+    private var warnedFork: Double?
 
     init(plan: RidePlan, zone: HeartRateRange? = nil) {
         trail = TrailCourse(plan: plan)
         self.plan = trail.plan
         self.zone = plan.goal == .zoneTwo ? zone : nil
+        pacer = plan.pacerWatts.map { Pacer(watts: Double($0.clamped(to: RidePlan.steadyWattsRange))) }
     }
 
     // MARK: What the screen and the trainer need
 
     var section: RideSection { trail.section(at: distance) ?? RideSection(kind: .coolDown, start: 0, end: trail.length, effort: nil) }
     var progress: Double { (distance / trail.length).clamped(to: 0...1) }
+    /// The fork you're on, and whether you took its line over the hill.
+    var fork: TrailFork? { trail.fork(at: distance) }
+    var isOnHighLine: Bool { fork.map { $0.high == line } ?? false }
+    /// Metres the line you took is above the other one.
+    var lineLift: Double { isOnHighLine ? fork?.lift(at: distance) ?? 0 : 0 }
     /// The slope you see.
-    var grade: Double { trail.grade(at: distance) }
+    var grade: Double { trail.grade(at: distance) + (isOnHighLine ? fork?.grade(at: distance) ?? 0 : 0) }
     /// The slope you feel. On a zone 2 ride the climbs ease off when your heart rate gets too high.
-    var feltGrade: Double {
+    var feltGrade: Double { felt(grade) }
+    /// A fork coming up in the next few seconds.
+    var forkAhead: TrailFork? { fork == nil ? trail.nextFork(after: distance, within: max(speed, 2) * 9) : nil }
+    /// Metres the pacer is ahead of you. Negative when it's behind.
+    var pacerGap: Double? { pacer.map { $0.distance - distance } }
+    /// The same in seconds, at the speed of whoever is behind.
+    var pacerSeconds: TimeInterval? {
+        guard let pacer, let gap = pacerGap else { return nil }
+        return gap / max(gap > 0 ? speed : pacer.speed, 2)
+    }
+
+    private func felt(_ grade: Double) -> Double {
         guard plan.goal == .zoneTwo, grade > 0 else { return grade }
         return grade * hills.strength
     }
@@ -151,10 +220,35 @@ struct BikeRide: Sendable {
         return events
     }
 
+    // MARK: Buttons
+
+    /// Starts a sprint, if it's ready.
+    @discardableResult
+    mutating func sprint() -> Bool {
+        guard boost.isReady, !isOver else { return false }
+        boost.charge = 0
+        boost.left = Boost.seconds
+        events.append(.sprint)
+        return true
+    }
+
+    /// Ends the lap here and starts the next one.
+    mutating func lap() {
+        let seconds = elapsed - lapStart.elapsed
+        // A second press right away is a slip of the thumb.
+        guard seconds >= 5, !isOver else { return }
+        let lap = Lap(number: laps.count + 1, seconds: seconds, metres: distance - lapStart.distance, watts: (work - lapStart.work) / seconds)
+        laps.append(lap)
+        lapStart = (elapsed, distance, work)
+        events.append(.lap(lap))
+    }
+
     // MARK: Rules
 
     /// Advances in short, equal steps so the result doesn't depend on the display's frame rate.
-    mutating func advance(_ seconds: TimeInterval, input: RideInput) {
+    mutating func advance(_ seconds: TimeInterval, input: RideInput, nudge: Double = 0) {
+        // A step sideways all at once, from a control that can't be held down.
+        if nudge != 0, flight == nil { lateral = (lateral + nudge).clamped(to: -0.9...0.9) }
         var left = min(max(seconds, 0), 0.5)
         while left > 0.0001, !isOver {
             let dt = min(left, 1.0 / 60)
@@ -171,11 +265,16 @@ struct BikeRide: Sendable {
         heartRate = input.heartRate
         followHeart(dt, here)
 
-        speed = RidePhysics.step(speed: speed, watts: watts, grade: feltGrade, kilograms: plan.kilograms, rolling: plan.ground.rolling, dt: dt)
-        let before = distance
+        charge(dt, watts)
+        speed = RidePhysics.step(speed: speed, watts: watts * (boost.isOn ? Boost.gain : 1), grade: feltGrade, kilograms: plan.kilograms,
+                                 rolling: plan.ground.rolling, dt: dt)
+        let before = distance, heightBefore = trail.height(at: before) + lineLift
         distance += speed * dt
-        ascent += max(trail.height(at: distance) - trail.height(at: before), 0)
-        if distance + TrailCourse.ahead * 0.5 > trail.built { trail.build(to: distance + TrailCourse.ahead) }
+        steer(dt, input.steer, from: before)
+        ascent += max(trail.height(at: distance) + lineLift - heightBefore, 0)
+        pace(dt)
+        let furthest = max(distance, pacer?.distance ?? 0)
+        if furthest + TrailCourse.ahead * 0.5 > trail.built { trail.build(to: furthest + TrailCourse.ahead) }
 
         workOnClimb(dt, watts, here)
         fly(from: before)
@@ -185,6 +284,63 @@ struct BikeRide: Sendable {
             isOver = true
             events.append(.finished)
         }
+    }
+
+    private mutating func charge(_ dt: TimeInterval, _ watts: Double) {
+        if boost.isOn {
+            boost.left -= dt
+            if boost.left <= 0 {
+                boost.left = 0
+                events.append(.sprintOver)
+            }
+        } else if watts > 15 {
+            // It fills while you pedal, not while you coast.
+            boost.charge = min(boost.charge + dt / Boost.refill, 1)
+        }
+    }
+
+    /// Moves you across the trail, onto one line of a fork, and into or around the rocks.
+    private mutating func steer(_ dt: TimeInterval, _ steer: Double, from before: Double) {
+        if flight == nil, speed > 0.5 { lateral = (lateral + steer.clamped(to: -1...1) * Self.steerSpeed * dt).clamped(to: -0.9...0.9) }
+        if let fork {
+            if line == nil {
+                // Whichever side you're on where it splits. Dead centre stays low.
+                let low: TrailSide = fork.high == .left ? .right : .left
+                line = lateral == 0 ? low : lateral < 0 ? .left : .right
+                events.append(.forked(isHigh: line == fork.high))
+            }
+        } else {
+            line = nil
+            if let next = trail.nextFork(after: distance, within: max(speed, 2) * 9), warnedFork != next.start {
+                warnedFork = next.start
+                events.append(.forkAhead)
+            }
+        }
+        for rock in trail.rocks(from: before, to: distance) {
+            rocksPassed += 1
+            // A jump carries you over.
+            guard flight == nil, abs(rock.side - lateral) < TrailRock.reach else { continue }
+            rocksHit += 1
+            speed *= 0.6
+            events.append(.hitRock)
+        }
+    }
+
+    private mutating func pace(_ dt: TimeInterval) {
+        guard var pacer, pacer.distance < trail.length else { return }
+        var watts = pacer.watts
+        if plan.goal == .intervals { watts *= trail.section(at: pacer.distance)?.effort ?? 0.6 }
+        // It rides the low line, and feels the hills as you do.
+        pacer.speed = RidePhysics.step(speed: pacer.speed, watts: watts, grade: felt(trail.grade(at: pacer.distance)), kilograms: plan.kilograms,
+                                       rolling: plan.ground.rolling, dt: dt)
+        pacer.distance = min(pacer.distance + pacer.speed * dt, trail.length)
+        self.pacer = pacer
+        // A few metres either way don't count as passing, and neither does the start.
+        let gap = pacer.distance - distance
+        guard abs(gap) > 4 else { return }
+        let isAhead = gap < 0
+        if let was = isAheadOfPacer, was != isAhead, elapsed > 20 { events.append(isAhead ? .passedPacer : .pacerPassed) }
+        isAheadOfPacer = isAhead
     }
 
     private mutating func followHeart(_ dt: TimeInterval, _ here: RideSection) {

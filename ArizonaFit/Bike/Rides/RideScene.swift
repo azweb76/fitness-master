@@ -22,6 +22,7 @@ struct RideScene {
     static let steepness = 2.2
 
     let ride: BikeRide
+    var showsPacer = true
 
     func draw(in context: GraphicsContext, size: CGSize) {
         guard size.width > 0, size.height > 0, let here = ride.trail.scenery(at: ride.distance) else { return }
@@ -36,6 +37,7 @@ struct RideScene {
         }
         signs(context, view)
         view.drawFinish(context, at: ride.trail.length)
+        pacer(context, view)
         rider(context, view)
         here.art.front(context, view)
         here.moodArt.weather(context, view)
@@ -61,7 +63,7 @@ struct RideScene {
             let foot = view.screen(place)
             art.object(context, view, index: index + Int(stretch.shift), foot: CGPoint(x: foot.x, y: foot.y + 0.06 * view.unit))
         }
-        let style = ride.plan.ground == .mountainBike ? dirt(art.trail) : art.trail
+        let style = ride.plan.ground == .mountainBike ? Self.dirt(art.trail) : art.trail
         view.drawGround(context, style, line: line)
         art.below(context, view, trail: line)
         view.drawSurface(context, style, line: line)
@@ -70,7 +72,7 @@ struct RideScene {
     }
 
     /// A trail through the same land: packed earth instead of planks or tarmac.
-    private func dirt(_ style: TrailStyle) -> TrailStyle {
+    static func dirt(_ style: TrailStyle) -> TrailStyle {
         var style = style
         let earth = Tone(style.isSnow ? 0xDDE4EC : 0x9C6B42)
         style.surface = style.surface.mixed(with: earth, 0.6)
@@ -133,6 +135,15 @@ struct RideScene {
         art.push = ride.section.isWork ? 0.8 : (max(ride.feltGrade, 0) * 8 + 0.25 * min(ride.averageWatts / max(target, 1), 1)).clamped(to: 0...0.7)
         // In the air the bike levels out.
         art.draw(context, at: wheel, scale: unit * 1.3, angle: lift > 0 ? .radians(view.slope(at: view.distance).radians * 0.3) : view.slope(at: view.distance))
+    }
+
+    /// The pacer, as a ghost of you.
+    private func pacer(_ context: GraphicsContext, _ view: TrailView) {
+        guard showsPacer, let pacer = ride.pacer, pacer.distance > view.from, pacer.distance < view.to else { return }
+        var art = CyclistArt(crank: pacer.distance / 5.2, rolled: pacer.distance)
+        art.silhouette = Tone(0x8A5CF6)
+        art.opacity = 0.6
+        art.draw(context, at: view.screen(pacer.distance), scale: view.unit * 1.3, angle: view.slope(at: pacer.distance))
     }
 
     private func dust(_ context: GraphicsContext, _ view: TrailView, foot: CGPoint) {

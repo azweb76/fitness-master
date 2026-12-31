@@ -1,5 +1,11 @@
 import Foundation
 
+/// A button on the Zwift Ride's frame that isn't a shifter. All of them are on the left side, except A, B and Y.
+enum RideButton: UInt32, CaseIterable, Hashable, Sendable {
+    case left = 0x01, up = 0x02, right = 0x04, down = 0x08
+    case a = 0x10, b = 0x20, y = 0x40
+}
+
 /// Reads the buttons of the Zwift Ride's handlebar. The protocol isn't published by Zwift: it's what other riders worked
 /// out, so a firmware update can change it. The left side passes on the right side's buttons too.
 struct RideShifterReader: Sendable {
@@ -26,6 +32,12 @@ struct RideShifterReader: Sendable {
 
     /// The buttons that are down now, one bit each.
     private(set) var held: UInt32 = 0
+    /// The buttons the last message pressed, shifters aside.
+    private(set) var pressed: [RideButton] = []
+
+    func isHeld(_ button: RideButton) -> Bool { held & button.rawValue != 0 }
+    /// Where the d-pad points: -1 is left and 1 is right.
+    var steer: Double { (isHeld(.right) ? 1 : 0) - (isHeld(.left) ? 1 : 0) }
 
     /// Which half of the handlebar an advertisement comes from. Nil for anything else, Zwift's other controllers included.
     static func side(manufacturerData bytes: [UInt8]) -> Side? {
@@ -72,9 +84,11 @@ struct RideShifterReader: Sendable {
 
     /// The shifts this message starts: one for each press, however long the button is held.
     mutating func take(_ bytes: [UInt8]) -> [Shift] {
+        pressed = []
         guard let now = Self.heldButtons(bytes) else { return [] }
         let pressed = now & ~held
         held = now
+        self.pressed = RideButton.allCases.filter { pressed & $0.rawValue != 0 }
         var shifts: [Shift] = []
         for bit in 0..<32 where pressed & (1 << UInt32(bit)) != 0 {
             if Self.easier & (1 << UInt32(bit)) != 0 { shifts.append(.easier) }

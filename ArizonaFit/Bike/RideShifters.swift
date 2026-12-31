@@ -19,6 +19,10 @@ final class RideShifters: NSObject, ObservableObject {
     @Published private(set) var lastButtons: UInt32?
 
     var onShift: ((Shift) -> Void)?
+    /// One of the other buttons went down.
+    var onPress: ((RideButton) -> Void)?
+    /// Where the d-pad points now: -1 is left and 1 is right. Read every frame, so it isn't published.
+    var steer: Double { state == .connected ? reader.steer : 0 }
 
     private let buttons = CBUUID(string: RideShifterReader.buttonsUUID)
     private let command = CBUUID(string: RideShifterReader.commandUUID)
@@ -178,6 +182,7 @@ final class RideShifters: NSObject, ObservableObject {
         let shifts = reader.take(value)
         if reader.held != 0, reader.held != lastButtons { lastButtons = reader.held }
         for shift in shifts { onShift?(shift) }
+        for button in reader.pressed { onPress?(button) }
     }
 }
 

@@ -28,12 +28,13 @@ struct TrailView {
 
     /// - Parameter metres: How much trail fits across an upright screen.
     init(size: CGSize, across metres: Double = 13, distance: Double, time: Double, progress: Double, isRiver: Bool = false, isNight: Bool,
-         start: Double, heightAt: @escaping (Double) -> Double, gradeAt: @escaping (Double) -> Double) {
+         start: Double, ground: Double? = nil, heightAt: @escaping (Double) -> Double, gradeAt: @escaping (Double) -> Double) {
         self.size = size
         let isUpright = size.height > size.width, zoom = metres / 13
         unit = isUpright ? size.width / metres : min(size.height / (11.5 * zoom), size.width / (20 * zoom))
         riderX = size.width * (isUpright ? 0.38 : 0.36)
-        ground = size.height * (isUpright ? 0.66 : 0.74)
+        // A view from behind the bike puts the far land on its horizon instead.
+        self.ground = ground ?? size.height * (isUpright ? 0.66 : 0.74)
         self.distance = distance
         self.time = time
         self.progress = progress

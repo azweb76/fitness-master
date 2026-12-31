@@ -58,7 +58,7 @@ Build with Xcode 27.3 or later. Test the custom tools in a development build or 
 
 ## Bike rides
 
-Train > Bike rides turns a smart trainer (such as a Tacx NEO) into a side-scrolling ride: interval climbs by watts, or Zone 2 by heart rate, on a road or a mountain bike trail of any length. The trail and scenery are generated, so every ride is new. The trainer acts out the hills and the Zwift Ride handlebar shifts gears. See [docs/bike-rides.md](docs/bike-rides.md) and [docs/bike-test.md](docs/bike-test.md).
+Train > Bike rides turns a smart trainer (such as a Tacx NEO) into a ride seen from behind the bike: interval climbs by watts, Zone 2 by heart rate, or a free ride, on a road or a mountain bike trail of any length, with a pacer at a set power if you like. The trail and scenery are generated, so every ride is new. The trainer acts out the hills, and the Zwift Ride handlebar shifts gears, steers around rocks and through forks, sprints, marks laps and pauses. See [docs/bike-rides.md](docs/bike-rides.md) and [docs/bike-test.md](docs/bike-test.md).
 
 ## Games
 

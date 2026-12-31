@@ -35,19 +35,20 @@ private struct RideSetup: View {
         let units = training.profile.units
         List {
             Section {
-                RidePoster(ground: plan.ground).frame(height: 210).listRowInsets(EdgeInsets())
+                RidePoster(ground: plan.ground, isAhead: plan.isAhead).frame(height: 210).listRowInsets(EdgeInsets())
             }
             Section {
                 Picker("Ride", selection: binding(\.goal)) {
                     Text("Zone 2").tag(RideGoal.zoneTwo)
                     Text("Intervals").tag(RideGoal.intervals)
+                    Text("Free ride").tag(RideGoal.freeRide)
                 }
                 .pickerStyle(.segmented)
                 if plan.goal == .intervals {
                     Picker("Climbs", selection: binding(\.intervals)) {
                         ForEach(RideIntervals.allCases) { Text($0.title).tag($0) }
                     }
-                } else if let zone {
+                } else if plan.goal == .zoneTwo, let zone {
                     LabeledContent("Your Zone 2", value: "\(zone.low)–\(zone.high) bpm")
                 }
                 Picker("Trail", selection: binding(\.ground)) {
@@ -57,6 +58,7 @@ private struct RideSetup: View {
                 if training.allowsOwnerServices, plan.goal == .zoneTwo { ZoneTwoHeartRateNote(heartRate: app.heartRate) }
             } footer: {
                 Text(plan.goal == .intervals ? "Every climb is hard work, and every way down is a rest."
+                     : plan.goal == .freeRide ? "Hills as they come, bigger than on a Zone 2 ride. Nothing to hold: ride how you feel."
                      : zone == nil ? "Add your birthday in Apple Health, or your max heart rate in Settings > Heart rate, to see your Zone 2."
                      : "The hills get easier when your heart rate goes over Zone 2, and come back when it settles.")
             }
@@ -89,6 +91,32 @@ private struct RideSetup: View {
                 Text("About \(Duration.seconds(plan.estimatedSeconds).formatted(.units(allowed: [.hours, .minutes], width: .wide))) at your power. Any distance works. Steady power is what you can hold for about an hour.")
             }
             Section {
+                Picker("View", selection: Binding(get: { plan.look ?? .ahead }, set: { look in store.update { $0.ride.look = look } })) {
+                    Text("From behind").tag(RideLook.ahead)
+                    Text("From the side").tag(RideLook.side)
+                }
+                if plan.isAhead {
+                    Toggle(plan.ground == .mountainBike ? "Rocks and forks" : "Forks",
+                           isOn: Binding(get: { plan.obstacles != false }, set: { isOn in store.update { $0.ride.obstacles = isOn } }))
+                }
+                Toggle("Pacer", isOn: Binding(get: { plan.pacerWatts != nil }, set: { isOn in store.update { $0.ride.pacerWatts = isOn ? $0.ride.steadyWatts : nil } }))
+                if let watts = plan.pacerWatts {
+                    Stepper(value: Binding(get: { watts }, set: { watts in store.update { $0.ride.pacerWatts = watts } }), in: RidePlan.steadyWattsRange, step: 5) {
+                        LabeledContent("Pacer’s power", value: "\(watts) W")
+                    }
+                }
+            } footer: {
+                VStack(alignment: .leading, spacing: DesignTokens.spaceXS) {
+                    if plan.pacerWatts != nil {
+                        Text(plan.goal == .intervals ? "The pacer rides the climbs and the rests at their share of its power, on the same trail."
+                             : "The pacer holds its power on the same trail. Stay with it, or leave it behind.")
+                    }
+                    if plan.hasObstacles {
+                        Text("On the Zwift frame the d-pad steers, A sprints, B marks a lap, Y pauses, up turns Zone 2 auto shift on or off, and down hides the pacer. Without it, the same buttons are on the screen.")
+                    }
+                }
+            }
+            Section {
                 NavigationLink { BikeTestView() } label: { Label("Bike test", systemImage: "antenna.radiowaves.left.and.right") }
             } footer: {
                 if let error = store.saveError { Text(error) }
@@ -111,7 +139,7 @@ private struct RideSetup: View {
                 .background(.regularMaterial)
         }
         .fullScreenCover(item: $ride) { session in
-            BikeRidePlayView(plan: session.plan, zone: session.plan.goal == .zoneTwo ? zone : nil, profileID: member.id) { ride = nil }
+            BikeRidePlayView(plan: session.plan, zone: zone, profileID: member.id) { ride = nil }
         }
     }
 
@@ -141,10 +169,12 @@ private struct RideSetup: View {
 /// A still from a ride like the one you're setting up.
 private struct RidePoster: View {
     let ground: RideGround
+    let isAhead: Bool
 
     var body: some View {
         Canvas { context, size in
-            if let still = Self.stills[ground] { RideScene(ride: still).draw(in: context, size: size) }
+            guard let still = Self.stills[ground] else { return }
+            if isAhead { RoadScene(ride: still).draw(in: context, size: size) } else { RideScene(ride: still).draw(in: context, size: size) }
         }
         .accessibilityHidden(true)
     }
@@ -176,6 +206,8 @@ extension RidePlan {
         case (.zoneTwo, .mountainBike): String(localized: "Zone 2 trail ride")
         case (.intervals, .road): String(localized: "Interval road ride")
         case (.intervals, .mountainBike): String(localized: "Interval trail ride")
+        case (.freeRide, .road): String(localized: "Free road ride")
+        case (.freeRide, .mountainBike): String(localized: "Free trail ride")
         }
     }
 }

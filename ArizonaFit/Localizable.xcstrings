@@ -1,6 +1,500 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Auto gear" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcha automática"
+          }
+        }
+      }
+    },
+    "A: sprint" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A: esprint"
+          }
+        }
+      }
+    },
+    "B: lap" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "B: vuelta"
+          }
+        }
+      }
+    },
+    "Y: pause" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Y: pausa"
+          }
+        }
+      }
+    },
+    "D-pad down: pacer" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cruceta abajo: liebre"
+          }
+        }
+      }
+    },
+    "D-pad left: steer" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cruceta izquierda: girar"
+          }
+        }
+      }
+    },
+    "D-pad right: steer" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cruceta derecha: girar"
+          }
+        }
+      }
+    },
+    "D-pad up: Zone 2 auto shift" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cruceta arriba: cambio automático de zona 2"
+          }
+        }
+      }
+    },
+    "Auto shift needs your max heart rate" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El cambio automático necesita tu frecuencia cardíaca máxima"
+          }
+        }
+      }
+    },
+    "Fork: left goes over the hill" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bifurcación: la izquierda sube la colina"
+          }
+        }
+      }
+    },
+    "Fork: right goes over the hill" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bifurcación: la derecha sube la colina"
+          }
+        }
+      }
+    },
+    "Forks" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bifurcaciones"
+          }
+        }
+      }
+    },
+    "Rocks and forks" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rocas y bifurcaciones"
+          }
+        }
+      }
+    },
+    "Free ride" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Libre"
+          }
+        }
+      }
+    },
+    "Free road ride" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruta libre por carretera"
+          }
+        }
+      }
+    },
+    "Free trail ride" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruta libre por camino"
+          }
+        }
+      }
+    },
+    "From behind" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde atrás"
+          }
+        }
+      }
+    },
+    "From the side" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De lado"
+          }
+        }
+      }
+    },
+    "View" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vista"
+          }
+        }
+      }
+    },
+    "Hills as they come, bigger than on a Zone 2 ride. Nothing to hold: ride how you feel." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuestas como vengan, más grandes que en una ruta de zona 2. Nada que mantener: rueda como te apetezca."
+          }
+        }
+      }
+    },
+    "Lap" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelta"
+          }
+        }
+      }
+    },
+    "On the Zwift frame the d-pad steers, A sprints, B marks a lap, Y pauses, up turns Zone 2 auto shift on or off, and down hides the pacer. Without it, the same buttons are on the screen." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el cuadro de Zwift la cruceta gira, A esprinta, B marca una vuelta, Y pone en pausa, arriba activa o desactiva el cambio automático de zona 2 y abajo oculta la liebre. Sin él, los mismos botones están en la pantalla."
+          }
+        }
+      }
+    },
+    "Over the hill" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por la colina"
+          }
+        }
+      }
+    },
+    "The low line" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por abajo"
+          }
+        }
+      }
+    },
+    "Pacer" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liebre"
+          }
+        }
+      }
+    },
+    "Pacer ahead" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liebre delante"
+          }
+        }
+      }
+    },
+    "Pacer behind" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liebre detrás"
+          }
+        }
+      }
+    },
+    "Pacer hidden" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liebre oculta"
+          }
+        }
+      }
+    },
+    "Pacer shown" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liebre visible"
+          }
+        }
+      }
+    },
+    "Pacer’s power" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Potencia de la liebre"
+          }
+        }
+      }
+    },
+    "Ready" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listo"
+          }
+        }
+      }
+    },
+    "On" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activado"
+          }
+        }
+      }
+    },
+    "Sprint" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esprint"
+          }
+        }
+      }
+    },
+    "Sprint!" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Esprint!"
+          }
+        }
+      }
+    },
+    "Steer left" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Girar a la izquierda"
+          }
+        }
+      }
+    },
+    "Steer right" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Girar a la derecha"
+          }
+        }
+      }
+    },
+    "The pacer holds its power on the same trail. Stay with it, or leave it behind." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La liebre mantiene su potencia en la misma ruta. Síguela o déjala atrás."
+          }
+        }
+      }
+    },
+    "The pacer passed you" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La liebre te ha adelantado"
+          }
+        }
+      }
+    },
+    "The pacer rides the climbs and the rests at their share of its power, on the same trail." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La liebre hace las subidas y los descansos a su parte de esa potencia, en la misma ruta."
+          }
+        }
+      }
+    },
+    "You passed the pacer" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has adelantado a la liebre"
+          }
+        }
+      }
+    },
+    "Zone 2 auto shift off" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambio automático de zona 2 desactivado"
+          }
+        }
+      }
+    },
+    "Zone 2 auto shift on" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambio automático de zona 2 activado"
+          }
+        }
+      }
+    },
+    "%lld%%" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld %%"
+          }
+        }
+      }
+    },
+    "Lap %lld: %@, %lld W" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Lap %1$lld: %2$@, %3$lld W"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelta %1$lld: %2$@, %3$lld W"
+          }
+        }
+      }
+    },
+    "%@ ahead of the %lld W pacer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ ahead of the %2$lld W pacer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ por delante de la liebre de %2$lld W"
+          }
+        }
+      }
+    },
+    "%@ behind the %lld W pacer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ behind the %2$lld W pacer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ por detrás de la liebre de %2$lld W"
+          }
+        }
+      }
+    },
+    "%lld of %lld rocks dodged" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld rocks dodged"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld de %2$lld rocas esquivadas"
+          }
+        }
+      }
+    },
     "Practice without a trainer" : {
       "localizations" : {
         "es" : {

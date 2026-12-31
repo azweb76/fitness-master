@@ -160,6 +160,7 @@ private struct ShifterSection: View {
     static func describe(_ buttons: UInt32) -> String {
         if buttons & RideShifterReader.easier != 0 { return String(localized: "Left shifter: easier") }
         if buttons & RideShifterReader.harder != 0 { return String(localized: "Right shifter: harder") }
+        if let button = RideButton.allCases.first(where: { buttons & $0.rawValue != 0 }) { return button.name }
         return String(localized: "Button \(String(buttons, radix: 16)), not a shifter")
     }
 }
@@ -313,6 +314,20 @@ private struct ZoneSection: View {
         if held != zone { drive.hold(zone) }
         if app.activeWorkout == nil { heartRate.stop() }
         listen()
+    }
+}
+
+extension RideButton {
+    var name: String {
+        switch self {
+        case .left: String(localized: "D-pad left: steer")
+        case .right: String(localized: "D-pad right: steer")
+        case .up: String(localized: "D-pad up: Zone 2 auto shift")
+        case .down: String(localized: "D-pad down: pacer")
+        case .a: String(localized: "A: sprint")
+        case .b: String(localized: "B: lap")
+        case .y: String(localized: "Y: pause")
+        }
     }
 }
 

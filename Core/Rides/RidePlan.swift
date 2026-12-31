@@ -47,6 +47,18 @@ enum RideGoal: String, Codable, CaseIterable, Hashable, Identifiable, Sendable {
     case intervals
     /// Easy and steady, by heart rate.
     case zoneTwo
+    /// Hills as they come, with nothing asked of you.
+    case freeRide
+
+    var id: Self { self }
+}
+
+/// How a ride is drawn.
+enum RideLook: String, Codable, CaseIterable, Hashable, Identifiable, Sendable {
+    /// From behind the bike, with the trail coming toward you. You steer.
+    case ahead
+    /// From the side.
+    case side
 
     var id: Self { self }
 }
@@ -82,12 +94,24 @@ struct RidePlan: Codable, Hashable, Sendable {
     /// Which trail the generator makes.
     var seed: UInt64 = 0
 
+    /// The steady power of a rider to keep up with. Nil for no pacer. Optional, like `look`, because plans saved before
+    /// them don't have either.
+    var pacerWatts: Int?
+    var look: RideLook?
+
+    /// From behind unless you chose the side.
+    var isAhead: Bool { look != .side }
+    /// Off to ride without anything to steer for. Nil is on.
+    var obstacles: Bool?
+    /// Forks, and rocks on a mountain bike trail. From the side there's no telling left from right, so there are none.
+    var hasObstacles: Bool { isAhead && obstacles != false }
+
     var kilograms: Double { riderKilograms + TrainerRoad.bikeKilograms }
 
-    /// About how long it takes. Hills cost more time going up than they give back going down, and more on a hard ride,
-    /// because zone 2 hills are eased.
+    /// About how long it takes. Hills cost more time going up than they give back going down, and more on a hard ride
+    /// or a free one, because zone 2 hills are eased.
     var estimatedSeconds: TimeInterval {
-        let (effort, pace) = goal == .intervals ? (0.72, 0.84) : (0.68, 1.0)
+        let (effort, pace) = goal == .intervals ? (0.72, 0.84) : goal == .freeRide ? (0.68, 0.8) : (0.68, 1.0)
         return Self.rideable(metres) / (pace * RidePhysics.steadySpeed(watts: effort * Double(steadyWatts), grade: 0, kilograms: kilograms, rolling: ground.rolling))
     }
 }

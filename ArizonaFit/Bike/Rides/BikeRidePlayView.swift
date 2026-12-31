@@ -23,14 +23,17 @@ struct BikeRidePlayView: View {
 
     var body: some View {
         ZStack {
-            RideCanvas(frame: runner.frame).ignoresSafeArea()
+            RideCanvas(frame: runner.frame, showsPacer: runner.showsPacer).ignoresSafeArea()
             VStack(spacing: 0) {
                 RideHUD(frame: runner.frame, heartRate: training.allowsOwnerServices ? app.heartRate : nil, units: training.profile.units,
-                        isRunning: runner.phase == .playing || runner.phase == .finished)
+                        isRunning: runner.phase == .playing || runner.phase == .finished, showsPacer: runner.showsPacer)
                     // The numbers are big already. Any bigger and they'd cover the trail.
                     .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 Spacer()
-                if runner.phase == .playing { RideDeck(frame: runner.frame, drive: runner.drive, shifters: runner.drive.shifters).dynamicTypeSize(...DynamicTypeSize.xxLarge) }
+                if runner.phase == .playing {
+                    RideControls(runner: runner, frame: runner.frame, drive: runner.drive, shifters: runner.drive.shifters)
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                }
                 #if DEBUG
                 if runner.phase == .playing, let watts = runner.practiceWatts {
                     Slider(value: Binding(get: { watts }, set: { runner.practiceWatts = $0 }), in: 0...450).padding(.horizontal, DesignTokens.spaceLG)
@@ -49,6 +52,7 @@ struct BikeRidePlayView: View {
                 // An old reading says nothing about the hill you're on now.
                 heartRate.latestWorkoutSample.flatMap { Date().timeIntervalSince($0.date) < 20 ? $0.bpm : nil }
             }
+            runner.drive.heartRate = { [heartRate = app.heartRate] in heartRate.latestWorkoutSample }
             runner.open(profileID: profileID)
             UIApplication.shared.isIdleTimerDisabled = true
             startHeartRate()
@@ -172,10 +176,15 @@ struct BikeRidePlayView: View {
 
 private struct RideCanvas: View {
     @ObservedObject var frame: RideFrame
+    let showsPacer: Bool
 
     var body: some View {
         Canvas(opaque: true) { context, size in
-            RideScene(ride: frame.ride).draw(in: context, size: size)
+            if frame.ride.plan.isAhead {
+                RoadScene(ride: frame.ride, showsPacer: showsPacer).draw(in: context, size: size)
+            } else {
+                RideScene(ride: frame.ride, showsPacer: showsPacer).draw(in: context, size: size)
+            }
         }
         .accessibilityHidden(true)
     }
@@ -268,6 +277,16 @@ private struct RideResultPanel: View {
             Text("\(ride.climbsHeld) of \(ride.climbsDone) climbs held").font(.headline)
         } else if let share = ride.zoneShare {
             Text("\("\(Int((share * 100).rounded()))%") of the steady part in Zone 2").font(.headline)
+        }
+        if let seconds = ride.pacerSeconds, let pacer = ride.pacer {
+            let watts = Int(pacer.watts.rounded()), gap = ActiveWorkoutView.clock(abs(seconds))
+            Text(seconds <= 0 ? "\(gap) ahead of the \(watts) W pacer" : "\(gap) behind the \(watts) W pacer").font(.subheadline).monospacedDigit()
+        }
+        if ride.rocksPassed > 0 {
+            Text("\(ride.rocksPassed - ride.rocksHit) of \(ride.rocksPassed) rocks dodged").font(.subheadline)
+        }
+        ForEach(ride.laps.suffix(4), id: \.number) { lap in
+            Text("Lap \(lap.number): \(ActiveWorkoutView.clock(lap.seconds)), \(Int(lap.watts.rounded())) W").font(.subheadline).monospacedDigit()
         }
         // One row, two rows or one below the other, whichever shows every number whole.
         ViewThatFits(in: .horizontal) {

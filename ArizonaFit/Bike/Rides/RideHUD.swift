@@ -6,6 +6,7 @@ struct RideHUD: View {
     let heartRate: LiveHeartRate?
     let units: UnitSystem
     let isRunning: Bool
+    var showsPacer = true
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     var body: some View {
@@ -69,6 +70,9 @@ struct RideHUD: View {
         stat("Speed", units.speedText(ride.speed))
         stat("To go", units.distanceText(meters: max(ride.trail.length - ride.distance, 0)))
         stat("Slope", "\((ride.grade * 100).formatted(.number.precision(.fractionLength(1))))%")
+        if showsPacer, let seconds = ride.pacerSeconds {
+            stat(seconds > 0 ? "Pacer ahead" : "Pacer behind", ActiveWorkoutView.clock(abs(seconds)))
+        }
     }
 
     @ViewBuilder
@@ -88,6 +92,9 @@ struct RideHUD: View {
 
     private func banner(_ ride: BikeRide) -> (text: String, isUrgent: Bool)? {
         if let note = frame.note { return (note.text, note.isUrgent) }
+        if let fork = ride.forkAhead {
+            return (fork.high == .left ? String(localized: "Fork: left goes over the hill") : String(localized: "Fork: right goes over the hill"), false)
+        }
         guard ride.plan.goal == .intervals else { return nil }
         if ride.section.isWork, let watts = ride.targetWatts {
             let target = Int(watts.rounded())
@@ -153,7 +160,7 @@ struct RideDeck: View {
             HStack(spacing: DesignTokens.spaceXS) {
                 if shifters.state != .connected { shiftButton(.easier, "minus", "Easier gear") }
                 VStack(spacing: 0) {
-                    Text("Gear").font(.caption.weight(.semibold)).opacity(0.85).fixedSize()
+                    Text(drive.heldZone == nil ? "Gear" : "Auto gear").font(.caption.weight(.semibold)).opacity(0.85).fixedSize()
                     Text("\(drive.gears.number)")
                         .font(.system(size: 40, weight: .black, design: .rounded))
                         .monospacedDigit()
@@ -182,6 +189,80 @@ struct RideDeck: View {
 
     private func shiftButton(_ shift: Shift, _ symbol: String, _ title: LocalizedStringKey) -> some View {
         CircleButton(title: title, symbol: symbol) { drive.shift(shift) }
+    }
+}
+
+/// What the frame's buttons do, on the screen: steering when the d-pad isn't there, a sprint, a lap, and the deck.
+struct RideControls: View {
+    @ObservedObject var runner: BikeRideRunner
+    @ObservedObject var frame: RideFrame
+    @ObservedObject var drive: BikeDrive
+    @ObservedObject var shifters: RideShifters
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    var body: some View {
+        // The d-pad is on the left half of the handlebar. Without it you steer here.
+        let steers = frame.ride.plan.hasObstacles && !(shifters.state == .connected && shifters.side != .right)
+        if verticalSizeClass == .compact {
+            // The middle stays clear: that's where you ride.
+            HStack(alignment: .bottom, spacing: DesignTokens.spaceXS) {
+                if steers { steer(-1) }
+                sprint
+                lap
+                Spacer(minLength: 120)
+                RideDeck(frame: frame, drive: drive, shifters: shifters).frame(maxWidth: 320)
+                if steers { steer(1) }
+            }
+            .padding(.horizontal, DesignTokens.spaceSM)
+            .padding(.bottom, DesignTokens.spaceXS)
+        } else {
+            VStack(spacing: 0) {
+                HStack(spacing: DesignTokens.spaceSM) {
+                    if steers { steer(-1) }
+                    Spacer()
+                    sprint
+                    lap
+                    Spacer()
+                    if steers { steer(1) }
+                }
+                .padding(.horizontal, DesignTokens.spaceMD)
+                RideDeck(frame: frame, drive: drive, shifters: shifters)
+            }
+        }
+    }
+
+    /// Steers for as long as it's held.
+    private func steer(_ way: Double) -> some View {
+        Image(systemName: way < 0 ? "arrowtriangle.left.fill" : "arrowtriangle.right.fill")
+            .font(.title2.weight(.bold))
+            .foregroundStyle(.white)
+            .frame(width: 64, height: 64)
+            .background(.black.opacity(0.4), in: Circle())
+            .contentShape(Circle())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { _ in runner.touchSteer = way }.onEnded { _ in runner.touchSteer = 0 })
+            .accessibilityLabel(way < 0 ? Text("Steer left") : Text("Steer right"))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { runner.nudge(way) }
+    }
+
+    /// Fills up as the sprint gets ready.
+    private var sprint: some View {
+        let boost = frame.ride.boost
+        return Button { runner.sprint() } label: {
+            Image(systemName: "bolt.fill")
+                .font(.title3.weight(.bold))
+                .foregroundStyle(boost.isOn ? .black : .white)
+                .frame(width: 52, height: 52)
+                .background(boost.isOn ? Color.yellow : .black.opacity(0.35), in: Circle())
+                .overlay { Circle().trim(from: 0, to: boost.isOn ? boost.left / BikeRide.Boost.seconds : boost.charge).stroke(.yellow, lineWidth: 4).rotationEffect(.degrees(-90)).padding(2) }
+                .opacity(boost.isReady || boost.isOn ? 1 : 0.6)
+        }
+        .accessibilityLabel("Sprint")
+        .accessibilityValue(boost.isOn ? Text("On") : boost.isReady ? Text("Ready") : Text("\(Int((boost.charge * 100).rounded()))%"))
+    }
+
+    private var lap: some View {
+        CircleButton(title: "Lap", symbol: "flag.checkered") { runner.lap() }
     }
 }
 

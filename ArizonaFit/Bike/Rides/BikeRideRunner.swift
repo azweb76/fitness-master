@@ -44,6 +44,12 @@ final class BikeRideRunner: ObservableObject {
     private(set) var peakWatts = 0.0
     var heartRate: () -> Double? = { nil }
     var haptics = true { didSet { drive.haptics = haptics } }
+    /// The pacer is drawn and counted. The frame's down button hides it.
+    @Published private(set) var showsPacer = true
+    /// The heart rates the auto shift keeps you in, when there's a max heart rate to work them out from.
+    let shiftZone: HeartRateRange?
+    /// Where the buttons on the screen steer: -1 is left, 1 is right.
+    var touchSteer = 0.0
 
     #if DEBUG
     /// Development builds can ride without a trainer. Those rides aren't saved.
@@ -61,6 +67,58 @@ final class BikeRideRunner: ObservableObject {
     init(plan: RidePlan, zone: HeartRateRange?) {
         frame = RideFrame(ride: BikeRide(plan: plan, zone: zone))
         engine = .ride(title: plan.title)
+        shiftZone = zone
+        drive.shifters.onPress = { [weak self] in self?.press($0) }
+    }
+
+    // MARK: Buttons
+
+    /// A button on the Zwift frame. The d-pad's left and right steer, and are read every frame instead.
+    func press(_ button: RideButton) {
+        switch button {
+        case .left, .right: break
+        case .a: sprint()
+        case .b: lap()
+        case .y: if phase == .playing { pause() } else { resume() }
+        case .up: toggleAutoShift()
+        case .down: togglePacer()
+        }
+    }
+
+    func sprint() {
+        guard phase == .playing else { return }
+        frame.ride.sprint()
+    }
+
+    func lap() {
+        guard phase == .playing else { return }
+        frame.ride.lap()
+    }
+
+    /// Shifts for you to hold Zone 2, or stops doing that.
+    func toggleAutoShift() {
+        guard phase == .playing else { return }
+        if drive.heldZone != nil {
+            drive.hold(nil)
+            note(String(localized: "Zone 2 auto shift off"), frame.ride)
+        } else if let shiftZone {
+            drive.hold(shiftZone)
+            note(String(localized: "Zone 2 auto shift on"), frame.ride)
+        } else {
+            note(String(localized: "Auto shift needs your max heart rate"), isUrgent: true, frame.ride)
+        }
+    }
+
+    /// One step across the trail, for anyone who can't hold a button down.
+    func nudge(_ way: Double) {
+        guard phase == .playing else { return }
+        frame.ride.advance(0, input: RideInput(watts: 0), nudge: way * 0.3)
+    }
+
+    func togglePacer() {
+        guard phase == .playing, frame.ride.pacer != nil else { return }
+        showsPacer.toggle()
+        note(showsPacer ? String(localized: "Pacer shown") : String(localized: "Pacer hidden"), frame.ride)
     }
 
     var isPractice: Bool {
@@ -98,6 +156,7 @@ final class BikeRideRunner: ObservableObject {
             break
         }
         isResting = false
+        touchSteer = 0
         power.breakContinuity()
         drive.rest()
     }
@@ -115,7 +174,8 @@ final class BikeRideRunner: ObservableObject {
 
     /// Back to the start, on the same trail or another one.
     func ride(_ plan: RidePlan) {
-        frame.ride = BikeRide(plan: plan, zone: frame.ride.zone)
+        frame.ride = BikeRide(plan: plan, zone: shiftZone)
+        showsPacer = true
         frame.note = nil
         engine = .ride(title: plan.title)
         workoutID = UUID()
@@ -169,7 +229,8 @@ final class BikeRideRunner: ObservableObject {
 
     private func play(_ seconds: TimeInterval, cadence: Double, _ now: Date) {
         var ride = frame.ride
-        ride.advance(seconds, input: RideInput(watts: filter.watts, cadence: cadence, heartRate: heartRate()))
+        let turn = (drive.shifters.steer + touchSteer).clamped(to: -1...1)
+        ride.advance(seconds, input: RideInput(watts: filter.watts, cadence: cadence, heartRate: heartRate(), steer: turn))
         let events = ride.takeEvents()
         peakWatts = max(peakWatts, filter.watts)
         for event in events { feel(event, ride) }
@@ -226,6 +287,17 @@ final class BikeRideRunner: ObservableObject {
         case .climbHeld: note(String(localized: "Climb held!"), ride)
         case .climbMissed: note(String(localized: "Top of the climb"), ride)
         case .finished: notify(.success)
+        case .forkAhead: tap(.light)
+        case .forked(let isHigh): note(isHigh ? String(localized: "Over the hill") : String(localized: "The low line"), ride)
+        case .hitRock:
+            tap(.heavy)
+            if haptics { drive.shifters.buzz() }
+        case .sprint: note(String(localized: "Sprint!"), isUrgent: true, ride)
+        case .sprintOver: tap(.light)
+        case .lap(let lap):
+            note(String(localized: "Lap \(lap.number): \(ActiveWorkoutView.clock(lap.seconds)), \(Int(lap.watts.rounded())) W"), ride)
+        case .passedPacer: if showsPacer { note(String(localized: "You passed the pacer"), ride) }
+        case .pacerPassed: if showsPacer { note(String(localized: "The pacer passed you"), isUrgent: true, ride) }
         case .zone(let nudge):
             switch nudge {
             case .easeOff: note(String(localized: "Ease off. The hills are getting easier too."), isUrgent: true, ride)

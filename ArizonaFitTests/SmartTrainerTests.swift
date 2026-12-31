@@ -234,6 +234,26 @@ final class SmartTrainerTests: XCTestCase {
         XCTAssertEqual(frame.take(keys(0x0010)), [], "A button that isn't a shifter")
     }
 
+    func testTheOtherButtonsSteerAndPressOnce() {
+        var frame = RideShifterReader()
+        XCTAssertEqual(frame.take(keys(0x01)), [])
+        XCTAssertEqual(frame.pressed, [.left])
+        XCTAssertEqual(frame.steer, -1)
+        XCTAssertEqual(frame.take(keys(0x01 | 0x10)), [])
+        XCTAssertEqual(frame.pressed, [.a], "Left is still held, and A is new")
+        XCTAssertEqual(frame.steer, -1)
+        XCTAssertEqual(frame.take(keys(0x04 | 0x1000)), [.harder])
+        XCTAssertEqual(frame.pressed, [.right])
+        XCTAssertEqual(frame.steer, 1)
+        XCTAssertEqual(frame.take(keys(0x05)), [])
+        XCTAssertEqual(frame.steer, 0, "Both ways is neither")
+        XCTAssertEqual(frame.take(keys(0x02 | 0x08 | 0x20 | 0x40)), [])
+        XCTAssertEqual(frame.pressed, [.up, .down, .b, .y])
+        XCTAssertEqual(frame.take([0x15]), [])
+        XCTAssertEqual(frame.pressed, [], "A message that isn't about buttons presses nothing")
+        XCTAssertEqual(frame.steer, 0)
+    }
+
     func testRealMessageFromTheProtocolNotes() {
         // Published example: only the left arrow is down.
         let bytes: [UInt8] = [0x23, 0x08, 0xFE, 0xFF, 0xFF, 0xFF, 0x0F, 0x12, 0x18, 0x0A, 0x04, 0x08, 0x00, 0x10, 0x00, 0x0A, 0x04, 0x08, 0x01, 0x10, 0x00,

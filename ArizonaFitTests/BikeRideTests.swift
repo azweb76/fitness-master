@@ -5,8 +5,12 @@ import XCTest
 final class BikeRideTests: XCTestCase {
     private let mile = UnitSystem.metersPerMile
 
-    private func plan(_ goal: RideGoal, _ ground: RideGround = .mountainBike, miles: Double = 10, intervals: RideIntervals = .climbs, seed: UInt64 = 7) -> RidePlan {
-        RidePlan(goal: goal, intervals: intervals, ground: ground, metres: miles * mile, steadyWatts: 180, seed: seed)
+    /// Without rocks and forks unless a test is about them: nobody steers in the others.
+    private func plan(_ goal: RideGoal, _ ground: RideGround = .mountainBike, miles: Double = 10, intervals: RideIntervals = .climbs, seed: UInt64 = 7,
+                      obstacles: Bool = false) -> RidePlan {
+        var plan = RidePlan(goal: goal, intervals: intervals, ground: ground, metres: miles * mile, steadyWatts: 180, seed: seed)
+        plan.obstacles = obstacles
+        return plan
     }
 
     /// Rides to the end, asking `effort` what to do four times a second.
@@ -293,5 +297,214 @@ final class BikeRideTests: XCTestCase {
         let stats = CardioExerciseHistory.summarize(workout: workout, healthSamples: [], maxHeartRate: nil)["stationary-bike"]
         XCTAssertEqual(stats?.distanceMeters, 1609)
         XCTAssertEqual(stats?.peakWatts, 240)
+    }
+
+    // MARK: Free rides, steering, the pacer and the buttons
+
+    func testAFreeRideAsksForNothingAndHasBiggerHills() {
+        var free = BikeRide(plan: plan(.freeRide, miles: 12)), steady = BikeRide(plan: plan(.zoneTwo, miles: 12))
+        var steepest = 0.0
+        finish(&free) { ride in
+            XCTAssertNil(ride.targetWatts)
+            XCTAssertFalse(ride.section.isWork)
+            steepest = max(steepest, abs(ride.grade))
+            return RideInput(watts: 170)
+        }
+        finish(&steady) { _ in RideInput(watts: 170) }
+        XCTAssertTrue(free.isOver)
+        XCTAssertNil(free.zone)
+        XCTAssertTrue(free.climbs.isEmpty)
+        XCTAssertGreaterThan(steepest, 0.06)
+        XCTAssertGreaterThan(free.ascent, steady.ascent)
+    }
+
+    func testAnOlderSavedPlanStillOpens() throws {
+        let old = #"{"goal":"zoneTwo","intervals":"climbs","ground":"road","metres":8000,"steadyWatts":160,"riderKilograms":75,"seed":5}"#
+        let plan = try JSONDecoder().decode(RidePlan.self, from: Data(old.utf8))
+        XCTAssertNil(plan.pacerWatts)
+        XCTAssertTrue(plan.isAhead)
+        XCTAssertTrue(plan.hasObstacles)
+        var side = plan
+        side.look = .side
+        XCTAssertFalse(side.hasObstacles, "From the side there's nothing to steer around")
+        XCTAssertEqual(try JSONDecoder().decode(RidePlan.self, from: JSONEncoder().encode(side)), side)
+    }
+
+    func testRocksAndForksComeFromTheSeedAndKeepOutOfTheWay() {
+        var trail = TrailCourse(plan: plan(.intervals, miles: 12, obstacles: true)), again = TrailCourse(plan: plan(.intervals, miles: 12, obstacles: true))
+        trail.build(to: 20_000)
+        for x in stride(from: 0.0, through: 20_000, by: 170) { again.build(to: x) }
+        let rocks = trail.rocks(from: 0, to: 15_000), forks = trail.forks(from: 0, to: 15_000)
+        XCTAssertEqual(rocks, again.rocks(from: 0, to: 15_000))
+        XCTAssertEqual(forks, again.forks(from: 0, to: 15_000))
+        XCTAssertGreaterThan(rocks.count, 30)
+        XCTAssertGreaterThan(forks.count, 2)
+        for rock in rocks {
+            XCTAssertTrue((-0.8...0.8).contains(rock.side))
+            XCTAssertNotEqual(trail.section(at: rock.place)?.isWork, true, "No rocks on a climb you're working on")
+            XCTAssertNil(trail.feature(at: rock.place))
+            XCTAssertNil(trail.fork(at: rock.place))
+        }
+        for fork in forks {
+            XCTAssertNotEqual(trail.section(at: fork.start)?.isWork, true)
+            XCTAssertNotEqual(trail.section(at: fork.end)?.isWork, true)
+            XCTAssertEqual(fork.lift(at: fork.start), 0, accuracy: 0.001)
+            XCTAssertEqual(fork.lift(at: fork.end), 0, accuracy: 0.001)
+            XCTAssertEqual(fork.lift(at: fork.start + fork.length / 2), fork.height, accuracy: 0.001)
+            XCTAssertEqual(fork.spread(at: fork.start), 0, accuracy: 0.001)
+            XCTAssertEqual(fork.spread(at: fork.start + fork.length / 2), 1, accuracy: 0.001)
+            // The slope is the lift's own.
+            let x = fork.start + fork.length * 0.3
+            XCTAssertEqual(fork.grade(at: x), (fork.lift(at: x + 0.5) - fork.lift(at: x - 0.5)), accuracy: 0.001)
+        }
+        var road = TrailCourse(plan: plan(.intervals, .road, miles: 12, obstacles: true))
+        road.build(to: 20_000)
+        XCTAssertTrue(road.rocks(from: 0, to: 15_000).isEmpty, "Rocks are for mountain bike trails")
+        XCTAssertFalse(road.forks(from: 0, to: 15_000).isEmpty)
+        var none = TrailCourse(plan: plan(.intervals, miles: 12))
+        none.build(to: 20_000)
+        XCTAssertTrue(none.rocks(from: 0, to: 15_000).isEmpty && none.forks(from: 0, to: 15_000).isEmpty)
+        XCTAssertEqual(stride(from: 0.0, to: 12_000, by: 37).map { none.grade(at: $0) }, stride(from: 0.0, to: 12_000, by: 37).map { trail.grade(at: $0) }, "The hills are the same either way")
+    }
+
+    func testBendsAreGentleAndAddUp() {
+        let trail = TrailCourse(plan: plan(.zoneTwo))
+        XCTAssertEqual(trail.bend(at: 10), 0, accuracy: 0.0001, "The start is straight")
+        var turned = 0.0, sharpest = 0.0
+        for step in 0..<50_000 {
+            let bend = trail.bend(at: Double(step) * 0.1 + 0.05)
+            turned += bend * 0.1
+            sharpest = max(sharpest, abs(bend))
+        }
+        XCTAssertEqual(trail.turned(at: 5_000), turned, accuracy: 0.01)
+        XCTAssertTrue((0.004...0.0092).contains(sharpest), "\(sharpest)")
+    }
+
+    func testSteeringGetsYouAroundTheRocks() {
+        var straight = BikeRide(plan: plan(.zoneTwo, miles: 6, obstacles: true)), steered = straight
+        var hits = 0
+        finish(&straight) { _ in RideInput(watts: 170) }
+        finish(&steered) { ride in
+            hits += ride.rocksHit
+            // Away from the next rock, and otherwise back to the middle.
+            guard let rock = ride.trail.rocks(from: ride.distance, to: ride.distance + 25).first else {
+                return RideInput(watts: 170, steer: abs(ride.lateral) < 0.05 ? 0 : ride.lateral > 0 ? -1 : 1)
+            }
+            let away = abs(ride.lateral - rock.side)
+            return RideInput(watts: 170, steer: away > 0.45 ? 0 : (rock.side > 0 ? -1 : 1))
+        }
+        XCTAssertGreaterThan(straight.rocksPassed, 20)
+        XCTAssertGreaterThan(straight.rocksHit, 3)
+        XCTAssertEqual(straight.lateral, 0)
+        XCTAssertEqual(steered.rocksPassed, straight.rocksPassed)
+        XCTAssertEqual(steered.rocksHit, 0)
+        XCTAssertLessThan(steered.elapsed, straight.elapsed, "Every rock costs speed")
+        var hit = BikeRide(plan: plan(.zoneTwo, miles: 6, obstacles: true)), events: [RideEvent] = []
+        while hit.rocksHit == 0, !hit.isOver {
+            hit.advance(0.25, input: RideInput(watts: 170))
+            events += hit.takeEvents()
+        }
+        XCTAssertTrue(events.contains(.hitRock))
+    }
+
+    func testAForkTakesYouOverTheHillOrAroundIt() throws {
+        var trail = TrailCourse(plan: plan(.freeRide, .road, miles: 6, obstacles: true))
+        trail.build(to: 9_000)
+        let fork = try XCTUnwrap(trail.forks(from: 0, to: 8_000).first)
+        func ride(_ steer: Double) -> (ride: BikeRide, events: [RideEvent], steepest: Double) {
+            var ride = BikeRide(plan: plan(.freeRide, .road, miles: 6, obstacles: true)), events: [RideEvent] = [], steepest = -1.0, extra = 0.0
+            while ride.distance < fork.end + 20 {
+                ride.advance(0.25, input: RideInput(watts: 170, steer: ride.distance > fork.start - 60 && ride.fork == nil ? steer : 0))
+                events += ride.takeEvents()
+                if ride.fork == fork {
+                    steepest = max(steepest, ride.grade - ride.trail.grade(at: ride.distance))
+                    extra = max(extra, ride.lineLift)
+                }
+            }
+            XCTAssertNil(ride.line, "Back on one trail")
+            XCTAssertEqual(extra, steer == (fork.high == .left ? -1 : 1) ? fork.height : 0, accuracy: 0.1)
+            return (ride, events, steepest)
+        }
+        let towardHill: Double = fork.high == .left ? -1 : 1
+        let high = ride(towardHill), low = ride(-towardHill), middle = ride(0)
+        XCTAssertTrue(high.events.contains(.forkAhead))
+        XCTAssertTrue(high.events.contains(.forked(isHigh: true)))
+        XCTAssertTrue(low.events.contains(.forked(isHigh: false)))
+        XCTAssertTrue(middle.events.contains(.forked(isHigh: false)), "Not steering stays low")
+        XCTAssertGreaterThan(high.steepest, 0.02)
+        XCTAssertEqual(low.steepest, 0, accuracy: 0.0001)
+        XCTAssertGreaterThan(high.ride.elapsed, low.ride.elapsed)
+    }
+
+    func testThePacerHoldsItsWattsOnTheSameTrail() {
+        func ride(_ goal: RideGoal, watts: Double, pacer: Int) -> (ride: BikeRide, events: [RideEvent]) {
+            var plan = plan(goal, .road, miles: 5)
+            plan.pacerWatts = pacer
+            var ride = BikeRide(plan: plan), events: [RideEvent] = []
+            while !ride.isOver {
+                ride.advance(0.25, input: RideInput(watts: ride.targetWatts.map { $0 * watts / 180 } ?? watts))
+                events += ride.takeEvents()
+            }
+            return (ride, events)
+        }
+        XCTAssertNil(BikeRide(plan: plan(.freeRide)).pacer)
+        let even = ride(.freeRide, watts: 150, pacer: 150)
+        XCTAssertEqual(even.ride.pacerGap ?? 99, 0, accuracy: 1, "The same watts ride the same ride")
+        XCTAssertFalse(even.events.contains(.passedPacer) || even.events.contains(.pacerPassed))
+        let strong = ride(.freeRide, watts: 190, pacer: 150)
+        XCTAssertLessThan(strong.ride.pacerGap ?? 0, -200)
+        XCTAssertLessThan(strong.ride.pacerSeconds ?? 0, -20)
+        let weak = ride(.freeRide, watts: 120, pacer: 150)
+        XCTAssertEqual(weak.ride.pacer?.distance ?? 0, weak.ride.trail.length, accuracy: 0.01, "It waits at the finish")
+        // On an interval ride it does the plan: someone who holds every target stays with it.
+        let planned = ride(.intervals, watts: 180, pacer: 180)
+        XCTAssertEqual(planned.ride.pacerGap ?? 99, 0, accuracy: 1)
+
+        // Start easy, go hard, then ease off: you catch it, and it comes back by.
+        var chase = self.plan(.freeRide, .road, miles: 5)
+        chase.pacerWatts = 150
+        var chased = BikeRide(plan: chase), events: [RideEvent] = []
+        while !chased.isOver {
+            chased.advance(0.25, input: RideInput(watts: chased.elapsed < 240 ? 110 : chased.elapsed < 700 ? 230 : 90))
+            events += chased.takeEvents()
+        }
+        XCTAssertEqual(events.filter { $0 == .passedPacer || $0 == .pacerPassed }, [.passedPacer, .pacerPassed])
+    }
+
+    func testASprintIsShortAndFillsUpAgain() {
+        var ride = BikeRide(plan: plan(.freeRide, .road)), plain = ride
+        for _ in 0..<240 { ride.advance(0.25, input: RideInput(watts: 180)); plain.advance(0.25, input: RideInput(watts: 180)) }
+        XCTAssertTrue(ride.boost.isReady)
+        XCTAssertTrue(ride.sprint())
+        XCTAssertFalse(ride.sprint(), "One at a time")
+        XCTAssertEqual(ride.takeEvents().last, .sprint)
+        for _ in 0..<28 { ride.advance(0.25, input: RideInput(watts: 180)); plain.advance(0.25, input: RideInput(watts: 180)) }
+        XCTAssertTrue(ride.boost.isOn)
+        XCTAssertGreaterThan(ride.speed, plain.speed + 0.2)
+        XCTAssertEqual(ride.work, plain.work, accuracy: 0.001, "It doesn't count as your own work")
+        for _ in 0..<8 { ride.advance(0.25, input: RideInput(watts: 180)) }
+        XCTAssertFalse(ride.boost.isOn)
+        XCTAssertTrue(ride.takeEvents().contains(.sprintOver))
+        XCTAssertFalse(ride.sprint(), "Not ready yet")
+        for _ in 0..<200 { ride.advance(0.25, input: RideInput(watts: 0)) }
+        XCTAssertFalse(ride.boost.isReady, "It only fills while you pedal")
+        for _ in 0..<320 { ride.advance(0.25, input: RideInput(watts: 180)) }
+        XCTAssertTrue(ride.sprint())
+    }
+
+    func testLapsSplitTheRide() {
+        var ride = BikeRide(plan: plan(.freeRide, .road))
+        for _ in 0..<240 { ride.advance(0.25, input: RideInput(watts: 150)) }
+        ride.lap()
+        ride.lap()
+        for _ in 0..<120 { ride.advance(0.25, input: RideInput(watts: 240)) }
+        ride.lap()
+        XCTAssertEqual(ride.laps.map(\.number), [1, 2])
+        XCTAssertEqual(ride.laps[0].seconds, 60, accuracy: 0.01)
+        XCTAssertEqual(ride.laps[0].watts, 150, accuracy: 0.01)
+        XCTAssertEqual(ride.laps[1].seconds, 30, accuracy: 0.01)
+        XCTAssertEqual(ride.laps[1].watts, 240, accuracy: 0.01)
+        XCTAssertEqual(ride.laps[0].metres + ride.laps[1].metres, ride.distance, accuracy: 0.01)
+        XCTAssertEqual(ride.takeEvents().compactMap { if case .lap(let lap) = $0 { lap.number } else { nil } }, [1, 2])
     }
 }
