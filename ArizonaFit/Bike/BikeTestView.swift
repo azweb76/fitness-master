@@ -67,8 +67,11 @@ private struct DeviceStatus: View {
     let name: String?
     let isConnected: Bool
     let isWorking: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        // Very large text gets a line of its own for the status.
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
         HStack(spacing: DesignTokens.spaceSM) {
             if isWorking {
                 ProgressView()
@@ -76,12 +79,14 @@ private struct DeviceStatus: View {
                 Image(systemName: isConnected ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                     .foregroundStyle(isConnected ? DesignTokens.complete : DesignTokens.partial)
             }
-            VStack(alignment: .leading) {
-                Text(title).font(.headline)
-                if let name { Text(name).font(.caption).foregroundStyle(.secondary) }
+            layout {
+                VStack(alignment: .leading) {
+                    Text(title).font(.headline)
+                    if let name { Text(name).font(.caption).foregroundStyle(.secondary) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(isConnected ? "Connected" : isWorking ? "Connecting…" : "Not connected").foregroundStyle(.secondary)
             }
-            Spacer()
-            Text(isConnected ? "Connected" : isWorking ? "Connecting…" : "Not connected").foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
     }
@@ -162,8 +167,10 @@ private struct ShifterSection: View {
 private struct GearSection: View {
     @ObservedObject var drive: BikeDrive
     @ObservedObject var trainer: SmartTrainer
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        let numbers = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: DesignTokens.spaceSM)) : AnyLayout(HStackLayout(alignment: .top))
         TimelineView(.periodic(from: .now, by: 0.5)) { timeline in
             let now = trainer.reading.current(at: timeline.date)
             VStack(spacing: DesignTokens.spaceMD) {
@@ -182,7 +189,7 @@ private struct GearSection: View {
                     .accessibilityElement(children: .combine)
                     shiftButton(.harder, "plus", "Harder gear")
                 }
-                HStack(alignment: .top) {
+                numbers {
                     number("Power", "\(Int(now.watts.rounded())) W")
                     number("Cadence", "\(Int(now.cadence.rounded()))")
                     // How hard the trainer really pushes back, from its own numbers.
