@@ -11,6 +11,7 @@ struct ExpeditionMapArt {
     let openLevel: Int
     /// Stars by level. A level that isn't here hasn't been finished.
     let stars: [Int: Set<ExpeditionGame.Star>]
+    var difficulty = ExpeditionDifficulty.easy
 
     /// Where a level stands, as a share of the map's width.
     static func across(_ level: Int) -> Double { [0.3, 0.68, 0.34, 0.7, 0.3, 0.66, 0.32, 0.69, 0.33, 0.6][(level - 1) % 10] }
@@ -307,7 +308,7 @@ struct ExpeditionMapArt {
     // MARK: Stops
 
     private func stop(_ context: GraphicsContext, _ size: CGSize, level number: Int) {
-        let p = GameArt.point, level = ExpeditionLevel.all[number - 1], center = Self.center(number, width: size.width), tone = level.landscape.relic
+        let p = GameArt.point, level = ExpeditionLevel.level(number, difficulty), center = Self.center(number, width: size.width), tone = level.landscape.relic
         let isOpen = number <= openLevel, isNext = number == openLevel && stars[number] == nil, r = isNext ? 35.0 : 30.0
         context.fill(GameArt.ellipse(p(center.x, center.y + r * 0.96), r * 1.9, r * 0.5), with: .color(.black.opacity(0.28)))
         if isNext { GameArt.glow(context, center, r * 2.5, Tone(0xFFF1A8), 0.95) }
@@ -369,7 +370,7 @@ struct CourseMapArt {
     let isRiver: Bool
 
     func draw(in context: GraphicsContext, size: CGSize) {
-        let p = GameArt.point, steps = 100, top = 22.0, tall: Double = size.height - top - 4
+        let p = GameArt.point, steps = 100 * level.difficulty.laps, top = 22.0, tall: Double = size.height - top - 4
         let values = (0...steps).map { step -> Double in
             let x = course.length * Double(step) / Double(steps)
             return isRiver ? course.grade(at: x) : course.height(at: x)
@@ -378,16 +379,18 @@ struct CourseMapArt {
         let line = values.enumerated().map { step, value in p(size.width * Double(step) / Double(steps), top + tall * (0.86 - 0.8 * (value - low) / span)) }
         let tone = level.landscape.relic, dark = tone.mixed(with: Tone(0x10142A), 0.35)
         context.fill(GameArt.polygon(line + [p(size.width, size.height), p(0, size.height)]), with: .linearGradient(Gradient(colors: [tone.color, dark.color]), startPoint: p(0, top), endPoint: p(0, size.height)))
+        // Smaller marks on a long course, so they stay apart.
+        let mark = min(6.5, size.width / Double(level.stops.count) * 0.42)
         for stop in level.stops {
-            let spot = line[min(Int(stop.position * Double(steps)), steps)], center = p(min(max(spot.x, 9), size.width - 9), spot.y - 11)
-            let mark = switch stop.kind {
+            let spot = line[min(Int(stop.position * Double(steps)), steps)], center = p(min(max(spot.x, 9), size.width - 9), spot.y - 4.5 - mark)
+            let tone = switch stop.kind {
             case .sprint: Tone(0xF59A1B)
             case .lanterns: Tone(0x2D7BD8)
             case .chase: Tone(0xE23B32)
             }
-            GameArt.line(context, [spot, center], mark.color, 2)
-            GameArt.disc(context, center, 6.5, .white)
-            GameArt.disc(context, center, 5, mark.color)
+            GameArt.line(context, [spot, center], tone.color, 2)
+            GameArt.disc(context, center, mark, .white)
+            GameArt.disc(context, center, mark * 0.77, tone.color)
         }
     }
 }

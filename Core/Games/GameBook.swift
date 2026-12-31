@@ -27,8 +27,10 @@ struct GameBook: Codable, Hashable, Sendable {
     private(set) var courses: [SavedHillCourse] = []
     private(set) var steadyWatts: [String: Int] = [:]
     var minutes: Int = 5
-    /// Finished expedition levels by number. Optional, because books from before the expedition don't have it.
+    /// Finished expedition levels by number, and by difficulty past easy. Optional, because books from before the expedition don't have it.
     private var trips: [String: ExpeditionRecord]?
+    /// Optional, because books from before the expedition had difficulties don't have it.
+    private var expeditionDifficulty: ExpeditionDifficulty?
 
     private static func key(_ configuration: GameConfiguration) -> String {
         "\(configuration.kind.rawValue).\(configuration.minutes)"
@@ -36,22 +38,39 @@ struct GameBook: Codable, Hashable, Sendable {
 
     func best(for configuration: GameConfiguration) -> Int? {
         guard configuration.kind != .expedition else {
-            return record(level: ExpeditionLevel.level(configuration.level).number)?.bestWatts
+            return record(level: ExpeditionLevel.level(configuration.level).number, on: configuration.difficulty ?? .easy)?.bestWatts
         }
         return bests[Self.key(configuration)]
     }
 
     // MARK: Expedition
 
-    func record(level: Int) -> ExpeditionRecord? { trips?[String(level)] }
+    /// The difficulty picked last. Easy until you change it.
+    var difficulty: ExpeditionDifficulty {
+        get { expeditionDifficulty ?? .easy }
+        set { expeditionDifficulty = newValue }
+    }
 
-    /// The furthest level you can start. Finishing a level opens the next one.
-    var openLevel: Int { min(ExpeditionLevel.all.prefix { record(level: $0.number) != nil }.count + 1, ExpeditionLevel.all.count) }
+    /// Easy keeps the plain number, which is how levels were kept before there were difficulties.
+    private static func key(level: Int, on difficulty: ExpeditionDifficulty) -> String {
+        difficulty == .easy ? String(level) : "\(level)x\(difficulty.laps)"
+    }
 
-    var stars: Int { ExpeditionLevel.all.reduce(0) { $0 + (record(level: $1.number)?.stars.count ?? 0) } }
+    /// Averages and stars are kept apart for each difficulty.
+    func record(level: Int, on difficulty: ExpeditionDifficulty) -> ExpeditionRecord? { trips?[Self.key(level: level, on: difficulty)] }
+
+    /// The furthest level you can start. Finishing a level opens the next one, on every difficulty.
+    var openLevel: Int {
+        let finished = ExpeditionLevel.all.prefix { level in ExpeditionDifficulty.allCases.contains { record(level: level.number, on: $0) != nil } }
+        return min(finished.count + 1, ExpeditionLevel.all.count)
+    }
+
+    func stars(on difficulty: ExpeditionDifficulty) -> Int {
+        ExpeditionLevel.all.reduce(0) { $0 + (record(level: $1.number, on: difficulty)?.stars.count ?? 0) }
+    }
 
     private mutating func record(_ trip: ExpeditionGame, watts: Int) -> Bool {
-        let key = String(trip.level.number), old = trips?[key]
+        let key = Self.key(level: trip.level.number, on: trip.level.difficulty), old = trips?[key]
         let best = max(watts, old?.bestWatts ?? 0)
         trips = trips ?? [:]
         trips?[key] = ExpeditionRecord(bestWatts: best, stars: trip.stars.union(old?.stars ?? []))

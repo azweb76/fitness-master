@@ -27,6 +27,15 @@ enum Mood: Hashable, Sendable {
     case sunset, night, rain, mist
 }
 
+/// How long every level is. The climbs and the challenges ask for the same watts: there's just more of them.
+enum ExpeditionDifficulty: Int, Codable, CaseIterable, Hashable, Identifiable, Sendable {
+    /// The raw value is how many times the course is laid end to end.
+    case easy = 1, medium, hard, legendary
+
+    var id: Self { self }
+    var laps: Int { rawValue }
+}
+
 /// One stop on the expedition map: a course that is always the same, on one machine, and longer than the one before it.
 struct ExpeditionLevel: Hashable, Identifiable, Sendable {
     struct Stop: Hashable, Sendable {
@@ -51,7 +60,8 @@ struct ExpeditionLevel: Hashable, Identifiable, Sendable {
     /// The course: how long each stretch is, relative to the others, and its slope in percent.
     /// On the rower a climb is a current against you and a descent is one that carries you.
     let slopes: [(share: Double, percent: Double)]
-    let stops: [Stop]
+    private(set) var stops: [Stop]
+    private(set) var difficulty = ExpeditionDifficulty.easy
 
     init(_ number: Int, _ landscape: Landscape, _ machine: RogueEchoMachine, _ mood: Mood, _ shape: CourseShape,
          slopes: [(share: Double, percent: Double)], stops: [Stop]) {
@@ -71,19 +81,44 @@ struct ExpeditionLevel: Hashable, Identifiable, Sendable {
     }
 
     var id: Int { number }
-    /// From start to finish: 500 m, and 100 m more on every level.
-    var metres: Int { 400 + 100 * number }
+    /// From start to finish: 500 m, and 100 m more on every level. Harder trips are two, three or four times that.
+    var metres: Int { (400 + 100 * number) * difficulty.laps }
 
-    static func == (left: Self, right: Self) -> Bool { left.number == right.number }
-    func hash(into hasher: inout Hasher) { hasher.combine(number) }
+    static func == (left: Self, right: Self) -> Bool { left.number == right.number && left.difficulty == right.difficulty }
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(number)
+        hasher.combine(difficulty)
+    }
 
-    static func level(_ number: Int?) -> ExpeditionLevel { all[((number ?? 1) - 1).clamped(to: 0...(all.count - 1))] }
+    static func level(_ number: Int?, _ difficulty: ExpeditionDifficulty = .easy) -> ExpeditionLevel {
+        all[((number ?? 1) - 1).clamped(to: 0...(all.count - 1))].on(difficulty)
+    }
+
+    /// This level at another length. The first lap is always the easy course.
+    func on(_ difficulty: ExpeditionDifficulty) -> ExpeditionLevel {
+        guard difficulty != self.difficulty else { return self }
+        let first = Self.all[number - 1].stops, laps = Double(difficulty.laps)
+        var level = self
+        level.difficulty = difficulty
+        level.stops = []
+        for lap in 0..<difficulty.laps {
+            // Every lap starts on another challenge, unless that would put the same kind twice in a row.
+            let shift = first.indices.map { (lap + $0) % first.count }.first { first[$0].kind != level.stops.last?.kind } ?? 0
+            level.stops += first.indices.map { index in
+                var stop = first[(index + shift) % first.count]
+                stop.position = (Double(lap) + first[index].position) / laps
+                return stop
+            }
+        }
+        return level
+    }
 
     /// Metres and slopes to travel.
     var course: HillCourse {
-        let length = Double(metres), total = slopes.reduce(0) { $0 + $1.share }
+        let length = Double(metres), total = slopes.reduce(0) { $0 + $1.share } * Double(difficulty.laps)
         var knots: [(x: Double, grade: Double)] = [(0, 0)], x = 0.0
-        for (index, slope) in slopes.enumerated() {
+        let stretches = (0..<difficulty.laps).flatMap { _ in slopes }
+        for (index, slope) in stretches.enumerated() {
             let end = x + slope.share / total * length, blend = min((end - x) * 0.25, 14), grade = slope.percent / 100
             // Every course starts and ends on the level, so the first and last stretches blend to flat.
             knots.append((x + (index == 0 ? blend * 2 : blend), grade))

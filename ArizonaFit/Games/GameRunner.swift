@@ -142,7 +142,7 @@ final class GameRunner: ObservableObject {
     /// The level after the one just finished.
     var nextLevel: ExpeditionLevel? {
         guard let trip = frame.game as? ExpeditionGame, trip.result != nil else { return nil }
-        return ExpeditionLevel.all.first { $0.number == trip.level.number + 1 }
+        return ExpeditionLevel.all.first { $0.number == trip.level.number + 1 }?.on(trip.level.difficulty)
     }
 
     // MARK: Every frame

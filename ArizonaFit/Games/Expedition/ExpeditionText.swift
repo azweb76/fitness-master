@@ -75,6 +75,26 @@ extension ExpeditionGame.Star {
     }
 }
 
+extension ExpeditionDifficulty {
+    var title: String {
+        switch self {
+        case .easy: String(localized: "Easy")
+        case .medium: String(localized: "Medium")
+        case .hard: String(localized: "Hard")
+        case .legendary: String(localized: "Legendary")
+        }
+    }
+
+    var summary: String {
+        switch self {
+        case .easy: String(localized: "Levels run from 500 m to 4 km.")
+        case .medium: String(localized: "Every level is twice as long.")
+        case .hard: String(localized: "Every level is three times as long.")
+        case .legendary: String(localized: "Every level is four times as long.")
+        }
+    }
+}
+
 extension GameConfiguration {
     /// The name over a game and on its saved workout.
     var title: String {

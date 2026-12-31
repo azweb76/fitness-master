@@ -72,7 +72,7 @@ struct ExpeditionGame: PowerGame {
 
     init(configuration: GameConfiguration) {
         self.configuration = configuration
-        level = .level(configuration.level)
+        level = .level(configuration.level, configuration.difficulty ?? .easy)
         feel = ExpeditionFeel(level.machine)
         course = level.course
         let feel = feel, course = course

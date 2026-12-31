@@ -61,8 +61,8 @@ struct GameHUD: View {
         HStack(spacing: DesignTokens.spaceMD) {
             switch game {
             case let game as ExpeditionGame:
-                stat("Distance", "\(Int(game.distance.rounded())) m")
-                stat("To go", "\(Int(max(game.course.length - game.distance, 0).rounded())) m")
+                stat("Distance", metres(game.distance))
+                stat("To go", metres(max(game.course.length - game.distance, 0)))
                 if game.machine == .rower { stat("Water", current(game.grade)) } else { stat("Slope", "\(Int((game.grade * 100).rounded()))%") }
                 stat("Relics", "\(game.relics)/\(game.challenges.count)")
                 Spacer(minLength: 0)
@@ -107,7 +107,7 @@ struct GameHUD: View {
     private func stat(_ title: LocalizedStringKey, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title).font(.caption.weight(.semibold)).opacity(0.85)
-            Text(value).font(.title3.weight(.heavy)).monospacedDigit()
+            Text(value).font(.title3.weight(.heavy)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
         }
     }
 
@@ -141,6 +141,12 @@ struct GameHUD: View {
 }
 
 private extension GameHUD {
+    /// Short enough to sit beside three other numbers on the longest levels.
+    func metres(_ distance: Double) -> String {
+        let metres = Int(distance.rounded())
+        return metres < 10_000 ? String(localized: "\(metres) m") : String(localized: "\((distance / 1000).formatted(.number.precision(.fractionLength(1)))) km")
+    }
+
     func current(_ grade: Double) -> String {
         if grade > 0.012 { return String(localized: "Against") }
         return grade < -0.012 ? String(localized: "With you") : String(localized: "Calm")

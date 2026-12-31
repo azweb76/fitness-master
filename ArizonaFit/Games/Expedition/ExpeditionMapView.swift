@@ -10,7 +10,7 @@ struct ExpeditionMapView: View {
 
     private var stars: [Int: Set<ExpeditionGame.Star>] {
         var stars: [Int: Set<ExpeditionGame.Star>] = [:]
-        for level in ExpeditionLevel.all { stars[level.number] = store.book.record(level: level.number)?.stars }
+        for level in ExpeditionLevel.all { stars[level.number] = store.book.record(level: level.number, on: store.book.difficulty)?.stars }
         return stars
     }
 
@@ -61,29 +61,37 @@ struct ExpeditionMapView: View {
             strip(ExpeditionMapArt.strip(of: land), width: width)
             VStack(spacing: 0) {
                 ForEach(ExpeditionMapArt.levels(in: land).reversed(), id: \.self) { number in
-                    stop(ExpeditionLevel.level(number), width: width)
+                    stop(.level(number, store.book.difficulty), width: width)
                 }
             }
         }
     }
 
     private func strip(_ strip: ClosedRange<Double>, width: CGFloat) -> some View {
-        let art = ExpeditionMapArt(openLevel: store.book.openLevel, stars: stars)
+        let art = ExpeditionMapArt(openLevel: store.book.openLevel, stars: stars, difficulty: store.book.difficulty)
         return Canvas { context, size in art.draw(in: context, width: Double(size.width), strip: strip) }
             .frame(width: width, height: CGFloat(strip.upperBound - strip.lowerBound))
             .accessibilityHidden(true)
     }
 
     private var header: some View {
+        VStack(spacing: DesignTokens.spaceXS) {
+            DifficultyPicker(store: store).pickerStyle(.segmented)
+            Text(store.book.difficulty.summary).font(.caption).foregroundStyle(.secondary)
+            progress
+        }
+        .padding(.horizontal, DesignTokens.spaceMD)
+        .padding(.vertical, DesignTokens.spaceXS)
+        .background(.bar)
+    }
+
+    private var progress: some View {
         HStack {
-            Label("\(store.book.stars) of \(ExpeditionLevel.all.count * ExpeditionGame.Star.allCases.count) stars", systemImage: "star.fill")
+            Label("\(store.book.stars(on: store.book.difficulty)) of \(ExpeditionLevel.all.count * ExpeditionGame.Star.allCases.count) stars", systemImage: "star.fill")
             Spacer()
             Text("Level \(store.book.openLevel) of \(ExpeditionLevel.all.count)")
         }
         .font(.subheadline.weight(.semibold))
-        .padding(.horizontal, DesignTokens.spaceMD)
-        .padding(.vertical, DesignTokens.spaceXS)
-        .background(.bar)
     }
 
     /// The place to tap over a level drawn on the map.
@@ -92,7 +100,7 @@ struct ExpeditionMapView: View {
         let leading = width * CGFloat(ExpeditionMapArt.across(level.number)) - Self.stopSize / 2
         return HStack(spacing: 0) {
             NavigationLink {
-                ExpeditionLevelView(level: level, store: store)
+                ExpeditionLevelView(number: level.number, store: store)
             } label: {
                 Color.clear
                     .frame(width: Self.stopSize, height: Self.stopSize)
@@ -109,9 +117,20 @@ struct ExpeditionMapView: View {
     }
 }
 
+/// Sets the length of every level. Stars and best averages are kept for each one.
+private struct DifficultyPicker: View {
+    @ObservedObject var store: GameStore
+
+    var body: some View {
+        Picker("Difficulty", selection: Binding(get: { store.book.difficulty }, set: { difficulty in store.update { $0.difficulty = difficulty } })) {
+            ForEach(ExpeditionDifficulty.allCases) { Text($0.title).tag($0) }
+        }
+    }
+}
+
 /// One level: its landscape, its course, what's on the way, and its stars.
 private struct ExpeditionLevelView: View {
-    let level: ExpeditionLevel
+    let number: Int
     @ObservedObject var store: GameStore
     @EnvironmentObject private var training: TrainingStore
     @EnvironmentObject private var household: HouseholdStore
@@ -120,12 +139,13 @@ private struct ExpeditionLevelView: View {
     /// The level a little way in, for the picture at the top.
     @State private var still: ExpeditionGame?
 
+    private var level: ExpeditionLevel { .level(number, store.book.difficulty) }
     private var machine: RogueEchoMachine { level.machine }
     private var monitor: RogueEchoPairing { .forGames(on: machine, profile: training.profile, memberID: household.active.id) }
-    private var record: ExpeditionRecord? { store.book.record(level: level.number) }
+    private var record: ExpeditionRecord? { store.book.record(level: number, on: store.book.difficulty) }
 
     private var configuration: GameConfiguration {
-        GameConfiguration(kind: .expedition, steadyWatts: store.book.steadyWatts(for: machine), seed: UInt64(level.number), level: level.number)
+        GameConfiguration(kind: .expedition, steadyWatts: store.book.steadyWatts(for: machine), seed: UInt64(number), level: number, difficulty: store.book.difficulty)
     }
 
     var body: some View {
@@ -143,6 +163,7 @@ private struct ExpeditionLevelView: View {
                 Text(level.summary)
                 CourseMap(level: level).frame(height: 64)
                 LabeledContent("Machine", value: machine.shortName)
+                DifficultyPicker(store: store)
                 LabeledContent("Distance", value: level.distance)
                 if let record { LabeledContent("Best average", value: GameKind.expedition.describe(record.bestWatts)) }
             }

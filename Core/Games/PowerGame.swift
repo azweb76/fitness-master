@@ -32,6 +32,8 @@ struct GameConfiguration: Codable, Hashable, Sendable {
     var seed: UInt64
     /// The expedition's level, from 1. Other games have no levels.
     var level: Int?
+    /// How long the expedition's levels are. Nil is easy, and other games don't use it.
+    var difficulty: ExpeditionDifficulty?
 
     var machine: RogueEchoMachine { kind.machine ?? ExpeditionLevel.level(level).machine }
 

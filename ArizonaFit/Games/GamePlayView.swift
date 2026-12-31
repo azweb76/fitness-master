@@ -200,7 +200,7 @@ private struct GameStartPanel: View {
             Spacer()
             GamePanel {
                 Text(runner.configuration.title).font(.title.weight(.bold))
-                if let trip = runner.frame.game as? ExpeditionGame { Text(trip.level.requirement).font(.headline) }
+                if let trip = runner.frame.game as? ExpeditionGame { Text(verbatim: "\(trip.level.requirement) · \(trip.level.difficulty.title)").font(.headline) }
                 if runner.isReceiving {
                     Text(runner.configuration.machine.startPrompt).font(.title2)
                 } else {

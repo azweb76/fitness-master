@@ -5,8 +5,8 @@ import XCTest
 final class ExpeditionGameTests: XCTestCase {
     private let numbers = ExpeditionLevel.all.map(\.number)
 
-    private func trip(_ level: Int, steadyWatts: Int = 150) -> ExpeditionGame {
-        ExpeditionGame(configuration: GameConfiguration(kind: .expedition, steadyWatts: steadyWatts, seed: 1, level: level))
+    private func trip(_ level: Int, steadyWatts: Int = 150, on difficulty: ExpeditionDifficulty? = nil) -> ExpeditionGame {
+        ExpeditionGame(configuration: GameConfiguration(kind: .expedition, steadyWatts: steadyWatts, seed: 1, level: level, difficulty: difficulty))
     }
 
     /// The first level on a machine from `level` on.
@@ -23,7 +23,7 @@ final class ExpeditionGameTests: XCTestCase {
     }
 
     /// Plays to the end with a person who picks watts from what the screen shows. Their legs and the monitor both take time.
-    private func play(_ game: ExpeditionGame, limit: TimeInterval = 3_600, watts: (ExpeditionGame) -> Double) -> (game: ExpeditionGame, events: [GameEvent]) {
+    private func play(_ game: ExpeditionGame, limit: TimeInterval = 14_400, watts: (ExpeditionGame) -> Double) -> (game: ExpeditionGame, events: [GameEvent]) {
         var game = game, filter = PowerFilter(), legs = 0.0, shown = 0.0, frame = 0, history: [Double] = [], events: [GameEvent] = []
         while !game.isOver, game.elapsed < limit {
             legs += min(max((watts(game) - legs) * 1.5, -90), 90) / 30
@@ -158,6 +158,53 @@ final class ExpeditionGameTests: XCTestCase {
         }
     }
 
+    // MARK: Difficulty
+
+    func testHarderTripsAreTwoThreeAndFourTimesAsLong() {
+        XCTAssertEqual(ExpeditionDifficulty.allCases.map(\.laps), [1, 2, 3, 4])
+        for level in ExpeditionLevel.all {
+            let easy = level.course
+            for difficulty in ExpeditionDifficulty.allCases {
+                let long = level.on(difficulty), course = long.course, name = "level \(level.number), \(difficulty)"
+                XCTAssertEqual(long.metres, level.metres * difficulty.laps, name)
+                XCTAssertEqual(course.length, Double(long.metres))
+                XCTAssertEqual(long.stops.count, level.stops.count * difficulty.laps)
+                XCTAssertEqual(course.grades.max() ?? 0, easy.grades.max() ?? 1, accuracy: 0.02, "no steeper: \(name)")
+                XCTAssertEqual(course.grade(at: course.length), 0, accuracy: 0.01)
+                XCTAssertEqual(Set(long.stops.map { "\($0.kind) \($0.effort)" }), Set(level.stops.map { "\($0.kind) \($0.effort)" }), "asks for the same watts: \(name)")
+                XCTAssertEqual(long.on(.easy).stops, level.stops, "and back again")
+            }
+            XCTAssertEqual(level.on(.easy), level)
+            XCTAssertNotEqual(level.on(.hard), level)
+        }
+        XCTAssertEqual(trip(1).course, trip(1, on: .easy).course)
+    }
+
+    func testLongTripsKeepTheirPace() {
+        for level in numbers {
+            for difficulty in ExpeditionDifficulty.allCases {
+                let game = trip(level, on: difficulty), name = "level \(level), \(difficulty)"
+                XCTAssertEqual(game.course.length, Double((400 + 100 * level) * difficulty.laps))
+                for (first, second) in zip(game.challenges, game.challenges.dropFirst()) {
+                    XCTAssertGreaterThan(second.start, first.end + game.feel.cruise * 10, name)
+                    // A long level is never a long wait for something to happen.
+                    XCTAssertLessThan(second.start - first.end, game.course.length / Double(difficulty.laps), name)
+                }
+                XCTAssertLessThan(game.challenges.last?.end ?? .infinity, game.course.length - 10, name)
+            }
+        }
+    }
+
+    func testEveryStarCanBeWonOnEveryDifficulty() {
+        for level in numbers {
+            // The longest trips take a while to play, so each level checks one of the longer ones.
+            let difficulty = [ExpeditionDifficulty.legendary, .medium, .hard][(level - 1) % 3]
+            let game = play(trip(level, on: difficulty)) { $0.targetWatts * ($0.challenge?.kind == .lanterns ? 1 : 1.04) }.game
+            XCTAssertEqual(game.stars, [.finish, .relics, .power], "level \(level), \(difficulty): \(game.averageWatts) W, \(game.relics) relics")
+            XCTAssertEqual(game.distance, Double(ExpeditionLevel.level(level, difficulty).metres))
+        }
+    }
+
     // MARK: How each machine feels
 
     func testSkisGlideLongerThanABikeRolls() {
@@ -261,14 +308,14 @@ final class ExpeditionGameTests: XCTestCase {
         let first = play(trip(1)) { _ in 90 }.game
         XCTAssertTrue(book.record(first, at: date))
         XCTAssertEqual(book.openLevel, 2)
-        XCTAssertEqual(book.stars, 1)
+        XCTAssertEqual(book.stars(on: .easy), 1)
 
         // A stronger trip keeps its average, and stars add up.
         let better = play(trip(1)) { $0.targetWatts }.game
         XCTAssertTrue(book.record(better, at: date))
         XCTAssertFalse(book.record(first, at: date), "an easier trip isn't a best")
-        XCTAssertEqual(book.record(level: 1)?.bestWatts, better.result)
-        XCTAssertEqual(book.stars, 3)
+        XCTAssertEqual(book.record(level: 1, on: .easy)?.bestWatts, better.result)
+        XCTAssertEqual(book.stars(on: .easy), 3)
         XCTAssertEqual(book.best(for: better.configuration), better.result)
 
         XCTAssertTrue(book.record(play(trip(2)) { $0.targetWatts }.game, at: date))
@@ -298,6 +345,38 @@ final class ExpeditionGameTests: XCTestCase {
         XCTAssertTrue(book.record(play(trip(1)) { $0.targetWatts }.game, at: Date(timeIntervalSince1970: 0)))
         XCTAssertEqual(book.openLevel, 2)
         XCTAssertEqual(book.courses.count, 1)
+    }
+
+    /// The file from before there were difficulties: its levels are easy ones, and nothing is lost.
+    func testProgressFromBeforeDifficultiesIsKeptOnEasy() throws {
+        let old = """
+        {"bests":{},"courses":[],"steadyWatts":{"bike":180},"minutes":5,
+         "trips":{"1":{"bestWatts":171,"stars":[0,2]},"2":{"bestWatts":122,"stars":[0]}}}
+        """
+        var book = try JSONDecoder().decode(GameBook.self, from: Data(old.utf8))
+        XCTAssertEqual(book.difficulty, .easy)
+        XCTAssertEqual(book.record(level: 1, on: .easy), ExpeditionRecord(bestWatts: 171, stars: [.finish, .power]))
+        XCTAssertEqual(book.stars(on: .easy), 3)
+        XCTAssertEqual(book.openLevel, 3)
+
+        // Another difficulty has the same levels open, and its own stars.
+        book.difficulty = .hard
+        XCTAssertEqual(book.openLevel, 3)
+        XCTAssertEqual(book.stars(on: .hard), 0)
+        XCTAssertNil(book.record(level: 1, on: .hard))
+        let date = Date(timeIntervalSince1970: 0), hard = play(trip(1, on: .hard)) { _ in 100 }.game
+        XCTAssertTrue(book.record(hard, at: date), "the first hard trip is a best, though an easy one was stronger")
+        XCTAssertEqual(book.best(for: hard.configuration), hard.result)
+        XCTAssertEqual(book.stars(on: .hard), 1)
+        XCTAssertEqual(book.record(level: 1, on: .easy)?.bestWatts, 171)
+        XCTAssertEqual(book.stars(on: .easy), 3)
+
+        // Finishing the furthest level opens the next, whatever the difficulty.
+        XCTAssertTrue(book.record(play(trip(3, on: .medium)) { _ in 100 }.game, at: date))
+        XCTAssertEqual(book.openLevel, 4)
+        let copy = try JSONDecoder().decode(GameBook.self, from: JSONEncoder().encode(book))
+        XCTAssertEqual(copy, book)
+        XCTAssertEqual(copy.difficulty, .hard)
     }
 
     func testEveryGameKnowsItsMachine() {
