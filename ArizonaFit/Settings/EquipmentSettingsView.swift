@@ -69,6 +69,7 @@ private struct EquipmentLocationEditor: View {
     @Environment(\.dismiss) private var dismiss
     let id: String
     @State private var addingEquipment = false
+    @State private var addingRack = false
     @State private var confirmingDelete = false
     @State private var renaming = false
     @State private var name = ""
@@ -77,30 +78,32 @@ private struct EquipmentLocationEditor: View {
     var body: some View {
         if let location = training.profile.equipmentLocation(id) {
             let inventory = location.equipment.filter { $0 != .gym }
-                .sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
             List {
                 Section {
+                    Button("Add a rack system", systemImage: "square.stack.3d.up") { addingRack = true }
+                    Button("Add equipment", systemImage: "plus") { addingEquipment = true }
+                        .disabled(inventory.count == Equipment.inventoryOptions.count)
                     if inventory.isEmpty {
                         Text("No equipment added").foregroundStyle(.secondary)
-                    }
-                    ForEach(inventory, id: \.self) { item in
-                        Text(LocalizedStringKey(item.displayName))
-                    }
-                    .onDelete { offsets in
-                        let removed = offsets.map { inventory[$0] }
-                        training.updateProfile { profile in
-                            guard let current = profile.equipmentLocation(id) else { return }
-                            profile.setEquipment(current.equipment.subtracting(removed), at: id)
-                        }
                     }
                 } footer: {
                     if location.equipment.contains(.gym) {
                         Text("This location previously used Full gym access. Add the equipment available here individually.")
                     }
                 }
-                Section {
-                    Button("Add equipment", systemImage: "plus") { addingEquipment = true }
-                        .disabled(inventory.count == Equipment.inventoryOptions.count)
+                ForEach(EquipmentCategory.grouped(inventory), id: \.category) { group in
+                    Section(LocalizedStringKey(group.category.title)) {
+                        ForEach(group.items, id: \.self) { item in
+                            Text(LocalizedStringKey(item.displayName))
+                        }
+                        .onDelete { offsets in
+                            let removed = offsets.map { group.items[$0] }
+                            training.updateProfile { profile in
+                                guard let current = profile.equipmentLocation(id) else { return }
+                                profile.setEquipment(current.equipment.subtracting(removed), at: id)
+                            }
+                        }
+                    }
                 }
                 let machines = RogueEchoMachine.allCases.filter { location.equipment.contains($0.equipment) }
                 if !machines.isEmpty {
@@ -136,10 +139,13 @@ private struct EquipmentLocationEditor: View {
             }
             .sheet(isPresented: $addingEquipment) {
                 AddEquipmentView(existing: location.equipment) { selected in
-                    training.updateProfile { profile in
-                        guard let current = profile.equipmentLocation(id) else { return }
-                        profile.setEquipment(current.equipment.subtracting([.gym]).union(selected), at: id)
-                    }
+                    training.updateProfile { $0.addEquipment(selected, at: id) }
+                }
+                .trainingSaveAlert(training)
+            }
+            .sheet(isPresented: $addingRack) {
+                RackSystemPicker(locationName: location.displayName, owned: location.equipment) { added in
+                    training.updateProfile { $0.addEquipment(added, at: id) }
                 }
                 .trainingSaveAlert(training)
             }
@@ -174,25 +180,15 @@ private struct AddEquipmentView: View {
 
     var body: some View {
         let matches = Equipment.inventoryOptions.filter {
-            !existing.contains($0) && (search.isEmpty || $0.displayName.localizedCaseInsensitiveContains(search))
-        }.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+            !existing.contains($0) && (search.isEmpty || $0.displayName.localizedCaseInsensitiveContains(search)
+                || String(localized: String.LocalizationValue($0.displayName)).localizedCaseInsensitiveContains(search))
+        }
         NavigationStack {
             List {
-                ForEach(matches, id: \.self) { item in
-                    let isSelected = selected.contains(item)
-                    Button {
-                        if isSelected { selected.remove(item) }
-                        else { selected.insert(item) }
-                    } label: {
-                        HStack {
-                            Text(LocalizedStringKey(item.displayName))
-                            Spacer()
-                            if isSelected { Image(systemName: "checkmark").accessibilityHidden(true) }
-                        }
-                        .contentShape(Rectangle())
+                ForEach(EquipmentCategory.grouped(matches), id: \.category) { group in
+                    Section(LocalizedStringKey(group.category.title)) {
+                        ForEach(group.items, id: \.self) { row($0) }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
                 if matches.isEmpty, !search.isEmpty {
                     ContentUnavailableView.search(text: search)
@@ -211,5 +207,22 @@ private struct AddEquipmentView: View {
                 }
             }
         }
+    }
+
+    private func row(_ item: Equipment) -> some View {
+        let isSelected = selected.contains(item)
+        return Button {
+            if isSelected { selected.remove(item) }
+            else { selected.insert(item) }
+        } label: {
+            HStack {
+                Text(LocalizedStringKey(item.displayName))
+                Spacer()
+                if isSelected { Image(systemName: "checkmark").accessibilityHidden(true) }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

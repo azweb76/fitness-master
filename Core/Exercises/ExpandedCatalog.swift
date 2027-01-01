@@ -10,7 +10,7 @@ struct CatalogEntry: Sendable {
 }
 
 enum ExpandedCatalog {
-    static let entries: [CatalogEntry] = dumbbell + barbell + kettlebell + bands + gym + bar + bodyweight + cardio + echoCardio
+    static let entries: [CatalogEntry] = dumbbell + barbell + kettlebell + bands + gym + bar + bodyweight + cardio + echoCardio + rack
 
     private static let echoCardio: [CatalogEntry] = RogueEchoMachine.allCases.compactMap { machine in
         guard let entry = cardio.first(where: { $0.exercise.id == machine.genericExerciseID }) else { return nil }
@@ -37,7 +37,7 @@ enum ExpandedCatalog {
     }
 
     /// A strength movement. `works` defaults to the muscle list, strongest first.
-    private static func lift(
+    static func lift(
         _ id: String, _ name: String, symbol: String = "dumbbell.fill", pattern: MovementPattern,
         equipment: Set<Equipment>, metric: ExerciseMetric = .reps, weighted: Bool = true, rest: Int = 75,
         muscles: [Muscle: Double], works: String? = nil, cues: [String], mistakes: [String],

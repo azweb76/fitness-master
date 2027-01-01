@@ -30,11 +30,35 @@ enum Equipment: String, Codable, CaseIterable, Hashable, Sendable {
     case rogueEchoSki
     case elliptical
     case stairClimber
+    // Rack stations and attachments.
+    case smithMachine
+    case dipStation
+    case spotterArms
+    case landmine
+    case jammerArms
+    case hackSquat
+    case bandPegs
+    case suspensionStraps
+    case weightPlates
+    case latBar
+    case multiGripLatBar
+    case cableStraightBar
+    case cableCurlBar
+    case cableHandles
+    case tricepsRope
+    case closeGripHandle
+    case vBar
+    case ankleCuff
+    case assistStrap
+    case latKneeHolder
+    case lowRowFootplate
+    case cableSeat
 
     static let inventoryOptions = allCases.filter { $0 != .gym }
     static let strengthMachines: Set<Equipment> = [
         .legPress, .legExtensionMachine, .legCurlMachine, .chestPressMachine, .shoulderPressMachine,
         .hipAbductionMachine, .assistedPullUpMachine, .calfRaiseMachine, .preacherCurlStation,
+        .smithMachine, .hackSquat, .jammerArms,
     ]
     static let cardioMachines: Set<Equipment> = [
         .treadmill, .spinBike, .airBike, .rogueEchoBike, .rower, .rogueEchoRower,
@@ -71,11 +95,76 @@ enum Equipment: String, Codable, CaseIterable, Hashable, Sendable {
         case .rogueEchoSki: return "Rogue Echo SKI"
         case .elliptical: return "Elliptical"
         case .stairClimber: return "Stair climber"
+        case .smithMachine: return "Smith machine"
+        case .dipStation: return "Dip station"
+        case .spotterArms: return "Spotter arms"
+        case .landmine: return "Landmine"
+        case .jammerArms: return "Jammer arms"
+        case .hackSquat: return "Hack squat"
+        case .bandPegs: return "Band pegs"
+        case .suspensionStraps: return "Suspension straps"
+        case .weightPlates: return "Weight plates"
+        case .latBar: return "Lat pulldown bar"
+        case .multiGripLatBar: return "Multi-grip lat bar"
+        case .cableStraightBar: return "Straight cable bar"
+        case .cableCurlBar: return "EZ curl cable bar"
+        case .cableHandles: return "Single cable handles"
+        case .tricepsRope: return "Triceps rope"
+        case .closeGripHandle: return "Close-grip triangle handle"
+        case .vBar: return "V-bar"
+        case .ankleCuff: return "Ankle cuff"
+        case .assistStrap: return "Bodyweight assist strap"
+        case .latKneeHolder: return "Lat pulldown leg holder"
+        case .lowRowFootplate: return "Low row footplate"
+        case .cableSeat: return "Swivel cable seat"
         }
     }
 
     static func missing(_ required: Set<Equipment>, from owned: Set<Equipment>) -> Set<Equipment> {
         required.subtracting(owned)
+    }
+}
+
+/// How the equipment lists are divided up.
+enum EquipmentCategory: String, CaseIterable, Hashable, Sendable {
+    case rack, cableAttachments, freeWeights, machines, cardio
+
+    var title: String {
+        switch self {
+        case .rack: return "Rack and stations"
+        case .cableAttachments: return "Cable attachments"
+        case .freeWeights: return "Free weights and bands"
+        case .machines: return "Strength machines"
+        case .cardio: return "Cardio machines"
+        }
+    }
+
+    init(_ equipment: Equipment) {
+        switch equipment {
+        case .barbellRack, .pullUpBar, .cableMachine, .smithMachine, .dipStation, .spotterArms, .landmine,
+             .jammerArms, .bandPegs, .suspensionStraps, .bench:
+            self = .rack
+        case .latBar, .multiGripLatBar, .cableStraightBar, .cableCurlBar, .cableHandles, .tricepsRope, .closeGripHandle,
+             .vBar, .ankleCuff, .assistStrap, .latKneeHolder, .lowRowFootplate, .cableSeat:
+            self = .cableAttachments
+        case .dumbbells, .barbell, .kettlebell, .bands, .weightPlates:
+            self = .freeWeights
+        case .gym, .legPress, .legExtensionMachine, .legCurlMachine, .chestPressMachine, .shoulderPressMachine,
+             .hipAbductionMachine, .assistedPullUpMachine, .calfRaiseMachine, .preacherCurlStation, .hackSquat:
+            self = .machines
+        case .treadmill, .spinBike, .airBike, .rogueEchoBike, .rower, .rogueEchoRower, .skiTrainer, .rogueEchoSki,
+             .elliptical, .stairClimber:
+            self = .cardio
+        }
+    }
+
+    /// Non-empty categories in order, each sorted by name.
+    static func grouped(_ equipment: some Sequence<Equipment>) -> [(category: EquipmentCategory, items: [Equipment])] {
+        let byCategory = Dictionary(grouping: equipment, by: EquipmentCategory.init)
+        return allCases.compactMap { category in
+            guard let items = byCategory[category] else { return nil }
+            return (category, items.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending })
+        }
     }
 }
 

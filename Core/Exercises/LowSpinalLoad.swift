@@ -37,6 +37,20 @@ enum LowSpinalLoad {
         "db-bent-over-row": ["db-row", "seated-cable-row", "inverted-row"],
         "db-rear-delt-fly": ["db-row", "seated-cable-row"],
         "db-russian-twist": ["dead-bug"],
+        "smith-squat": ["leg-extension", "air-squat"],
+        "hack-squat": ["leg-extension", "air-squat"],
+        "banded-back-squat": ["leg-extension", "air-squat"],
+        "landmine-squat": ["air-squat"],
+        "smith-rdl": ["cable-kickback", "glute-bridge"],
+        "rack-pull": ["cable-kickback", "glute-bridge"],
+        "smith-split-squat": ["reverse-lunge"],
+        "smith-calf-raise": ["squat-calf-raise"],
+        "smith-shoulder-press": ["seated-cable-shoulder-press", "machine-shoulder-press", "db-floor-press", "incline-push-up"],
+        "jammer-press": ["cable-chest-press", "db-floor-press", "incline-push-up"],
+        "smith-row": ["seated-cable-row", "db-row", "inverted-row"],
+        "landmine-row": ["seated-cable-row", "db-row", "inverted-row"],
+        "jammer-row": ["seated-cable-row", "db-row", "inverted-row"],
+        "landmine-rotation": ["cable-pallof-press", "dead-bug"],
     ]
 
     static func isHigherLoad(_ exerciseID: String) -> Bool { alternatives[exerciseID] != nil }

@@ -1,6 +1,1146 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Dumbbells" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mancuernas"
+          }
+        }
+      }
+    },
+    "Barbell rack" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soporte para barra"
+          }
+        }
+      }
+    },
+    "Cable machine" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máquina de poleas"
+          }
+        }
+      }
+    },
+    "Leg press" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prensa de piernas"
+          }
+        }
+      }
+    },
+    "Leg extension machine" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máquina de extensión de piernas"
+          }
+        }
+      }
+    },
+    "Leg curl machine" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máquina de curl de piernas"
+          }
+        }
+      }
+    },
+    "Chest press machine" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máquina de press de pecho"
+          }
+        }
+      }
+    },
+    "Shoulder press machine" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máquina de press de hombros"
+          }
+        }
+      }
+    },
+    "Hip abduction machine" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máquina de abducción de cadera"
+          }
+        }
+      }
+    },
+    "Assisted pull-up machine" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máquina de dominadas asistidas"
+          }
+        }
+      }
+    },
+    "Calf raise machine" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máquina de gemelos"
+          }
+        }
+      }
+    },
+    "Preacher curl station" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Banco predicador"
+          }
+        }
+      }
+    },
+    "Treadmill" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cinta de correr"
+          }
+        }
+      }
+    },
+    "Spin bike" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bicicleta de spinning"
+          }
+        }
+      }
+    },
+    "Air bike" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bicicleta de aire"
+          }
+        }
+      }
+    },
+    "Rogue Echo Bike" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rogue Echo Bike"
+          }
+        }
+      }
+    },
+    "Rogue Echo Rower" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rogue Echo Rower"
+          }
+        }
+      }
+    },
+    "Ski trainer" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máquina de esquí"
+          }
+        }
+      }
+    },
+    "Rogue Echo SKI" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rogue Echo SKI"
+          }
+        }
+      }
+    },
+    "Elliptical" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elíptica"
+          }
+        }
+      }
+    },
+    "Stair climber" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escaladora"
+          }
+        }
+      }
+    },
+    "Smith machine" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máquina Smith"
+          }
+        }
+      }
+    },
+    "Dip station" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estación de fondos"
+          }
+        }
+      }
+    },
+    "Spotter arms" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brazos de seguridad"
+          }
+        }
+      }
+    },
+    "Landmine" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Landmine"
+          }
+        }
+      }
+    },
+    "Jammer arms" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brazos jammer"
+          }
+        }
+      }
+    },
+    "Hack squat" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sentadilla hack"
+          }
+        }
+      }
+    },
+    "Band pegs" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clavijas para bandas"
+          }
+        }
+      }
+    },
+    "Suspension straps" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correas de suspensión"
+          }
+        }
+      }
+    },
+    "Weight plates" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discos"
+          }
+        }
+      }
+    },
+    "Lat pulldown bar" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra de jalón al pecho"
+          }
+        }
+      }
+    },
+    "Multi-grip lat bar" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra de jalón multiagarre"
+          }
+        }
+      }
+    },
+    "Straight cable bar" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra recta para polea"
+          }
+        }
+      }
+    },
+    "EZ curl cable bar" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra EZ para polea"
+          }
+        }
+      }
+    },
+    "Single cable handles" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agarres individuales para polea"
+          }
+        }
+      }
+    },
+    "Triceps rope" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuerda para tríceps"
+          }
+        }
+      }
+    },
+    "Close-grip triangle handle" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agarre triangular cerrado"
+          }
+        }
+      }
+    },
+    "V-bar" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra en V"
+          }
+        }
+      }
+    },
+    "Ankle cuff" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tobillera"
+          }
+        }
+      }
+    },
+    "Bodyweight assist strap" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correa de asistencia"
+          }
+        }
+      }
+    },
+    "Lat pulldown leg holder" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sujeción de piernas para jalón"
+          }
+        }
+      }
+    },
+    "Low row footplate" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reposapiés para remo bajo"
+          }
+        }
+      }
+    },
+    "Swivel cable seat" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asiento giratorio para poleas"
+          }
+        }
+      }
+    },
+    "Rack and stations" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rack y estaciones"
+          }
+        }
+      }
+    },
+    "Cable attachments" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accesorios de polea"
+          }
+        }
+      }
+    },
+    "Free weights and bands" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pesas libres y bandas"
+          }
+        }
+      }
+    },
+    "Strength machines" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máquinas de fuerza"
+          }
+        }
+      }
+    },
+    "Cardio machines" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máquinas de cardio"
+          }
+        }
+      }
+    },
+    "Built in" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integrado"
+          }
+        }
+      }
+    },
+    "Comes with it" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viene incluido"
+          }
+        }
+      }
+    },
+    "Sold separately" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se vende por separado"
+          }
+        }
+      }
+    },
+    "Rack with J-cups" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rack con soportes en J"
+          }
+        }
+      }
+    },
+    "Rack with J-hooks" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rack con ganchos en J"
+          }
+        }
+      }
+    },
+    "Cable machine with two weight stacks" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máquina de poleas con dos torres de pesas"
+          }
+        }
+      }
+    },
+    "Plate-loaded cable machine" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máquina de poleas con carga de discos"
+          }
+        }
+      }
+    },
+    "Dip handle bars" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barras para fondos"
+          }
+        }
+      }
+    },
+    "Dip handles" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agarres para fondos"
+          }
+        }
+      }
+    },
+    "Multi-grip dip handles" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agarres multiagarre para fondos"
+          }
+        }
+      }
+    },
+    "Magnetic landmine" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Landmine magnético"
+          }
+        }
+      }
+    },
+    "Landmine and handle" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Landmine y agarre"
+          }
+        }
+      }
+    },
+    "Magnetic band pegs" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clavijas magnéticas para bandas"
+          }
+        }
+      }
+    },
+    "Short bar" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra corta"
+          }
+        }
+      }
+    },
+    "Straight bar" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra recta"
+          }
+        }
+      }
+    },
+    "Straight bars" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barras rectas"
+          }
+        }
+      }
+    },
+    "EZ curl bar" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra EZ"
+          }
+        }
+      }
+    },
+    "Curl bar" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra de curl"
+          }
+        }
+      }
+    },
+    "Single handles" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agarres individuales"
+          }
+        }
+      }
+    },
+    "Stirrup handles" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agarres de estribo"
+          }
+        }
+      }
+    },
+    "Pulldown rope" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuerda para polea"
+          }
+        }
+      }
+    },
+    "Close-grip handle" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agarre cerrado"
+          }
+        }
+      }
+    },
+    "Close-grip triangle and landmine handle" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agarre triangular cerrado y para landmine"
+          }
+        }
+      }
+    },
+    "Ankle strap" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correa de tobillo"
+          }
+        }
+      }
+    },
+    "Leg holder and low row footplate" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sujeción de piernas y reposapiés para remo bajo"
+          }
+        }
+      }
+    },
+    "Sliding Bench" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sliding Bench"
+          }
+        }
+      }
+    },
+    "Base Bench" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Base Bench"
+          }
+        }
+      }
+    },
+    "Swivel Seat" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swivel Seat"
+          }
+        }
+      }
+    },
+    "Pull-up handles" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agarres para dominadas"
+          }
+        }
+      }
+    },
+    "Leg press plate" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Placa para prensa de piernas"
+          }
+        }
+      }
+    },
+    "Calf block" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bloque para gemelos"
+          }
+        }
+      }
+    },
+    "Lat pulldown knee holder" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sujeción de rodillas para jalón"
+          }
+        }
+      }
+    },
+    "Lat Row Station" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lat Row Station"
+          }
+        }
+      }
+    },
+    "Leg extension and curl attachment" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accesorio de extensión y curl de piernas"
+          }
+        }
+      }
+    },
+    "Vertical leg press" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prensa de piernas vertical"
+          }
+        }
+      }
+    },
+    "Leg developer" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accesorio de piernas"
+          }
+        }
+      }
+    },
+    "Lat pulldown seat" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asiento para jalón"
+          }
+        }
+      }
+    },
+    "Leg press attachment" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accesorio de prensa de piernas"
+          }
+        }
+      }
+    },
+    "J-cups" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soportes en J"
+          }
+        }
+      }
+    },
+    "J-hooks" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganchos en J"
+          }
+        }
+      }
+    },
+    "Dual cable connector" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conector de doble polea"
+          }
+        }
+      }
+    },
+    "Weight plate holders" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portadiscos"
+          }
+        }
+      }
+    },
+    "Pegboard pins" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganchos para panel perforado"
+          }
+        }
+      }
+    },
+    "Magnetic Olympic collars" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cierres olímpicos magnéticos"
+          }
+        }
+      }
+    },
+    "Olympic lock collars" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cierres olímpicos"
+          }
+        }
+      }
+    },
+    "Spring collars" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cierres de resorte"
+          }
+        }
+      }
+    },
+    "Extension chains" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cadenas de extensión"
+          }
+        }
+      }
+    },
+    "Carabiners" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mosquetones"
+          }
+        }
+      }
+    },
+    "Barbell holder" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portabarras"
+          }
+        }
+      }
+    },
+    "Floor brackets" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anclajes para el suelo"
+          }
+        }
+      }
+    },
+    "Storage shelf" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estante"
+          }
+        }
+      }
+    },
+    "Monolifts" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monolifts"
+          }
+        }
+      }
+    },
+    "Hammer grip bar" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra de agarre martillo"
+          }
+        }
+      }
+    },
+    "Swing arm" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brazo oscilante"
+          }
+        }
+      }
+    },
+    "Sport handle" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agarre deportivo"
+          }
+        }
+      }
+    },
+    "Abdominal crunch handles" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agarres para abdominales"
+          }
+        }
+      }
+    },
+    "Add a rack system" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir un sistema de rack"
+          }
+        }
+      }
+    },
+    "Rack systems" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistemas de rack"
+          }
+        }
+      }
+    },
+    "Pick your rack to add everything that comes with it. Don’t see it? Pick a similar one and untick what you don’t have." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige tu rack para añadir todo lo que trae. ¿No aparece? Elige uno parecido y desmarca lo que no tengas."
+          }
+        }
+      }
+    },
+    "Equipment to add" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Equipo por añadir"
+          }
+        }
+      }
+    },
+    "New exercises" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ejercicios nuevos"
+          }
+        }
+      }
+    },
+    "Adds to %@. Equipment already on your list stays." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se añade a %@. El equipo que ya está en tu lista se queda."
+          }
+        }
+      }
+    },
+    "Tick what you have." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marca lo que tengas."
+          }
+        }
+      }
+    },
+    "Storage and hardware" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Almacenaje y piezas"
+          }
+        }
+      }
+    },
+    "These come with the rack too, but no exercise needs them, so there’s nothing to add." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También vienen con el rack, pero ningún ejercicio los necesita, así que no hay nada que añadir."
+          }
+        }
+      }
+    },
+    "Already on your list" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya está en tu lista"
+          }
+        }
+      }
+    },
     "Auto gear" : {
       "localizations" : {
         "es" : {

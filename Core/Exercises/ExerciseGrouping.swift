@@ -3,6 +3,7 @@ import Foundation
 /// How the exercise list is grouped: by what you need, or by type.
 enum EquipmentGroup: String, CaseIterable, Hashable, Sendable {
     case bodyweight, dumbbells, barbell, kettlebell, bands, cableMachine, cardioMachines, strengthMachines, pullUpBar
+    case dipStation, suspensionStraps, weightPlates
 
     var title: String {
         switch self {
@@ -15,6 +16,9 @@ enum EquipmentGroup: String, CaseIterable, Hashable, Sendable {
         case .cardioMachines: return "Cardio machines"
         case .strengthMachines: return "Strength machines"
         case .pullUpBar: return "Pull-up bar"
+        case .dipStation: return "Dip station"
+        case .suspensionStraps: return "Suspension straps"
+        case .weightPlates: return "Weight plates"
         }
     }
 
@@ -27,7 +31,7 @@ enum EquipmentGroup: String, CaseIterable, Hashable, Sendable {
         case .bands: return "figure.flexibility"
         case .cableMachine: return "figure.strengthtraining.functional"
         case .cardioMachines: return "figure.indoor.cycle"
-        case .strengthMachines, .pullUpBar: return "figure.strengthtraining.traditional"
+        case .strengthMachines, .pullUpBar, .dipStation, .suspensionStraps, .weightPlates: return "figure.strengthtraining.traditional"
         }
     }
 
@@ -38,6 +42,8 @@ enum EquipmentGroup: String, CaseIterable, Hashable, Sendable {
             self = .strengthMachines
         } else if gear.contains(.pullUpBar) {
             self = .pullUpBar
+        } else if gear.contains(.dipStation) {
+            self = .dipStation
         } else if gear.contains(.cableMachine) {
             self = .cableMachine
         } else if !gear.isDisjoint(with: Equipment.cardioMachines) {
@@ -50,6 +56,10 @@ enum EquipmentGroup: String, CaseIterable, Hashable, Sendable {
             self = .bands
         } else if gear.contains(.dumbbells) {
             self = .dumbbells
+        } else if gear.contains(.suspensionStraps) {
+            self = .suspensionStraps
+        } else if gear.contains(.weightPlates) {
+            self = .weightPlates
         } else {
             self = .bodyweight
         }

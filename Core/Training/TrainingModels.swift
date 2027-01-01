@@ -68,6 +68,12 @@ struct TrainingProfile: Codable, Hashable, Sendable {
         equipmentLocations[index].equipment = equipment
     }
 
+    /// Adds to a location's list and keeps everything already on it. Retired full gym access gives way to the real list.
+    mutating func addEquipment(_ added: Set<Equipment>, at id: String) {
+        guard let current = equipmentLocation(id) else { return }
+        setEquipment(current.equipment.subtracting([.gym]).union(added), at: id)
+    }
+
     @discardableResult
     mutating func addEquipmentLocation(named name: String) -> String? {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)

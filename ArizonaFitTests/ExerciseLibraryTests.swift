@@ -158,7 +158,8 @@ final class ExerciseGroupingTests: XCTestCase {
         let library = ExerciseLibrary.bundled
         let groups = library.groupedByEquipment()
         XCTAssertEqual(groups.map(\.group), [.bodyweight, .dumbbells, .barbell, .kettlebell, .bands,
-                                             .cableMachine, .cardioMachines, .strengthMachines, .pullUpBar])
+                                             .cableMachine, .cardioMachines, .strengthMachines, .pullUpBar,
+                                             .dipStation, .suspensionStraps, .weightPlates])
         XCTAssertEqual(groups.flatMap(\.exercises).count, library.exercises.count)
         XCTAssertTrue(groups[0].exercises.contains { $0.id == "push-up" })
         XCTAssertTrue(groups[1].exercises.contains { $0.id == "goblet-squat" })
@@ -174,7 +175,8 @@ final class ExerciseGroupingTests: XCTestCase {
 
     func testCableMachineUnlocksCableExercisesWithoutOtherGymMachines() {
         let library = ExerciseLibrary.bundled
-        let cableIDs = Set(library.groupedByEquipment().first { $0.group == .cableMachine }?.exercises.map(\.id) ?? [])
+        let cableIDs = Set(library.groupedByEquipment().first { $0.group == .cableMachine }?.exercises
+            .filter { $0.equipment == [.cableMachine] }.map(\.id) ?? [])
         XCTAssertEqual(cableIDs, ["lat-pulldown", "seated-cable-row", "cable-triceps-pushdown", "cable-curl",
                                   "cable-fly", "cable-face-pull", "cable-woodchop"])
         let home = Set(library.available(with: [.cableMachine]).map(\.id))
