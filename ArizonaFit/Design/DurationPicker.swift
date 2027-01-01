@@ -60,10 +60,18 @@ struct DurationPicker: View {
     }
 
     private var titleAndValue: some View {
-        HStack {
-            Text(title)
-            Spacer(minLength: DesignTokens.spaceXS)
-            valueText.font(.body.weight(.semibold)).monospacedDigit()
+        // The value goes under a title too long to share its line, so neither breaks mid-word.
+        ViewThatFits(in: .horizontal) {
+            HStack {
+                Text(title)
+                Spacer(minLength: DesignTokens.spaceXS)
+                valueText.font(.body.weight(.semibold)).monospacedDigit()
+            }
+            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                Text(title)
+                valueText.font(.body.weight(.semibold)).monospacedDigit()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(title))
