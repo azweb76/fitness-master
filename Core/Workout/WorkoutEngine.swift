@@ -84,6 +84,8 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
     var startingWeights: [String: Double]?
     /// A repeated workout keeps each set's own weight instead of following the set before it.
     var keepsPlannedWeights: Bool?
+    /// First block of each exercise (or superset) in the order it's being done, once the person has picked one.
+    private(set) var chosenOrder: [Int]?
 
     init(plan: WorkoutPlan) {
         self.plan = plan
@@ -220,7 +222,7 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
                                scope: InputScope = .matchingSets, library: ExerciseLibrary = .bundled) -> Bool {
         guard !isFinished, plan.blocks.indices.contains(position.block),
               plan.blocks[position.block].sets.indices.contains(position.set) else { return false }
-        let done = Set(log.map(\.position)), order = plan.setOrder
+        let done = Set(log.map(\.position)), order = setOrder
         guard !done.contains(position), let index = order.firstIndex(of: position) else { return false }
         let exerciseID = plan.blocks[position.block].exerciseID
         let later = order[(index + 1)...].filter { !done.contains($0) && plan.blocks[$0.block].exerciseID == exerciseID }
@@ -365,7 +367,9 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
         guard isInUnlimitedRounds, let range = currentBlockRange else { return }
         if isPaused { resume(at: now) }
         repsDone = nil
-        if let next = plan.setOrder.first(where: { $0.block >= range.upperBound }) {
+        let order = setOrder, done = Set(log.map(\.position))
+        let last = order.lastIndex { range.contains($0.block) } ?? order.endIndex - 1
+        if let next = order[(last + 1)...].first(where: { !done.contains($0) }) {
             phase = .working(next, since: now)
         } else {
             finish(at: now, early: false)
@@ -393,6 +397,54 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
             if let changed = changedInputs?[WorkoutPosition(block: index, set: count - 1)] {
                 changedInputs?[WorkoutPosition(block: index, set: count)] = changed
             }
+        }
+    }
+
+    /// The plan's sets, in the order the person is doing the exercises.
+    private var setOrder: [WorkoutPosition] {
+        guard let chosenOrder else { return plan.setOrder }
+        let groups = Dictionary(grouping: plan.setOrder) { plan.blockRange(containing: $0.block).lowerBound }
+        return chosenOrder.flatMap { groups[$0] ?? [] }
+    }
+
+    /// Exercises (or supersets, as one range) that can be done instead of the current one, in order.
+    /// Empty for timed intervals and open-ended rounds, where the order is the workout.
+    var exerciseChoices: [Range<Int>] {
+        guard plan.interval == nil, !isInUnlimitedRounds, let current = currentBlockRange else { return [] }
+        let done = Set(log.map(\.position))
+        var choices: [Range<Int>] = []
+        for position in setOrder where !done.contains(position) {
+            let range = plan.blockRange(containing: position.block)
+            if range != current, !choices.contains(range) { choices.append(range) }
+        }
+        return choices
+    }
+
+    /// Sets of an exercise that aren't logged yet.
+    func setsLeft(inBlock block: Int) -> Int {
+        plan.blocks[block].sets.count - Set(log.map(\.position)).count { $0.block == block }
+    }
+
+    /// Do another exercise now. What's left of the current one isn't skipped: it comes right after.
+    /// A rest keeps running; a set that was under way starts over when its turn comes.
+    mutating func chooseExercise(block: Int, at now: Date) {
+        guard !isPaused, let current = currentBlockRange,
+              let choice = exerciseChoices.first(where: { $0.contains(block) }) else { return }
+        var order = chosenOrder ?? plan.setOrder.reduce(into: [Int]()) { starts, position in
+            let start = plan.blockRange(containing: position.block).lowerBound
+            if !starts.contains(start) { starts.append(start) }
+        }
+        order.removeAll { $0 == choice.lowerBound }
+        guard let index = order.firstIndex(of: current.lowerBound) else { return }
+        order.insert(choice.lowerBound, at: index)
+        let done = Set(log.map(\.position))
+        guard let next = plan.setOrder.first(where: { choice.contains($0.block) && !done.contains($0) }) else { return }
+        chosenOrder = order
+        repsDone = nil
+        if case .resting(_, let until, let kind) = phase {
+            phase = .resting(next: next, until: until, kind: kind)
+        } else {
+            phase = .working(next, since: now)
         }
     }
 
@@ -524,14 +576,20 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
     /// The set's recovery, or for an EMOM set the rest of its window.
     private func recovery(after position: WorkoutPosition, since: Date, end: Date) -> Recovery {
         let planned = set(at: position)
-        guard let window = planned.windowSeconds else { return planned.recovery }
+        guard let window = planned.windowSeconds else {
+            // The plan's last set has no rest. When it's done early, more sets follow, so it gets its exercise's rest.
+            if chosenOrder != nil, planned.recovery == .none, position.set > 0, position == plan.setOrder.last {
+                return plan.blocks[position.block].sets[position.set - 1].recovery
+            }
+            return planned.recovery
+        }
         let left = TimeInterval(window) - end.timeIntervalSince(since)
         return .rest(max(0, Int(left.rounded())))
     }
 
     /// The next set in plan order (supersets alternate) that hasn't been logged yet.
     private func nextPosition(after position: WorkoutPosition) -> WorkoutPosition? {
-        let order = plan.setOrder
+        let order = setOrder
         guard let index = order.firstIndex(of: position) else { return nil }
         let done = Set(log.map(\.position))
         return order[(index + 1)...].first { !done.contains($0) && $0 != position }

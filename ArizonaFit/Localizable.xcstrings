@@ -18360,6 +18360,56 @@
           }
         }
       }
+    },
+    "Switch" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar"
+          }
+        }
+      }
+    },
+    "Choose another exercise" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir otro ejercicio"
+          }
+        }
+      }
+    },
+    "Sets left: %lld" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Series restantes: %lld"
+          }
+        }
+      }
+    },
+    "Works the same muscles" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trabaja los mismos músculos"
+          }
+        }
+      }
+    },
+    "Nothing is skipped. You’ll come back to the exercise you left when this one is done." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se omite nada. Volverás al ejercicio que dejaste cuando termines este."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

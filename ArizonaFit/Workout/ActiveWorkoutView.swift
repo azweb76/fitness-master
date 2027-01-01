@@ -35,6 +35,7 @@ struct ActiveWorkoutView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var infoExercise: Exercise?
+    @State private var choosingExercise = false
     /// Why the weight or reps were suggested ("+5 lb: you hit every set last time").
     @State private var suggestionReason: String?
     /// What to lift in each exercise, worked out once from past workouts.
@@ -437,6 +438,12 @@ struct ActiveWorkoutView: View {
         }
         .interactiveDismissDisabled()
         .sheet(item: $infoExercise) { ExerciseDetailSheet(exercise: $0, workoutStatus: formWorkoutStatus) }
+        .sheet(isPresented: $choosingExercise) {
+            ExerciseChoiceView(engine: engine, library: library) { block in
+                engine.chooseExercise(block: block, at: Date())
+                choosingExercise = false
+            }
+        }
         .sheet(isPresented: $showingBikeConnection) {
             FitnessMachineConnectionView(bike: bike, machine: currentEchoPairing?.machine ?? .bike,
                                          pairing: currentEchoPairing)
@@ -779,6 +786,10 @@ struct ActiveWorkoutView: View {
                 HStack {
                     Button("Skip set") { engine.skipSet(at: Date()) }
                     Spacer()
+                    if canChooseExercise {
+                        chooseExerciseButton
+                        Spacer()
+                    }
                     if canAddTime {
                         addTimeMenu
                         Spacer()
@@ -879,6 +890,13 @@ struct ActiveWorkoutView: View {
         .disabled(engine.isPaused)
     }
 
+    private var canChooseExercise: Bool { !isBenchmark && !engine.exerciseChoices.isEmpty }
+
+    private var chooseExerciseButton: some View {
+        Button("Switch", systemImage: "arrow.left.arrow.right") { choosingExercise = true }
+            .accessibilityLabel("Choose another exercise")
+    }
+
     @ViewBuilder
     private var addSetButton: some View {
         if !engine.isInUnlimitedRounds, engine.plan.interval?.format != .amrap {
@@ -946,8 +964,14 @@ struct ActiveWorkoutView: View {
             HStack {
                 Button("Skip set") { engine.skipSet(at: Date()) }
                 Spacer()
+                if canChooseExercise {
+                    chooseExerciseButton
+                    Spacer()
+                }
                 addSetButton
             }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
             .disabled(engine.isPaused)
         }
         .padding(.horizontal, DesignTokens.spaceMD)
@@ -1092,6 +1116,11 @@ struct ActiveWorkoutView: View {
                     }
                 }
                 .accessibilityAddTraits(.isHeader)
+                if canChooseExercise {
+                    Button("Choose another exercise", systemImage: "arrow.left.arrow.right") { choosingExercise = true }
+                        .font(.subheadline)
+                        .disabled(engine.isPaused)
+                }
                 Group {
                     if block.unlimitedRounds == true {
                         Text("Round \(next.set + 1)")
