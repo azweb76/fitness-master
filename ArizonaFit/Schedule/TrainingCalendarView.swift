@@ -212,6 +212,8 @@ struct TrainingWeekOverview: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let now: Date
+    /// The day tapped in the week strip. The list that shows this section opens it with `weekDayDestination`.
+    @Binding var openDay: TrainingDay?
 
     var body: some View {
         Section("This week") {
@@ -225,12 +227,18 @@ struct TrainingWeekOverview: View {
                         }
                     }
                 } else {
+                    // One list row holds all seven days. A list turns a row with navigation links into one big link,
+                    // so a tap anywhere opened the last day with a workout (Dec 31 opened Jan 2). Plain buttons
+                    // each keep their own tap, and the day they set is opened by the list.
                     HStack(spacing: DesignTokens.spaceXS) {
                         ForEach(days, id: \.self) { day in
-                            sessionLink(day, schedule: schedule) {
+                            if Self.opensSomething(on: day, in: training.data) {
+                                Button { openDay = day } label: { dayCell(day, schedule: schedule) }
+                                    .buttonStyle(.plain)
+                                    .accessibilityAddTraits(.isButton)
+                            } else {
                                 dayCell(day, schedule: schedule)
                             }
-                            .buttonStyle(.plain)
                         }
                     }
                 }
@@ -246,33 +254,27 @@ struct TrainingWeekOverview: View {
     @ViewBuilder
     private func sessionLink<Label: View>(_ day: TrainingDay, schedule: TrainingSchedule,
                                           @ViewBuilder label: () -> Label) -> some View {
-        let entries = schedule.entries.filter { $0.day == day }
-        if entries.count > 1 {
+        if Self.opensSomething(on: day, in: training.data) {
             NavigationLink {
-                List(entries) { entry in
-                    NavigationLink {
-                        CalendarSessionView(entryID: entry.id)
-                    } label: {
-                        VStack(alignment: .leading) {
-                            Text(entry.displayTitle(lowImpact: training.profile.lowImpact))
-                            if let plan = training.data.planTitle(for: entry.planID) {
-                                Text(plan).font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                }
-                .navigationTitle(day.date(in: calendar).formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
-            } label: { label() }
-        } else if let entry = entries.first,
-                  training.data.program?.weeks.contains(where: { week in
-                      week.sessions.contains { $0.id == entry.id }
-                  }) == true {
-            NavigationLink {
-                CalendarSessionView(entryID: entry.id)
+                WeekDayView(day: day)
             } label: { label() }
         } else {
             label()
         }
+    }
+
+    /// The workouts that tapping this day opens: all of them when it has several, its one workout when that
+    /// workout is in the current plan, or none. Always the tapped day's own, never another day's.
+    static func entriesOpened(on day: TrainingDay, in data: TrainingData) -> [TrainingSchedule.Entry] {
+        let entries = data.activeSchedule?.entries.filter { $0.day == day } ?? []
+        if entries.count > 1 { return entries }
+        guard let entry = entries.first,
+              data.program?.weeks.contains(where: { $0.sessions.contains { $0.id == entry.id } }) == true else { return [] }
+        return [entry]
+    }
+
+    static func opensSomething(on day: TrainingDay, in data: TrainingData) -> Bool {
+        !entriesOpened(on: day, in: data).isEmpty
     }
 
     private func dayCell(_ day: TrainingDay, schedule: TrainingSchedule) -> some View {
@@ -314,6 +316,41 @@ struct TrainingWeekOverview: View {
         }
         let status = schedule.status(onEmptyDay: day)
         return (statusTitle(status), status == .paused ? "pause.circle" : "minus")
+    }
+}
+
+/// What a tapped day in "This week" opens: its one workout, or the list of its workouts.
+struct WeekDayView: View {
+    @EnvironmentObject private var training: TrainingStore
+    @Environment(\.calendar) private var calendar
+    let day: TrainingDay
+
+    var body: some View {
+        let entries = TrainingWeekOverview.entriesOpened(on: day, in: training.data)
+        if entries.count == 1, let entry = entries.first {
+            CalendarSessionView(entryID: entry.id)
+        } else {
+            List(entries) { entry in
+                NavigationLink {
+                    CalendarSessionView(entryID: entry.id)
+                } label: {
+                    VStack(alignment: .leading) {
+                        Text(entry.displayTitle(lowImpact: training.profile.lowImpact))
+                        if let plan = training.data.planTitle(for: entry.planID) {
+                            Text(plan).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+            .navigationTitle(day.date(in: calendar).formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
+        }
+    }
+}
+
+extension View {
+    /// Opens the day tapped in a `TrainingWeekOverview`. Put it on the list, outside its rows.
+    func weekDayDestination(_ openDay: Binding<TrainingDay?>) -> some View {
+        navigationDestination(item: openDay) { day in WeekDayView(day: day) }
     }
 }
 
