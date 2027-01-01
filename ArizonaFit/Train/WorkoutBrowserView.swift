@@ -105,7 +105,7 @@ struct WorkoutBrowserView: View {
                 ContentUnavailableView.search(text: query)
             }
         }
-        .weekDayDestination($openWeekDay)
+        .weekDayDestination($openWeekDay, in: training.data)
         .navigationTitle(showsTrainingLinks ? "Train" : "Workouts")
         .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Workout or exercise")
         .toolbar {

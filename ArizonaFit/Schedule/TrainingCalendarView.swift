@@ -256,7 +256,7 @@ struct TrainingWeekOverview: View {
                                           @ViewBuilder label: () -> Label) -> some View {
         if Self.opensSomething(on: day, in: training.data) {
             NavigationLink {
-                WeekDayView(day: day)
+                WeekDayView(day: day, in: training.data)
             } label: { label() }
         } else {
             label()
@@ -323,14 +323,22 @@ struct TrainingWeekOverview: View {
 struct WeekDayView: View {
     @EnvironmentObject private var training: TrainingStore
     @Environment(\.calendar) private var calendar
+    /// The day's one workout when it was opened. Kept, so moving it to another day doesn't swap the screen
+    /// for whatever is on this day now.
+    @State private var onlyEntryID: UUID?
     let day: TrainingDay
 
+    init(day: TrainingDay, in data: TrainingData) {
+        self.day = day
+        let entries = TrainingWeekOverview.entriesOpened(on: day, in: data)
+        _onlyEntryID = State(initialValue: entries.count == 1 ? entries.first?.id : nil)
+    }
+
     var body: some View {
-        let entries = TrainingWeekOverview.entriesOpened(on: day, in: training.data)
-        if entries.count == 1, let entry = entries.first {
-            CalendarSessionView(entryID: entry.id)
+        if let onlyEntryID {
+            CalendarSessionView(entryID: onlyEntryID)
         } else {
-            List(entries) { entry in
+            List(TrainingWeekOverview.entriesOpened(on: day, in: training.data)) { entry in
                 NavigationLink {
                     CalendarSessionView(entryID: entry.id)
                 } label: {
@@ -349,8 +357,8 @@ struct WeekDayView: View {
 
 extension View {
     /// Opens the day tapped in a `TrainingWeekOverview`. Put it on the list, outside its rows.
-    func weekDayDestination(_ openDay: Binding<TrainingDay?>) -> some View {
-        navigationDestination(item: openDay) { day in WeekDayView(day: day) }
+    func weekDayDestination(_ openDay: Binding<TrainingDay?>, in data: TrainingData) -> some View {
+        navigationDestination(item: openDay) { day in WeekDayView(day: day, in: data) }
     }
 }
 
