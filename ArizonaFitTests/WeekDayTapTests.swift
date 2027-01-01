@@ -51,11 +51,44 @@ final class WeekDayTapTests: XCTestCase {
         XCTAssertEqual(TrainingWeekOverview.entriesOpened(on: days[4], in: data).map(\.workoutTitle), ["Intervals"])
     }
 
-    func testADayWhoseWorkoutIsntInThePlanOpensNothing() {
+    func testADayWhoseWorkoutIsNoLongerInThePlanStillOpensIt() {
         let fixture = week()
         var data = fixture.data
         let days = fixture.days
         data.program?.weeks[0].sessions.removeAll { $0.plan.title == "Intervals" }
-        XCTAssertTrue(TrainingWeekOverview.entriesOpened(on: days[4], in: data).isEmpty)
+        XCTAssertEqual(TrainingWeekOverview.entriesOpened(on: days[4], in: data).map(\.workoutTitle), ["Intervals"])
+    }
+
+    func testADayWhoseWorkoutWasMissedAndMovedOpensThatWorkout() throws {
+        let fixture = week()
+        var data = fixture.data
+        let days = fixture.days
+        let index = try XCTUnwrap(data.trainingSchedule?.entries.firstIndex { $0.workoutTitle == "Upper" })
+        data.trainingSchedule?.entries[index].day = days[2]
+        data.trainingSchedule?.entries[index].missedDays = [days[1]]
+        XCTAssertEqual(TrainingWeekOverview.entriesOpened(on: days[1], in: data).map(\.workoutTitle), ["Upper"])
+        XCTAssertEqual(TrainingWeekOverview.entriesOpened(on: days[2], in: data).map(\.workoutTitle), ["Upper"])
+        XCTAssertFalse(TrainingWeekOverview.opensSomething(on: days[0], in: data))
+    }
+
+    func testACalendarEntryFindsItsSavedWorkout() {
+        let push = CustomWorkout(name: "Push", items: [.init(exerciseID: "push-up", sets: 1, goal: .reps(8), restSeconds: 0)])
+        let assignment = CustomTrainingPlan.Assignment(kind: .strengthA, source: .customWorkout(push.id))
+        let session = ProgramSession(kind: .strengthA, plan: push.plan, customAssignmentID: assignment.id)
+        let day = week().days[1]
+        var data = TrainingData()
+        data.customWorkouts = [push]
+        data.customTrainingPlans = [CustomTrainingPlan(name: "Strength", weekdays: [2: [assignment]])]
+        data.program = Program(title: "Plans", weeks: [ProgramWeek(number: 1, isDeload: false, sessions: [session])])
+        // The session wins over the title saved on the entry, which can be out of date.
+        XCTAssertEqual(data.savedWorkout(for: .init(id: session.id, kind: .strengthA, day: day, workoutTitle: "Old name"))?.id, push.id)
+        // An older entry without its session is found by name.
+        let old = TrainingSchedule.Entry(id: UUID(), kind: .strengthA, day: day, workoutTitle: "Push")
+        XCTAssertEqual(data.savedWorkout(for: old)?.id, push.id)
+        // Two workouts with that name: neither is a safe guess.
+        var copy = push
+        copy.id = UUID()
+        data.customWorkouts.append(copy)
+        XCTAssertNil(data.savedWorkout(for: old))
     }
 }

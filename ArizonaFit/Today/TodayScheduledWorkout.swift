@@ -14,7 +14,7 @@ struct TodayScheduledWorkout: View {
         let prepared = prescription
         VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
             Text("Today’s workout").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-            heading(prescription: prepared)
+            tappableHeading(prescription: prepared)
             if let id = scheduledSession?.scheduled.id,
                let entry = training.data.activeSchedule?.entries.first(where: { $0.id == id }),
                let plan = training.data.planTitle(for: entry.planID) {
@@ -27,9 +27,25 @@ struct TodayScheduledWorkout: View {
             }
             if let scheduled, !isShowing(scheduled) {
                 let title = scheduled.displayTitle(lowImpact: training.profile.lowImpact)
-                Text("On your calendar today: \(title)")
+                let text = Text("On your calendar today: \(title)")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                if isOnCalendar(scheduled.id) {
+                    NavigationLink {
+                        CalendarSessionView(entryID: scheduled.id)
+                    } label: {
+                        HStack {
+                            text.multilineTextAlignment(.leading)
+                            Spacer()
+                            OpensIndicator()
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    text
+                }
             }
             if recommendation.reasons.contains(.outdoorHeat) {
                 Text(CoachCopy.reason(.outdoorHeat))
@@ -65,6 +81,41 @@ struct TodayScheduledWorkout: View {
         .navigationDestination(isPresented: $browsing) {
             WorkoutBrowserView()
         }
+    }
+
+    /// The workout's name opens it: its page on the calendar, or its preview when it isn't on the calendar.
+    @ViewBuilder
+    private func tappableHeading(prescription: EquipmentPrescription?) -> some View {
+        if let id = scheduledSession?.scheduled.id, isOnCalendar(id) {
+            NavigationLink { CalendarSessionView(entryID: id) } label: { headingRow(prescription: prescription) }
+                .buttonStyle(.plain)
+        } else if opensPreview {
+            Button { takeAction(action) } label: { headingRow(prescription: prescription) }
+                .buttonStyle(.plain)
+        } else {
+            heading(prescription: prescription)
+        }
+    }
+
+    private func headingRow(prescription: EquipmentPrescription?) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: DesignTokens.spaceSM) { heading(prescription: prescription) }
+                .multilineTextAlignment(.leading)
+            Spacer(minLength: DesignTokens.spaceXS)
+            OpensIndicator()
+        }
+        .contentShape(Rectangle())
+    }
+
+    private var opensPreview: Bool {
+        switch action {
+        case .session, .indoors, .shortened, .routine: true
+        default: false
+        }
+    }
+
+    private func isOnCalendar(_ id: UUID) -> Bool {
+        training.data.activeSchedule?.entries.contains { $0.id == id } == true
     }
 
     @ViewBuilder

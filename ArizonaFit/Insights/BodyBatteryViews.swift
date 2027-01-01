@@ -91,10 +91,20 @@ struct BodyBatteryView: View {
                 if !battery.drains.isEmpty {
                     Section("Used today") {
                         ForEach(battery.drains) { drain in
-                            LabeledContent {
+                            let row = LabeledContent {
                                 Text("−\(drain.amount)").monospacedDigit()
                             } label: {
                                 Label(drain.title, systemImage: symbol(drain.kind))
+                            }
+                            if let entry = workout(for: drain) {
+                                NavigationLink {
+                                    switch entry {
+                                    case .app(let workout): WorkoutLogDetailView(workout: workout, units: training.profile.units)
+                                    case .health(let workout): HealthWorkoutDetailView(workout: workout, units: training.profile.units)
+                                    }
+                                } label: { row }
+                            } else {
+                                row
                             }
                         }
                     }
@@ -120,6 +130,19 @@ struct BodyBatteryView: View {
             await health.refresh()
             await insights.load(force: true)
         }
+    }
+
+    /// The workout behind a line in "Used today". A drain starts when its workout does, or later on a workout
+    /// that was already going when the battery's day began.
+    private func workout(for drain: BodyBattery.Drain) -> HistoryEntry? {
+        guard drain.kind == .workout else { return nil }
+        if let own = training.data.workouts.first(where: {
+            $0.title == drain.title && $0.summary.startedAt <= drain.date && drain.date <= $0.summary.endedAt
+        }) { return .app(own) }
+        guard training.allowsOwnerServices else { return nil }
+        return health.externalWorkouts.first {
+            $0.activityName == drain.title && $0.startDate <= drain.date && drain.date <= $0.endDate
+        }.map(HistoryEntry.health)
     }
 
     private func symbol(_ kind: BodyBattery.Drain.Kind) -> String {

@@ -56,13 +56,18 @@ struct CardioFitnessView: View {
                 }
                 Section("Pace and heart rate") {
                     ForEach(points.suffix(10).reversed()) { point in
-                        LabeledContent {
+                        let row = LabeledContent {
                             Text("\(Int(point.averageHeartRate)) bpm")
                         } label: {
                             VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                                 Text(ProgressStats.pace(1000 / point.speed * 60, units: units))
                                 Text(point.date.formatted(date: .abbreviated, time: .omitted)).font(.caption).foregroundStyle(.secondary)
                             }
+                        }
+                        if let workout = health.externalWorkouts.first(where: { $0.startDate == point.date }) {
+                            NavigationLink { HealthWorkoutDetailView(workout: workout, units: units) } label: { row }
+                        } else {
+                            row
                         }
                     }
                 }

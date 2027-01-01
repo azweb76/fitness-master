@@ -138,29 +138,21 @@ private struct ScheduledWorkoutLink: View {
     let entry: TrainingSchedule.Entry
 
     var body: some View {
-        let title = entry.displayTitle(lowImpact: training.profile.lowImpact)
-        let plan = training.data.planTitle(for: entry.planID)
-        if training.log.programStatus(for: entry.id).isComplete {
-            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
-                Label(title, systemImage: "checkmark.circle")
-                Text(plan.map { String(localized: "\($0) · Complete") } ?? statusTitle(.complete))
-                    .font(.caption).foregroundStyle(.secondary)
+        let plan = training.data.customTrainingPlans.first { $0.id == entry.planID }
+        let complete = training.log.programStatus(for: entry.id).isComplete
+        let stopped = !complete && plan.map { !training.data.isPlanRunning($0) } == true
+        let caption = complete ? plan.map { String(localized: "\($0.name) · Complete") } ?? statusTitle(.complete) : plan?.name
+        NavigationLink {
+            CalendarSessionView(entryID: entry.id)
+        } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                TodayLinkRow(title: LocalizedStringKey(entry.displayTitle(lowImpact: training.profile.lowImpact)),
+                             symbol: complete ? "checkmark.circle" : stopped ? "stop.circle" : entry.kind.symbol)
+                if let caption { Text(caption).font(.caption).foregroundStyle(.secondary) }
             }
-        } else if let planID = entry.planID,
-                  let plan = training.data.customTrainingPlans.first(where: { $0.id == planID }),
-                  !training.data.isPlanRunning(plan) {
-            Label(title, systemImage: "stop.circle").foregroundStyle(.secondary)
-        } else {
-            NavigationLink {
-                CalendarSessionView(entryID: entry.id)
-            } label: {
-                VStack(alignment: .leading, spacing: 0) {
-                    TodayLinkRow(title: LocalizedStringKey(title), symbol: entry.kind.symbol)
-                    if let plan { Text(plan).font(.caption).foregroundStyle(.secondary) }
-                }
-            }
-            .buttonStyle(.plain)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
     }
 }
 
@@ -205,10 +197,7 @@ struct TodayLinkRow: View {
             Label(title, systemImage: symbol).font(.subheadline.weight(.medium))
             Spacer()
             if let value { Text(value).foregroundStyle(.secondary) }
-            Image(systemName: "chevron.right")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.tertiary)
-                .accessibilityHidden(true)
+            OpensIndicator()
         }
         .frame(minHeight: 44)
         .contentShape(Rectangle())

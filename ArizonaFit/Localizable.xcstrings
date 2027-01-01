@@ -1,6 +1,36 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "What you did" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que hiciste"
+          }
+        }
+      }
+    },
+    "This workout is no longer on your calendar." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este entrenamiento ya no está en tu calendario."
+          }
+        }
+      }
+    },
+    "The exercises for this workout are no longer saved." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los ejercicios de este entrenamiento ya no están guardados."
+          }
+        }
+      }
+    },
     "Edit exercise" : {
       "localizations" : {
         "es" : {

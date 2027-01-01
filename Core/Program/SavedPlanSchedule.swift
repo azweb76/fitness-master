@@ -37,6 +37,23 @@ extension TrainingData {
         customTrainingPlans.first { $0.id == id }?.name
     }
 
+    func programSession(id: UUID) -> ProgramSession? {
+        program?.weeks.lazy.flatMap(\.sessions).first { $0.id == id }
+    }
+
+    /// The saved workout a calendar entry came from. An older entry can outlive its session, and is then found
+    /// by its name, unless several saved workouts share it.
+    func savedWorkout(for entry: TrainingSchedule.Entry) -> CustomWorkout? {
+        if let session = programSession(id: entry.id) {
+            guard let id = session.customAssignmentID else { return nil }
+            return customTrainingPlans.lazy.flatMap { $0.weekdays.values.joined() }.first { $0.id == id }?
+                .savedWorkout(in: customWorkouts)
+        }
+        guard let title = entry.workoutTitle else { return nil }
+        let named = customWorkouts.filter { $0.plan.title == title }
+        return named.count == 1 ? named.first : nil
+    }
+
     /// Remove the former guided schedule and any plan that included a pre-built workout.
     /// Already logged workouts and historical calendar entries are retained.
     mutating func useSavedPlans(now: Date, calendar: Calendar, preserving startedID: UUID? = nil) {

@@ -107,20 +107,22 @@ struct TrainingCalendarView: View {
                     }
                     ForEach(entries) { entry in
                         let status = schedule.status(of: entry, today: today, log: training.log, calendar: calendar)
-                        if schedule.allows(today), activeIDs.contains(entry.id), !completed.contains(entry.id) {
-                            // A button, not a link: a day with two workouts is one row, and a list turns a row
-                            // with links into one big link that always opens the last.
-                            Button { openEntryID = entry.id } label: {
-                                sessionLabel(entry, status: status, opens: true)
-                            }
+                        // A button, not a link: a day with two workouts is one row, and a list turns a row
+                        // with links into one big link that always opens the last.
+                        Button { openEntryID = entry.id } label: { sessionLabel(entry, status: status) }
                             .buttonStyle(.plain)
-                        } else {
-                            sessionLabel(entry, status: status)
-                        }
                     }
                     ForEach(misses) { entry in
-                        Text("\(entry.displayTitle(lowImpact: training.profile.lowImpact)) · Missed, rescheduled")
-                            .foregroundStyle(.secondary)
+                        Button { openEntryID = entry.id } label: {
+                            HStack(spacing: DesignTokens.spaceXS) {
+                                Text("\(entry.displayTitle(lowImpact: training.profile.lowImpact)) · Missed, rescheduled")
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                                OpensIndicator()
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
                 .padding(.vertical, DesignTokens.spaceXXS)
@@ -130,7 +132,7 @@ struct TrainingCalendarView: View {
         }
     }
 
-    private func sessionLabel(_ entry: TrainingSchedule.Entry, status: TrainingSchedule.Status, opens: Bool = false) -> some View {
+    private func sessionLabel(_ entry: TrainingSchedule.Entry, status: TrainingSchedule.Status) -> some View {
         HStack(spacing: DesignTokens.spaceXS) {
             // The plan's name lines up under the workout's name, not under its icon.
             Label {
@@ -145,12 +147,7 @@ struct TrainingCalendarView: View {
             }
             Spacer()
             if status != .planned { Text(statusTitle(status)).foregroundStyle(.secondary) }
-            if opens {
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
-            }
+            OpensIndicator()
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
@@ -280,14 +277,12 @@ struct TrainingWeekOverview: View {
         }
     }
 
-    /// The workouts that tapping this day opens: all of them when it has several, its one workout when that
-    /// workout is in the current plan, or none. Always the tapped day's own, never another day's.
+    /// The workouts that tapping this day opens: every one on it, done or not, or else the ones missed on it and
+    /// moved to another day. Always the tapped day's own, never another day's.
     static func entriesOpened(on day: TrainingDay, in data: TrainingData) -> [TrainingSchedule.Entry] {
-        let entries = data.activeSchedule?.entries.filter { $0.day == day } ?? []
-        if entries.count > 1 { return entries }
-        guard let entry = entries.first,
-              data.program?.weeks.contains(where: { $0.sessions.contains { $0.id == entry.id } }) == true else { return [] }
-        return [entry]
+        let all = data.activeSchedule?.entries ?? []
+        let entries = all.filter { $0.day == day }
+        return entries.isEmpty ? all.filter { $0.missedDays.contains(day) } : entries
     }
 
     static func opensSomething(on day: TrainingDay, in data: TrainingData) -> Bool {
@@ -379,6 +374,18 @@ extension View {
     }
 }
 
+/// The chevron on a row that opens something without being a list's own link.
+struct OpensIndicator: View {
+    var body: some View {
+        Image(systemName: "chevron.right")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.tertiary)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A workout on the calendar, whatever its state: its exercises, what was logged for it, and starting or moving it
+/// while it can still be done.
 struct CalendarSessionView: View {
     @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var training: TrainingStore
@@ -389,43 +396,53 @@ struct CalendarSessionView: View {
     @State private var selectedImport: ExternalWorkout?
     @State private var confirmingImport = false
     @State private var editFailed = false
+    @State private var editing: CustomWorkoutEdit?
     let entryID: UUID
 
     var body: some View {
         List {
             if let schedule = training.data.activeSchedule,
-               schedule.allows(TrainingDay(Date(), calendar: calendar)),
-               let entry = schedule.entries.first(where: { $0.id == entryID }),
-               let session = training.data.program?.weeks.flatMap(\.sessions).first(where: { $0.id == entryID }) {
+               let entry = schedule.entries.first(where: { $0.id == entryID }) {
+                let session = training.data.programSession(id: entryID)
+                let saved = training.data.savedWorkout(for: entry)
                 let today = TrainingDay(Date(), calendar: calendar)
                 let completed = training.log.completedSessionIDs
                 let status = schedule.status(of: entry, today: today, log: training.log, calendar: calendar)
-                let canStart = !completed.contains(entry.id) && app.canStartPlanSession(session)
+                let startable = session.flatMap { session in
+                    schedule.allows(today) && !completed.contains(entry.id) && app.canStartPlanSession(session) ? session : nil
+                }
                 Section {
                     LabeledContent(statusTitle(status), value: entry.day.date(in: calendar).formatted(date: .long, time: .omitted))
                     if let name = training.data.planTitle(for: entry.planID) {
                         LabeledContent("Plan", value: name)
                     }
-                    if let id = session.equipmentLocationID {
+                    if let id = session?.equipmentLocationID ?? saved?.equipmentLocationID {
                         LabeledContent("Location", value: training.profile.equipmentLocation(id)?.displayName
                                        ?? String(localized: "Unavailable"))
                     }
-                    if canStart {
+                    if let startable {
                         Button(entry.day > today ? "Do workout early" : "Start") {
-                            app.start(session, skipPreview: entry.day <= today)
+                            app.start(startable, skipPreview: entry.day <= today)
                         }
                     }
                 }
-                if canStart {
-                    let plan = training.log.prescription(for: session).plan
-                    let prepared = session.kind == .benchmark ? app.benchmarkPreparation(for: plan)
-                        : app.previewPrescription(for: plan, equipmentLocationID: session.equipmentLocationID)
+                logged
+                if let startable {
+                    let plan = training.log.prescription(for: startable).plan
+                    let prepared = startable.kind == .benchmark ? app.benchmarkPreparation(for: plan)
+                        : app.previewPrescription(for: plan, equipmentLocationID: startable.equipmentLocationID)
+                    exercises(prepared.plan, saved: saved)
                     MovementSubstitutionSections(prescription: prepared)
                     imports(entry)
                     moving(schedule, today: today, completed: completed)
+                } else {
+                    exercises(saved?.plan ?? session?.plan, saved: saved)
                 }
+            } else {
+                Text("This workout is no longer on your calendar.").foregroundStyle(.secondary)
             }
         }
+        .sheet(item: $editing) { CustomWorkoutEditor(workout: $0.workout, editing: $0.itemID) }
         .navigationTitle(training.data.activeSchedule?.entries.first(where: { $0.id == entryID })
             .map { $0.displayTitle(lowImpact: training.profile.lowImpact) } ?? String(localized: "Scheduled session"))
         .sheet(item: $proposal) { review in
@@ -436,6 +453,84 @@ struct CalendarSessionView: View {
         }
         .alert("Calendar could not be updated", isPresented: $editFailed) {
             Button("OK", role: .cancel) {}
+        }
+    }
+
+    /// What was done for this workout: in the app, or an Apple Health workout credited to it.
+    @ViewBuilder
+    private var logged: some View {
+        let units = training.profile.units
+        let workouts = training.data.workouts.filter { $0.programSessionID == entryID }.sorted { $0.date > $1.date }
+        let imported = training.allowsOwnerServices ? health.externalWorkouts.filter {
+            training.data.importedSessionCredits[$0.id]?.sessionID == entryID
+        } : []
+        if !workouts.isEmpty || !imported.isEmpty {
+            Section("What you did") {
+                ForEach(workouts) { workout in
+                    NavigationLink {
+                        WorkoutLogDetailView(workout: workout, units: units)
+                    } label: {
+                        HistoryRow(entry: .app(workout), units: units)
+                    }
+                }
+                ForEach(imported) { workout in
+                    NavigationLink {
+                        HealthWorkoutDetailView(workout: workout, units: units)
+                    } label: {
+                        HistoryRow(entry: .health(workout), units: units)
+                    }
+                }
+            }
+        }
+    }
+
+    /// The workout's exercises. In a saved workout each one opens that workout's settings for it.
+    private func exercises(_ plan: WorkoutPlan?, saved: CustomWorkout?) -> some View {
+        Section {
+            if let plan, !plan.blocks.isEmpty {
+                ForEach(Array(plan.blocks.enumerated()), id: \.offset) { _, block in
+                    if let saved {
+                        Button { editing = CustomWorkoutEdit(workout: saved, itemID: block.customItemID) } label: {
+                            HStack {
+                                exerciseLabel(block, format: plan.interval?.format)
+                                Spacer()
+                                OpensIndicator()
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Edit exercise")
+                    } else {
+                        ExerciseLink(exerciseID: block.exerciseID) { exerciseLabel(block, format: plan.interval?.format) }
+                    }
+                }
+            } else {
+                Text("The exercises for this workout are no longer saved.").foregroundStyle(.secondary)
+            }
+            if let saved {
+                Button("Edit workout", systemImage: "pencil") { editing = CustomWorkoutEdit(workout: saved) }
+            }
+        } header: {
+            Text("Exercises")
+        } footer: {
+            if saved != nil { Text("Edits to this workout apply wherever you’ve scheduled it.") }
+        }
+    }
+
+    private func exerciseLabel(_ block: PlannedBlock, format: IntervalSpec.Format?) -> some View {
+        let exercise = ExerciseLibrary.bundled.exercise(id: block.exerciseID)
+        return Label {
+            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                Text(exercise?.name ?? block.exerciseID)
+                Text(PlanText.sets(block, format: format)).font(.caption).foregroundStyle(.secondary)
+                if let effort = PlanText.effort(block) {
+                    Text(effort).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        } icon: {
+            Image(systemName: exercise?.symbol ?? "figure.mixed.cardio")
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(DesignTokens.accent)
         }
     }
 
