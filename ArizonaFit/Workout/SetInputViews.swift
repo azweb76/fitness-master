@@ -7,6 +7,7 @@ struct SetInputSteppers: View {
     var repsTitle: LocalizedStringKey = "Reps"
     /// A set that was done can have no reps; one that's still to come asks for at least one.
     var fewestReps = 1
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         if let reps = inputs.reps {
@@ -24,14 +25,22 @@ struct SetInputSteppers: View {
     }
 
     private func value(_ title: LocalizedStringKey, _ text: String) -> some View {
-        LabeledContent(title) {
+        // Very large text doesn't fit beside the buttons on one line, so the value goes under its name.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout())
+        return layout {
+            Text(title)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 1 : nil)
+                .minimumScaleFactor(0.5)
+            if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: DesignTokens.spaceXS) }
             Text(verbatim: text)
                 .font(.title3.weight(.semibold))
                 .monospacedDigit()
-                .foregroundStyle(Color.primary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         }
+        .accessibilityElement(children: .combine)
     }
 }
 
