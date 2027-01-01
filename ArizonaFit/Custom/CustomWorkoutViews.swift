@@ -29,8 +29,10 @@ extension WorkoutSection: Identifiable {
 }
 
 /// Build or edit a workout: a name (or a template), warm-up / exercises / cool-down, a summary of
-/// time and muscles, and each exercise set up in its own sheet.
+/// time and muscles, and each exercise set up in its own sheet. Opened in place from the workouts list, it is the
+/// saved workout's own screen, with Start and the workout's other actions.
 struct CustomWorkoutEditor: View {
+    @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var training: TrainingStore
     @Environment(\.dismiss) private var dismiss
 
@@ -39,6 +41,12 @@ struct CustomWorkoutEditor: View {
     @State private var editingItem: EditingID?
     @State private var replacingItem: EditingID?
     @State private var editingSuperset: EditingID?
+    @State private var showingDetails: EditingID?
+    /// What was last saved, to tell whether there are unsaved edits.
+    @State private var baseline: CustomWorkout
+    @State private var confirmDiscard = false
+    @State private var confirmDelete = false
+    @State private var blockedDeletion: BlockedWorkoutDeletion?
     @State private var editMode = EditMode.inactive
     @State private var selecting = false
     @State private var saving = false
@@ -48,16 +56,47 @@ struct CustomWorkoutEditor: View {
     @State private var dropFrames: [ExerciseDropZone: CGRect] = [:]
     @FocusState private var nameFocused: Bool
     private let isNew: Bool
+    /// Pushed from the workouts list as the workout's own screen, not shown in a sheet.
+    private let opensInPlace: Bool
     private let onSaveDraft: ((CustomWorkout) -> Void)?
     private let library = ExerciseLibrary.bundled
 
-    init(workout: CustomWorkout? = nil, addingFor muscle: Muscle? = nil, onSaveDraft: ((CustomWorkout) -> Void)? = nil) {
+    init(workout: CustomWorkout? = nil, addingFor muscle: Muscle? = nil, opensInPlace: Bool = false,
+         onSaveDraft: ((CustomWorkout) -> Void)? = nil) {
         self.onSaveDraft = onSaveDraft
         var start = workout ?? CustomWorkout(name: "", items: [])
         start.normalize()
         _workout = State(initialValue: start)
+        _baseline = State(initialValue: start)
         _addingTo = State(initialValue: muscle.map { ExerciseAddition(section: .main, muscle: $0) })
         isNew = workout == nil
+        self.opensInPlace = opensInPlace && workout != nil && onSaveDraft == nil
+    }
+
+    private var hasChanges: Bool {
+        Self.hasUnsavedChanges(workout, comparedWith: baseline,
+                               defaultLocationID: training.profile.defaultEquipmentLocation.id)
+    }
+
+    /// The location picker shows the default location for a workout without one, and Save stores it,
+    /// so that alone is not an edit.
+    nonisolated static func hasUnsavedChanges(_ workout: CustomWorkout, comparedWith baseline: CustomWorkout,
+                                              defaultLocationID: String) -> Bool {
+        var edited = workout
+        var saved = baseline
+        edited.equipmentLocationID = edited.equipmentLocationID ?? defaultLocationID
+        saved.equipmentLocationID = saved.equipmentLocationID ?? defaultLocationID
+        return edited != saved
+    }
+
+    /// The saved workout, once it is in the store.
+    private var savedCopy: CustomWorkout? {
+        opensInPlace ? training.data.customWorkouts.first { $0.id == workout.id } : nil
+    }
+
+    private var canStart: Bool {
+        guard savedCopy != nil, !workout.items.isEmpty, !saving else { return false }
+        return !hasChanges || (workout.isValid && location != nil)
     }
 
     private var locationID: Binding<String> {
@@ -73,8 +112,23 @@ struct CustomWorkoutEditor: View {
     }
 
     var body: some View {
-        NavigationStack {
+        if opensInPlace {
+            // The back button would leave edits behind without asking, so Cancel and Save take its place.
+            form.navigationBarBackButtonHidden(true)
+        } else {
+            NavigationStack { form }
+                .interactiveDismissDisabled(saving)
+        }
+    }
+
+    private var form: some View {
             Form {
+                if opensInPlace, savedCopy != nil {
+                    Section {
+                        WorkoutPlansLine(plans: training.data.plans(containing: workout.id).map(\.name))
+                            .font(.subheadline)
+                    }
+                }
                 Section {
                     TextField("Workout name", text: $workout.name)
                         .textInputAutocapitalization(.words)
@@ -123,9 +177,24 @@ struct CustomWorkoutEditor: View {
             .trainingSaveAlert(training)
             .navigationTitle(isNew ? "New workout" : "Edit workout")
             .navigationBarTitleDisplayMode(.inline)
+            .safeAreaInset(edge: .bottom) {
+                if opensInPlace, savedCopy != nil, !selecting, !editMode.isEditing {
+                    Button(action: startWorkout) {
+                        Text(Self.startTitle(hasChanges: hasChanges)).font(.headline).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .disabled(!canStart)
+                    .padding(DesignTokens.spaceMD)
+                    .background(.regularMaterial)
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }.disabled(saving)
+                    Button("Cancel") {
+                        if opensInPlace && hasChanges { confirmDiscard = true } else { dismiss() }
+                    }
+                    .disabled(saving)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     if saving {
@@ -147,6 +216,20 @@ struct CustomWorkoutEditor: View {
                             }
                         }
                         .disabled(!workout.isValid || location == nil)
+                    }
+                }
+                if opensInPlace, savedCopy != nil {
+                    ToolbarItemGroup(placement: .primaryAction) {
+                        WorkoutFavoriteButton(id: .custom(workout.id))
+                        Menu {
+                            // A copy is made of the saved workout, so it waits until the edits are saved or cancelled.
+                            Button("Duplicate", systemImage: "plus.square.on.square") { duplicate() }
+                                .disabled(hasChanges || saving)
+                            Button("Delete", systemImage: "trash", role: .destructive) { askToDelete() }
+                                .disabled(saving)
+                        } label: {
+                            Image(systemName: "ellipsis.circle").accessibilityLabel("More")
+                        }
                     }
                 }
                 if !workout.items.isEmpty {
@@ -202,8 +285,70 @@ struct CustomWorkoutEditor: View {
             .sheet(item: $editingSuperset) { editing in
                 SupersetEditor(workout: $workout, groupID: editing.id)
             }
+            .sheet(item: $showingDetails) { editing in
+                if let item = workout.items.first(where: { $0.id == editing.id }),
+                   let exercise = library.exercise(id: item.exerciseID) {
+                    NavigationStack {
+                        ExerciseDetailView(exercise: exercise, ownedEquipment: location?.equipment ?? [])
+                            .toolbar {
+                                ToolbarItem(placement: .confirmationAction) { Button("Done") { showingDetails = nil } }
+                            }
+                    }
+                }
+            }
+            .confirmationDialog("Discard your changes?", isPresented: $confirmDiscard, titleVisibility: .visible) {
+                Button("Discard changes", role: .destructive) { dismiss() }
+                Button("Keep editing", role: .cancel) {}
+            }
+            .confirmationDialog("Delete \(baseline.name)?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Delete workout", role: .destructive) {
+                    // A plan may have started using it since the menu was opened.
+                    let plans = training.data.plans(containing: workout.id).map(\.name)
+                    if training.deleteCustom(id: workout.id) { dismiss() }
+                    else if !plans.isEmpty { blockedDeletion = BlockedWorkoutDeletion(name: baseline.name, plans: plans) }
+                }
+            } message: {
+                Text("Workouts you already did with it stay in your history.")
+            }
+            .workoutInPlansAlert($blockedDeletion)
+    }
+
+    /// Start uses the saved workout. With unsaved edits it saves them first, so nothing is lost or left behind.
+    static func startTitle(hasChanges: Bool) -> LocalizedStringKey {
+        hasChanges ? "Save and Start" : "Start"
+    }
+
+    private func startWorkout() {
+        guard canStart else { return }
+        guard hasChanges else { launchSaved(); return }
+        var saved = workout
+        saved.equipmentLocationID = locationID.wrappedValue
+        saving = true
+        Task {
+            let didSave = await training.saveCustomInBackground(saved)
+            saving = false
+            guard didSave else { return }
+            workout = saved
+            baseline = saved
+            launchSaved()
         }
-        .interactiveDismissDisabled(saving)
+    }
+
+    private func launchSaved() {
+        guard let saved = savedCopy else { return }
+        app.start(quick: saved.plan, skipPreview: true, source: .custom(saved.id))
+    }
+
+    private func duplicate() {
+        guard let saved = savedCopy else { return }
+        let copy = saved.duplicated(name: String(localized: "\(saved.name) copy"))
+        Task { if await training.saveCustomInBackground(copy) { dismiss() } }
+    }
+
+    private func askToDelete() {
+        let plans = training.data.plans(containing: workout.id).map(\.name)
+        if plans.isEmpty { confirmDelete = true }
+        else { blockedDeletion = BlockedWorkoutDeletion(name: baseline.name, plans: plans) }
     }
 
     private var canAddFromMap: Bool { location != nil && !selecting && !editMode.isEditing }
@@ -506,6 +651,16 @@ struct CustomWorkoutEditor: View {
                     row.contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                if let exercise = library.exercise(id: item.exerciseID) {
+                    Button { showingDetails = EditingID(id: item.id) } label: {
+                        Image(systemName: "info.circle")
+                            .foregroundStyle(DesignTokens.accent)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Details for \(exercise.name)")
+                }
                 Menu {
                     Button("Edit", systemImage: "slider.horizontal.3") { editingItem = EditingID(id: item.id) }
                     Button("Replace exercise", systemImage: "arrow.left.arrow.right") { replacingItem = EditingID(id: item.id) }
@@ -781,140 +936,17 @@ extension Binding where Value == CustomWorkout {
     }
 }
 
-/// A saved custom workout: its exercises, Start, Edit and Delete.
+/// A saved custom workout opens straight into editing. Save keeps the changes, Cancel leaves without them, and
+/// Start, favorite, duplicate, delete and the plans it's part of are on the same screen.
 struct CustomWorkoutDetailView: View {
     let workout: CustomWorkout
-    @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var training: TrainingStore
-    @Environment(\.dismiss) private var dismiss
-    @State private var editing = false
-    @State private var editMuscle: Muscle?
-    @State private var confirmDelete = false
-    @State private var blockedDeletion: BlockedWorkoutDeletion?
-
-    /// The latest saved copy (it changes after an edit).
-    private var current: CustomWorkout {
-        training.data.customWorkouts.first { $0.id == workout.id } ?? workout
-    }
-
-    private var canStart: Bool {
-        training.data.customWorkouts.contains { $0.id == current.id }
-    }
 
     var body: some View {
-        let blocks = current.exerciseBlocks
-        List {
-            if blocks.isEmpty {
-                ContentUnavailableView("No exercises", systemImage: "dumbbell")
-            }
-            ForEach(WorkoutSection.ordered) { section in
-                let sectionBlocks = blocks.filter { $0.section == section }
-                if !sectionBlocks.isEmpty {
-                    Section(section.editorTitle) {
-                        ForEach(sectionBlocks) { block in
-                            if let group = block.superset {
-                                VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
-                                    Label("Superset", systemImage: "rectangle.stack")
-                                        .font(.subheadline.weight(.semibold))
-                                    Text(group.unlimitedRounds == true
-                                         ? "Unlimited rounds · \(group.restSeconds) s rest"
-                                         : "\(group.rounds) rounds · \(group.restSeconds) s rest")
-                                        .font(.caption).foregroundStyle(.secondary)
-                                }
-                                .accessibilityElement(children: .combine)
-                                .accessibilityAddTraits(.isHeader)
-                                .supersetRowBackground(start: true, end: block.items.isEmpty)
-                            }
-                            ForEach(block.items) { item in
-                                if let group = block.superset {
-                                    detailExerciseRow(item, group: group)
-                                        .supersetRowBackground(end: item.id == block.items.last?.id)
-                                } else {
-                                    detailExerciseRow(item)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            if !blocks.isEmpty {
-                PlannedMuscleMap(workload: PlannedMuscleWorkload(workout: current.plan), period: .workout,
-                                 onAddExercises: canAddFromMap ? openEditor : nil)
-            }
-        }
-        .safeAreaInset(edge: .bottom) {
-            VStack(spacing: DesignTokens.spaceXS) {
-                let location = training.profile.workoutEquipmentLocation(current.equipmentLocationID)
-                Label(location?.displayName ?? String(localized: "Location unavailable"), systemImage: "mappin")
-                    .font(.caption).foregroundStyle(.secondary)
-                Button {
-                    app.start(quick: current.plan, skipPreview: true, source: .custom(current.id))
-                } label: {
-                    Text("Start").font(.headline).frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .disabled(!canStart || blocks.isEmpty)
-            }
-            .padding(DesignTokens.spaceMD)
-            .background(.regularMaterial)
-        }
-        .navigationTitle(current.name)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                WorkoutFavoriteButton(id: .custom(current.id))
-            }
-            ToolbarItem(placement: .primaryAction) {
-                Menu {
-                    Button("Edit", systemImage: "pencil") { openEditor() }
-                    Button("Duplicate", systemImage: "plus.square.on.square") {
-                        let copy = current.duplicated(name: String(localized: "\(current.name) copy"))
-                        Task { if await training.saveCustomInBackground(copy) { dismiss() } }
-                    }
-                    Button("Delete", systemImage: "trash", role: .destructive) {
-                        let plans = training.data.plans(containing: current.id).map(\.name)
-                        if plans.isEmpty { confirmDelete = true }
-                        else { blockedDeletion = BlockedWorkoutDeletion(name: current.name, plans: plans) }
-                    }
-                } label: {
-                    Image(systemName: "ellipsis.circle").accessibilityLabel("More")
-                }
-            }
-        }
-        .sheet(isPresented: $editing) { CustomWorkoutEditor(workout: current, addingFor: editMuscle) }
-        .confirmationDialog("Delete \(current.name)?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Delete workout", role: .destructive) {
-                // A plan may have started using it since the menu was opened.
-                let plans = training.data.plans(containing: current.id).map(\.name)
-                if training.deleteCustom(id: current.id) { dismiss() }
-                else if !plans.isEmpty { blockedDeletion = BlockedWorkoutDeletion(name: current.name, plans: plans) }
-            }
-        } message: {
-            Text("Workouts you already did with it stay in your history.")
-        }
-        .workoutInPlansAlert($blockedDeletion)
-    }
-
-    private func detailExerciseRow(_ item: CustomItem, group: CustomSuperset? = nil) -> some View {
-        ExerciseLink(exerciseID: item.exerciseID) {
-            CustomItemRow(item: item, exercise: ExerciseLibrary.bundled.exercise(id: item.exerciseID),
-                          units: training.profile.units, group: group,
-                          showsDisclosureIndicator: false)
-                .padding(.leading, group == nil ? 0 : DesignTokens.spaceSM)
-        }
-    }
-
-    private var canAddFromMap: Bool {
-        canStart && training.profile.workoutEquipmentLocation(current.equipmentLocationID) != nil
-    }
-
-    private func openEditor(for muscle: Muscle? = nil) {
-        editMuscle = muscle
-        editing = true
+        CustomWorkoutEditor(workout: training.data.customWorkouts.first { $0.id == workout.id } ?? workout,
+                            opensInPlace: true)
     }
 }
-
 
 struct CustomItemEffortSection: View {
     @Binding var item: CustomItem
