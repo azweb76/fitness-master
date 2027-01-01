@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import UIKit
 
 @MainActor
 @Observable
@@ -22,9 +23,7 @@ final class FastingStore {
             } catch {
                 DiagnosticLog.shared.record("fasting: couldn't save settings: \(error.localizedDescription)")
             }
-            if state.startReminderDays != oldValue.startReminderDays ||
-                (!state.startReminderDays.isEmpty && state.plannedStartMinute != oldValue.plannedStartMinute) ||
-                state.goalReminderDate(after: .distantPast) != oldValue.goalReminderDate(after: .distantPast) {
+            if Self.remindersChange(from: oldValue, to: state) {
                 refreshReminders()
             }
             onChange()
@@ -65,13 +64,44 @@ final class FastingStore {
         return command.revision != revision
     }
 
+    /// Whether the scheduled fasting reminders differ between two states. Starting, ending or cancelling a fast
+    /// always counts, because start reminders are held back while a fast runs.
+    nonisolated static func remindersChange(from old: FastingState, to new: FastingState) -> Bool {
+        new.startReminderDays != old.startReminderDays ||
+            (!new.startReminderDays.isEmpty && new.plannedStartMinute != old.plannedStartMinute) ||
+            (new.active == nil) != (old.active == nil) ||
+            new.goalReminderDate(after: .distantPast) != old.goalReminderDate(after: .distantPast)
+    }
+
     func refreshReminders() {
         let previous = reminderUpdate
         previous?.cancel()
+        // A fast started from the watch or Siri can wake the app in the background: finish the update before iOS
+        // suspends it, so a start reminder never fires during that fast.
+        let background = BackgroundTime(name: "Fasting reminders")
         reminderUpdate = Task { [weak self] in
+            defer { background.end() }
             await previous?.value
             guard let self, !Task.isCancelled else { return }
             await ReminderScheduler.applyFasting(state)
         }
+    }
+}
+
+/// Asks iOS for time to finish work after the app goes to the background. Ends once, when the work is done or the time runs out.
+@MainActor
+private final class BackgroundTime {
+    private var id = UIBackgroundTaskIdentifier.invalid
+
+    init(name: String) {
+        id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
+            MainActor.assumeIsolated { self?.end() }
+        }
+    }
+
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
     }
 }
