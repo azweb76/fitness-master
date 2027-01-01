@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%lld sets" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld series"
+          }
+        }
+      }
+    },
     "· lighter week" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -304,6 +314,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "0"
+          }
+        }
+      }
+    },
+    "1 set" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 serie"
           }
         }
       }
@@ -810,6 +830,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los cambios se aplican a tu próximo plan. Reconstrúyelo para aplicarlos ya."
+          }
+        }
+      }
+    },
+    "Changes the reps" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia las repeticiones"
+          }
+        }
+      }
+    },
+    "Changes the reps and weight" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia las repeticiones y el peso"
           }
         }
       }
@@ -1669,6 +1709,16 @@
         }
       }
     },
+    "Get your weights ready" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prepara tus pesos"
+          }
+        }
+      }
+    },
     "Goal" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2099,6 +2149,16 @@
         }
       }
     },
+    "Less" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menos"
+          }
+        }
+      }
+    },
     "Levels (1–5)" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2279,7 +2339,6 @@
       }
     },
     "More" : {
-      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -3044,6 +3103,16 @@
         }
       }
     },
+    "Reps" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repeticiones"
+          }
+        }
+      }
+    },
     "Reps done" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3094,6 +3163,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Día de descanso. Mañana más."
+          }
+        }
+      }
+    },
+    "Rest left" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descanso restante"
           }
         }
       }
@@ -4085,6 +4164,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Caminar"
+          }
+        }
+      }
+    },
+    "Walk time left" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiempo de caminata restante"
           }
         }
       }

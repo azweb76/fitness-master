@@ -33,7 +33,7 @@ struct WorkoutActivitySnapshot: Hashable, Sendable {
             return nil
         }
         let block = engine.plan.blocks[position.block]
-        let planned = block.sets[position.set]
+        let target = engine.target(at: position)
         let exercise = library.exercise(id: block.exerciseID)
         let name = exercise?.name ?? block.exerciseID
 
@@ -64,9 +64,9 @@ struct WorkoutActivitySnapshot: Hashable, Sendable {
             exerciseName = name
             symbol = exercise?.symbol ?? "figure.mixed.cardio"
             if let openRound {
-                detail = String(localized: "Round \(openRound) · \(Self.describe(planned.target))")
+                detail = String(localized: "Round \(openRound) · \(Self.describe(target))")
             } else {
-                detail = "Set \(position.set + 1) of \(block.sets.count) · \(Self.describe(planned.target))"
+                detail = "Set \(position.set + 1) of \(block.sets.count) · \(Self.describe(target))"
             }
         }
     }

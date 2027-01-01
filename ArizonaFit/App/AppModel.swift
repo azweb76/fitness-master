@@ -34,6 +34,7 @@ struct ActiveWorkoutRequest: Identifiable, Codable, Hashable {
     var kind: SessionKind?
     var challengeDay: ChallengeDayRef?
     /// Started from a screen that already showed the exercises (Train's session detail): skip the preview.
+    /// A workout with weights never skips it.
     var skipPreview = false
     /// Minutes between water reminders (outdoor walks and runs on hot days).
     var waterEveryMinutes: Int?

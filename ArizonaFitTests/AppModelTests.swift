@@ -47,6 +47,31 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(model.training.data.customWorkouts.isEmpty)
     }
 
+    func testAWorkoutWithWeightsAlwaysOpensOnTheReadyScreen() throws {
+        let model = makeModel()
+        XCTAssertTrue(model.training.updateProfile { $0.setEquipment([.dumbbells], at: "home") })
+        let rows = CustomWorkout(name: "Rows", items: [CustomItem(exerciseID: "db-row", sets: 3, goal: .reps(10), restSeconds: 60)])
+        XCTAssertTrue(model.training.saveCustom(rows))
+        // The workout page and the calendar ask to skip it.
+        model.start(quick: rows.plan, skipPreview: true, source: .custom(rows.id))
+        XCTAssertFalse(try XCTUnwrap(model.activeWorkout).skipPreview)
+        model.activeWorkout = nil
+
+        let pushUps = CustomWorkout(name: "Push", items: [CustomItem(exerciseID: "push-up", sets: 3, goal: .reps(10), restSeconds: 30)])
+        XCTAssertTrue(model.training.saveCustom(pushUps))
+        model.start(quick: pushUps.plan, skipPreview: true, source: .custom(pushUps.id))
+        XCTAssertTrue(try XCTUnwrap(model.activeWorkout).skipPreview)
+    }
+
+    func testLiveWorkoutTextHasSpanish() throws {
+        let path = try XCTUnwrap(Bundle.main.path(forResource: "es", ofType: "lproj"))
+        let spanish = try XCTUnwrap(Bundle(path: path))
+        for key in ["Get your weights ready", "Nothing is timed or logged until you press Start.", "Rest left", "Walk time left",
+                    "reps at %@", "Target RPE %lld out of 10"] {
+            XCTAssertNotEqual(spanish.localizedString(forKey: key, value: key, table: nil), key)
+        }
+    }
+
     func testSavedWorkoutAndScheduledSessionPrepareWithTheirAssignedEquipment() throws {
         let model = makeModel()
         XCTAssertTrue(model.training.updateProfile {

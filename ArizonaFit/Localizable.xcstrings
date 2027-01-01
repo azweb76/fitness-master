@@ -31,6 +31,16 @@
         }
       }
     },
+    "Get your weights ready" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prepara tus pesos"
+          }
+        }
+      }
+    },
     "Leg press" : {
       "localizations" : {
         "es" : {
@@ -67,6 +77,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Máquina de press de pecho"
+          }
+        }
+      }
+    },
+    "Nothing is timed or logged until you press Start." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada se cronometra ni se registra hasta que pulses Empezar."
+          }
+        }
+      }
+    },
+    "reps at %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "repeticiones con %@"
+          }
+        }
+      }
+    },
+    "Rest left" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descanso restante"
           }
         }
       }
@@ -117,6 +157,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Banco predicador"
+          }
+        }
+      }
+    },
+    "Target RPE %lld out of 10" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RPE objetivo: %lld de 10"
           }
         }
       }
@@ -287,6 +337,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Correas de suspensión"
+          }
+        }
+      }
+    },
+    "Walk time left" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiempo de caminata restante"
           }
         }
       }

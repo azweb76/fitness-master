@@ -75,6 +75,15 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
     var echoEquipmentSamples: [EchoEquipmentSample]?
     var cardioDistance: [CardioDistanceInterval]?
     private(set) var waitingForEquipment: Bool?
+    /// Reps and weights the person changed, by set. The plan stays as prescribed, so progress, credit and the
+    /// target review at the end still compare with it.
+    private(set) var changedInputs: [WorkoutPosition: SetInputs]?
+    /// Reps entered for the set being worked: what was done, not a new target.
+    private(set) var repsDone: Int?
+    /// The weight an exercise starts at when its plan names none.
+    var startingWeights: [String: Double]?
+    /// A repeated workout keeps each set's own weight instead of following the set before it.
+    var keepsPlannedWeights: Bool?
 
     init(plan: WorkoutPlan) {
         self.plan = plan
@@ -166,6 +175,117 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
         return max(0, clock.timeIntervalSince(startedAt) - pausedSeconds)
     }
 
+    /// How long the current rest is from start to finish, including time added or taken off, but not pauses.
+    var restLength: TimeInterval? {
+        guard case .resting(_, let until, _) = phase, let began = log.last?.endedAt else { return nil }
+        let paused = completedPauses.filter { $0.start >= began }.reduce(0) { $0 + $1.duration }
+        return max(0, until.timeIntervalSince(began) - paused)
+    }
+
+    // MARK: Reps and weight
+
+    /// What a set asks for, with the reps as the person changed them.
+    func target(at position: WorkoutPosition) -> SetTarget {
+        let target = set(at: position).target
+        guard case .reps = target, let reps = changedInputs?[position]?.reps else { return target }
+        return .reps(reps)
+    }
+
+    /// The reps and weight a set that isn't done yet will be logged with.
+    /// Weight, in order: changed by hand, set for this very set, used in the set before, planned, suggested.
+    func inputs(at position: WorkoutPosition, library: ExerciseLibrary = .bundled) -> SetInputs {
+        let planned = set(at: position), exerciseID = plan.blocks[position.block].exerciseID
+        var inputs = SetInputs(reps: target(at: position).prescribedReps)
+        if let repsDone, isWorking(position) { inputs.reps = repsDone }
+        guard library.exercise(id: exerciseID)?.isWeighted == true else { return inputs }
+        let ownWeight = keepsPlannedWeights == true || planned.usesSetWeight == true ? planned.weight : nil
+        let lastUsed = log.last { $0.exerciseID == exerciseID && !$0.skipped }?.result?.weight
+        inputs.weight = changedInputs?[position]?.weight ?? ownWeight ?? lastUsed ?? planned.weight
+            ?? startingWeights?[exerciseID]
+        return inputs
+    }
+
+    enum InputScope: String, Codable, Sendable {
+        /// Only this set.
+        case thisSet
+        /// This set and the exercise's later sets that ask for the same, so equal sets move together
+        /// and a set that was planned heavier or lighter keeps its own value.
+        case matchingSets
+    }
+
+    /// Changes the reps or weight of a set that isn't done yet, before starting, during a rest or mid-set.
+    /// Mid-set, reps are what was done, so they never touch the sets after it. Returns false when nothing could change.
+    @discardableResult
+    mutating func changeInputs(at position: WorkoutPosition, reps: Int? = nil, weight: Double? = nil,
+                               scope: InputScope = .matchingSets, library: ExerciseLibrary = .bundled) -> Bool {
+        guard !isFinished, plan.blocks.indices.contains(position.block),
+              plan.blocks[position.block].sets.indices.contains(position.set) else { return false }
+        let done = Set(log.map(\.position)), order = plan.setOrder
+        guard !done.contains(position), let index = order.firstIndex(of: position) else { return false }
+        let exerciseID = plan.blocks[position.block].exerciseID
+        let later = order[(index + 1)...].filter { !done.contains($0) && plan.blocks[$0.block].exerciseID == exerciseID }
+        let old = inputs(at: position, library: library)
+        var changes = changedInputs ?? [:]
+        var changed = false
+
+        if let reps = reps.map({ min(max($0, SetInputs.repRange.lowerBound), SetInputs.repRange.upperBound) }) {
+            if isWorking(position) {
+                switch set(at: position).target {
+                case .reps, .maxReps, .repsInTime:
+                    repsDone = reps
+                    changed = true
+                case .duration, .maxDuration: break
+                }
+            } else if case .reps(let asked) = target(at: position), reps > 0 {
+                let moving = scope == .matchingSets ? later.filter { target(at: $0) == .reps(asked) } : []
+                for each in [position] + moving { changes[each, default: SetInputs()].reps = reps }
+                changed = true
+            }
+        }
+        if let weight, weight.isFinite, library.exercise(id: exerciseID)?.isWeighted == true {
+            let value = min(max(weight, SetInputs.weightRange.lowerBound), SetInputs.weightRange.upperBound)
+            for each in later {
+                let current = inputs(at: each, library: library).weight
+                // Later sets follow the weight used before them, so one that stays put has to say so.
+                if scope == .matchingSets, current == old.weight { changes[each, default: SetInputs()].weight = value }
+                else if let current { changes[each, default: SetInputs()].weight = current }
+            }
+            changes[position, default: SetInputs()].weight = value
+            changed = true
+        }
+        if !changes.isEmpty { changedInputs = changes }
+        return changed
+    }
+
+    /// Keeps what was changed on the ready screen when the plan is rebuilt there (another location or length).
+    mutating func keepInputs(from old: WorkoutEngine) {
+        guard case .notStarted = phase, let changes = old.changedInputs else { return }
+        /// The nth block of an exercise, so a block that was left out doesn't shift the rest.
+        func places(_ plan: WorkoutPlan) -> [(id: String, nth: Int)] {
+            var seen: [String: Int] = [:]
+            return plan.blocks.map { block in
+                defer { seen[block.exerciseID, default: 0] += 1 }
+                return (block.exerciseID, seen[block.exerciseID, default: 0])
+            }
+        }
+        let before = places(old.plan)
+        var kept: [WorkoutPosition: SetInputs] = [:]
+        for (block, place) in places(plan).enumerated() {
+            guard let source = before.firstIndex(where: { $0 == place }) else { continue }
+            for index in plan.blocks[block].sets.indices {
+                guard var inputs = changes[WorkoutPosition(block: source, set: index)] else { continue }
+                if plan.blocks[block].sets[index].target.prescribedReps == nil { inputs.reps = nil }
+                kept[WorkoutPosition(block: block, set: index)] = inputs
+            }
+        }
+        changedInputs = kept.isEmpty ? nil : kept
+    }
+
+    private func isWorking(_ position: WorkoutPosition) -> Bool {
+        if case .working(position, _) = phase { return true }
+        return false
+    }
+
     // MARK: Commands
 
     mutating func start(at now: Date) {
@@ -244,6 +364,7 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
     mutating func finishRounds(at now: Date) {
         guard isInUnlimitedRounds, let range = currentBlockRange else { return }
         if isPaused { resume(at: now) }
+        repsDone = nil
         if let next = plan.setOrder.first(where: { $0.block >= range.upperBound }) {
             phase = .working(next, since: now)
         } else {
@@ -268,6 +389,10 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
             }
             last.customSetIndex = nil
             plan.blocks[index].sets.append(last)
+            // A new round asks for what the last one was changed to.
+            if let changed = changedInputs?[WorkoutPosition(block: index, set: count - 1)] {
+                changedInputs?[WorkoutPosition(block: index, set: count)] = changed
+            }
         }
     }
 
@@ -356,7 +481,8 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
                     // Reps still need to be entered; hold here until completeSet.
                     return
                 }
-                record(position, result: SetResult(durationSeconds: limit), skipped: false, from: since, to: end)
+                record(position, result: SetResult(durationSeconds: limit, weight: inputs(at: position).weight),
+                       skipped: false, from: since, to: end)
                 advance(after: position, at: end, recovery: recovery(after: position, since: since, end: end))
             case .resting(let next, let until, _):
                 guard now >= until else { return }
@@ -444,6 +570,7 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
             startedAt: from,
             endedAt: to
         ))
+        repsDone = nil
     }
 
     private mutating func finish(at now: Date, early: Bool) {

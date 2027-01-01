@@ -20,12 +20,19 @@ final class WatchConnector: NSObject {
     var onHeartRateRelayStarted: () -> Void = {}
     private var workoutID: UUID?
     private var phoneWorkout: WatchPhoneWorkout?
-    private var handleWorkoutCommand: ((WatchPhoneWorkout.Command) -> Bool)?
+    private var workoutHandlers: PhoneWorkoutHandlers?
 
-    func updatePhoneWorkout(_ workout: WatchPhoneWorkout?, id: UUID,
-                            command: @escaping (WatchPhoneWorkout.Command) -> Bool) {
+    /// What the open workout does for the watch.
+    struct PhoneWorkoutHandlers {
+        let command: (WatchPhoneWorkout.Command) -> Bool
+        let change: (WatchPhoneWorkout.Request) -> Bool
+        /// Catches the workout up with the clock before the watch reads it.
+        let refresh: () -> Void
+    }
+
+    func updatePhoneWorkout(_ workout: WatchPhoneWorkout?, id: UUID, handlers: PhoneWorkoutHandlers) {
         workoutID = id
-        handleWorkoutCommand = command
+        workoutHandlers = handlers
         guard phoneWorkout != workout else { return }
         phoneWorkout = workout
         sendLive(WatchPhoneWorkout.statusMessage(workout))
@@ -34,7 +41,7 @@ final class WatchConnector: NSObject {
     func clearPhoneWorkout(id: UUID) {
         guard workoutID == id else { return }
         workoutID = nil
-        handleWorkoutCommand = nil
+        workoutHandlers = nil
         phoneWorkout = nil
         sendLive(WatchPhoneWorkout.statusMessage(nil))
     }
@@ -157,13 +164,27 @@ extension WatchConnector: WCSessionDelegate {
             return
         }
         if message[WatchPhoneWorkout.requestKey] != nil {
-            Task { @MainActor in replyHandler(WatchPhoneWorkout.statusMessage(self.phoneWorkout)) }
+            Task { @MainActor in
+                self.workoutHandlers?.refresh()
+                replyHandler(WatchPhoneWorkout.statusMessage(self.phoneWorkout))
+            }
+            return
+        }
+        if let data = message[WatchPhoneWorkout.changeKey] as? Data,
+           let request = try? JSONDecoder().decode(WatchPhoneWorkout.Request.self, from: data) {
+            Task { @MainActor in
+                let accepted = self.workoutHandlers?.change(request) == true
+                // The reply carries the workout as it is now, so the watch shows what the iPhone kept.
+                var reply = WatchPhoneWorkout.statusMessage(self.phoneWorkout)
+                reply[WatchPhoneWorkout.acceptedKey] = accepted
+                replyHandler(reply)
+            }
             return
         }
         if let data = message[WatchPhoneWorkout.commandKey] as? Data,
            let command = try? JSONDecoder().decode(WatchPhoneWorkout.Command.self, from: data) {
             Task { @MainActor in
-                let accepted = self.handleWorkoutCommand?(command) == true
+                let accepted = self.workoutHandlers?.command(command) == true
                 replyHandler([WatchPhoneWorkout.acceptedKey: accepted])
             }
             return

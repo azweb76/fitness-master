@@ -131,11 +131,10 @@ struct CoachTracker: Sendable {
             return nil
         case .working(let position, _):
             let block = engine.plan.blocks[position.block]
-            let planned = block.sets[position.set]
             // Interval workouts have their own rounds and minutes on screen: "set 3 of 20" would mislead.
             return .startSet(exerciseID: block.exerciseID, set: position.set + 1,
                              of: engine.plan.interval == nil && block.unlimitedRounds != true ? block.sets.count : 1,
-                             target: planned.target, weight: planned.weight)
+                             target: engine.target(at: position), weight: engine.inputs(at: position).weight)
         case .resting(let next, let until, let kind):
             return .rest(seconds: Int(max(0, until.timeIntervalSince(now)).rounded()), kind: kind,
                          nextExerciseID: engine.plan.blocks[next.block].exerciseID)

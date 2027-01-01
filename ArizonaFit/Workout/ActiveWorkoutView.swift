@@ -25,19 +25,20 @@ struct ActiveWorkoutView: View {
     @State private var leadIn: WorkoutLeadIn?
     @State private var leadInSeconds = WorkoutLeadIn.seconds
     @State private var now = Date()
-    @State private var reps = 0
     @State private var repTempo: RepTempo?
-    @State private var weight: Double = 0
     @State private var rpe: Int?
     @State private var confirmEnd = false
     @State private var liveActivity = WorkoutLiveActivity()
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var infoExercise: Exercise?
     /// Why the weight or reps were suggested ("+5 lb: you hit every set last time").
     @State private var suggestionReason: String?
+    /// What to lift in each exercise, worked out once from past workouts.
+    @State private var suggestions: [String: ProgressionSuggestion] = [:]
     /// Today's readiness, for smart progression (nil without Health data).
     private let readiness: Readiness.Level?
     private let workingWeights: [String: Double]
@@ -215,7 +216,8 @@ struct ActiveWorkoutView: View {
                                        equipmentChanges: previewRequest?.equipmentChanges ?? initialEquipmentChanges,
                                        equipmentCanStart: previewRequest?.equipmentCanStart ?? initialEquipmentCanStart,
                                        durationPicker: durationPicker,
-                                       movementFlags: movementFlags, originalMovements: originalMovementsBinding) {
+                                       movementFlags: movementFlags, originalMovements: originalMovementsBinding,
+                                       setup: readySetup) {
                             beginLeadIn()
                         }
                     }
@@ -307,7 +309,7 @@ struct ActiveWorkoutView: View {
         }
         .onChange(of: watchWorkout, initial: true) { _, workout in
             guard let watchControls else { return }
-            watchControls.connector.updatePhoneWorkout(workout, id: watchControls.workoutID, command: handleWatchCommand)
+            watchControls.connector.updatePhoneWorkout(workout, id: watchControls.workoutID, handlers: watchHandlers)
         }
         .onChange(of: engine, initial: true) { _, current in
             if current.isFinished {
@@ -419,6 +421,7 @@ struct ActiveWorkoutView: View {
         }
         .onAppear {
             setIdleTimerDisabled(true)
+            prepareSuggestions()
             if startImmediately, leadIn == nil, case .notStarted = engine.phase {
                 if !waitingForEcho { beginLeadIn() }
             } else if isRunning {
@@ -500,7 +503,7 @@ struct ActiveWorkoutView: View {
             return cardioDistanceRecorder.liveScore(position: position, startedAt: startedAt, now: now,
                                                     heartRate: heartRate?.latestWorkoutSample, units: units)
         }
-        guard exercise.isWeighted, weight.isFinite, weight > 0 else { return nil }
+        guard let weight = engine.inputs(at: position, library: library).weight, weight > 0 else { return nil }
         return .strengthTime(weight: weight, units: units, startedAt: startedAt)
     }
 
@@ -602,7 +605,10 @@ struct ActiveWorkoutView: View {
         previewRequest = request
         durationSelection = request.durationSelection
         unavailableMinutes = request.unavailableDurationMinutes
-        engine = WorkoutEngine(plan: request.plan)
+        var rebuilt = WorkoutEngine(plan: request.plan)
+        rebuilt.keepInputs(from: engine)
+        engine = rebuilt
+        prepareSuggestions()
     }
 
     private var durationPicker: WorkoutDurationPicker? {
@@ -635,6 +641,8 @@ struct ActiveWorkoutView: View {
     }
 
     private func persistBackgroundWorkout(at date: Date) {
+        // With the iPhone locked the screen isn't drawn, so nothing else tells the watch that a rest began or ended.
+        updateWatch()
         updateLiveActivity(at: date)
         if engine.isFinished {
             finishIfNeeded()
@@ -725,7 +733,7 @@ struct ActiveWorkoutView: View {
                                    setNumber: position.set + 1, setCount: block.sets.count,
                                    progressText: engine.intervalProgress.map(Self.progressText) ?? stationProgress(position),
                                    station: block.label, isCompact: true)
-                    targetDisplay(planned.target, isCompact: true)
+                    targetDisplay(position, isCompact: true)
                     // The bar below already names what comes next in an AMRAP.
                     if engine.plan.interval?.format != .amrap, let note = supersetNote(position) {
                         Label(note, systemImage: "arrow.triangle.2.circlepath")
@@ -733,7 +741,7 @@ struct ActiveWorkoutView: View {
                             .foregroundStyle(DesignTokens.accent)
                     }
                     if engine.activeRepTempoPosition == position {
-                        RepTempoControls(position: position, targetReps: planned.target.prescribedReps, canStart: !engine.isPaused,
+                        RepTempoControls(position: position, targetReps: engine.target(at: position).prescribedReps, canStart: !engine.isPaused,
                                          isCompact: true, tempo: $repTempo, playCue: PhoneRepTempoCue.play)
                     }
                     if let score = liveWorkoutScore, let value = score.displayValue(at: now) {
@@ -752,15 +760,12 @@ struct ActiveWorkoutView: View {
                 scrollsIfTall {
                     VStack(spacing: DesignTokens.spaceXS) {
                         machineStatus
-                        if needsRepEntry(planned.target) {
-                            repEntry(exercise: exercise)
-                        } else {
-                            cue(exercise, target: planned.target)
-                        }
+                        if takesInputs(planned.target, exercise: exercise) { setEntry(position, exercise: exercise) }
+                        if !needsRepEntry(planned.target) { cue(exercise, target: planned.target) }
                     }
                     .frame(maxWidth: .infinity)
                 }
-                completeButton(exercise: exercise, target: planned.target)
+                completeButton(target: planned.target)
                 HStack {
                     Button("Skip set") { engine.skipSet(at: Date()) }
                     Spacer()
@@ -851,9 +856,9 @@ struct ActiveWorkoutView: View {
         }
     }
 
-    private func completeButton(exercise: Exercise?, target: SetTarget) -> some View {
+    private func completeButton(target: SetTarget) -> some View {
         Button {
-            completeSet(exercise: exercise, target: target)
+            completeSet(target: target)
         } label: {
             Text(primaryLabel(target))
                 .font(.headline)
@@ -884,9 +889,9 @@ struct ActiveWorkoutView: View {
                 HStack(alignment: .center, spacing: DesignTokens.spaceXL) {
                     uprightHeader(position, spacing: DesignTokens.spaceLG).frame(maxWidth: .infinity)
                     VStack(spacing: DesignTokens.spaceLG) {
-                        if needsRepEntry(planned.target) { repEntry(exercise: exercise) }
+                        if takesInputs(planned.target, exercise: exercise) { setEntry(position, exercise: exercise) }
                         cue(exercise, target: planned.target)
-                        uprightButtons(exercise: exercise, target: planned.target)
+                        uprightButtons(target: planned.target)
                     }
                     .frame(maxWidth: 420)
                 }
@@ -902,7 +907,7 @@ struct ActiveWorkoutView: View {
                     ScrollView { uprightContent(position, isTight: true) }
                 }
                 .frame(maxHeight: .infinity, alignment: .top)
-                uprightButtons(exercise: exercise, target: planned.target)
+                uprightButtons(target: planned.target)
                     .padding(.horizontal, DesignTokens.spaceMD)
                     .padding(.vertical, DesignTokens.spaceXS)
             }
@@ -917,7 +922,7 @@ struct ActiveWorkoutView: View {
         let spacing = isTight ? DesignTokens.spaceSM : DesignTokens.spaceLG
         return VStack(spacing: spacing) {
             uprightHeader(position, spacing: spacing, isTight: isTight)
-            if needsRepEntry(target) { repEntry(exercise: exercise) }
+            if takesInputs(target, exercise: exercise) { setEntry(position, exercise: exercise) }
             cue(exercise, target: target)
         }
         .padding(.horizontal, DesignTokens.spaceMD)
@@ -925,9 +930,9 @@ struct ActiveWorkoutView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func uprightButtons(exercise: Exercise?, target: SetTarget) -> some View {
+    private func uprightButtons(target: SetTarget) -> some View {
         VStack(spacing: DesignTokens.spaceSM) {
-            completeButton(exercise: exercise, target: target)
+            completeButton(target: target)
             HStack {
                 Button("Skip set") { engine.skipSet(at: Date()) }
                 Spacer()
@@ -955,10 +960,10 @@ struct ActiveWorkoutView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(DesignTokens.accent)
             }
-            targetDisplay(planned.target, isCompact: isTight && engine.capRemainingSeconds(at: now) != nil)
+            targetDisplay(position, isCompact: isTight && engine.capRemainingSeconds(at: now) != nil)
             if canAddTime { addTimeMenu.buttonStyle(.bordered) }
             if engine.activeRepTempoPosition == position {
-                RepTempoControls(position: position, targetReps: planned.target.prescribedReps, canStart: !engine.isPaused,
+                RepTempoControls(position: position, targetReps: engine.target(at: position).prescribedReps, canStart: !engine.isPaused,
                                  tempo: $repTempo, playCue: PhoneRepTempoCue.play)
             }
             if let score = liveWorkoutScore, let value = score.displayValue(at: now) {
@@ -972,7 +977,9 @@ struct ActiveWorkoutView: View {
     }
 
     @ViewBuilder
-    private func targetDisplay(_ target: SetTarget, isCompact: Bool = false) -> some View {
+    private func targetDisplay(_ position: WorkoutPosition, isCompact: Bool = false) -> some View {
+        let target = engine.target(at: position)
+        let weight = engine.inputs(at: position, library: library).weight.map { "\(Self.number($0)) \(units.weightUnit)" }
         VStack(spacing: DesignTokens.spaceXXS) {
             switch target {
             case .reps(let count):
@@ -981,7 +988,10 @@ struct ActiveWorkoutView: View {
                     : AnyLayout(VStackLayout(spacing: DesignTokens.spaceXXS))
                 layout {
                     BigNumber(text: "\(count)")
-                    Text("reps").font(.title3).foregroundStyle(.secondary)
+                    Group {
+                        if let weight { Text("reps at \(weight)") } else { Text("reps") }
+                    }
+                    .font(.title3).foregroundStyle(.secondary)
                 }
             case .maxReps:
                 BigNumber(text: "Max")
@@ -997,33 +1007,29 @@ struct ActiveWorkoutView: View {
         .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder
-    private func repEntry(exercise: Exercise?) -> some View {
-        VStack(spacing: DesignTokens.spaceSM) {
-            Stepper(value: $reps, in: 0...500) {
-                LabeledContent("Reps done", value: "\(reps)")
-            }
-            if exercise?.isWeighted == true {
-                Stepper(value: $weight, in: 0...1000, step: units.weightIncrement) {
-                    LabeledContent("Weight", value: "\(Self.number(weight)) \(units.weightUnit)")
-                }
-            }
+    /// Reps done and the weight used. A timed set with weights, like a carry, has only the weight.
+    private func setEntry(_ position: WorkoutPosition, exercise: Exercise?) -> some View {
+        let takesReps = needsRepEntry(engine.plan.blocks[position.block].sets[position.set].target)
+        return VStack(spacing: DesignTokens.spaceSM) {
+            SetInputSteppers(inputs: inputsBinding(position), units: units, repsTitle: "Reps done", fewestReps: 0)
             if let suggestionReason {
                 Label(suggestionReason, systemImage: "wand.and.stars")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            // "How many more could you have done?" stored as RPE (10 − reps in reserve).
-            Picker("Reps left", selection: $rpe) {
-                Text("Reps left?").tag(Int?.none)
-                Text("0 more (all out)").tag(Int?.some(10))
-                Text("1 more").tag(Int?.some(9))
-                Text("2 more").tag(Int?.some(8))
-                Text("3+ more").tag(Int?.some(7))
+            if takesReps {
+                // "How many more could you have done?" stored as RPE (10 − reps in reserve).
+                Picker("Reps left", selection: $rpe) {
+                    Text("Reps left?").tag(Int?.none)
+                    Text("0 more (all out)").tag(Int?.some(10))
+                    Text("1 more").tag(Int?.some(9))
+                    Text("2 more").tag(Int?.some(8))
+                    Text("3+ more").tag(Int?.some(7))
+                }
+                .pickerStyle(.menu)
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .pickerStyle(.menu)
-            .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .fmCard()
     }
@@ -1035,17 +1041,16 @@ struct ActiveWorkoutView: View {
         let block = engine.plan.blocks[next.block]
         let exercise = library.exercise(id: block.exerciseID)
         let planned = block.sets[next.set]
-        let clockSide = VStack(spacing: DesignTokens.spaceLG) {
+        let inputs = engine.inputs(at: next, library: library)
+        let moment = WorkoutMoment(engine, library: library)
+        let clockSide = VStack(spacing: isLandscapePhone ? DesignTokens.spaceXS : DesignTokens.spaceMD) {
             if let left = engine.capRemainingSeconds(at: now) {
-                IntervalClock(seconds: left, caption: "left in the AMRAP")
+                IntervalClock(seconds: left, caption: "left in the AMRAP", isCompact: isLandscapePhone)
             }
             if let progress = engine.intervalProgress {
                 Text(Self.progressText(progress)).font(.headline).foregroundStyle(.secondary)
             }
-            Label(kind == .walk ? "Walk" : "Rest", systemImage: kind == .walk ? "figure.walk" : "pause.circle")
-                .font(.title2.weight(.semibold))
-                .symbolRenderingMode(.hierarchical)
-            BigNumber(text: Self.clock(engine.remainingSeconds(at: now) ?? 0))
+            RestClock(remaining: engine.remainingSeconds(at: now) ?? 0, fraction: moment?.restFraction(at: now), isWalk: kind == .walk)
             HStack(spacing: DesignTokens.spaceMD) {
                 Button("−15 s") { engine.adjustRest(by: -15, at: Date()) }
                     .buttonStyle(.bordered)
@@ -1054,7 +1059,8 @@ struct ActiveWorkoutView: View {
             }
             .disabled(engine.isPaused)
         }
-        let nextSide = VStack(spacing: DesignTokens.spaceLG) {
+        .frame(maxWidth: .infinity)
+        let nextSide = VStack(spacing: DesignTokens.spaceMD) {
             Button {
                 engine.skipRest(at: Date())
             } label: {
@@ -1063,20 +1069,22 @@ struct ActiveWorkoutView: View {
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
             .disabled(engine.isPaused)
-            .padding(.horizontal, usesSideBySide ? 0 : DesignTokens.spaceMD)
 
-            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+            VStack(alignment: .leading, spacing: DesignTokens.spaceXS) {
                 Text("Up next").font(.caption).foregroundStyle(.secondary)
-                let name = exerciseName(block.exerciseID)
-                Label(block.unlimitedRounds == true
-                      ? "\(name) · round \(next.set + 1)"
-                      : "\(name) · set \(next.set + 1) of \(block.sets.count)",
-                      systemImage: exercise?.symbol ?? "figure.mixed.cardio")
-                VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
-                    Text(Self.describe(planned.target))
-                    if exercise?.isWeighted == true {
-                        LabeledContent("Weight", value: "\(Self.number(weight)) \(units.weightUnit)")
+                Label {
+                    Text(exerciseName(block.exerciseID)).font(.title3.weight(.semibold))
+                } icon: {
+                    Image(systemName: exercise?.symbol ?? "figure.mixed.cardio").foregroundStyle(DesignTokens.accent)
+                }
+                .accessibilityAddTraits(.isHeader)
+                Group {
+                    if block.unlimitedRounds == true {
+                        Text("Round \(next.set + 1)")
+                    } else {
+                        Text("Set \(next.set + 1) of \(block.sets.count)")
                     }
+                    if inputs.reps == nil { Text(Self.describe(planned.target)) }
                     if exercise?.kind == .cardio, let effort = planned.targetRPE {
                         Text("Target RPE \(effort) out of 10")
                     }
@@ -1086,25 +1094,45 @@ struct ActiveWorkoutView: View {
                 }
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+                SetInputSteppers(inputs: inputsBinding(next), units: units)
+                if let suggestionReason {
+                    Label(suggestionReason, systemImage: "wand.and.stars").font(.footnote).foregroundStyle(.secondary)
+                }
+                if let cue = exercise?.cues.first {
+                    Text(cue).font(.footnote).foregroundStyle(.secondary)
+                }
             }
             .fmCard()
-            .padding(.horizontal, usesSideBySide ? 0 : DesignTokens.spaceMD)
         }
-        ScrollView {
-            if usesSideBySide {
-                // A phone turned sideways or an iPad: the rest clock on the left, what's next on the right.
-                HStack(alignment: .center, spacing: DesignTokens.spaceLG) {
-                    clockSide.frame(maxWidth: .infinity)
-                    nextSide.frame(maxWidth: 420)
-                }
-                .padding(DesignTokens.spaceMD)
-            } else {
+        // The time left stays on screen while the next set is checked and changed.
+        if usesSideBySide {
+            // A phone turned sideways or an iPad: the rest clock on the left, what's next on the right.
+            HStack(alignment: .center, spacing: DesignTokens.spaceLG) {
+                scrollsIfTall { clockSide }
+                scrollsIfTall { nextSide }.frame(maxWidth: 420)
+            }
+            .padding(.horizontal, DesignTokens.spaceMD)
+            .padding(.vertical, isLandscapePhone ? DesignTokens.spaceXS : DesignTokens.spaceMD)
+        } else if dynamicTypeSize.isAccessibilitySize {
+            // With very large text everything scrolls, and the bar at the bottom keeps the time left in view.
+            ScrollView {
                 VStack(spacing: DesignTokens.spaceLG) {
                     clockSide
                     nextSide
                 }
                 .padding(DesignTokens.spaceMD)
             }
+        } else {
+            VStack(spacing: 0) {
+                clockSide.padding(DesignTokens.spaceMD)
+                ScrollView {
+                    nextSide
+                        .padding(.horizontal, DesignTokens.spaceMD)
+                        .padding(.bottom, DesignTokens.spaceMD)
+                }
+            }
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
         }
     }
 
@@ -1290,6 +1318,12 @@ struct ActiveWorkoutView: View {
         } else if engine.isPaused {
             Text("Paused").font(.subheadline.weight(.semibold)).foregroundStyle(DesignTokens.partial)
         }
+        if dynamicTypeSize.isAccessibilitySize, case .resting = engine.phase, let left = engine.remainingSeconds(at: now) {
+            Label(Self.clock(left), systemImage: "timer")
+                .font(.headline)
+                .monospacedDigit()
+                .accessibilityHidden(true)
+        }
         if let heartRate { LiveHeartRateBadge(heartRate: heartRate) }
         if !isBenchmark, !engine.isPaused, case .working(let position, _) = engine.phase,
            let exercise = engine.currentBlock.flatMap({ library.exercise(id: $0.exerciseID) }),
@@ -1398,6 +1432,37 @@ struct ActiveWorkoutView: View {
         }
     }
 
+    private func takesInputs(_ target: SetTarget, exercise: Exercise?) -> Bool {
+        needsRepEntry(target) || exercise?.isWeighted == true
+    }
+
+    /// The reps and weight of a set that isn't done yet. A change goes to the engine, which is what gets logged,
+    /// shown on the watch and kept if the app closes.
+    private func inputsBinding(_ position: WorkoutPosition,
+                               scope: WorkoutEngine.InputScope = .matchingSets) -> Binding<SetInputs> {
+        Binding(get: {
+            guard engine.plan.blocks.indices.contains(position.block),
+                  engine.plan.blocks[position.block].sets.indices.contains(position.set) else { return SetInputs() }
+            var inputs = engine.inputs(at: position, library: library)
+            if inputs.reps == nil, case .working(position, _) = engine.phase,
+               needsRepEntry(engine.target(at: position)) { inputs.reps = 0 }
+            return inputs
+        }, set: { new in
+            let old = engine.inputs(at: position, library: library)
+            engine.changeInputs(at: position, reps: new.reps == old.reps ? nil : new.reps,
+                                weight: new.weight == old.weight ? nil : new.weight, scope: scope, library: library)
+        })
+    }
+
+    /// The ready screen of a workout with weights: reps and weights to set before anything is timed.
+    private var readySetup: WorkoutPreview.Setup? {
+        guard !isBenchmark, engine.plan.usesWeights(library: library) else { return nil }
+        return WorkoutPreview.Setup(
+            engine: engine, units: units,
+            suggestions: suggestions,
+            inputs: { inputsBinding($0, scope: $1) })
+    }
+
     private func primaryLabel(_ target: SetTarget) -> LocalizedStringKey {
         switch target {
         case .reps, .maxReps: return "Done set"
@@ -1407,16 +1472,25 @@ struct ActiveWorkoutView: View {
         }
     }
 
-    private func completeSet(exercise: Exercise?, target: SetTarget) {
-        var result = SetResult(rpe: rpe)
-        if needsRepEntry(target) { result.reps = reps }
-        if exercise?.isWeighted == true { result.weight = weight }
+    private func completeSet(target: SetTarget) {
+        guard let position = engine.currentPosition else { return }
+        let inputs = engine.inputs(at: position, library: library)
+        var result = SetResult(weight: inputs.weight, rpe: rpe)
+        if needsRepEntry(target) { result.reps = inputs.reps ?? 0 }
         engine.completeSet(result, at: Date())
     }
 
     private var watchWorkout: WatchPhoneWorkout? {
-        guard let watchControls, isRunning || leadIn != nil, let block = engine.currentBlock else { return nil }
-        let exercise = library.exercise(id: block.exerciseID)
+        guard let watchControls, let block = engine.currentBlock else { return nil }
+        if case .notStarted = engine.phase, leadIn == nil {
+            // The weights can be set from the wrist too, next to the rack.
+            guard let setup = readySetup else { return nil }
+            return WatchPhoneWorkout(exercise: exerciseName(block.exerciseID), workoutID: watchControls.workoutID,
+                                     setup: .init(exercises: SetupExercise.list(setup.engine, library: library), canStart: canStart),
+                                     units: units)
+        }
+        guard isRunning || leadIn != nil else { return nil }
+        let inputs = engine.currentPosition.map { engine.inputs(at: $0, library: library) } ?? SetInputs()
         let command = WatchPhoneWorkout.Command.current(in: engine, workoutID: watchControls.workoutID)
         let score = liveWorkoutScore
         let distanceScore: LiveWorkoutScore?
@@ -1428,11 +1502,32 @@ struct ActiveWorkoutView: View {
         return WatchPhoneWorkout(exercise: exerciseName(block.exerciseID),
                                  preparingSeconds: leadIn == nil ? nil : leadInSeconds,
                                  isPaused: engine.isPaused, command: command,
-                                 reps: working && engine.currentSet.map({ needsRepEntry($0.target) }) == true ? reps : nil,
-                                 weight: working && exercise?.isWeighted == true ? "\(Self.number(weight)) \(units.weightUnit)" : nil,
+                                 reps: working && engine.currentSet.map({ needsRepEntry($0.target) }) == true ? inputs.reps ?? 0 : nil,
+                                 weight: working ? inputs.weight.map { "\(Self.number($0)) \(units.weightUnit)" } : nil,
                                  liveScore: distanceScore == nil && strengthTimeScore == nil ? score : nil,
                                  repTempo: working && !engine.isPaused && repTempo?.position == engine.currentPosition ? repTempo : nil,
-                                 distanceScore: distanceScore, strengthTimeScore: strengthTimeScore)
+                                 distanceScore: distanceScore, strengthTimeScore: strengthTimeScore,
+                                 workoutID: watchControls.workoutID, moment: WorkoutMoment(engine, library: library), units: units,
+                                 // Interval workouts already send their own taps.
+                                 tapsRest: workoutHaptics && engine.plan.interval == nil)
+    }
+
+    /// The ready screen's Start can be pressed.
+    private var canStart: Bool {
+        (previewRequest?.equipmentCanStart ?? initialEquipmentCanStart) && engine.plan.totalSets > 0
+            && unavailableMinutes == nil && !waitingForEcho
+    }
+
+    private var watchHandlers: WatchConnector.PhoneWorkoutHandlers {
+        .init(command: handleWatchCommand, change: handleWatchRequest, refresh: {
+            tickWorkout(at: Date())
+            updateWatch()
+        })
+    }
+
+    private func updateWatch() {
+        guard let watchControls else { return }
+        watchControls.connector.updatePhoneWorkout(watchWorkout, id: watchControls.workoutID, handlers: watchHandlers)
     }
 
     private func handleWatchCommand(_ command: WatchPhoneWorkout.Command) -> Bool {
@@ -1442,44 +1537,72 @@ struct ActiveWorkoutView: View {
         guard command == WatchPhoneWorkout.Command.current(in: engine, workoutID: watchControls.workoutID) else { return false }
         if command.action == .skipRest {
             engine.skipRest(at: date)
-        } else if let block = engine.currentBlock, let set = engine.currentSet {
-            completeSet(exercise: library.exercise(id: block.exerciseID), target: set.target)
+        } else if let set = engine.currentSet {
+            completeSet(target: set.target)
         }
         if engine.currentPosition != command.position { prepareInputs() }
-        watchControls.connector.updatePhoneWorkout(watchWorkout, id: watchControls.workoutID, command: handleWatchCommand)
+        updateWatch()
         return true
     }
 
-    /// Prefills reps from the target and weight from the plan or last time (with progression).
+    /// Weights, reps, rest time and Start from the watch.
+    private func handleWatchRequest(_ request: WatchPhoneWorkout.Request) -> Bool {
+        guard let watchControls, request.workoutID == watchControls.workoutID, !confirmEnd else { return false }
+        let date = Date()
+        tickWorkout(at: date)
+        let accepted: Bool
+        if request.change == .start {
+            guard case .notStarted = engine.phase, leadIn == nil, canStart else { return false }
+            // The countdown needs the screen. With the iPhone locked, start right away.
+            if isOnScreen { beginLeadIn() } else { startWorkout() }
+            accepted = true
+        } else {
+            accepted = request.apply(to: &engine, at: date)
+        }
+        updateWatch()
+        return accepted
+    }
+
+    private var isOnScreen: Bool {
+        #if canImport(UIKit)
+        UIApplication.shared.applicationState == .active
+        #else
+        true
+        #endif
+    }
+
+    /// Works out what to lift in each exercise, from the plan, last time or the weight finder.
+    private func prepareSuggestions() {
+        var found: [String: ProgressionSuggestion] = [:]
+        if !prefersSavedInputs {
+            for block in engine.plan.blocks where found[block.exerciseID] == nil {
+                guard let exercise = library.exercise(id: block.exerciseID) else { continue }
+                found[block.exerciseID] = ProgressionSuggestion.make(
+                    exercise: exercise, lastSession: history(exercise.id), plannedReps: block.sets.first?.target.prescribedReps,
+                    readiness: readiness, units: units, calibrated: workingWeights[exercise.id], feedback: historyFeedback(exercise.id))
+            }
+        }
+        suggestions = found
+        // A workout brought back after the app closed keeps the weights it started with.
+        guard engine.startingWeights == nil else { return }
+        var weights: [String: Double] = [:]
+        for block in engine.plan.blocks where library.exercise(id: block.exerciseID)?.isWeighted == true {
+            weights[block.exerciseID] = found[block.exerciseID]?.weight ?? units.fallbackWeight
+        }
+        engine.startingWeights = weights.isEmpty ? nil : weights
+        engine.keepsPlannedWeights = prefersSavedInputs ? true : nil
+    }
+
+    /// Clears what was entered for the last set and says why this weight is suggested.
     private func prepareInputs() {
         guard let position = engine.currentPosition else { return }
         let block = engine.plan.blocks[position.block]
-        let planned = block.sets[position.set]
-        let plannedReps = planned.target.prescribedReps
-        reps = plannedReps ?? 0
         rpe = nil
         suggestionReason = nil
-        // Smart progression only on the first set of an exercise in this workout; later sets follow what you used.
-        let earlierToday = engine.log.last(where: { $0.exerciseID == block.exerciseID && !$0.skipped })
-        let suggestion = earlierToday == nil && !prefersSavedInputs
-            ? library.exercise(id: block.exerciseID).map {
-                ProgressionSuggestion.make(exercise: $0, lastSession: history(block.exerciseID), plannedReps: plannedReps,
-                                           readiness: readiness, units: units,
-                                           calibrated: workingWeights[block.exerciseID], feedback: historyFeedback(block.exerciseID))
-            }
-            : nil
-        if (prefersSavedInputs || planned.usesSetWeight == true), let saved = planned.weight {
-            weight = saved
-        } else if let earlier = earlierToday, let used = earlier.result?.weight {
-            weight = used
-        } else if let suggested = planned.weight {
-            weight = suggested
-        } else if let next = suggestion?.weight {
-            weight = next
-        } else {
-            weight = units == .imperial ? 15 : 7.5
-        }
-        if planned.weight == nil || suggestion?.weight == nil { suggestionReason = suggestion?.reason }
+        // Only on the first set of an exercise in this workout; later sets follow what you used.
+        guard !engine.log.contains(where: { $0.exerciseID == block.exerciseID && !$0.skipped }),
+              let suggestion = suggestions[block.exerciseID] else { return }
+        if block.sets[position.set].weight == nil || suggestion.weight == nil { suggestionReason = suggestion.reason }
     }
 
     private func setIdleTimerDisabled(_ disabled: Bool) {
@@ -1530,7 +1653,7 @@ struct ActiveWorkoutView: View {
     }
 
     static func number(_ value: Double) -> String {
-        value.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(value)) : String(format: "%.1f", value)
+        SetInputs.number(value)
     }
 
     static func describe(_ target: SetTarget) -> String {
@@ -1555,6 +1678,7 @@ private extension SetTarget {
 
 struct BigNumber: View {
     let text: String
+    var scale: CGFloat = 1
     /// Grows with Dynamic Type (shrinks to fit when it would overflow).
     @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 88
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -1562,7 +1686,7 @@ struct BigNumber: View {
     var body: some View {
         Text(text)
             // A little smaller on a phone turned sideways, where height is short.
-            .font(.system(size: verticalSizeClass == .compact ? size * 0.85 : size, weight: .semibold, design: .rounded))
+            .font(.system(size: (verticalSizeClass == .compact ? size * 0.85 : size) * scale, weight: .semibold, design: .rounded))
             .monospacedDigit()
             .minimumScaleFactor(0.5)
             .lineLimit(1)
@@ -1669,10 +1793,32 @@ struct WorkoutPreview: View {
     var durationPicker: WorkoutDurationPicker?
     var movementFlags: MovementFlags = []
     var originalMovements: Binding<Bool>?
+    /// For a workout with weights: what each set will be done with, to change before starting.
+    var setup: Setup?
     let onStart: () -> Void
+
+    struct Setup {
+        let engine: WorkoutEngine
+        let units: UnitSystem
+        let suggestions: [String: ProgressionSuggestion]
+        let inputs: (WorkoutPosition, WorkoutEngine.InputScope) -> Binding<SetInputs>
+    }
+
+    /// Weights come first: they are what the person opened this screen for.
+    private var showsWeightsFirst: Bool { setup != nil && equipmentCanStart && plan.totalSets > 0 }
 
     var body: some View {
         List {
+            if showsWeightsFirst {
+                Section {
+                    VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                        Label("Get your weights ready", systemImage: "dumbbell.fill").font(.headline)
+                        Text("Nothing is timed or logged until you press Start.")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+                exerciseSections
+            }
             if let equipmentLocation {
                 Section {
                     Picker("Equipment location", selection: equipmentLocation) {
@@ -1736,31 +1882,7 @@ struct WorkoutPreview: View {
                 }
             }
             Section { FuelingChecklist(timing: .before) }
-            ForEach([WorkoutSection.warmUp, .main, .coolDown], id: \.self) { section in
-                let indices = plan.blocks.indices.filter { plan.blocks[$0].section == section }
-                if !indices.isEmpty {
-                    Section(section.title) {
-                        ForEach(indices, id: \.self) { index in
-                            let block = plan.blocks[index]
-                            if block.supersetGroup != nil {
-                                let range = plan.blockRange(containing: index)
-                                if index == range.lowerBound || plan.blocks[index - 1].section != section {
-                                    Label(block.unlimitedRounds == true ? "Unlimited rounds" : "Superset",
-                                          systemImage: "rectangle.stack")
-                                        .font(.subheadline.weight(.semibold))
-                                        .accessibilityAddTraits(.isHeader)
-                                        .supersetRowBackground(start: true)
-                                }
-                                exerciseRow(at: index)
-                                    .supersetRowBackground(end: index == range.upperBound - 1 ||
-                                                           plan.blocks[index + 1].section != section)
-                            } else {
-                                exerciseRow(at: index)
-                            }
-                        }
-                    }
-                }
-            }
+            if !showsWeightsFirst { exerciseSections }
         }
         .listStyle(.insetGrouped)
         .safeAreaInset(edge: .bottom) {
@@ -1775,14 +1897,83 @@ struct WorkoutPreview: View {
         }
     }
 
+    @ViewBuilder
+    private var exerciseSections: some View {
+        let setups = setupExercises
+        ForEach([WorkoutSection.warmUp, .main, .coolDown], id: \.self) { section in
+            let indices = plan.blocks.indices.filter { plan.blocks[$0].section == section }
+            if !indices.isEmpty {
+                Section(section.title) {
+                    ForEach(indices, id: \.self) { index in
+                        let block = plan.blocks[index]
+                        if block.supersetGroup != nil {
+                            let range = plan.blockRange(containing: index)
+                            if index == range.lowerBound || plan.blocks[index - 1].section != section {
+                                Label(block.unlimitedRounds == true ? "Unlimited rounds" : "Superset",
+                                      systemImage: "rectangle.stack")
+                                    .font(.subheadline.weight(.semibold))
+                                    .accessibilityAddTraits(.isHeader)
+                                    .supersetRowBackground(start: true)
+                            }
+                            let isLast = index == range.upperBound - 1 || plan.blocks[index + 1].section != section
+                            exerciseRow(at: index)
+                                .supersetRowBackground(end: isLast && setups[index] == nil)
+                            inputRows(setups[index])
+                                .supersetRowBackground(end: false)
+                        } else {
+                            exerciseRow(at: index)
+                            inputRows(setups[index])
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// The exercises to set up, by block.
+    private var setupExercises: [Int: SetupExercise] {
+        guard showsWeightsFirst, let setup else { return [:] }
+        return Dictionary(SetupExercise.list(setup.engine, library: library).map { ($0.position.block, $0) }) { first, _ in first }
+    }
+
+    @ViewBuilder
+    private func inputRows(_ exercise: SetupExercise?) -> some View {
+        if let setup, let exercise {
+            // Why this weight, for as long as it is the suggested one.
+            let suggestion = setup.suggestions[exercise.exerciseID]
+            let isSuggested = suggestion?.weight != nil && suggestion?.weight == exercise.inputs.first?.weight
+                && plan.blocks[exercise.position.block].sets.first?.weight == nil
+            SetupInputRows(exercise: exercise, units: setup.units, reason: isSuggested ? suggestion?.reason : nil, inputs: setup.inputs)
+        }
+    }
+
+    /// The block with the reps as they were changed, for its "3 × 8 reps" line.
+    private func shownBlock(at index: Int) -> PlannedBlock {
+        var block = plan.blocks[index]
+        guard let engine = setup?.engine else { return block }
+        for set in block.sets.indices { block.sets[set].target = engine.target(at: WorkoutPosition(block: index, set: set)) }
+        return block
+    }
+
+    private func weightText(at index: Int) -> String? {
+        guard let setup else { return nil }
+        let weights = plan.blocks[index].sets.indices.compactMap {
+            setup.engine.inputs(at: WorkoutPosition(block: index, set: $0), library: library).weight
+        }
+        guard let low = weights.min(), let high = weights.max() else { return nil }
+        let range = low == high ? SetInputs.number(low) : "\(SetInputs.number(low))–\(SetInputs.number(high))"
+        return "\(range) \(setup.units.weightUnit)"
+    }
+
     private func exerciseRow(at index: Int) -> some View {
-        let block = plan.blocks[index]
+        let block = shownBlock(at: index)
         let exercise = library.exercise(id: block.exerciseID)
         return ExerciseLink(exerciseID: block.exerciseID) {
             Label {
                 VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                     Text(exercise?.name ?? block.exerciseID)
-                    Text(PlanText.sets(block, format: plan.interval?.format))
+                    Text([PlanText.sets(block, format: plan.interval?.format), weightText(at: index)]
+                        .compactMap { $0 }.joined(separator: " · "))
                         .font(.caption).foregroundStyle(.secondary)
                     if let effort = PlanText.effort(block) {
                         Text(effort).font(.caption).foregroundStyle(.secondary)

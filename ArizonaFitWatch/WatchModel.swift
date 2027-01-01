@@ -20,10 +20,18 @@ final class WatchModel: NSObject, ObservableObject {
     @Published private(set) var phoneWorkout: WatchPhoneWorkout?
     @Published private(set) var phoneWorkoutCommandPending = false
     @Published private(set) var phoneWorkoutCommandFailed = false
+    /// Reps and weights changed here that the iPhone hasn't confirmed yet, so the crown never waits for it.
+    @Published private var unconfirmedInputs: [WorkoutPosition: UnconfirmedInputs] = [:]
+    private var sendingInputs = false
     @Published private(set) var fastingRequestPending = false
     @Published private(set) var fastingRequestError: String?
     /// Workouts finished on the watch since the phone's last update (shown on the goal ring right away).
     @Published private var localWorkouts: [CompletedWorkout] = []
+
+    private struct UnconfirmedInputs: Equatable {
+        var inputs: SetInputs
+        var scope: WorkoutEngine.InputScope
+    }
 
     private static let contextKey = "watchContext"
 
@@ -171,6 +179,74 @@ final class WatchModel: NSObject, ObservableObject {
                 self.phoneWorkoutCommandFailed = true
                 self.phoneWorkoutCommandPending = false
                 self.refreshPhoneWorkout()
+            }
+        }
+    }
+
+    // MARK: Changing the iPhone's workout
+
+    /// The values to show for a set: changed here a moment ago, or as the iPhone last said.
+    func phoneInputs(at position: WorkoutPosition, reported: SetInputs) -> SetInputs {
+        unconfirmedInputs[position]?.inputs ?? reported
+    }
+
+    func changePhoneInputs(at position: WorkoutPosition, to inputs: SetInputs, scope: WorkoutEngine.InputScope) {
+        unconfirmedInputs[position] = UnconfirmedInputs(inputs: inputs, scope: scope)
+        sendInputs()
+    }
+
+    /// One message at a time, always with the newest values, however fast the crown turns.
+    private func sendInputs() {
+        guard !sendingInputs, let (position, latest) = unconfirmedInputs.first else { return }
+        sendingInputs = true
+        request(.inputs(position, latest.inputs, latest.scope)) { [weak self] _ in
+            guard let self else { return }
+            self.sendingInputs = false
+            if self.phoneWorkoutCommandFailed { self.unconfirmedInputs = [:] }
+            else if self.unconfirmedInputs[position] == latest { self.unconfirmedInputs[position] = nil }
+            self.sendInputs()
+        }
+    }
+
+    func startPhoneWorkout() {
+        guard !phoneWorkoutCommandPending else { return }
+        phoneWorkoutCommandPending = true
+        request(.start) { [weak self] accepted in
+            self?.phoneWorkoutCommandPending = false
+            if accepted { WKInterfaceDevice.current().play(.click) }
+        }
+    }
+
+    func addPhoneRest(_ seconds: Int, until: Date) {
+        guard !phoneWorkoutCommandPending else { return }
+        phoneWorkoutCommandPending = true
+        request(.addRest(seconds: seconds, until: until)) { [weak self] accepted in
+            self?.phoneWorkoutCommandPending = false
+            if accepted { WKInterfaceDevice.current().play(.click) }
+        }
+    }
+
+    /// Sends a change, then shows the workout as the iPhone has it afterwards.
+    private func request(_ change: WatchPhoneWorkout.Request.Change, done: @escaping @MainActor (Bool) -> Void) {
+        guard phoneReachable, let id = phoneWorkout?.workoutID,
+              let data = try? JSONEncoder().encode(WatchPhoneWorkout.Request(workoutID: id, change: change)) else {
+            phoneWorkoutCommandFailed = true
+            done(false)
+            return
+        }
+        phoneWorkoutCommandFailed = false
+        WCSession.default.sendMessage([WatchPhoneWorkout.changeKey: data]) { [weak self] reply in
+            let accepted = reply[WatchPhoneWorkout.acceptedKey] as? Bool == true
+            Task { @MainActor in
+                self?.receivePhoneWorkout(reply)
+                self?.phoneWorkoutCommandFailed = !accepted
+                done(accepted)
+            }
+        } errorHandler: { [weak self] _ in
+            Task { @MainActor in
+                self?.phoneWorkoutCommandFailed = true
+                done(false)
+                self?.refreshPhoneWorkout()
             }
         }
     }

@@ -13,6 +13,8 @@ struct WatchWorkoutOption: Codable, Hashable, Identifiable, Sendable {
     var movementFlags: MovementFlags?
     var appliedMovementReplacements: MovementFlags?
     var equipmentLocationID: String?
+    /// What each exercise starts at when the plan names no weight, worked out from past workouts on the phone.
+    var startingWeights: [String: Double]?
 
     /// The phone may be offline. Apply Watch attempts that are newer than its last context.
     func applyingLocalWorkouts(_ workouts: [CompletedWorkout]) -> WatchWorkoutOption? {
@@ -167,12 +169,33 @@ struct WatchContext: Codable, Hashable, Sendable {
             option.plan = option.plan.applyingExerciseDefaults(profile)
             return WorkoutRequirements(plan: option.plan, profile: profile).fitsEquipment ? option : nil
         }
-        var context = WatchContext(next: adjustedOptions(on: now).first, quick: offered, units: data.profile.units)
+        // The watch has no training history, so the phone works out each starting weight.
+        let weighed = TrainingLog(workouts: data.workouts, units: data.profile.units)
+        var starting: [String: Double] = [:]
+        func withStartingWeights(_ option: WatchWorkoutOption) -> WatchWorkoutOption {
+            var weights: [String: Double] = [:]
+            for block in option.plan.blocks where block.sets.contains(where: { $0.weight == nil }) {
+                guard let exercise = ExerciseLibrary.bundled.exercise(id: block.exerciseID), exercise.isWeighted else { continue }
+                let weight = starting[exercise.id] ?? ProgressionSuggestion.make(
+                    exercise: exercise, lastSession: weighed.lastSets(of: exercise.id),
+                    plannedReps: block.sets.first?.target.prescribedReps, readiness: nil, units: data.profile.units,
+                    calibrated: data.profile.workingWeights[exercise.id],
+                    feedback: weighed.lastWorkout(containing: exercise.id).flatMap { data.workoutFeedback[$0.id]?.feedback }
+                ).weight ?? data.profile.units.fallbackWeight
+                starting[exercise.id] = weight
+                weights[exercise.id] = weight
+            }
+            var option = option
+            option.startingWeights = weights.isEmpty ? nil : weights
+            return option
+        }
+        var context = WatchContext(next: adjustedOptions(on: now).first.map(withStartingWeights),
+                                   quick: offered.map(withStartingWeights), units: data.profile.units)
         if data.activeSchedule != nil {
             let today = TrainingDay(now, calendar: calendar)
             context.datedWorkouts = (0..<7).flatMap { offset in
                 let day = today.adding(offset, calendar: calendar)
-                return adjustedOptions(on: day.date(in: calendar)).map { DatedWatchWorkout(day: day, option: $0) }
+                return adjustedOptions(on: day.date(in: calendar)).map { DatedWatchWorkout(day: day, option: withStartingWeights($0)) }
             }
         }
         context.today = WatchToday(day: calendar.startOfDay(for: now), minutes: fullLog.minutes(on: now), goalMinutes: goalMinutes,

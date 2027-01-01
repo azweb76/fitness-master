@@ -2,7 +2,8 @@ import SwiftUI
 import WatchKit
 
 /// Runs a workout on the wrist with the same engine as the phone.
-/// Digital Crown sets reps; haptics count down the last seconds and mark the end of each rest.
+/// A workout with weights waits for Start. Reps and weight can be changed there, during a set and during a rest;
+/// haptics count down the last seconds and mark the end of each rest.
 struct WatchWorkoutView: View {
     let option: WatchWorkoutOption
     let units: UnitSystem
@@ -13,10 +14,9 @@ struct WatchWorkoutView: View {
     @State private var engine: WorkoutEngine
     @State private var leadIn: WorkoutLeadIn?
     @State private var leadInSeconds = WorkoutLeadIn.seconds
-    @State private var reps: Double = 0
     @State private var repTempo: RepTempo?
     @State private var cardioDistanceRecorder = CardioDistanceRecorder()
-    @State private var weight: Double?
+    @State private var editing: WatchInputsEdit?
     @State private var confirmEnd = false
     @State private var lastCountdown: Int?
     @StateObject private var health = WatchHealthSession()
@@ -30,7 +30,13 @@ struct WatchWorkoutView: View {
         self.units = units
         self.maxHeartRate = maxHeartRate
         self.onClose = onClose
-        _engine = State(initialValue: WorkoutEngine(plan: option.plan))
+        var engine = WorkoutEngine(plan: option.plan)
+        engine.startingWeights = option.plan.blocks.reduce(into: option.startingWeights ?? [:]) { weights, block in
+            guard weights[block.exerciseID] == nil,
+                  ExerciseLibrary.bundled.exercise(id: block.exerciseID)?.isWeighted == true else { return }
+            weights[block.exerciseID] = units.fallbackWeight
+        }
+        _engine = State(initialValue: engine)
     }
 
     /// Run/walk sessions show distance and pace.
@@ -46,7 +52,7 @@ struct WatchWorkoutView: View {
                 Group {
                     if leadIn != nil {
                         gettingReady
-                    } else if isLuminanceReduced, !engine.isFinished {
+                    } else if isLuminanceReduced, engine.startedAt != nil, !engine.isFinished {
                         dimmed(now: context.date)
                     } else {
                         content(now: context.date)
@@ -54,7 +60,10 @@ struct WatchWorkoutView: View {
                 }
                 .onChange(of: context.date) { _, now in tick(now) }
             }
-            .onChange(of: engine.currentPosition) { _, _ in prepareInputs() }
+            .onChange(of: engine.currentPosition) { _, position in
+                // The set being changed is over.
+                if engine.startedAt != nil, editing?.position != position { editing = nil }
+            }
             .onChange(of: engine.activeRepTempoPosition) { _, position in
                 if repTempo?.position != position { repTempo = nil }
             }
@@ -95,7 +104,8 @@ struct WatchWorkoutView: View {
             }
         }
         .task {
-            if engine.startedAt == nil, leadIn == nil { beginLeadIn() }
+            // Weights have to be loaded first, so those workouts wait for Start.
+            if engine.startedAt == nil, leadIn == nil, !engine.plan.usesWeights() { beginLeadIn() }
         }
         .task(id: engine.startedAt) {
             guard let start = engine.startedAt else { return }
@@ -104,6 +114,13 @@ struct WatchWorkoutView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active, leadIn != nil { beginLeadIn() }
+        }
+        .sheet(item: $editing) { edit in
+            WatchInputsEditor(edit: edit, units: units, fewestReps: isWorking(edit.position) ? 0 : 1,
+                              inputs: inputsBinding(edit)) { now in
+                if case .resting = engine.phase { return engine.remainingSeconds(at: now) }
+                return nil
+            }
         }
         .confirmationDialog("End workout?", isPresented: $confirmEnd) {
             Button("End and save") { endEarly() }
@@ -138,11 +155,16 @@ struct WatchWorkoutView: View {
         } else {
             switch engine.phase {
             case .notStarted:
-                ProgressView()
+                if engine.plan.usesWeights() {
+                    WatchReadyView(exercises: SetupExercise.list(engine), units: units, inputs: { _, listed in listed },
+                                   edit: { editing = $0 }, start: beginLeadIn)
+                } else {
+                    ProgressView()
+                }
             case .working(let position, _):
                 working(position, now: now)
-            case .resting(let next, _, let kind):
-                resting(next, kind: kind, now: now)
+            case .resting(let next, _, _):
+                resting(next, now: now)
             case .finished(let summary):
                 finished(summary)
             }
@@ -159,11 +181,8 @@ struct WatchWorkoutView: View {
 
     private func dimmed(now: Date) -> some View {
         VStack(spacing: 4) {
-            if let block = engine.currentBlock {
-                Text(name(block.exerciseID)).font(.headline).lineLimit(2).multilineTextAlignment(.center)
-            }
-            if let remaining = engine.remainingSeconds(at: now) {
-                Text(Self.clock(remaining)).font(.system(.title, design: .rounded).monospacedDigit())
+            if let moment = WorkoutMoment(engine) {
+                WatchDimmedMoment(moment: moment, name: name(moment.exerciseID), units: units, now: now)
             }
             if !engine.isPaused, case .working(let position, _) = engine.phase, let repTempo, repTempo.position == position {
                 RepTempoDisplay(tempo: repTempo, playCue: WatchRepTempoCue.play)
@@ -215,27 +234,20 @@ struct WatchWorkoutView: View {
                         LabeledContent(score.title, value: value).font(.footnote).monospacedDigit()
                     }
                 }
-                if needsReps(target) {
-                    Text("\(Int(reps)) reps")
-                        .font(.system(.title2, design: .rounded).monospacedDigit())
-                        .focusable()
-                        .digitalCrownRotation($reps, from: 0, through: 500, by: 1, sensitivity: .medium)
-                    RepTempoControls(position: position, targetReps: target.prescribedReps,
-                                     tempo: $repTempo, playCue: WatchRepTempoCue.play)
-                }
-                if library.exercise(id: block.exerciseID)?.isWeighted == true {
-                    Stepper(value: Binding(get: { weight ?? 0 }, set: { weight = $0 }),
-                            in: 0...1000, step: units.weightIncrement) {
-                        if let weight {
-                            Text("\(weight.formatted()) \(units.weightUnit)")
-                        } else {
-                            Text("Weight")
-                        }
+                let inputs = shownInputs(at: position)
+                if !inputs.text(in: units).isEmpty {
+                    WatchInputsButton(inputs: inputs, units: units) {
+                        editing = WatchInputsEdit(position: position, name: name(block.exerciseID))
                     }
                 }
                 stats
                 Button(primaryLabel(target)) { complete(target) }
                     .buttonStyle(.borderedProminent)
+                if needsReps(target) {
+                    RepTempoControls(position: position, targetReps: engine.target(at: position).prescribedReps,
+                                     tempo: $repTempo, playCue: WatchRepTempoCue.play)
+                }
+                WatchExerciseCue(exerciseID: block.exerciseID)
                 Button("Skip set") { engine.skipSet(at: Date()) }
                     .font(.footnote)
                 if engine.isInUnlimitedRounds {
@@ -245,45 +257,25 @@ struct WatchWorkoutView: View {
         }
     }
 
-    private func resting(_ next: WorkoutPosition, kind: Recovery.Kind, now: Date) -> some View {
-        let block = engine.plan.blocks[next.block]
-        let set = block.sets[next.set]
-        return ScrollView {
-            VStack(spacing: 6) {
-                Text(kind == .walk ? "Walk" : "Rest").font(.headline)
-                Text(Self.clock(engine.remainingSeconds(at: now) ?? 0))
-                    .font(.system(.largeTitle, design: .rounded).monospacedDigit())
-                HStack {
-                    Button("+15 s") { engine.adjustRest(by: 15, at: Date()) }
-                    Button("Skip") { engine.skipRest(at: Date()); WKInterfaceDevice.current().play(.start) }
+    @ViewBuilder
+    private func resting(_ next: WorkoutPosition, now: Date) -> some View {
+        if let moment = WorkoutMoment(engine) {
+            let exercise = name(moment.exerciseID)
+            WatchRestView(moment: moment, name: exercise, units: units, now: now, inputs: moment.inputs) {
+                editing = WatchInputsEdit(position: next, name: exercise)
+            } addRest: {
+                engine.adjustRest(by: 15, at: Date())
+            } skip: {
+                engine.skipRest(at: Date())
+                WKInterfaceDevice.current().play(.start)
+            } extra: {
+                let set = engine.plan.blocks[next.block].sets[next.set]
+                if library.exercise(id: moment.exerciseID)?.kind == .cardio, let effort = set.targetRPE {
+                    Text("Target RPE \(effort)/10").font(.footnote)
                 }
-                .font(.footnote)
-                VStack(spacing: 4) {
-                    Text("Next: \(name(block.exerciseID))").font(.headline)
-                    if engine.isInUnlimitedRounds {
-                        Text("Round \(next.set + 1)")
-                    } else {
-                        Text("Set \(next.set + 1) of \(block.sets.count)")
-                    }
-                    switch set.target {
-                    case .reps(let reps): Text(Plural.count(reps, "rep"))
-                    case .duration(let seconds): Text(Self.clock(Double(seconds)))
-                    case .maxReps: Text("Max reps")
-                    case .maxDuration: Text("Max hold")
-                    case .repsInTime(let seconds): Text("Reps in \(Self.clock(Double(seconds)))")
-                    }
-                    if let weight = set.weight, library.exercise(id: block.exerciseID)?.isWeighted == true {
-                        Text("\(weight.formatted()) \(units.weightUnit)")
-                    }
-                    if library.exercise(id: block.exerciseID)?.kind == .cardio, let effort = set.targetRPE {
-                        Text("Target RPE \(effort)/10")
-                    }
-                    if let zone = engine.plan.heartRateZone(at: next.block) {
-                        Text("Zone \(zone)")
-                    }
+                if let zone = engine.plan.heartRateZone(at: next.block) {
+                    Text("Zone \(zone)").font(.footnote)
                 }
-                .font(.footnote)
-                .multilineTextAlignment(.center)
                 stats
                 if engine.isInUnlimitedRounds {
                     Button("End rounds") { engine.finishRounds(at: Date()) }
@@ -401,7 +393,6 @@ struct WatchWorkoutView: View {
             if remaining == 0 {
                 self.leadIn = nil
                 engine.start(at: Date())
-                prepareInputs()
                 WKInterfaceDevice.current().play(.start)
             } else if remaining != leadInSeconds {
                 leadInSeconds = remaining
@@ -451,9 +442,9 @@ struct WatchWorkoutView: View {
     }
 
     private func complete(_ target: SetTarget) {
-        var result = SetResult()
-        if needsReps(target) { result.reps = Int(reps) }
-        result.weight = weight
+        guard let position = engine.currentPosition else { return }
+        let inputs = shownInputs(at: position)
+        let result = SetResult(reps: inputs.reps, weight: inputs.weight)
         engine.completeSet(result, at: Date())
         if engine.isFinished { WKInterfaceDevice.current().play(.success) }
     }
@@ -493,9 +484,24 @@ struct WatchWorkoutView: View {
         }
     }
 
-    private func prepareInputs() {
-        reps = Double(engine.currentSet?.target.prescribedReps ?? 0)
-        weight = engine.currentSet?.weight
+    private func isWorking(_ position: WorkoutPosition) -> Bool {
+        if case .working(position, _) = engine.phase { return true }
+        return false
+    }
+
+    /// A set for as many reps as possible starts counting at zero.
+    private func shownInputs(at position: WorkoutPosition) -> SetInputs {
+        var inputs = engine.inputs(at: position)
+        if inputs.reps == nil, isWorking(position), needsReps(engine.target(at: position)) { inputs.reps = 0 }
+        return inputs
+    }
+
+    private func inputsBinding(_ edit: WatchInputsEdit) -> Binding<SetInputs> {
+        Binding(get: { shownInputs(at: edit.position) }, set: { new in
+            let old = engine.inputs(at: edit.position)
+            engine.changeInputs(at: edit.position, reps: new.reps == old.reps ? nil : new.reps,
+                                weight: new.weight == old.weight ? nil : new.weight, scope: edit.scope)
+        })
     }
 
     private func activeSeconds(now: Date) -> Double {

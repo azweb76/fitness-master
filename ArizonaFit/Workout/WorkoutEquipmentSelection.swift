@@ -99,5 +99,7 @@ extension AppModel {
         request.waterEveryMinutes = source.indoors ? nil : waterReminderMinutes(for: adapted.plan)
         request.skipPreview = request.skipPreview && adapted.canStart && adapted.plan.totalSets > 0 && adapted.changes.isEmpty
             && adapted.soreSpotChanges.isEmpty && adapted.lowImpactChanges.isEmpty && adapted.spinalLoadChanges.isEmpty
+            // Weights have to be picked and loaded first, so those workouts always open on the ready screen.
+            && !adapted.plan.usesWeights()
     }
 }
