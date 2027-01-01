@@ -38,6 +38,19 @@ final class WorkoutEditModeTests: XCTestCase {
                                                             defaultLocationID: "home"))
     }
 
+    func testTargetsSavedAfterTheWorkoutShowUnlessThereAreEdits() {
+        var latest = saved
+        latest.items[0].repsBySet = [0: 14]
+        XCTAssertEqual(CustomWorkoutEditor.refreshed(saved, comparedWith: saved, latest: latest,
+                                                     defaultLocationID: "home")?.items[0].repsBySet, [0: 14])
+
+        var renamed = saved
+        renamed.name = "Push day 2"
+        XCTAssertNil(CustomWorkoutEditor.refreshed(renamed, comparedWith: saved, latest: latest,
+                                                   defaultLocationID: "home"))
+        XCTAssertNil(CustomWorkoutEditor.refreshed(saved, comparedWith: saved, latest: nil, defaultLocationID: "home"))
+    }
+
     func testStartSavesFirstWhenThereAreEdits() {
         XCTAssertEqual(CustomWorkoutEditor.startTitle(hasChanges: false), LocalizedStringKey("Start"))
         XCTAssertEqual(CustomWorkoutEditor.startTitle(hasChanges: true), LocalizedStringKey("Save and Start"))

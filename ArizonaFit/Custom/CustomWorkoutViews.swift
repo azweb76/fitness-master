@@ -89,6 +89,16 @@ struct CustomWorkoutEditor: View {
         return edited != saved
     }
 
+    /// The saved copy to show when it changes elsewhere, such as new targets saved after doing the workout.
+    /// Nil while there are unsaved edits, which stay as they are.
+    nonisolated static func refreshed(_ workout: CustomWorkout, comparedWith baseline: CustomWorkout,
+                                      latest: CustomWorkout?, defaultLocationID: String) -> CustomWorkout? {
+        guard var latest, !hasUnsavedChanges(workout, comparedWith: baseline, defaultLocationID: defaultLocationID)
+        else { return nil }
+        latest.normalize()
+        return latest
+    }
+
     /// The saved workout, once it is in the store.
     private var savedCopy: CustomWorkout? {
         opensInPlace ? training.data.customWorkouts.first { $0.id == workout.id } : nil
@@ -114,7 +124,16 @@ struct CustomWorkoutEditor: View {
     var body: some View {
         if opensInPlace {
             // The back button would leave edits behind without asking, so Cancel and Save take its place.
+            // The tab bar would cover Reorder and Select at the bottom.
             form.navigationBarBackButtonHidden(true)
+                .toolbar(.hidden, for: .tabBar)
+                .onChange(of: savedCopy) { _, latest in
+                    guard let latest = Self.refreshed(workout, comparedWith: baseline, latest: latest,
+                                                      defaultLocationID: training.profile.defaultEquipmentLocation.id)
+                    else { return }
+                    workout = latest
+                    baseline = latest
+                }
         } else {
             NavigationStack { form }
                 .interactiveDismissDisabled(saving)
@@ -175,7 +194,7 @@ struct CustomWorkoutEditor: View {
             .disabled(saving)
             .scrollDismissesKeyboard(.interactively)
             .trainingSaveAlert(training)
-            .navigationTitle(isNew ? "New workout" : "Edit workout")
+            .navigationTitle(isNew ? "New workout" : opensInPlace ? "Edit" : "Edit workout")
             .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(edge: .bottom) {
                 if opensInPlace, savedCopy != nil, !selecting, !editMode.isEditing {
