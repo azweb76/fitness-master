@@ -54,6 +54,18 @@ struct CustomPlanRotation: Codable, Hashable, Sendable {
 }
 
 extension TrainingData {
+    /// The saved plans that use this workout on any weekday, sorted by name. Empty when it's in no plan.
+    func plans(containing workoutID: UUID) -> [CustomTrainingPlan] {
+        customTrainingPlans
+            .filter { plan in
+                plan.weekdays.values.joined().contains { assignment in
+                    if case .customWorkout(let id) = assignment.source { return id == workoutID }
+                    return false
+                }
+            }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
     var activeCustomPlan: CustomTrainingPlan? {
         guard let id = program?.customRotation?.planID else { return nil }
         return customTrainingPlans.first { $0.id == id }

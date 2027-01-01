@@ -14,7 +14,7 @@ struct WorkoutBrowserView: View {
         let workouts = training.data.customWorkouts.filter { workout in
             query.isEmpty || workout.name.localizedStandardContains(query) || workout.items.contains { item in
                 ExerciseLibrary.bundled.exercise(id: item.exerciseID)?.name.localizedStandardContains(query) == true
-            }
+            } || training.data.plans(containing: workout.id).contains { $0.name.localizedStandardContains(query) }
         }
         let exercises = showsTrainingLinks && !query.isEmpty
             ? ExerciseFilter(search: query, myEquipmentOnly: true).results(equipment: training.profile.equipment)
@@ -73,6 +73,7 @@ struct WorkoutBrowserView: View {
                                     Text(training.profile.workoutEquipmentLocation(workout.equipmentLocationID)?.displayName
                                          ?? String(localized: "Location unavailable"))
                                         .font(.caption).foregroundStyle(.secondary)
+                                    WorkoutPlansLine(plans: training.data.plans(containing: workout.id).map(\.name))
                                 }
                                 Spacer()
                                 if training.data.favoriteWorkoutIDs.contains(.custom(workout.id)) {
@@ -108,6 +109,32 @@ struct WorkoutBrowserView: View {
                              message: "This can change upcoming plan workouts. Workouts you already did stay in your history.") { id in
             training.deleteCustom(id: id)
         }
+    }
+}
+
+/// The plans a workout is part of, under its name in the workouts list, or that it's in none.
+struct WorkoutPlansLine: View {
+    let plans: [String]
+
+    var body: some View {
+        Label {
+            Text(Self.text(for: plans))
+                .lineLimit(3)
+                .multilineTextAlignment(.leading)
+        } icon: {
+            Image(systemName: plans.isEmpty ? "calendar.badge.minus" : "calendar")
+                .accessibilityHidden(true)
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .labelStyle(.titleAndIcon)
+    }
+
+    /// "Part of Push pull and Winter strength", or "Not part of a plan".
+    static func text(for plans: [String]) -> String {
+        plans.isEmpty
+            ? String(localized: "Not part of a plan")
+            : String(localized: "Part of \(plans.formatted(.list(type: .and)))")
     }
 }
 

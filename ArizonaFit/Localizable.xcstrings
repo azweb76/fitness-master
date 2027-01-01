@@ -18110,6 +18110,26 @@
           }
         }
       }
+    },
+    "Not part of a plan" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No es parte de ningún plan"
+          }
+        }
+      }
+    },
+    "Part of %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parte de %@"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
