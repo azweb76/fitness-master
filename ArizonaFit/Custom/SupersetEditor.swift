@@ -35,10 +35,10 @@ struct SupersetEditor: View {
                                 }
                             }
                         }
-                        Stepper("Rest: \(group.restSeconds) s", value: Binding(
+                        DurationPicker("Rest", seconds: Binding(
                             get: { self.block?.superset?.restSeconds ?? group.restSeconds },
                             set: { workout.updateSuperset(groupID, restSeconds: $0) }
-                        ), in: CustomItem.restRange, step: 15)
+                        ), steps: .rest)
                     } footer: {
                         if group.unlimitedRounds == true {
                             Text("Repeat until you tap End rounds during the workout.")
@@ -94,11 +94,7 @@ struct ExerciseDurationEditor: View {
     @State private var showingEditor = false
 
     var body: some View {
-        Button {
-            showingEditor = true
-        } label: {
-            LabeledContent("Time", value: ActiveWorkoutView.clock(TimeInterval(duration)))
-        }
+        DurationPicker("Time", seconds: $duration, steps: .exerciseTime) { showingEditor = true }
         .sheet(isPresented: $showingEditor) {
             DurationInput(duration: $duration)
         }

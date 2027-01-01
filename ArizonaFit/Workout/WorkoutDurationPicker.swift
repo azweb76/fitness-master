@@ -10,14 +10,9 @@ struct WorkoutDurationPicker: View {
 
     var body: some View {
         Section {
-            Picker("Workout length", selection: Binding(
+            DurationPicker(title: "Workout length", value: Binding(
                 get: { unavailableMinutes ?? selection?.selectedMinutes },
-                set: onSelect)) {
-                    Text("Full workout").tag(nil as Int?)
-                    ForEach(WorkoutDurationAdapter.minutes, id: \.self) { minutes in
-                        Text("\(minutes.formatted()) min").tag(minutes as Int?)
-                    }
-                }
+                set: onSelect), steps: .workoutLength, unit: .minutes, noneTitle: "Full workout")
             if let unavailableMinutes {
                 Label("This workout needs more than \(unavailableMinutes.formatted()) minutes to keep its essential parts.",
                       systemImage: "clock")

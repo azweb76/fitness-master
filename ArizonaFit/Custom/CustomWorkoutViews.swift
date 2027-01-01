@@ -897,8 +897,7 @@ private struct CustomItemSheet: View {
                         }
                     }
                     if !inSuperset {
-                        Stepper("Rest: \(item.wrappedValue.restSeconds) s", value: item.restSeconds,
-                                in: CustomItem.restRange, step: 15)
+                        DurationPicker("Rest", seconds: item.restSeconds, steps: .rest)
                     }
                 }
                 CustomItemSetTargets(item: item, exercise: exercise, units: units)

@@ -349,8 +349,7 @@ struct ExerciseSetupView: View {
                         }
                     }
                     if !usesSupersetRounds {
-                        Stepper("Rest: \(binding.wrappedValue.restSeconds) s", value: binding.restSeconds,
-                                in: CustomItem.restRange, step: 15)
+                        DurationPicker("Rest", seconds: binding.restSeconds, steps: .rest)
                     }
                 }
             }

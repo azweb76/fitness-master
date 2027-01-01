@@ -18270,6 +18270,36 @@
           }
         }
       }
+    },
+    "Shorter" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más corto"
+          }
+        }
+      }
+    },
+    "Longer" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más largo"
+          }
+        }
+      }
+    },
+    "Exact time" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiempo exacto"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
