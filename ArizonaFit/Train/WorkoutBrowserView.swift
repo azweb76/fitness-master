@@ -85,14 +85,16 @@ struct WorkoutBrowserView: View {
                             }
                         }
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button("Delete", role: .destructive) {
-                                let plans = training.data.plans(containing: workout.id).map(\.name)
+                            let plans = training.data.plans(containing: workout.id).map(\.name)
+                            // A destructive swipe takes the row out of the list at once, so only a workout that can go has the role.
+                            Button("Delete", role: plans.isEmpty ? .destructive : nil) {
                                 if plans.isEmpty {
                                     pendingDeletion = .init(item: workout.id, name: workout.name, generation: training.generation)
                                 } else {
                                     blockedDeletion = BlockedWorkoutDeletion(name: workout.name, plans: plans)
                                 }
                             }
+                            .tint(.red)
                         }
                     }
                 }
@@ -157,12 +159,14 @@ extension View {
 
 /// The plans a workout is part of, under its name in the workouts list, or that it's in none.
 struct WorkoutPlansLine: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let plans: [String]
 
     var body: some View {
         Label {
             Text(Self.text(for: plans))
-                .lineLimit(3)
+                // With very large text, three lines can't hold even one long plan name.
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
                 .multilineTextAlignment(.leading)
         } icon: {
             Image(systemName: plans.isEmpty ? "calendar.badge.minus" : "calendar")
