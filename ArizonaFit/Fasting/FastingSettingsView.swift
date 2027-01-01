@@ -50,7 +50,7 @@ struct FastingSettingsView: View {
                                     Text(FastingText.hours(hours)).tag(Optional(hours))
                                 }
                             } label: {
-                                VStack(alignment: .leading) {
+                                VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                                     Text(calendar.weekdaySymbols[day - 1])
                                     let end = store.state.plannedEndMinute(on: day)
                                     let time = clockTime(end).formatted(date: .omitted, time: .shortened)

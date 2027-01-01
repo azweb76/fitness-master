@@ -8,11 +8,14 @@ struct PlannedMuscleMap: View {
     let workload: PlannedMuscleWorkload
     let period: Period
     var onAddExercises: ((Muscle) -> Void)? = nil
+    /// Edits an exercise in the workout shown. Without it, exercises open on their own.
+    var onEditExercise: ((String) -> Void)? = nil
 
     @AppStorage("muscleMapWorkoutThreshold") private var workoutThreshold = 8
     @AppStorage("muscleMapWeeklyThreshold") private var weeklyThreshold = 16
     @State private var selectedMuscle: Muscle?
     @State private var muscleToAdd: Muscle?
+    @State private var exerciseToEdit: String?
 
     private var threshold: Binding<Int> {
         period == .workout ? $workoutThreshold : $weeklyThreshold
@@ -67,10 +70,13 @@ struct PlannedMuscleMap: View {
                 }
             }
             .padding(.vertical, DesignTokens.spaceXXS)
-            .sheet(item: $selectedMuscle, onDismiss: openExercisePicker) { muscle in
+            .sheet(item: $selectedMuscle, onDismiss: openNext) { muscle in
                 PlannedMuscleDetail(muscle: muscle, workload: workload, period: period,
                                     onAddExercises: onAddExercises == nil ? nil : {
                     muscleToAdd = muscle
+                    selectedMuscle = nil
+                }, onEditExercise: onEditExercise == nil ? nil : { id in
+                    exerciseToEdit = id
                     selectedMuscle = nil
                 })
             }
@@ -106,7 +112,13 @@ struct PlannedMuscleMap: View {
         }
     }
 
-    private func openExercisePicker() {
+    /// The muscle's sheet has to close before the next one opens.
+    private func openNext() {
+        if let id = exerciseToEdit {
+            exerciseToEdit = nil
+            onEditExercise?(id)
+            return
+        }
         guard let muscle = muscleToAdd else { return }
         muscleToAdd = nil
         onAddExercises?(muscle)
@@ -119,6 +131,7 @@ private struct PlannedMuscleDetail: View {
     let workload: PlannedMuscleWorkload
     let period: PlannedMuscleMap.Period
     let onAddExercises: (() -> Void)?
+    let onEditExercise: ((String) -> Void)?
 
     var body: some View {
         let contributions = workload.contributions(to: muscle)
@@ -141,16 +154,15 @@ private struct PlannedMuscleDetail: View {
                             .foregroundStyle(.secondary)
                     }
                     ForEach(contributions, id: \.exerciseID) { contribution in
-                        LabeledContent {
-                            setsText(contribution.sets)
-                        } label: {
-                            let id = contribution.exerciseID
-                            Text(ExerciseLibrary.bundled.exercise(id: id)?.name ?? id)
-                            if muscle == .shoulders {
-                                let emphasis = DeltoidRegion.emphasis(for: id).map(\.localizedName)
-                                if !emphasis.isEmpty {
-                                    Text(ListFormatter.localizedString(byJoining: emphasis))
-                                }
+                        if let onEditExercise {
+                            Button { onEditExercise(contribution.exerciseID) } label: {
+                                contributionRow(contribution.exerciseID, sets: contribution.sets).contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Edit exercise")
+                        } else {
+                            ExerciseLink(exerciseID: contribution.exerciseID) {
+                                contributionRow(contribution.exerciseID, sets: contribution.sets)
                             }
                         }
                     }
@@ -172,6 +184,20 @@ private struct PlannedMuscleDetail: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func contributionRow(_ id: String, sets: Double) -> some View {
+        LabeledContent {
+            setsText(sets)
+        } label: {
+            Text(ExerciseLibrary.bundled.exercise(id: id)?.name ?? id)
+            if muscle == .shoulders {
+                let emphasis = DeltoidRegion.emphasis(for: id).map(\.localizedName)
+                if !emphasis.isEmpty {
+                    Text(ListFormatter.localizedString(byJoining: emphasis))
                 }
             }
         }

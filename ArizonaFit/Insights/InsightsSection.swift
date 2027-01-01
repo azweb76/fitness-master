@@ -55,7 +55,7 @@ struct InsightsSection: View {
             destination()
         } label: {
             Label {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                     Text(title)
                     Text(detail).font(.caption).foregroundStyle(.secondary)
                 }
@@ -85,7 +85,7 @@ struct RepQualityRow: View {
 
     var body: some View {
         Label {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                 Text(quality.summary)
                 if let speedText { Text(speedText) }
             }

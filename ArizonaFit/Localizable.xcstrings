@@ -1,6 +1,36 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Edit exercise" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar ejercicio"
+          }
+        }
+      }
+    },
+    "Set by workout" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Según el entrenamiento"
+          }
+        }
+      }
+    },
+    "Applies to workouts you open from now on. A target saved for a specific set takes priority." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se aplica a los entrenamientos que abras a partir de ahora. Un objetivo guardado para una serie concreta tiene prioridad."
+          }
+        }
+      }
+    },
     "Dumbbells" : {
       "localizations" : {
         "es" : {

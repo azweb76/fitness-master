@@ -62,7 +62,8 @@ struct CustomWorkoutEditor: View {
     private let onSaveDraft: ((CustomWorkout) -> Void)?
     private let library = ExerciseLibrary.bundled
 
-    init(workout: CustomWorkout? = nil, addingFor muscle: Muscle? = nil, opensInPlace: Bool = false,
+    /// `editing` opens one exercise's settings straight away.
+    init(workout: CustomWorkout? = nil, addingFor muscle: Muscle? = nil, editing itemID: UUID? = nil, opensInPlace: Bool = false,
          onSaveDraft: ((CustomWorkout) -> Void)? = nil) {
         self.onSaveDraft = onSaveDraft
         var start = workout ?? CustomWorkout(name: "", items: [])
@@ -70,6 +71,7 @@ struct CustomWorkoutEditor: View {
         _workout = State(initialValue: start)
         _baseline = State(initialValue: start)
         _addingTo = State(initialValue: muscle.map { ExerciseAddition(section: .main, muscle: $0) })
+        _editingItem = State(initialValue: itemID.map(EditingID.init))
         isNew = workout == nil
         self.opensInPlace = opensInPlace && workout != nil && onSaveDraft == nil
     }
@@ -188,7 +190,8 @@ struct CustomWorkoutEditor: View {
                     sectionView(section)
                     if section == .main {
                         PlannedMuscleMap(workload: PlannedMuscleWorkload(workout: workout.plan), period: .workout,
-                                         onAddExercises: canAddFromMap ? addExercises : nil)
+                                         onAddExercises: canAddFromMap ? addExercises : nil,
+                                         onEditExercise: canAddFromMap ? editExercise : nil)
                     }
                 }
             }
@@ -303,7 +306,8 @@ struct CustomWorkoutEditor: View {
                 }
             }
             .sheet(item: $editingSuperset) { editing in
-                SupersetEditor(workout: $workout, groupID: editing.id)
+                SupersetEditor(workout: $workout, groupID: editing.id, units: training.profile.units,
+                               locationID: locationID.wrappedValue)
             }
             .sheet(item: $showingDetails) { editing in
                 if let item = workout.items.first(where: { $0.id == editing.id }),
@@ -525,7 +529,7 @@ struct CustomWorkoutEditor: View {
             HStack {
                 Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(selected ? DesignTokens.accent : .secondary)
-                VStack(alignment: .leading) {
+                VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                     if block.superset != nil { Text("Superset").font(.subheadline.weight(.semibold)) }
                     Text(ListFormatter.localizedString(byJoining: block.items.map {
                         library.exercise(id: $0.exerciseID)?.name ?? $0.exerciseID
@@ -538,6 +542,12 @@ struct CustomWorkoutEditor: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .disabled(section != nil && section != block.section)
+    }
+
+    /// Opens an exercise tapped in the muscle map.
+    private func editExercise(_ exerciseID: String) {
+        let item = workout.items.first { $0.exerciseID == exerciseID && $0.resolvedSection == .main }
+        editingItem = item.map { EditingID(id: $0.id) }
     }
 
     private func supersetHeading(_ group: CustomSuperset) -> some View {
@@ -751,6 +761,13 @@ struct CustomWorkoutEditor: View {
 
 private struct EditingID: Identifiable { let id: UUID }
 
+/// A workout to edit, and the exercise in it that was tapped.
+struct CustomWorkoutEdit: Identifiable {
+    let workout: CustomWorkout
+    var itemID: UUID? = nil
+    var id: UUID { workout.id }
+}
+
 private enum ExerciseDropZone: Hashable {
     case supersetHeader(UUID)
     case supersetEnd(UUID)
@@ -792,7 +809,7 @@ private struct CustomItemRow: View {
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(DesignTokens.accent)
                 .frame(width: 28)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                 Text(exercise?.name ?? item.exerciseID).font(.body.weight(.medium))
                 Text(detail).font(.caption).foregroundStyle(.secondary)
             }
@@ -851,7 +868,7 @@ private struct CustomItemRow: View {
 
 /// One exercise's settings in a sheet: sets, reps or time, weight (with the weight finder), rest,
 /// superset, section; duplicate or remove.
-private struct CustomItemSheet: View {
+struct CustomItemSheet: View {
     @Binding var workout: CustomWorkout
     let originalItem: CustomItem
     let units: UnitSystem

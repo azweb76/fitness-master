@@ -225,7 +225,7 @@ struct CelebrationCard: View {
                         .foregroundStyle(.white)
                         .frame(width: 36, height: 36)
                         .background(Circle().fill(DesignTokens.partial))
-                    VStack(alignment: .leading) {
+                    VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                         Text("New badge: \(Text(LocalizedStringKey(badge.title)))").font(.subheadline.weight(.semibold))
                         Text(LocalizedStringKey(badge.detail)).font(.caption).foregroundStyle(.secondary)
                     }
@@ -233,9 +233,11 @@ struct CelebrationCard: View {
                 .accessibilityElement(children: .combine)
             }
             ForEach(celebration.newRecords, id: \.self) { exerciseID in
-                Label("New personal record: \(ExerciseLibrary.bundled.exercise(id: exerciseID)?.name ?? exerciseID)",
-                      systemImage: "trophy.fill")
-                    .font(.subheadline)
+                ExerciseSheetButton(exerciseID: exerciseID) {
+                    Label("New personal record: \(ExerciseLibrary.bundled.exercise(id: exerciseID)?.name ?? exerciseID)",
+                          systemImage: "trophy.fill")
+                        .font(.subheadline)
+                }
             }
         }
         .fmCard()

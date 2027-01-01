@@ -28,7 +28,7 @@ struct EquipmentSettingsView: View {
                         LabeledContent {
                             Text("\(location.equipment.count.formatted()) items")
                         } label: {
-                            VStack(alignment: .leading) {
+                            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                                 Text(location.displayName)
                                 if location.id == training.profile.defaultEquipmentLocationID {
                                     Text("Default").font(.caption).foregroundStyle(.secondary)

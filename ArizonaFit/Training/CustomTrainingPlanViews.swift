@@ -80,7 +80,7 @@ struct CustomTrainingPlanEditor: View {
                             set: { draft.weekdays[day] = $0 }
                         ), stagedWorkouts: stagedWorkouts)
                     } label: {
-                        VStack(alignment: .leading) {
+                        VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                             Text(calendar.weekdaySymbols[day - 1])
                             Text(assignments.isEmpty ? String(localized: "Rest day") : ListFormatter.localizedString(
                                 byJoining: assignments.map { $0.workout(in: workouts)?.title ?? String(localized: "Deleted workout") }
@@ -264,7 +264,7 @@ private struct PlanAssignmentEditor: View {
     @EnvironmentObject private var training: TrainingStore
     @Binding var assignment: CustomTrainingPlan.Assignment
     var stagedWorkouts: [CustomWorkout]? = nil
-    @State private var editing: CustomWorkout?
+    @State private var editing: CustomWorkoutEdit?
 
     var body: some View {
         Form {
@@ -272,12 +272,21 @@ private struct PlanAssignmentEditor: View {
             case .customWorkout(let id):
                 if let workout = (stagedWorkouts ?? training.data.customWorkouts).first(where: { $0.id == id }) {
                     if stagedWorkouts == nil {
-                        Button("Edit workout", systemImage: "pencil") { editing = workout }
+                        Button("Edit workout", systemImage: "pencil") { editing = CustomWorkoutEdit(workout: workout) }
                     }
                     Section {
                         ForEach(Array(workout.plan.blocks.enumerated()), id: \.offset) { _, block in
-                            LabeledContent(ExerciseLibrary.bundled.exercise(id: block.exerciseID)?.name ?? block.exerciseID,
-                                           value: PlanText.effort(block) ?? PlanText.sets(block))
+                            let row = LabeledContent(ExerciseLibrary.bundled.exercise(id: block.exerciseID)?.name ?? block.exerciseID,
+                                                     value: PlanText.effort(block) ?? PlanText.sets(block))
+                            if stagedWorkouts == nil {
+                                Button { editing = CustomWorkoutEdit(workout: workout, itemID: block.customItemID) } label: {
+                                    row.contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityHint("Edit exercise")
+                            } else {
+                                ExerciseLink(exerciseID: block.exerciseID) { row }
+                            }
                         }
                     } footer: {
                         if stagedWorkouts == nil { Text("Edits to this workout apply wherever you’ve scheduled it.") }
@@ -292,7 +301,7 @@ private struct PlanAssignmentEditor: View {
         }
         .navigationTitle(assignment.workout(in: stagedWorkouts ?? training.data.customWorkouts)?.title ?? String(localized: "Workout"))
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $editing) { CustomWorkoutEditor(workout: $0) }
+        .sheet(item: $editing) { CustomWorkoutEditor(workout: $0.workout, editing: $0.itemID) }
     }
 
 }

@@ -139,7 +139,7 @@ struct FavoriteRoutesView: View {
                 WorkoutLogDetailView(workout: workout, units: training.profile.units)
             } label: {
                 let name = training.data.savedRoutes[workout.id]?.name ?? ""
-                VStack(alignment: .leading) {
+                VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                     Text(name.isEmpty ? workout.title : name)
                     Text(workout.date, style: .date)
                         .font(.caption)

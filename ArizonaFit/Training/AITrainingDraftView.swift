@@ -249,7 +249,7 @@ private struct AITrainingDraftReview: View {
     @State var draft: AITrainingDraft
     let generation: UUID
     let onSave: () -> Void
-    @State private var editingWorkout: CustomWorkout?
+    @State private var editingWorkout: CustomWorkoutEdit?
     @State private var editingPlan = false
     @State private var saveFailed = false
 
@@ -284,23 +284,28 @@ private struct AITrainingDraftReview: View {
                         ForEach(block.items) { item in
                             let exercise = ExerciseLibrary.bundled.exercise(id: item.exerciseID)
                             let name = exercise?.name ?? item.exerciseID
-                            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
-                                LabeledContent(name, value: "\(item.sets) × \(ActiveWorkoutView.describe(item.target))")
-                                if ExerciseLibrary.bundled.exercise(id: item.exerciseID)?.kind == .cardio,
-                                   let effort = item.targetRPEBySet, !effort.isEmpty {
-                                    let sequence = ListFormatter.localizedString(byJoining:
-                                        (0..<item.sets).map { effort[$0]?.formatted() ?? "–" })
-                                    Text("Target RPE by set: \(sequence)")
-                                        .font(.caption).foregroundStyle(.secondary)
+                            Button { editingWorkout = CustomWorkoutEdit(workout: workout, itemID: item.id) } label: {
+                                VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                                    LabeledContent(name, value: "\(item.sets) × \(ActiveWorkoutView.describe(item.target))")
+                                    if ExerciseLibrary.bundled.exercise(id: item.exerciseID)?.kind == .cardio,
+                                       let effort = item.targetRPEBySet, !effort.isEmpty {
+                                        let sequence = ListFormatter.localizedString(byJoining:
+                                            (0..<item.sets).map { effort[$0]?.formatted() ?? "–" })
+                                        Text("Target RPE by set: \(sequence)")
+                                            .font(.caption).foregroundStyle(.secondary)
+                                    }
+                                    if ExerciseLibrary.bundled.exercise(id: item.exerciseID)?.kind == .cardio,
+                                       let zone = item.targetHeartRateZone {
+                                        Text("Zone \(zone)").font(.caption).foregroundStyle(.secondary)
+                                    }
                                 }
-                                if ExerciseLibrary.bundled.exercise(id: item.exerciseID)?.kind == .cardio,
-                                   let zone = item.targetHeartRateZone {
-                                    Text("Zone \(zone)").font(.caption).foregroundStyle(.secondary)
-                                }
+                                .contentShape(Rectangle())
                             }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Edit exercise")
                         }
                     }
-                    Button("Edit workout", systemImage: "pencil") { editingWorkout = workout }
+                    Button("Edit workout", systemImage: "pencil") { editingWorkout = CustomWorkoutEdit(workout: workout) }
                 } header: {
                     Text(workout.name)
                 }
@@ -316,8 +321,8 @@ private struct AITrainingDraftReview: View {
                 }
             }
         }
-        .sheet(item: $editingWorkout) { workout in
-            CustomWorkoutEditor(workout: workout) { updated in
+        .sheet(item: $editingWorkout) { edit in
+            CustomWorkoutEditor(workout: edit.workout, editing: edit.itemID) { updated in
                 if let index = draft.workouts.firstIndex(where: { $0.id == updated.id }) {
                     draft.workouts[index] = updated
                 }

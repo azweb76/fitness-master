@@ -141,7 +141,7 @@ private struct ScheduledWorkoutLink: View {
         let title = entry.displayTitle(lowImpact: training.profile.lowImpact)
         let plan = training.data.planTitle(for: entry.planID)
         if training.log.programStatus(for: entry.id).isComplete {
-            VStack(alignment: .leading) {
+            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                 Label(title, systemImage: "checkmark.circle")
                 Text(plan.map { String(localized: "\($0) · Complete") } ?? statusTitle(.complete))
                     .font(.caption).foregroundStyle(.secondary)

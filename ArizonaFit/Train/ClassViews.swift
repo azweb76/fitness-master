@@ -77,15 +77,17 @@ struct ClassDetailView: View {
                 Section {
                     ForEach(moves(in: station.blocks), id: \.id) { move in
                         let exercise = library.exercise(id: move.id)
-                        Label {
-                            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
-                                Text(exercise?.name ?? move.id)
-                                Text(move.detail).font(.caption).foregroundStyle(.secondary)
+                        ExerciseLink(exerciseID: move.id) {
+                            Label {
+                                VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                                    Text(exercise?.name ?? move.id)
+                                    Text(move.detail).font(.caption).foregroundStyle(.secondary)
+                                }
+                            } icon: {
+                                Image(systemName: exercise?.symbol ?? "figure.mixed.cardio")
+                                    .symbolRenderingMode(.hierarchical)
+                                    .foregroundStyle(DesignTokens.accent)
                             }
-                        } icon: {
-                            Image(systemName: exercise?.symbol ?? "figure.mixed.cardio")
-                                .symbolRenderingMode(.hierarchical)
-                                .foregroundStyle(DesignTokens.accent)
                         }
                     }
                 } header: {

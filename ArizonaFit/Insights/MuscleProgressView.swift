@@ -109,6 +109,7 @@ struct MuscleProgressView: View {
                 ForEach(progress.exercises) { entry in
                     DisclosureGroup {
                         MuscleProgressTotals(totals: entry.totals, units: units)
+                        ExerciseLink(exerciseID: entry.exercise.id) { Label("Edit exercise", systemImage: "slider.horizontal.3") }
                     } label: {
                         LabeledContent(entry.exercise.name, value: Plural.count(entry.totals.sets, "set"))
                     }

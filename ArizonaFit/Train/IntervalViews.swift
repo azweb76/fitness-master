@@ -12,6 +12,7 @@ struct IntervalBuilderView: View {
     @State private var restSeconds = 10
     @State private var moves: [IntervalMove]
     @State private var addingExercise = false
+    @State private var openedExercise: Exercise?
 
     private let library = ExerciseLibrary.bundled
 
@@ -81,6 +82,7 @@ struct IntervalBuilderView: View {
                 Text(LocalizedStringKey(exercisesFooter))
             }
         }
+        .navigationDestination(item: $openedExercise) { EditableExerciseView(exercise: $0) }
         .navigationTitle(format.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { EditButton() }
@@ -110,20 +112,35 @@ struct IntervalBuilderView: View {
     private func moveRow(_ move: Binding<IntervalMove>) -> some View {
         let exercise = library.exercise(id: move.wrappedValue.exerciseID)
         if format == .tabata {
-            Label(exercise?.name ?? move.wrappedValue.exerciseID, systemImage: exercise?.symbol ?? "figure.mixed.cardio")
+            openButton(exercise) {
+                Label(exercise?.name ?? move.wrappedValue.exerciseID, systemImage: exercise?.symbol ?? "figure.mixed.cardio")
+            }
         } else if move.wrappedValue.reps != nil {
             Stepper(value: Binding(get: { move.wrappedValue.reps ?? 10 }, set: { move.wrappedValue.reps = $0 }),
                     in: CustomItem.repRange) {
-                LabeledContent(exercise?.name ?? move.wrappedValue.exerciseID,
-                               value: Plural.count(move.wrappedValue.reps ?? 10, "rep"))
+                openButton(exercise) {
+                    LabeledContent(exercise?.name ?? move.wrappedValue.exerciseID,
+                                   value: Plural.count(move.wrappedValue.reps ?? 10, "rep"))
+                }
             }
         } else {
             Stepper(value: Binding(get: { move.wrappedValue.seconds ?? 30 }, set: { move.wrappedValue.seconds = $0 }),
                     in: 5...60, step: 5) {
-                LabeledContent(exercise?.name ?? move.wrappedValue.exerciseID,
-                               value: "\(move.wrappedValue.seconds ?? 30) s")
+                openButton(exercise) {
+                    LabeledContent(exercise?.name ?? move.wrappedValue.exerciseID,
+                                   value: "\(move.wrappedValue.seconds ?? 30) s")
+                }
             }
         }
+    }
+
+    /// A button, not a link: a link would take over the whole row, including the stepper.
+    private func openButton<Content: View>(_ exercise: Exercise?, @ViewBuilder label: () -> Content) -> some View {
+        Button { openedExercise = exercise } label: {
+            label().frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Edit exercise")
     }
 
     private var explanation: String {

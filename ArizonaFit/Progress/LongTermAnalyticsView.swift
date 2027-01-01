@@ -159,6 +159,7 @@ private struct AnalyticsList: View {
                 let points = trend.points.map { Point(date: $0.date, value: $0.best) }
                 pointChart(points, analytics: analytics, label: label)
                 LabeledContent(label, value: trend.allTimeBest.formatted(.number.precision(.fractionLength(0...1))))
+                ExerciseLink(exerciseID: trend.exerciseID) { Label("Edit exercise", systemImage: "slider.horizontal.3") }
             } else {
                 empty
             }

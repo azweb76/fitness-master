@@ -9,6 +9,8 @@ struct TrainingCalendarView: View {
     @State private var pauseEnd = Date()
     @State private var proposal: ScheduleReview?
     @State private var editFailed = false
+    /// The workout tapped in the week.
+    @State private var openEntryID: UUID?
 
     private var today: TrainingDay { TrainingDay(Date(), calendar: calendar) }
     private var completed: Set<UUID> { training.log.completedSessionIDs }
@@ -35,7 +37,7 @@ struct TrainingCalendarView: View {
                                     review(revised)
                                 }
                             } label: {
-                                VStack(alignment: .leading) {
+                                VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                                     Text("Review suggested move")
                                     Text("\(move.entry.displayTitle(lowImpact: training.profile.lowImpact)) · \(move.day.date(in: calendar).formatted(date: .abbreviated, time: .omitted))")
                                         .font(.footnote).foregroundStyle(.secondary)
@@ -54,6 +56,7 @@ struct TrainingCalendarView: View {
                 NavigationLink("Plans") { PlansView() }
             }
         }
+        .navigationDestination(item: $openEntryID) { CalendarSessionView(entryID: $0) }
         .navigationTitle("Training calendar")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
@@ -90,7 +93,7 @@ struct TrainingCalendarView: View {
             ForEach(TrainingDay.week(containing: weekOf, calendar: calendar), id: \.self) { day in
                 let entries = schedule.entries.filter { $0.day == day }
                 let misses = schedule.entries.filter { $0.day != day && $0.missedDays.contains(day) }
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: DesignTokens.spaceSM) {
                     HStack {
                         Text(day.date(in: calendar).formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
                             .font(.subheadline.weight(.semibold))
@@ -105,11 +108,12 @@ struct TrainingCalendarView: View {
                     ForEach(entries) { entry in
                         let status = schedule.status(of: entry, today: today, log: training.log, calendar: calendar)
                         if schedule.allows(today), activeIDs.contains(entry.id), !completed.contains(entry.id) {
-                            NavigationLink {
-                                CalendarSessionView(entryID: entry.id)
-                            } label: {
-                                sessionLabel(entry, status: status)
+                            // A button, not a link: a day with two workouts is one row, and a list turns a row
+                            // with links into one big link that always opens the last.
+                            Button { openEntryID = entry.id } label: {
+                                sessionLabel(entry, status: status, opens: true)
                             }
+                            .buttonStyle(.plain)
                         } else {
                             sessionLabel(entry, status: status)
                         }
@@ -119,23 +123,36 @@ struct TrainingCalendarView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+                .padding(.vertical, DesignTokens.spaceXXS)
             }
         } header: {
             Text("Week of \(start.formatted(date: .abbreviated, time: .omitted))")
         }
     }
 
-    private func sessionLabel(_ entry: TrainingSchedule.Entry, status: TrainingSchedule.Status) -> some View {
-        HStack {
-            VStack(alignment: .leading) {
-                Label(entry.displayTitle(lowImpact: training.profile.lowImpact), systemImage: entry.kind.symbol)
-                if let name = training.data.planTitle(for: entry.planID) {
-                    Text(name).font(.caption).foregroundStyle(.secondary)
+    private func sessionLabel(_ entry: TrainingSchedule.Entry, status: TrainingSchedule.Status, opens: Bool = false) -> some View {
+        HStack(spacing: DesignTokens.spaceXS) {
+            // The plan's name lines up under the workout's name, not under its icon.
+            Label {
+                VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                    Text(entry.displayTitle(lowImpact: training.profile.lowImpact))
+                    if let name = training.data.planTitle(for: entry.planID) {
+                        Text(name).font(.caption).foregroundStyle(.secondary)
+                    }
                 }
+            } icon: {
+                Image(systemName: entry.kind.symbol)
             }
             Spacer()
             if status != .planned { Text(statusTitle(status)).foregroundStyle(.secondary) }
+            if opens {
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
         }
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 
@@ -342,7 +359,7 @@ struct WeekDayView: View {
                 NavigationLink {
                     CalendarSessionView(entryID: entry.id)
                 } label: {
-                    VStack(alignment: .leading) {
+                    VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                         Text(entry.displayTitle(lowImpact: training.profile.lowImpact))
                         if let plan = training.data.planTitle(for: entry.planID) {
                             Text(plan).font(.caption).foregroundStyle(.secondary)
@@ -517,7 +534,7 @@ private struct ScheduleReviewSheet: View {
                     LabeledContent("Pause", value: "\(formatted(pause.start)) – \(formatted(pause.end))")
                 }
                 ForEach(review.changedEntries) { entry in
-                    VStack(alignment: .leading) {
+                    VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                         Text(entry.displayTitle(lowImpact: training.profile.lowImpact))
                         if let old = review.original?.entries.first(where: { $0.id == entry.id }) {
                             Text("\(formatted(old.day)) → \(formatted(entry.day))").foregroundStyle(.secondary)

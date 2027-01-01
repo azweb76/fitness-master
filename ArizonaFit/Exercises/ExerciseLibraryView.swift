@@ -70,8 +70,7 @@ struct ExerciseLibraryView: View {
     // view-destination link) reset the stack and showed this list again.
     private func row(_ exercise: Exercise) -> some View {
         NavigationLink {
-            ExerciseDetailView(exercise: exercise, showsWeightFinder: true, showsReplacementSettings: true,
-                               ownedEquipment: training.profile.equipment, showsWorkoutCreation: true)
+            EditableExerciseView(exercise: exercise, showsWorkoutCreation: true)
         } label: {
             ExerciseRow(exercise: exercise)
                 .labeledForMovement(training.profile.movementFlags(forExercise: exercise.id))
@@ -98,9 +97,23 @@ struct ExerciseRow: View {
     }
 }
 
+/// An exercise opened to edit: its default reps and weight, its replacements and the weight finder, with the form
+/// notes below. Every exercise shown in a list opens this, unless it belongs to a workout being edited.
+struct EditableExerciseView: View {
+    @EnvironmentObject private var training: TrainingStore
+    let exercise: Exercise
+    /// Off during a workout, where a test set would get in the way.
+    var showsWeightFinder = true
+    var showsWorkoutCreation = false
+
+    var body: some View {
+        ExerciseDetailView(exercise: exercise, showsWeightFinder: showsWeightFinder, showsReplacementSettings: true,
+                           ownedEquipment: training.profile.equipment, showsWorkoutCreation: showsWorkoutCreation)
+    }
+}
+
 struct ExerciseDetailView: View {
     let exercise: Exercise
-    /// Off in sheets shown during a workout, which don't carry the training store.
     var showsWeightFinder = false
     var showsReplacementSettings = false
     var ownedEquipment: Set<Equipment> = []
@@ -112,6 +125,7 @@ struct ExerciseDetailView: View {
         let breathing = guide?.breathing ?? demonstration?.breathing
         List {
             if showsWorkoutCreation { ExerciseWorkoutCreationLink(exercise: exercise) }
+            if showsReplacementSettings { ExerciseWorkoutDefaultsSection(exercise: exercise) }
             if let demonstration {
                 Section("Demonstration") {
                     ExerciseDemonstrationView(demonstration: demonstration)
@@ -129,7 +143,6 @@ struct ExerciseDetailView: View {
             }
             if showsReplacementSettings {
                 ExerciseReplacementSettings(exercise: exercise)
-                ExerciseWorkoutDefaultsSection(exerciseID: exercise.id)
             }
             if showsWeightFinder, exercise.isWeighted {
                 Section("Strength score") {
@@ -226,21 +239,63 @@ private struct ExerciseWorkoutCreationLink: View {
 
 private struct ExerciseWorkoutDefaultsSection: View {
     @EnvironmentObject private var training: TrainingStore
-    let exerciseID: String
+    let exercise: Exercise
 
     var body: some View {
-        if let defaults = training.profile.exerciseTargetDefaults[exerciseID] {
-            Section("Workout defaults") {
-                if let reps = defaults.reps {
-                    LabeledContent("Reps", value: reps.formatted())
+        let defaults = training.profile.exerciseTargetDefaults[exercise.id]
+        let units = training.profile.units
+        if exercise.metric == .reps || exercise.isWeighted {
+            Section {
+                if exercise.metric == .reps {
+                    let value = defaults?.reps.map { $0.formatted() } ?? String(localized: "Set by workout")
+                    Stepper {
+                        LabeledContent("Reps", value: value)
+                    } onIncrement: {
+                        changeReps(by: 1)
+                    } onDecrement: {
+                        changeReps(by: -1)
+                    }
                 }
-                if let weight = defaults.weight(in: training.profile.units) {
-                    LabeledContent("Weight", value: "\(ActiveWorkoutView.number(weight)) \(training.profile.units.weightUnit)")
+                if exercise.isWeighted {
+                    let value = defaults?.weight(in: units).map { "\(WeightFinder.number($0)) \(units.weightUnit)" }
+                        ?? String(localized: "Set by workout")
+                    Stepper {
+                        LabeledContent("Weight", value: value)
+                    } onIncrement: {
+                        changeWeight(by: units.weightIncrement)
+                    } onDecrement: {
+                        changeWeight(by: -units.weightIncrement)
+                    }
                 }
-                Button("Clear workout defaults") {
-                    training.updateProfile { $0.exerciseTargetDefaults[exerciseID] = nil }
+                if defaults != nil {
+                    Button("Clear workout defaults") {
+                        training.updateProfile { $0.exerciseTargetDefaults[exercise.id] = nil }
+                    }
                 }
+            } header: {
+                Text("Workout defaults")
+            } footer: {
+                Text("Applies to workouts you open from now on. A target saved for a specific set takes priority.")
             }
+        }
+    }
+
+    private func changeReps(by step: Int) {
+        let starting = ExerciseFilter.startingItem(for: exercise, workingWeight: nil, lastWeight: nil).target.prescribedReps
+        training.updateProfile { profile in
+            var saved = profile.exerciseTargetDefaults[exercise.id] ?? ExerciseTargetDefaults()
+            saved.stepReps(by: step, startingAt: starting ?? 10)
+            profile.exerciseTargetDefaults[exercise.id] = saved
+        }
+    }
+
+    private func changeWeight(by step: Double) {
+        let last = training.log.lastSets(of: exercise.id).compactMap { $0.result?.weight }.max()
+        training.updateProfile { profile in
+            var saved = profile.exerciseTargetDefaults[exercise.id] ?? ExerciseTargetDefaults()
+            saved.stepWeight(by: step, startingAt: profile.workingWeights[exercise.id] ?? last ?? profile.units.fallbackWeight,
+                             in: profile.units)
+            profile.exerciseTargetDefaults[exercise.id] = saved
         }
     }
 }

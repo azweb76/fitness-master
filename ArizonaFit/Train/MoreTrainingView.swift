@@ -31,7 +31,7 @@ struct MoreTrainingView: View {
                 if let focus = app.focusSuggestion() {
                     Button { app.start(quick: focus.plan) } label: {
                         Label {
-                            VStack(alignment: .leading) {
+                            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                                 Text("Focus session")
                                 Text(LocalizedStringKey(focus.area.title)).font(.caption).foregroundStyle(.secondary)
                             }

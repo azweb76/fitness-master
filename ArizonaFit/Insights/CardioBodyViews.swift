@@ -59,7 +59,7 @@ struct CardioFitnessView: View {
                         LabeledContent {
                             Text("\(Int(point.averageHeartRate)) bpm")
                         } label: {
-                            VStack(alignment: .leading) {
+                            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                                 Text(ProgressStats.pace(1000 / point.speed * 60, units: units))
                                 Text(point.date.formatted(date: .abbreviated, time: .omitted)).font(.caption).foregroundStyle(.secondary)
                             }

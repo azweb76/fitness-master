@@ -80,7 +80,7 @@ struct DeviceStatus: View {
                     .foregroundStyle(isConnected ? DesignTokens.complete : DesignTokens.partial)
             }
             layout {
-                VStack(alignment: .leading) {
+                VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                     Text(title).font(.headline)
                     if let name { Text(name).font(.caption).foregroundStyle(.secondary) }
                 }

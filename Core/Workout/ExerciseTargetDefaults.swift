@@ -11,6 +11,15 @@ struct ExerciseTargetDefaults: Codable, Hashable, Sendable {
     mutating func setWeight(_ value: Double, in units: UnitSystem) {
         weightInKilograms = units == .metric ? value : value * 0.45359237
     }
+
+    /// The first step sets the starting value as it is, so nothing is skipped over. Later steps change it.
+    mutating func stepReps(by step: Int, startingAt start: Int) {
+        reps = (reps.map { $0 + step } ?? start).clamped(to: CustomItem.repRange)
+    }
+
+    mutating func stepWeight(by step: Double, startingAt start: Double, in units: UnitSystem) {
+        setWeight((weight(in: units).map { $0 + step } ?? start).clamped(to: 0...1000), in: units)
+    }
 }
 
 struct WorkoutTargetChange: Codable, Hashable, Identifiable, Sendable {

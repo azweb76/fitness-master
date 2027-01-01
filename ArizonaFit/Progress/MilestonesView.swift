@@ -40,10 +40,12 @@ struct MilestonesView: View {
                             Button("Mark event complete") { training.completeMilestoneEvent(id: milestone.id) }
                         }
                     } else {
-                        progressRow(milestone.target, progress: activity.progress(for: milestone.target))
-                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                deleteAction(for: milestone)
-                            }
+                        ExerciseLink(exerciseID: milestone.target.exerciseID ?? "") {
+                            progressRow(milestone.target, progress: activity.progress(for: milestone.target))
+                        }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            deleteAction(for: milestone)
+                        }
                     }
                     if let award { awardRow(award) }
                     Button("Edit milestone") { openEditor(for: milestone) }
@@ -58,9 +60,11 @@ struct MilestonesView: View {
             if !archivedAwards.isEmpty {
                 Section("Past awards") {
                     ForEach(archivedAwards, id: \.key) { entry in
-                        VStack(alignment: .leading) {
-                            Text(entry.value.title)
-                            awardRow(entry.value)
+                        ExerciseLink(exerciseID: entry.value.target.exerciseID ?? "") {
+                            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                                Text(entry.value.title)
+                                awardRow(entry.value)
+                            }
                         }
                     }
                 }
@@ -123,7 +127,7 @@ struct MilestonesView: View {
         let units = training.profile.units
         let current = target.metric.formatted(progress.value, units: units)
         let goal = target.metric.formatted(target.amount, units: units)
-        return VStack(alignment: .leading) {
+        return VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
             LabeledContent {
                 Text("\(current) / \(goal)")
             } label: {
@@ -139,7 +143,7 @@ struct MilestonesView: View {
     }
 
     private func awardRow(_ award: MilestoneAward) -> some View {
-        VStack(alignment: .leading) {
+        VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
             Label("Earned \(award.earnedAt.formatted(date: .abbreviated, time: .omitted))", systemImage: "trophy")
             if award.target.metric != .event {
                 let goal = award.target.metric.formatted(award.target.amount, units: training.profile.units)

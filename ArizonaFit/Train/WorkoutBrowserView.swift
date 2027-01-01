@@ -52,8 +52,7 @@ struct WorkoutBrowserView: View {
                 Section("Exercises") {
                     ForEach(exercises) { exercise in
                         NavigationLink {
-                            ExerciseDetailView(exercise: exercise, showsWeightFinder: true, showsReplacementSettings: true,
-                                               ownedEquipment: training.profile.equipment, showsWorkoutCreation: true)
+                            EditableExerciseView(exercise: exercise, showsWorkoutCreation: true)
                         } label: {
                             ExerciseRow(exercise: exercise)
                                 .labeledForMovement(training.profile.movementFlags(forExercise: exercise.id))

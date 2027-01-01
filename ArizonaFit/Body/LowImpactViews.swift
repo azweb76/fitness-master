@@ -59,7 +59,7 @@ private struct ExerciseSubstitutionRow: View {
     var body: some View {
         if let exercise {
             NavigationLink {
-                ExerciseDetailView(exercise: exercise, showsReplacementSettings: true)
+                EditableExerciseView(exercise: exercise)
             } label: {
                 substitutionLabel
             }

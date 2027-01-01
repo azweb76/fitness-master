@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A row that opens an exercise's detail screen (form notes, how it helps, demo video).
+/// A row that opens an exercise to edit it, with its form notes and demonstration.
 /// Falls back to plain content for an unknown id.
 struct ExerciseLink<Content: View>: View {
     let exerciseID: String
@@ -9,10 +9,28 @@ struct ExerciseLink<Content: View>: View {
     var body: some View {
         if let exercise = ExerciseLibrary.bundled.exercise(id: exerciseID) {
             NavigationLink {
-                ExerciseDetailView(exercise: exercise)
+                EditableExerciseView(exercise: exercise)
             } label: {
                 content()
             }
+        } else {
+            content()
+        }
+    }
+}
+
+/// Text that opens an exercise to edit it in a sheet, for places outside a list.
+struct ExerciseSheetButton<Content: View>: View {
+    let exerciseID: String
+    @ViewBuilder let content: () -> Content
+    @State private var opened: Exercise?
+
+    var body: some View {
+        if let exercise = ExerciseLibrary.bundled.exercise(id: exerciseID) {
+            Button { opened = exercise } label: { content().contentShape(Rectangle()) }
+                .buttonStyle(.plain)
+                .accessibilityHint("Edit exercise")
+                .sheet(item: $opened) { ExerciseDetailSheet(exercise: $0) }
         } else {
             content()
         }
@@ -41,7 +59,7 @@ struct ExerciseInfoButton: View {
     }
 }
 
-/// Exercise details in a sheet with a Done button. The workout behind it keeps running.
+/// An exercise opened to edit in a sheet with a Done button. The workout behind it keeps running.
 struct ExerciseDetailSheet: View {
     let exercise: Exercise
     var workoutStatus: String?
@@ -49,7 +67,7 @@ struct ExerciseDetailSheet: View {
 
     var body: some View {
         NavigationStack {
-            ExerciseDetailView(exercise: exercise)
+            EditableExerciseView(exercise: exercise, showsWeightFinder: workoutStatus == nil)
                 .safeAreaInset(edge: .top) {
                     if let workoutStatus {
                         Label(workoutStatus, systemImage: "timer")

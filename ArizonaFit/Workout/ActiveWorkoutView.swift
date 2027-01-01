@@ -452,6 +452,14 @@ struct ActiveWorkoutView: View {
         return equipmentLocations.first { $0.id == locationID }
     }
 
+    /// The exercise's name during a workout opens it to edit, in a sheet over the running workout.
+    private func opensExercise<Content: View>(_ exercise: Exercise?, @ViewBuilder label: () -> Content) -> some View {
+        Button { infoExercise = exercise } label: { label().contentShape(Rectangle()) }
+            .buttonStyle(.plain)
+            .disabled(exercise == nil)
+            .accessibilityHint("Edit exercise")
+    }
+
     private func exerciseName(_ id: String) -> String {
         library.exercise(id: id)?.name ?? id
     }
@@ -729,10 +737,12 @@ struct ActiveWorkoutView: View {
                     if let left = engine.capRemainingSeconds(at: now) {
                         IntervalClock(seconds: left, caption: "left in the AMRAP", isCompact: true)
                     }
-                    ExerciseHeader(exercise: exercise, name: exerciseName(block.exerciseID), section: block.section,
-                                   setNumber: position.set + 1, setCount: block.sets.count,
-                                   progressText: engine.intervalProgress.map(Self.progressText) ?? stationProgress(position),
-                                   station: block.label, isCompact: true)
+                    opensExercise(exercise) {
+                        ExerciseHeader(exercise: exercise, name: exerciseName(block.exerciseID), section: block.section,
+                                       setNumber: position.set + 1, setCount: block.sets.count,
+                                       progressText: engine.intervalProgress.map(Self.progressText) ?? stationProgress(position),
+                                       station: block.label, isCompact: true)
+                    }
                     targetDisplay(position, isCompact: true)
                     // The bar below already names what comes next in an AMRAP.
                     if engine.plan.interval?.format != .amrap, let note = supersetNote(position) {
@@ -951,10 +961,12 @@ struct ActiveWorkoutView: View {
             if let left = engine.capRemainingSeconds(at: now) {
                 IntervalClock(seconds: left, caption: "left in the AMRAP", isCompact: isTight)
             }
-            ExerciseHeader(exercise: exercise, name: exerciseName(block.exerciseID), section: block.section,
-                           setNumber: position.set + 1, setCount: block.sets.count,
-                           progressText: engine.intervalProgress.map(Self.progressText) ?? stationProgress(position),
-                           station: block.label, isCompact: isTight)
+            opensExercise(exercise) {
+                ExerciseHeader(exercise: exercise, name: exerciseName(block.exerciseID), section: block.section,
+                               setNumber: position.set + 1, setCount: block.sets.count,
+                               progressText: engine.intervalProgress.map(Self.progressText) ?? stationProgress(position),
+                               station: block.label, isCompact: isTight)
+            }
             if let note = supersetNote(position) {
                 Label(note, systemImage: "arrow.triangle.2.circlepath")
                     .font(.subheadline.weight(.semibold))
@@ -1072,10 +1084,12 @@ struct ActiveWorkoutView: View {
 
             VStack(alignment: .leading, spacing: DesignTokens.spaceXS) {
                 Text("Up next").font(.caption).foregroundStyle(.secondary)
-                Label {
-                    Text(exerciseName(block.exerciseID)).font(.title3.weight(.semibold))
-                } icon: {
-                    Image(systemName: exercise?.symbol ?? "figure.mixed.cardio").foregroundStyle(DesignTokens.accent)
+                opensExercise(exercise) {
+                    Label {
+                        Text(exerciseName(block.exerciseID)).font(.title3.weight(.semibold))
+                    } icon: {
+                        Image(systemName: exercise?.symbol ?? "figure.mixed.cardio").foregroundStyle(DesignTokens.accent)
+                    }
                 }
                 .accessibilityAddTraits(.isHeader)
                 Group {
@@ -1843,11 +1857,13 @@ struct WorkoutPreview: View {
                 Section("Equipment substitutions") {
                     ForEach(Array(equipmentChanges.enumerated()), id: \.offset) { _, change in
                         let original = library.exercise(id: change.from)?.name ?? change.from
-                        if let replacement = change.to {
-                            let substitute = library.exercise(id: replacement)?.name ?? replacement
-                            Text("\(original) replaced with \(substitute) for the equipment at this location.")
-                        } else {
-                            Text("\(original) left out because its equipment is unavailable.")
+                        ExerciseLink(exerciseID: change.from) {
+                            if let replacement = change.to {
+                                let substitute = library.exercise(id: replacement)?.name ?? replacement
+                                Text("\(original) replaced with \(substitute) for the equipment at this location.")
+                            } else {
+                                Text("\(original) left out because its equipment is unavailable.")
+                            }
                         }
                     }
                 }

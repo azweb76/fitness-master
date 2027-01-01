@@ -64,10 +64,12 @@ struct SoreSpotChangesSection: View {
         Section {
             ForEach(changes) { change in
                 let from = library.exercise(id: change.from)?.name ?? change.from
-                if let to = change.to {
-                    Label("\(from) → \(library.exercise(id: to)?.name ?? to)", systemImage: "arrow.left.arrow.right")
-                } else {
-                    Label("\(from): left out", systemImage: "minus.circle")
+                ExerciseLink(exerciseID: change.from) {
+                    if let to = change.to {
+                        Label("\(from) → \(library.exercise(id: to)?.name ?? to)", systemImage: "arrow.left.arrow.right")
+                    } else {
+                        Label("\(from): left out", systemImage: "minus.circle")
+                    }
                 }
             }
         } header: {

@@ -45,6 +45,25 @@ final class CustomBuilderTests: XCTestCase {
         XCTAssertEqual(workout.items[0].targetRPEBySet, [0: 4, 1: 6, 2: 8])
     }
 
+    func testSteppingExerciseDefaultsStartsAtTheStartingValueAndStaysInRange() throws {
+        var defaults = ExerciseTargetDefaults()
+        defaults.stepReps(by: 1, startingAt: 10)
+        XCTAssertEqual(defaults.reps, 10)
+        defaults.stepReps(by: 1, startingAt: 10)
+        XCTAssertEqual(defaults.reps, 11)
+        defaults.reps = CustomItem.repRange.lowerBound
+        defaults.stepReps(by: -1, startingAt: 10)
+        XCTAssertEqual(defaults.reps, CustomItem.repRange.lowerBound)
+
+        defaults.stepWeight(by: -5, startingAt: 45, in: .imperial)
+        XCTAssertEqual(try XCTUnwrap(defaults.weight(in: .imperial)), 45, accuracy: 0.001)
+        defaults.stepWeight(by: -5, startingAt: 45, in: .imperial)
+        XCTAssertEqual(try XCTUnwrap(defaults.weight(in: .imperial)), 40, accuracy: 0.001)
+        defaults.setWeight(0, in: .imperial)
+        defaults.stepWeight(by: -5, startingAt: 45, in: .imperial)
+        XCTAssertEqual(defaults.weight(in: .imperial), 0)
+    }
+
     func testSetSpecificTargetsOverrideExerciseDefaultsAndSurviveCoding() throws {
         var exercise = item("goblet-squat", sets: 3)
         exercise.weightBySet = [1: 30, 2: 0]

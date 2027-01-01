@@ -3,10 +3,13 @@ import SwiftUI
 struct SupersetEditor: View {
     @Binding var workout: CustomWorkout
     let groupID: UUID
+    let units: UnitSystem
+    let locationID: String
 
     @Environment(\.dismiss) private var dismiss
     @State private var editMode = EditMode.inactive
     @State private var roundsText = ""
+    @State private var editingItem: CustomItem?
 
     private var block: CustomWorkoutBlock? { workout.exerciseBlocks.first { $0.superset?.id == groupID } }
     private var validRounds: Int? {
@@ -50,7 +53,17 @@ struct SupersetEditor: View {
                     }
                     Section("Exercises") {
                         ForEach(block.items) { item in
-                            Text(ExerciseLibrary.bundled.exercise(id: item.exerciseID)?.name ?? item.exerciseID)
+                            Button { editingItem = item } label: {
+                                HStack {
+                                    Text(ExerciseLibrary.bundled.exercise(id: item.exerciseID)?.name ?? item.exerciseID)
+                                    Spacer()
+                                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+                                        .accessibilityHidden(true)
+                                }
+                                .contentShape(Rectangle())
+                            }
+                                .buttonStyle(.plain)
+                                .accessibilityHint("Edit exercise")
                                 .swipeActions(edge: .trailing) {
                                     Button("Delete", role: .destructive) {
                                         workout.removeExercises([item.id])
@@ -74,6 +87,9 @@ struct SupersetEditor: View {
                 }
             }
             .environment(\.editMode, $editMode)
+            .sheet(item: $editingItem, onDismiss: { if block == nil { dismiss() } }) { item in
+                CustomItemSheet(workout: $workout, originalItem: item, units: units, locationID: locationID)
+            }
             .navigationTitle("Edit Superset")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

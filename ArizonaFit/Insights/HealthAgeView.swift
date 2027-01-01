@@ -40,7 +40,7 @@ struct HealthAgeView: View {
                 if let lever = result.biggestLever {
                     Section("Biggest gain") {
                         Label {
-                            VStack(alignment: .leading, spacing: 2) {
+                            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                                 Text(lever.kind.title).font(.headline)
                                 Text(lever.tip).font(.subheadline).foregroundStyle(.secondary)
                             }
@@ -57,7 +57,7 @@ struct HealthAgeView: View {
                                 .foregroundStyle(factor.years <= 0 ? DesignTokens.complete : DesignTokens.partial)
                         } label: {
                             Label {
-                                VStack(alignment: .leading, spacing: 2) {
+                                VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                                     Text(factor.kind.title)
                                     Text(factor.value).font(.caption).foregroundStyle(.secondary)
                                 }

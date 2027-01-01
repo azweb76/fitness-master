@@ -17,15 +17,17 @@ struct StrengthTrendsView: View {
             if !plateaus.isEmpty {
                 Section {
                     ForEach(plateaus) { plateau in
-                        Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(name(plateau.exerciseID)).font(.headline)
-                                Text("No new best in \(Plural.count(plateau.sessions, "session")) since \(plateau.since.formatted(date: .abbreviated, time: .omitted)). Try a lighter week, a rep range change or a variation.")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
+                        ExerciseLink(exerciseID: plateau.exerciseID) {
+                            Label {
+                                VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                                    Text(name(plateau.exerciseID)).font(.headline)
+                                    Text("No new best in \(Plural.count(plateau.sessions, "session")) since \(plateau.since.formatted(date: .abbreviated, time: .omitted)). Try a lighter week, a rep range change or a variation.")
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                }
+                            } icon: {
+                                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(DesignTokens.partial)
                             }
-                        } icon: {
-                            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(DesignTokens.partial)
                         }
                     }
                 } header: {
@@ -63,7 +65,7 @@ private struct TrendRow: View {
 
     var body: some View {
         HStack {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                 Text(name).font(.headline)
                 Text(StrengthText.best(trend.latest?.best ?? 0, weighted: trend.isWeighted, units: units))
                     .font(.subheadline).foregroundStyle(.secondary)
@@ -129,6 +131,11 @@ struct ExerciseTrendView: View {
                 .accessibilityLabel("Volume per session")
             } header: {
                 Text(trend.isWeighted ? "Volume (reps × \(units.weightUnit))" : "Total reps")
+            }
+            if let exercise {
+                Section {
+                    ExerciseLink(exerciseID: exercise.id) { Label("Edit exercise", systemImage: "slider.horizontal.3") }
+                }
             }
         }
         .listStyle(.insetGrouped)
