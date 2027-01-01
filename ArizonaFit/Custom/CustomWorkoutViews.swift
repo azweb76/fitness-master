@@ -34,6 +34,7 @@ extension WorkoutSection: Identifiable {
 struct CustomWorkoutEditor: View {
     @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var training: TrainingStore
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.dismiss) private var dismiss
 
     @State private var workout: CustomWorkout
@@ -409,8 +410,9 @@ struct CustomWorkoutEditor: View {
 
     private var summarySection: some View {
         let plan = workout.plan
+        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout())
         return Section {
-            HStack {
+            layout {
                 if plan.hasUnlimitedRounds {
                     stat(String(localized: "Unlimited"), "Rounds", "repeat")
                 } else {
@@ -665,46 +667,52 @@ struct CustomWorkoutEditor: View {
         if editMode.isEditing {
             row
         } else {
-            HStack(spacing: DesignTokens.spaceXS) {
+            // At the largest text sizes the buttons go under the name, which needs the full width.
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .trailing, spacing: DesignTokens.spaceXS))
+                : AnyLayout(HStackLayout(spacing: DesignTokens.spaceXS))
+            layout {
                 Button { editingItem = EditingID(id: item.id) } label: {
                     row.contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                if let exercise = library.exercise(id: item.exerciseID) {
-                    Button { showingDetails = EditingID(id: item.id) } label: {
-                        Image(systemName: "info.circle")
-                            .foregroundStyle(DesignTokens.accent)
+                HStack(spacing: dynamicTypeSize.isAccessibilitySize ? DesignTokens.spaceMD : DesignTokens.spaceXS) {
+                    if let exercise = library.exercise(id: item.exerciseID) {
+                        Button { showingDetails = EditingID(id: item.id) } label: {
+                            Image(systemName: "info.circle")
+                                .foregroundStyle(DesignTokens.accent)
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Details for \(exercise.name)")
+                    }
+                    Menu {
+                        Button("Edit", systemImage: "slider.horizontal.3") { editingItem = EditingID(id: item.id) }
+                        Button("Replace exercise", systemImage: "arrow.left.arrow.right") { replacingItem = EditingID(id: item.id) }
+                            .disabled(location == nil)
+                        Button("Duplicate", systemImage: "plus.square.on.square") { workout.duplicateExercise(item.id) }
+                        Menu("Move to") {
+                            ForEach(WorkoutSection.ordered.filter { $0 != item.resolvedSection }) { target in
+                                Button(target.shortTitle) { workout.moveExercise(item.id, to: target) }
+                            }
+                        }
+                        Button("Delete", systemImage: "trash", role: .destructive) { workout.removeExercises([item.id]) }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                            .foregroundStyle(.secondary)
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.borderless)
-                    .accessibilityLabel("Details for \(exercise.name)")
-                }
-                Menu {
-                    Button("Edit", systemImage: "slider.horizontal.3") { editingItem = EditingID(id: item.id) }
-                    Button("Replace exercise", systemImage: "arrow.left.arrow.right") { replacingItem = EditingID(id: item.id) }
-                        .disabled(location == nil)
-                    Button("Duplicate", systemImage: "plus.square.on.square") { workout.duplicateExercise(item.id) }
-                    Menu("Move to") {
-                        ForEach(WorkoutSection.ordered.filter { $0 != item.resolvedSection }) { target in
-                            Button(target.shortTitle) { workout.moveExercise(item.id, to: target) }
-                        }
-                    }
-                    Button("Delete", systemImage: "trash", role: .destructive) { workout.removeExercises([item.id]) }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                        .foregroundStyle(.secondary)
+                    .accessibilityLabel("More")
+                    Image(systemName: "line.3.horizontal")
+                        .foregroundStyle(draggedExercise == item.id ? DesignTokens.accent : Color.secondary)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
+                        .accessibilityLabel("Drag exercise")
+                        .highPriorityGesture(exerciseDrag(for: item.id))
                 }
-                .buttonStyle(.borderless)
-                .accessibilityLabel("More")
-                Image(systemName: "line.3.horizontal")
-                    .foregroundStyle(draggedExercise == item.id ? DesignTokens.accent : Color.secondary)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-                    .accessibilityLabel("Drag exercise")
-                    .highPriorityGesture(exerciseDrag(for: item.id))
             }
             .swipeActions(edge: .leading, allowsFullSwipe: true) {
                 if group != nil {
