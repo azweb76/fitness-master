@@ -123,11 +123,9 @@ final class FastingTests: XCTestCase {
         state.remindAtGoal = true
         state.start(at: now)
 
+        // While the fast runs, only the goal reminder is scheduled.
         let requests = ReminderScheduler.fastingRequests(for: state, now: now)
-        XCTAssertEqual(requests.count, 3)
-        let starts = requests.compactMap { $0.trigger as? UNCalendarNotificationTrigger }.filter(\.repeats)
-        XCTAssertEqual(starts.compactMap { $0.dateComponents.weekday }, [2, 5])
-        XCTAssertEqual(starts.map { $0.dateComponents.hour }, [19, 19])
+        XCTAssertEqual(requests.count, 1)
 
         let goal = try XCTUnwrap(requests.last)
         let trigger = try XCTUnwrap(goal.trigger as? UNCalendarNotificationTrigger)
@@ -135,11 +133,66 @@ final class FastingTests: XCTestCase {
         XCTAssertEqual(calendar.date(from: trigger.dateComponents), now + 12 * 3600)
         XCTAssertEqual(ReminderScheduler.fastingRequest(for: goal.identifier, action: UNNotificationDefaultActionIdentifier),
                        .showToday)
-        XCTAssertEqual(ReminderScheduler.fastingRequests(for: state, now: now + 12 * 3600).count, 2)
+        XCTAssertTrue(ReminderScheduler.fastingRequests(for: state, now: now + 12 * 3600).isEmpty)
         state.end(at: now + 3600)
-        XCTAssertEqual(ReminderScheduler.fastingRequests(for: state, now: now + 3600).count, 2)
+        // Ended: the weekly start reminders come back, and the goal reminder goes.
+        let after = ReminderScheduler.fastingRequests(for: state, now: now + 3600)
+        XCTAssertEqual(after.count, 2)
+        let starts = after.compactMap { $0.trigger as? UNCalendarNotificationTrigger }.filter(\.repeats)
+        XCTAssertEqual(starts.compactMap { $0.dateComponents.weekday }, [2, 5])
+        XCTAssertEqual(starts.map { $0.dateComponents.hour }, [19, 19])
         state.isEnabled = false
         XCTAssertTrue(ReminderScheduler.fastingRequests(for: state, now: now + 3600).isEmpty)
+    }
+
+    /// A weekly start reminder used to stay scheduled during a fast, so it fired while the timer was running.
+    func testNoStartReminderWhileAFastRunsHoweverItStarted() throws {
+        let monday = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 21, hour: 17)))
+        var state = FastingState()
+        state.isEnabled = true
+        state.plannedWeekdays = [2, 3, 4]
+        state.remindAtPlannedStart = true
+        state.remindAtGoal = true
+        XCTAssertEqual(ReminderScheduler.fastingRequests(for: state, now: monday).count, 3)
+
+        // Started by hand two hours before the 7 PM reminder, and running past the next days' planned starts.
+        let logged = state
+        XCTAssertTrue(state.log(.start(monday - 3600), now: monday, calendar: calendar))
+        XCTAssertTrue(FastingStore.remindersChange(from: logged, to: state))
+        let running = ReminderScheduler.fastingRequests(for: state, now: monday + 30 * 3600)
+        XCTAssertFalse(running.contains { $0.identifier.hasPrefix("fasting-start-") })
+
+        // Started from the watch or Siri goes through the same state change.
+        var tapped = logged
+        tapped.start(at: monday, calendar: calendar)
+        XCTAssertTrue(FastingStore.remindersChange(from: logged, to: tapped))
+        XCTAssertEqual(ReminderScheduler.fastingRequests(for: tapped, now: monday).map(\.identifier), ["fasting-goal"])
+
+        // Ended early, after that day's reminder time: the weekly reminders come back for the next planned days.
+        let beforeEnd = state
+        state.end(at: monday + 3 * 3600)
+        XCTAssertTrue(FastingStore.remindersChange(from: beforeEnd, to: state))
+        XCTAssertEqual(ReminderScheduler.fastingRequests(for: state, now: monday + 3 * 3600).map(\.identifier).sorted(),
+                       ["fasting-start-2", "fasting-start-3", "fasting-start-4"])
+
+        // Cancelled brings them back too.
+        let active = try XCTUnwrap(tapped.active)
+        let beforeCancel = tapped
+        tapped.cancel(active)
+        XCTAssertTrue(FastingStore.remindersChange(from: beforeCancel, to: tapped))
+        XCTAssertEqual(ReminderScheduler.fastingRequests(for: tapped, now: monday).count, 3)
+    }
+
+    func testStartingAFastRefreshesRemindersEvenWithoutAGoalReminder() {
+        var state = FastingState()
+        state.isEnabled = true
+        state.plannedWeekdays = [2]
+        state.remindAtPlannedStart = true
+        let idle = state
+        state.start(at: Date(timeIntervalSince1970: 1_792_000_000))
+        XCTAssertTrue(FastingStore.remindersChange(from: idle, to: state))
+        XCTAssertFalse(FastingStore.remindersChange(from: state, to: state))
+        XCTAssertTrue(ReminderScheduler.fastingRequests(for: state, now: .now).isEmpty)
     }
 
     func testDiscardingAnActiveFastPreservesHistoryAndClearsItsGoalReminder() throws {

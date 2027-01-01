@@ -141,6 +141,11 @@ enum ReminderScheduler {
             }
             center.removePendingNotificationRequests(withIdentifiers:
                 existing.map(\.identifier).filter { !desiredIDs.contains($0) })
+            if state.active != nil {
+                // A start reminder that already showed is out of date once a fast is running.
+                let delivered = await center.deliveredNotifications().map(\.request.identifier)
+                center.removeDeliveredNotifications(withIdentifiers: delivered.filter { $0.hasPrefix(fastingStartPrefix) })
+            }
             for request in requests {
                 // Keep a matching request in place, including when Today opens just before it fires.
                 let current = existing.first { $0.identifier == request.identifier }
@@ -152,8 +157,11 @@ enum ReminderScheduler {
         }
     }
 
+    /// Start reminders repeat weekly, so they are left out while a fast runs (however it was started) and come back
+    /// when it ends or is cancelled. Every change to the running fast refreshes these.
     static func fastingRequests(for state: FastingState, now: Date) -> [UNNotificationRequest] {
-        var requests = state.startReminderDays.sorted().map { day in
+        let startDays = state.active == nil ? state.startReminderDays : []
+        var requests = startDays.sorted().map { day in
             let content = UNMutableNotificationContent()
             content.title = String(localized: "Ready to start your fast?")
             content.body = String(localized: "Open Today to start when you’re ready.")
