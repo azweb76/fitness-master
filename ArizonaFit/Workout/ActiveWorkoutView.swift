@@ -27,15 +27,15 @@ struct ActiveWorkoutView: View {
     @State private var now = Date()
     @State private var repTempo: RepTempo?
     @State private var rpe: Int?
-    @State private var confirmEnd = false
+    /// Everything that opens over the workout goes through here, so two can't be asked for at once.
+    @State private var sheets = SheetQueue<WorkoutSheet>()
+    @State private var discardsOnClose = false
     @State private var liveActivity = WorkoutLiveActivity()
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    @State private var infoExercise: Exercise?
-    @State private var choosingExercise = false
     /// Why the weight or reps were suggested ("+5 lb: you hit every set last time").
     @State private var suggestionReason: String?
     /// What to lift in each exercise, worked out once from past workouts.
@@ -54,7 +54,6 @@ struct ActiveWorkoutView: View {
     @State private var echoEquipmentRecorder: EchoEquipmentRecorder
     @State private var cardioDistanceRecorder: CardioDistanceRecorder
     @State private var startedEquipmentPosition: WorkoutPosition?
-    @State private var showingBikeConnection = false
 
     /// Skip the preview when the person already saw the exercises and pressed Start.
     private let startImmediately: Bool
@@ -314,6 +313,7 @@ struct ActiveWorkoutView: View {
         }
         .onChange(of: engine, initial: true) { _, current in
             if current.isFinished {
+                sheets.drop(.end, at: Date())
                 bike.disconnect()
                 finishIfNeeded()
             } else {
@@ -360,7 +360,7 @@ struct ActiveWorkoutView: View {
         }
         .onChange(of: currentEchoPairing, initial: true) { previous, current in
             if previous != current, previous != nil {
-                showingBikeConnection = false
+                sheets.drop(.bikeConnection, at: Date())
                 bike.disconnect()
             }
             if let current, scenePhase != .background || isRunning { bike.reconnect(current) }
@@ -376,7 +376,7 @@ struct ActiveWorkoutView: View {
         }
         .onChange(of: hasAirBike) { _, available in
             if !available, currentEchoPairing == nil, bike.machine == .bike {
-                showingBikeConnection = false
+                sheets.drop(.bikeConnection, at: Date())
                 bike.disconnect()
             }
         }
@@ -408,13 +408,6 @@ struct ActiveWorkoutView: View {
         .sensoryFeedback(.selection, trigger: leadInSeconds) { _, remaining in
             workoutHaptics && (1...3).contains(remaining)
         }
-        .confirmationDialog("End workout?", isPresented: $confirmEnd, titleVisibility: .visible) {
-            Button("End and save") { engine.end(at: Date()) }
-            Button("Discard workout", role: .destructive) { onClose(nil) }
-            Button("Keep going", role: .cancel) {}
-        } message: {
-            Text("Sets you've finished are saved. Discarding throws this workout away.")
-        }
         .confirmationDialog("Discard unsaved workout?", isPresented: $confirmDiscardAfterFailure, titleVisibility: .visible) {
             Button("Discard workout", role: .destructive) { onClose(nil) }
         } message: {
@@ -437,18 +430,48 @@ struct ActiveWorkoutView: View {
             bike.disconnect()
         }
         .interactiveDismissDisabled()
-        .sheet(item: $infoExercise) { ExerciseDetailSheet(exercise: $0, workoutStatus: formWorkoutStatus) }
-        .sheet(isPresented: $choosingExercise) {
-            ExerciseChoiceView(engine: engine, library: library) { block in
-                engine.chooseExercise(block: block, at: Date())
-                choosingExercise = false
+        .sheet(item: Binding(get: { sheets.request }, set: { if $0 == nil { closeSheet() } }), onDismiss: {
+            if discardsOnClose {
+                discardsOnClose = false
+                onClose(nil)
+            } else {
+                sheets.didClose(at: Date())
+            }
+        }) { request in
+            switch request.sheet {
+            case .end:
+                EndWorkoutSheet(onSave: {
+                    engine.end(at: Date())
+                    closeSheet()
+                }, onDiscard: {
+                    // The workout closes once this sheet has, so the two don't close over each other.
+                    discardsOnClose = true
+                    closeSheet()
+                }, onKeepGoing: closeSheet)
+            case .exercise(let exercise):
+                ExerciseDetailSheet(exercise: exercise, workoutStatus: formWorkoutStatus)
+            case .chooseExercise:
+                ExerciseChoiceView(engine: engine, library: library) { block in
+                    engine.chooseExercise(block: block, at: Date())
+                    closeSheet()
+                }
+            case .bikeConnection:
+                FitnessMachineConnectionView(bike: bike, machine: currentEchoPairing?.machine ?? .bike,
+                                             pairing: currentEchoPairing)
             }
         }
-        .sheet(isPresented: $showingBikeConnection) {
-            FitnessMachineConnectionView(bike: bike, machine: currentEchoPairing?.machine ?? .bike,
-                                         pairing: currentEchoPairing)
-        }
     }
+
+    private enum WorkoutSheet: Equatable {
+        case end
+        case exercise(Exercise)
+        case chooseExercise
+        case bikeConnection
+    }
+
+    private func show(_ sheet: WorkoutSheet) { sheets.show(sheet, at: Date()) }
+
+    private func closeSheet() { sheets.close(at: Date()) }
 
     private var hasAirBike: Bool {
         saveFinished != nil && !isBenchmark && engine.plan.blocks.contains { $0.exerciseID == "air-bike" }
@@ -461,7 +484,7 @@ struct ActiveWorkoutView: View {
 
     /// The exercise's name during a workout opens it to edit, in a sheet over the running workout.
     private func opensExercise<Content: View>(_ exercise: Exercise?, @ViewBuilder label: () -> Content) -> some View {
-        Button { infoExercise = exercise } label: { label().contentShape(Rectangle()) }
+        Button { if let exercise { show(.exercise(exercise)) } } label: { label().contentShape(Rectangle()) }
             .buttonStyle(.plain)
             .disabled(exercise == nil)
             .accessibilityHint("Edit exercise")
@@ -530,7 +553,7 @@ struct ActiveWorkoutView: View {
                 Text("Connect the monitor to start the timer.").foregroundStyle(.secondary)
             }
             Button("Bluetooth connection", systemImage: "antenna.radiowaves.left.and.right") {
-                showingBikeConnection = true
+                show(.bikeConnection)
             }
         }
         .font(.subheadline)
@@ -840,7 +863,7 @@ struct ActiveWorkoutView: View {
                         .foregroundStyle(.secondary)
                 }
             } else if case .failed = bike.state {
-                Button("Reconnect monitor", systemImage: "antenna.radiowaves.left.and.right") { showingBikeConnection = true }
+                Button("Reconnect monitor", systemImage: "antenna.radiowaves.left.and.right") { show(.bikeConnection) }
                     .font(.subheadline)
             }
         }
@@ -893,7 +916,7 @@ struct ActiveWorkoutView: View {
     private var canChooseExercise: Bool { !isBenchmark && !engine.exerciseChoices.isEmpty }
 
     private var chooseExerciseButton: some View {
-        Button("Switch", systemImage: "arrow.left.arrow.right") { choosingExercise = true }
+        Button("Switch", systemImage: "arrow.left.arrow.right") { show(.chooseExercise) }
             .accessibilityLabel("Choose another exercise")
     }
 
@@ -1117,7 +1140,7 @@ struct ActiveWorkoutView: View {
                 }
                 .accessibilityAddTraits(.isHeader)
                 if canChooseExercise {
-                    Button("Choose another exercise", systemImage: "arrow.left.arrow.right") { choosingExercise = true }
+                    Button("Choose another exercise", systemImage: "arrow.left.arrow.right") { show(.chooseExercise) }
                         .font(.subheadline)
                         .disabled(engine.isPaused)
                 }
@@ -1276,7 +1299,7 @@ struct ActiveWorkoutView: View {
             if engine.isFinished {
                 EmptyView()
             } else if isRunning {
-                Button("End") { confirmEnd = true }
+                Button("End") { show(.end) }
             } else {
                 Button("Cancel") { onClose(nil) }
             }
@@ -1284,7 +1307,7 @@ struct ActiveWorkoutView: View {
         ToolbarItem(placement: .topBarTrailing) {
             if hasAirBike || currentEchoPairing != nil, !engine.isFinished {
                 Button {
-                    showingBikeConnection = true
+                    show(.bikeConnection)
                 } label: {
                     Image(systemName: currentEchoPairing == nil ? "bicycle" : "antenna.radiowaves.left.and.right")
                         .foregroundStyle(bike.state == .connected ? DesignTokens.accent : Color.primary)
@@ -1294,7 +1317,7 @@ struct ActiveWorkoutView: View {
         }
         ToolbarItem(placement: .topBarTrailing) {
             if isRunning, let block = engine.currentBlock {
-                Button("Form") { infoExercise = library.exercise(id: block.exerciseID) }
+                Button("Form") { if let exercise = library.exercise(id: block.exerciseID) { show(.exercise(exercise)) } }
                     .accessibilityLabel("Exercise form and demonstration")
             }
         }
@@ -1448,7 +1471,7 @@ struct ActiveWorkoutView: View {
         guard case .notStarted = engine.phase else { return }
         if waitingForEcho {
             leadIn = nil
-            showingBikeConnection = true
+            show(.bikeConnection)
             return
         }
         leadIn = WorkoutLeadIn()
@@ -1457,7 +1480,7 @@ struct ActiveWorkoutView: View {
 
     private func startWorkout() {
         guard !waitingForEcho else {
-            showingBikeConnection = true
+            show(.bikeConnection)
             return
         }
         let start = Date()
@@ -1574,7 +1597,7 @@ struct ActiveWorkoutView: View {
     }
 
     private func handleWatchCommand(_ command: WatchPhoneWorkout.Command) -> Bool {
-        guard let watchControls, command.workoutID == watchControls.workoutID, !confirmEnd else { return false }
+        guard let watchControls, command.workoutID == watchControls.workoutID, sheets.shown != .end else { return false }
         let date = Date()
         tickWorkout(at: date)
         guard command == WatchPhoneWorkout.Command.current(in: engine, workoutID: watchControls.workoutID) else { return false }
@@ -1590,7 +1613,7 @@ struct ActiveWorkoutView: View {
 
     /// Weights, reps, rest time and Start from the watch.
     private func handleWatchRequest(_ request: WatchPhoneWorkout.Request) -> Bool {
-        guard let watchControls, request.workoutID == watchControls.workoutID, !confirmEnd else { return false }
+        guard let watchControls, request.workoutID == watchControls.workoutID, sheets.shown != .end else { return false }
         let date = Date()
         tickWorkout(at: date)
         let accepted: Bool
