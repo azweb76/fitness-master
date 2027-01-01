@@ -59,6 +59,8 @@ struct CustomWorkoutEditor: View {
     private let isNew: Bool
     /// Pushed from the workouts list as the workout's own screen, not shown in a sheet.
     private let opensInPlace: Bool
+    /// The exercise to open once the editor is on screen.
+    private let openingItemID: UUID?
     private let onSaveDraft: ((CustomWorkout) -> Void)?
     private let library = ExerciseLibrary.bundled
 
@@ -71,7 +73,7 @@ struct CustomWorkoutEditor: View {
         _workout = State(initialValue: start)
         _baseline = State(initialValue: start)
         _addingTo = State(initialValue: muscle.map { ExerciseAddition(section: .main, muscle: $0) })
-        _editingItem = State(initialValue: itemID.map(EditingID.init))
+        openingItemID = itemID
         isNew = workout == nil
         self.opensInPlace = opensInPlace && workout != nil && onSaveDraft == nil
     }
@@ -140,6 +142,12 @@ struct CustomWorkoutEditor: View {
         } else {
             NavigationStack { form }
                 .interactiveDismissDisabled(saving)
+                .task {
+                    // A sheet asked for while this one is still sliding up never appears, so wait for it to settle.
+                    guard let openingItemID else { return }
+                    do { try await Task.sleep(for: .milliseconds(600)) } catch { return }
+                    if editingItem == nil, addingTo == nil { editingItem = EditingID(id: openingItemID) }
+                }
         }
     }
 

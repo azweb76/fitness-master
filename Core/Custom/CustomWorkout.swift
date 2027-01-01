@@ -123,6 +123,12 @@ struct CustomWorkout: Codable, Hashable, Identifiable, Sendable {
         }
     }
 
+    /// The exercise a block of a scheduled copy came from. Falls back to the exercise itself when the copy has no
+    /// link to it, or the link is out of date.
+    func itemID(for block: PlannedBlock) -> UUID? {
+        items.first { $0.id == block.customItemID }?.id ?? items.first { $0.exerciseID == block.exerciseID }?.id
+    }
+
     func items(in section: WorkoutSection) -> [CustomItem] {
         items.filter { $0.resolvedSection == section }
     }

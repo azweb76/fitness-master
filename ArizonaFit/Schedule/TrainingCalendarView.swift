@@ -435,8 +435,11 @@ struct CalendarSessionView: View {
                     MovementSubstitutionSections(prescription: prepared)
                     imports(entry)
                     moving(schedule, today: today, completed: completed)
-                } else {
-                    exercises(saved?.plan ?? session?.plan, saved: saved)
+                } else if let plan = saved?.plan ?? session?.plan {
+                    exercises(plan, saved: saved)
+                } else if !training.data.workouts.contains(where: { $0.programSessionID == entryID }) {
+                    // With a log, "What you did" has the exercises.
+                    exercises(nil, saved: nil)
                 }
             } else {
                 Text("This workout is no longer on your calendar.").foregroundStyle(.secondary)
@@ -490,7 +493,7 @@ struct CalendarSessionView: View {
             if let plan, !plan.blocks.isEmpty {
                 ForEach(Array(plan.blocks.enumerated()), id: \.offset) { _, block in
                     if let saved {
-                        Button { editing = CustomWorkoutEdit(workout: saved, itemID: block.customItemID) } label: {
+                        Button { editing = CustomWorkoutEdit(workout: saved, itemID: saved.itemID(for: block)) } label: {
                             HStack {
                                 exerciseLabel(block, format: plan.interval?.format)
                                 Spacer()

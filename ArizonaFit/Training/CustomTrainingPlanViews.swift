@@ -279,7 +279,7 @@ private struct PlanAssignmentEditor: View {
                             let row = LabeledContent(ExerciseLibrary.bundled.exercise(id: block.exerciseID)?.name ?? block.exerciseID,
                                                      value: PlanText.effort(block) ?? PlanText.sets(block))
                             if stagedWorkouts == nil {
-                                Button { editing = CustomWorkoutEdit(workout: workout, itemID: block.customItemID) } label: {
+                                Button { editing = CustomWorkoutEdit(workout: workout, itemID: workout.itemID(for: block)) } label: {
                                     row.contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)

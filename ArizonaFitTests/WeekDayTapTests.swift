@@ -71,6 +71,18 @@ final class WeekDayTapTests: XCTestCase {
         XCTAssertFalse(TrainingWeekOverview.opensSomething(on: days[0], in: data))
     }
 
+    func testAScheduledExerciseOpensItsOwnSettings() {
+        let first = CustomItem(exerciseID: "push-up", sets: 1, goal: .reps(8), restSeconds: 0)
+        let second = CustomItem(exerciseID: "push-up", sets: 1, goal: .reps(12), restSeconds: 0)
+        let workout = CustomWorkout(name: "Push", items: [first, second])
+        XCTAssertEqual(workout.plan.blocks.map { workout.itemID(for: $0) }, [first.id, second.id])
+        var unlinked = workout.plan.blocks[1]
+        unlinked.customItemID = nil
+        XCTAssertEqual(workout.itemID(for: unlinked), first.id)
+        unlinked.exerciseID = "plank"
+        XCTAssertNil(workout.itemID(for: unlinked))
+    }
+
     func testACalendarEntryFindsItsSavedWorkout() {
         let push = CustomWorkout(name: "Push", items: [.init(exerciseID: "push-up", sets: 1, goal: .reps(8), restSeconds: 0)])
         let assignment = CustomTrainingPlan.Assignment(kind: .strengthA, source: .customWorkout(push.id))
