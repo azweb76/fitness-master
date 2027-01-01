@@ -94,7 +94,9 @@ struct DurationPicker: View {
         }
         .buttonStyle(.borderless)
         .disabled(Self.decreased(value, steps: steps, hasNone: noneTitle != nil) == .unchanged)
-        .accessibilityLabel("Shorter")
+        // Named after its picker, since a screen can have more than one.
+        .accessibilityLabel(Text("\(Text(title)), \(Text("Shorter"))"))
+        .accessibilityValue(spokenValue)
     }
 
     private var plusButton: some View {
@@ -104,7 +106,9 @@ struct DurationPicker: View {
         }
         .buttonStyle(.borderless)
         .disabled(Self.increased(value, steps: steps, hasNone: noneTitle != nil) == .unchanged)
-        .accessibilityLabel("Longer")
+        // Named after its picker, since a screen can have more than one.
+        .accessibilityLabel(Text("\(Text(title)), \(Text("Longer"))"))
+        .accessibilityValue(spokenValue)
     }
 
     private func chip(text: Text, spoken: String?, selected: Bool, action: @escaping () -> Void) -> some View {
