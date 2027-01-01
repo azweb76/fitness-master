@@ -7,6 +7,8 @@ struct WorkoutBrowserView: View {
     @State private var search = ""
     @State private var pendingDeletion: ListDeletion<UUID>?
     @State private var blockedDeletion: BlockedWorkoutDeletion?
+    /// The day tapped in "This week".
+    @State private var openWeekDay: TrainingDay?
 
     var showsTrainingLinks = false
 
@@ -22,7 +24,7 @@ struct WorkoutBrowserView: View {
             : []
         List {
             if showsTrainingLinks && query.isEmpty {
-                TrainingWeekOverview(now: Date())
+                TrainingWeekOverview(now: Date(), openDay: $openWeekDay)
                 Section {
                     NavigationLink {
                         PlansView()
@@ -103,6 +105,7 @@ struct WorkoutBrowserView: View {
                 ContentUnavailableView.search(text: query)
             }
         }
+        .weekDayDestination($openWeekDay)
         .navigationTitle(showsTrainingLinks ? "Train" : "Workouts")
         .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Workout or exercise")
         .toolbar {
