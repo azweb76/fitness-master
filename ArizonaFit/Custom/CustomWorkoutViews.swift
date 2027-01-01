@@ -143,7 +143,7 @@ struct CustomWorkoutEditor: View {
             NavigationStack { form }
                 .interactiveDismissDisabled(saving)
                 .task {
-                    // A sheet asked for while this one is still sliding up never appears, so wait for it to settle.
+                    // Wait for this sheet to finish sliding up before asking for another on top of it.
                     guard let openingItemID else { return }
                     do { try await Task.sleep(for: .milliseconds(600)) } catch { return }
                     if editingItem == nil, addingTo == nil { editingItem = EditingID(id: openingItemID) }

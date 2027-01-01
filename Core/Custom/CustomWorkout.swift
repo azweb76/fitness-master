@@ -129,6 +129,24 @@ struct CustomWorkout: Codable, Hashable, Identifiable, Sendable {
         items.first { $0.id == block.customItemID }?.id ?? items.first { $0.exerciseID == block.exerciseID }?.id
     }
 
+    /// A scheduled copy with each block linked to its exercise here. Link the copy before exercises are swapped for
+    /// low impact, sore spots or equipment: the link survives the swap, and the swapped exercise isn't in this workout.
+    func linking(_ plan: WorkoutPlan) -> WorkoutPlan {
+        var linked = plan
+        let ids = Set(items.map(\.id))
+        var used = Set(plan.blocks.compactMap(\.customItemID)).intersection(ids)
+        for index in plan.blocks.indices {
+            let block = plan.blocks[index]
+            if let id = block.customItemID, ids.contains(id) { continue }
+            let exerciseID = block.movementSourceID ?? block.exerciseID
+            let matches = items.filter { $0.exerciseID == exerciseID }
+            let match = matches.first { !used.contains($0.id) } ?? matches.first
+            linked.blocks[index].customItemID = match?.id
+            if let match { used.insert(match.id) }
+        }
+        return linked
+    }
+
     func items(in section: WorkoutSection) -> [CustomItem] {
         items.filter { $0.resolvedSection == section }
     }

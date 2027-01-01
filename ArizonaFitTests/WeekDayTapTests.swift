@@ -83,6 +83,23 @@ final class WeekDayTapTests: XCTestCase {
         XCTAssertNil(workout.itemID(for: unlinked))
     }
 
+    func testASwappedExerciseStillOpensTheOneItReplaced() throws {
+        let fly = CustomItem(exerciseID: "db-rear-delt-fly", sets: 3, goal: .reps(10), restSeconds: 60)
+        let pushUps = (0..<2).map { _ in CustomItem(exerciseID: "push-up", sets: 1, goal: .reps(8), restSeconds: 0) }
+        let workout = CustomWorkout(name: "Pull", items: [fly] + pushUps)
+        // A copy scheduled before blocks were linked, or whose links are out of date.
+        var scheduled = workout.plan
+        scheduled.blocks[0].customItemID = nil
+        scheduled.blocks[1].customItemID = UUID()
+        scheduled.blocks[2].customItemID = nil
+        var profile = TrainingProfile()
+        profile.lowSpinalLoad = true
+        let prepared = EquipmentPrescription(plan: workout.linking(scheduled), targets: nil, profile: profile,
+                                             equipment: Set(Equipment.allCases)).plan
+        XCTAssertNotEqual(prepared.blocks.first?.exerciseID, "db-rear-delt-fly")
+        XCTAssertEqual(prepared.blocks.map { workout.itemID(for: $0) }, [fly.id] + pushUps.map(\.id))
+    }
+
     func testACalendarEntryFindsItsSavedWorkout() {
         let push = CustomWorkout(name: "Push", items: [.init(exerciseID: "push-up", sets: 1, goal: .reps(8), restSeconds: 0)])
         let assignment = CustomTrainingPlan.Assignment(kind: .strengthA, source: .customWorkout(push.id))

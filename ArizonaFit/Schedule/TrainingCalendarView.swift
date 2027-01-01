@@ -428,7 +428,8 @@ struct CalendarSessionView: View {
                 }
                 logged
                 if let startable {
-                    let plan = training.log.prescription(for: startable).plan
+                    let remaining = training.log.prescription(for: startable).plan
+                    let plan = saved?.linking(remaining) ?? remaining
                     let prepared = startable.kind == .benchmark ? app.benchmarkPreparation(for: plan)
                         : app.previewPrescription(for: plan, equipmentLocationID: startable.equipmentLocationID)
                     exercises(prepared.plan, saved: saved)
