@@ -111,15 +111,22 @@ enum TrainingMerge {
             merged.challengesUpdatedAt = remote.challengesUpdatedAt
         }
 
-        // Custom workouts: the newer edit of each wins; deletions win over edits.
+        // Custom workouts: the newer edit of each wins; deletions win over edits, unless a plan uses the workout.
         merged.deletedCustomWorkoutIDs = local.deletedCustomWorkoutIDs.union(remote.deletedCustomWorkoutIDs)
-        merged.workoutFavorites = WorkoutFavorite.merge(local.workoutFavorites, remote.workoutFavorites,
-                                                        deletedCustoms: merged.deletedCustomWorkoutIDs)
         var customs = Dictionary(local.customWorkouts.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         for workout in remote.customWorkouts {
             if let mine = customs[workout.id], mine.updatedAt >= workout.updatedAt { continue }
             customs[workout.id] = workout
         }
+        // A workout that a plan uses can't be deleted. A delete from a device that hadn't yet seen it in a plan,
+        // or from an older version of the app, gives way to the plan, so the plan keeps its workout.
+        let planned = Set(merged.customTrainingPlans.flatMap { $0.weekdays.values.joined() }.compactMap { assignment -> UUID? in
+            if case .customWorkout(let id) = assignment.source { return id }
+            return nil
+        })
+        merged.deletedCustomWorkoutIDs.subtract(planned.intersection(customs.keys))
+        merged.workoutFavorites = WorkoutFavorite.merge(local.workoutFavorites, remote.workoutFavorites,
+                                                        deletedCustoms: merged.deletedCustomWorkoutIDs)
         merged.customWorkouts = customs.values
             .filter { !merged.deletedCustomWorkoutIDs.contains($0.id) }
             .sorted { $0.name == $1.name ? $0.id.uuidString < $1.id.uuidString

@@ -6,6 +6,7 @@ struct WorkoutBrowserView: View {
     @State private var creatingAIDraft = false
     @State private var search = ""
     @State private var pendingDeletion: ListDeletion<UUID>?
+    @State private var blockedDeletion: BlockedWorkoutDeletion?
 
     var showsTrainingLinks = false
 
@@ -85,7 +86,12 @@ struct WorkoutBrowserView: View {
                         }
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             Button("Delete", role: .destructive) {
-                                pendingDeletion = .init(item: workout.id, name: workout.name, generation: training.generation)
+                                let plans = training.data.plans(containing: workout.id).map(\.name)
+                                if plans.isEmpty {
+                                    pendingDeletion = .init(item: workout.id, name: workout.name, generation: training.generation)
+                                } else {
+                                    blockedDeletion = BlockedWorkoutDeletion(name: workout.name, plans: plans)
+                                }
                             }
                         }
                     }
@@ -106,8 +112,45 @@ struct WorkoutBrowserView: View {
         .sheet(isPresented: $creatingWorkout) { CustomWorkoutEditor() }
         .sheet(isPresented: $creatingAIDraft) { AITrainingDraftView(mode: .workout) }
         .confirmListDeletion($pendingDeletion, training: training,
-                             message: "This can change upcoming plan workouts. Workouts you already did stay in your history.") { id in
-            training.deleteCustom(id: id)
+                             message: "Workouts you already did with it stay in your history.") { id in
+            // A plan may have started using it since the swipe.
+            let plans = training.data.plans(containing: id).map(\.name)
+            let name = training.data.customWorkouts.first { $0.id == id }?.name ?? ""
+            if !training.deleteCustom(id: id), !plans.isEmpty {
+                blockedDeletion = BlockedWorkoutDeletion(name: name, plans: plans)
+            }
+        }
+        .workoutInPlansAlert($blockedDeletion)
+    }
+}
+
+/// A workout that can't be deleted because plans use it, and which ones.
+struct BlockedWorkoutDeletion: Identifiable {
+    let name: String
+    let plans: [String]
+    var id: String { name + plans.joined() }
+
+    var title: String { String(localized: "Can’t delete \(name)") }
+
+    /// Names the plans, so the person knows where to remove it first.
+    var message: String {
+        let names = plans.formatted(.list(type: .and))
+        return plans.count == 1
+            ? String(localized: "It’s part of \(names). Remove it from that plan first, then delete it.")
+            : String(localized: "It’s part of \(names). Remove it from those plans first, then delete it.")
+    }
+}
+
+extension View {
+    /// Tells the person why a workout in a plan can't be deleted.
+    func workoutInPlansAlert(_ blocked: Binding<BlockedWorkoutDeletion?>) -> some View {
+        alert(blocked.wrappedValue?.title ?? "", isPresented: Binding(
+            get: { blocked.wrappedValue != nil },
+            set: { if !$0 { blocked.wrappedValue = nil } }
+        ), presenting: blocked.wrappedValue) { _ in
+            Button("OK", role: .cancel) {}
+        } message: { request in
+            Text(request.message)
         }
     }
 }

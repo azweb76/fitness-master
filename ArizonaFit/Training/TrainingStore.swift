@@ -833,9 +833,13 @@ final class TrainingStore: ObservableObject {
         }
     }
 
-    func deleteCustom(id: UUID) {
+    /// Deletes a saved workout, unless a plan uses it: then nothing changes and it returns false, and the person
+    /// removes it from those plans first.
+    @discardableResult
+    func deleteCustom(id: UUID) -> Bool {
+        guard data.plans(containing: id).isEmpty else { return false }
         let now = Date()
-        update(now: now) {
+        return update(now: now) {
             $0.customWorkouts.removeAll { $0.id == id }
             $0.deletedCustomWorkoutIDs.insert(id)
             $0.workoutFavorites.removeAll { $0.id == .custom(id) }

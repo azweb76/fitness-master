@@ -18130,6 +18130,36 @@
           }
         }
       }
+    },
+    "Can’t delete %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede eliminar %@"
+          }
+        }
+      }
+    },
+    "It’s part of %@. Remove it from that plan first, then delete it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es parte de %@. Quítalo de ese plan primero y luego elimínalo."
+          }
+        }
+      }
+    },
+    "It’s part of %@. Remove it from those plans first, then delete it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es parte de %@. Quítalo de esos planes primero y luego elimínalo."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

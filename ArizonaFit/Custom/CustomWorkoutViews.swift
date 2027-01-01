@@ -790,6 +790,7 @@ struct CustomWorkoutDetailView: View {
     @State private var editing = false
     @State private var editMuscle: Muscle?
     @State private var confirmDelete = false
+    @State private var blockedDeletion: BlockedWorkoutDeletion?
 
     /// The latest saved copy (it changes after an edit).
     private var current: CustomWorkout {
@@ -871,7 +872,11 @@ struct CustomWorkoutDetailView: View {
                         let copy = current.duplicated(name: String(localized: "\(current.name) copy"))
                         Task { if await training.saveCustomInBackground(copy) { dismiss() } }
                     }
-                    Button("Delete", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                    Button("Delete", systemImage: "trash", role: .destructive) {
+                        let plans = training.data.plans(containing: current.id).map(\.name)
+                        if plans.isEmpty { confirmDelete = true }
+                        else { blockedDeletion = BlockedWorkoutDeletion(name: current.name, plans: plans) }
+                    }
                 } label: {
                     Image(systemName: "ellipsis.circle").accessibilityLabel("More")
                 }
@@ -880,12 +885,15 @@ struct CustomWorkoutDetailView: View {
         .sheet(isPresented: $editing) { CustomWorkoutEditor(workout: current, addingFor: editMuscle) }
         .confirmationDialog("Delete \(current.name)?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete workout", role: .destructive) {
-                training.deleteCustom(id: current.id)
-                dismiss()
+                // A plan may have started using it since the menu was opened.
+                let plans = training.data.plans(containing: current.id).map(\.name)
+                if training.deleteCustom(id: current.id) { dismiss() }
+                else if !plans.isEmpty { blockedDeletion = BlockedWorkoutDeletion(name: current.name, plans: plans) }
             }
         } message: {
             Text("Workouts you already did with it stay in your history.")
         }
+        .workoutInPlansAlert($blockedDeletion)
     }
 
     private func detailExerciseRow(_ item: CustomItem, group: CustomSuperset? = nil) -> some View {
