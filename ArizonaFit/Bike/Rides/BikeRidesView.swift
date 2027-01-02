@@ -124,12 +124,6 @@ private struct RideSetup: View {
         .listStyle(.insetGrouped)
         .navigationTitle("Bike rides")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Done") { Keyboard.dismiss() }
-            }
-        }
         .safeAreaInset(edge: .bottom) {
             Button(action: start) { Text("Ride a new trail").font(.headline).frame(maxWidth: .infinity) }
                 .buttonStyle(.borderedProminent)

@@ -34,7 +34,16 @@ struct SteppedTextField: View {
                     .accessibilityLabel(Text(title))
                     .focused($isFocused)
                     .onChange(of: isFocused) { _, focused in onFocus?(focused) }
-                if let unit { Text(unit).foregroundStyle(.secondary) }
+                    .toolbar {
+                        // Number pads have no return key. Only the field being typed in adds the button, so there's one.
+                        if isFocused {
+                            ToolbarItemGroup(placement: .keyboard) {
+                                Spacer()
+                                Button("Done") { isFocused = false }
+                            }
+                        }
+                    }
+                if let unit { Text(unit).foregroundStyle(.secondary).fixedSize() }
                 button(up: false)
                 button(up: true)
             }
