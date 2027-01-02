@@ -448,6 +448,16 @@ final class TrainingStore: ObservableObject {
         return checkpoint.request.programSessionID
     }
 
+    /// A started workout keeps its exercises while it's under way. Once it is discarded with nothing logged,
+    /// it takes the edits made since.
+    func refreshSavedPlanSchedule(now: Date = Date(), calendar: Calendar = .current) {
+        guard !loadFailed, data.usesSavedPlans else { return }
+        var next = data
+        next.rebuildSavedPlanSchedule(now: now, calendar: calendar, preserving: startedProgramSessionID)
+        guard next != data else { return }
+        update(now: now) { $0.rebuildSavedPlanSchedule(now: now, calendar: calendar, preserving: startedProgramSessionID) }
+    }
+
     @discardableResult
     func saveCustomTrainingPlan(_ draft: CustomTrainingPlan, replacing original: CustomTrainingPlan?,
                                 activate: Bool, stop: Bool = false, now: Date = Date(), calendar: Calendar = .current) -> Bool {
