@@ -132,6 +132,13 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
         return plan.heartRateZone(at: position.block)
     }
 
+    /// Sets, changes or removes the watts to hold in the block being worked on.
+    mutating func setWattTarget(_ target: WattTarget?, forBlock index: Int) {
+        guard !isPaused, case .working(let position, _) = phase, position.block == index,
+              WattTarget.machine(for: plan.blocks[index].exerciseID) != nil else { return }
+        plan.blocks[index].wattTarget = target
+    }
+
     mutating func selectHeartRateZone(_ zone: Int?, forBlock index: Int, library: ExerciseLibrary = .bundled) {
         guard !isPaused, case .working(let position, _) = phase, position.block == index,
               library.exercise(id: plan.blocks[index].exerciseID)?.kind == .cardio,

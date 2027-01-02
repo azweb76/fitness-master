@@ -69,10 +69,4 @@ extension WorkoutEngine {
         guard let limit = currentSet?.target.timeLimitSeconds, limit > 0 else { return Double(target.start) }
         return target.watts(at: (elapsedSeconds(at: now) ?? 0) / Double(limit))
     }
-
-    mutating func setWattTarget(_ target: WattTarget?, forBlock index: Int) {
-        guard !isPaused, case .working(let position, _) = phase, position.block == index,
-              WattTarget.machine(for: plan.blocks[index].exerciseID) != nil else { return }
-        plan.blocks[index].wattTarget = target
-    }
 }
