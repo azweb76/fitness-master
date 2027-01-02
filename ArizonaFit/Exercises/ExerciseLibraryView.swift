@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Browse exercises available at the default workout location, grouped by equipment or type.
+/// Browse exercises available at the default workout location, grouped by equipment or type, or by role for one muscle.
 struct ExerciseLibraryView: View {
     let library: ExerciseLibrary
     @EnvironmentObject private var training: TrainingStore
@@ -12,24 +12,34 @@ struct ExerciseLibraryView: View {
 
     @AppStorage("exerciseGrouping") private var grouping: Grouping = .equipment
     @State private var search = ""
+    @State private var muscle: Muscle?
 
     var body: some View {
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
         let available = library.available(with: training.profile.equipment)
         let availableIDs = Set(available.map(\.id))
         List {
-            if query.isEmpty {
-                Section {
+            Section {
+                if query.isEmpty {
                     NavigationLink {
                         EquipmentSettingsView()
                     } label: {
                         LabeledContent("Equipment location", value: training.profile.defaultEquipmentLocation.displayName)
                     }
+                }
+                Picker("Muscle", selection: $muscle) {
+                    Text("Any muscle").tag(nil as Muscle?)
+                    ForEach(Muscle.allCases) { Text(LocalizedStringKey($0.title)).tag(Optional($0)) }
+                }
+                .accessibilityIdentifier("exerciseLibrary.muscle")
+                if query.isEmpty, muscle == nil {
                     Picker("Group by", selection: $grouping) {
                         ForEach(Grouping.allCases) { Text($0.rawValue).tag($0) }
                     }
                     .pickerStyle(.segmented)
                 }
+            }
+            if query.isEmpty, muscle == nil {
                 switch grouping {
                 case .equipment:
                     ForEach(library.groupedByEquipment(), id: \.group) { group in
@@ -51,10 +61,16 @@ struct ExerciseLibraryView: View {
                     }
                 }
             } else {
-                let results = ExerciseFilter(search: query, myEquipmentOnly: true)
+                let results = ExerciseFilter(search: query, muscle: muscle, myEquipmentOnly: true)
                     .results(in: library, equipment: training.profile.equipment)
                 if results.isEmpty {
-                    ContentUnavailableView.search(text: query)
+                    if query.isEmpty {
+                        ContentUnavailableView("No matching exercises", systemImage: "magnifyingglass")
+                    } else {
+                        ContentUnavailableView.search(text: query)
+                    }
+                } else if query.isEmpty, let muscle {
+                    MuscleRoleSections(exercises: results, muscle: muscle) { row($0) }
                 } else {
                     ForEach(results) { row($0) }
                 }
@@ -74,6 +90,23 @@ struct ExerciseLibraryView: View {
         } label: {
             ExerciseRow(exercise: exercise)
                 .labeledForMovement(training.profile.movementFlags(forExercise: exercise.id))
+        }
+    }
+}
+
+/// Exercises for one muscle: those that mainly work it, then those where it helps.
+struct MuscleRoleSections<Row: View>: View {
+    let exercises: [Exercise]
+    let muscle: Muscle
+    @ViewBuilder let row: (Exercise) -> Row
+
+    var body: some View {
+        let roles = ExerciseFilter.byRole(exercises, for: muscle)
+        if !roles.main.isEmpty {
+            Section("Main muscle") { ForEach(roles.main) { row($0) } }
+        }
+        if !roles.supporting.isEmpty {
+            Section("Supporting muscle") { ForEach(roles.supporting) { row($0) } }
         }
     }
 }
@@ -141,6 +174,7 @@ struct ExerciseDetailView: View {
                     LabeledContent("Target muscles", value: works)
                 }
             }
+            ExerciseAlternatesSection(exercise: exercise, showsWeightFinder: showsWeightFinder)
             if showsReplacementSettings {
                 ExerciseReplacementSettings(exercise: exercise)
             }

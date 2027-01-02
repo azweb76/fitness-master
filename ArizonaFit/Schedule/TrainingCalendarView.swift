@@ -433,11 +433,13 @@ struct CalendarSessionView: View {
                     let prepared = startable.kind == .benchmark ? app.benchmarkPreparation(for: plan)
                         : app.previewPrescription(for: plan, equipmentLocationID: startable.equipmentLocationID)
                     exercises(prepared.plan, saved: saved)
+                        .environment(\.exerciseLocationID, session?.equipmentLocationID ?? saved?.equipmentLocationID)
                     MovementSubstitutionSections(prescription: prepared)
                     imports(entry)
                     moving(schedule, today: today, completed: completed)
                 } else if let plan = saved?.plan ?? session?.plan {
                     exercises(plan, saved: saved)
+                        .environment(\.exerciseLocationID, session?.equipmentLocationID ?? saved?.equipmentLocationID)
                 } else if !training.data.workouts.contains(where: { $0.programSessionID == entryID }) {
                     // With a log, "What you did" has the exercises.
                     exercises(nil, saved: nil)

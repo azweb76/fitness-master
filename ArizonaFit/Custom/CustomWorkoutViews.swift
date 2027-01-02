@@ -200,6 +200,7 @@ struct CustomWorkoutEditor: View {
                         PlannedMuscleMap(workload: PlannedMuscleWorkload(workout: workout.plan), period: .workout,
                                          onAddExercises: canAddFromMap ? addExercises : nil,
                                          onEditExercise: canAddFromMap ? editExercise : nil)
+                            .environment(\.exerciseLocationID, locationID.wrappedValue)
                     }
                 }
             }
@@ -322,6 +323,7 @@ struct CustomWorkoutEditor: View {
                    let exercise = library.exercise(id: item.exerciseID) {
                     NavigationStack {
                         ExerciseDetailView(exercise: exercise, ownedEquipment: location?.equipment ?? [])
+                            .environment(\.exerciseLocationID, locationID.wrappedValue)
                             .toolbar {
                                 ToolbarItem(placement: .confirmationAction) { Button("Done") { showingDetails = nil } }
                             }
@@ -943,6 +945,7 @@ struct CustomItemSheet: View {
                     Section {
                         NavigationLink {
                             ExerciseDetailView(exercise: exercise, ownedEquipment: equipment)
+                                .environment(\.exerciseLocationID, locationID)
                         } label: {
                             Label("How to do it", systemImage: "info.circle")
                         }

@@ -286,6 +286,7 @@ private struct PlanAssignmentEditor: View {
                                 .accessibilityHint("Edit exercise")
                             } else {
                                 ExerciseLink(exerciseID: block.exerciseID) { row }
+                                    .environment(\.exerciseLocationID, workout.equipmentLocationID)
                             }
                         }
                     } footer: {

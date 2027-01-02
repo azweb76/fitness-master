@@ -1,8 +1,9 @@
 import Foundation
 
-/// Search and filters for the Add Exercise picker.
+/// Search and filters for the exercise list and the Add Exercise picker.
 struct ExerciseFilter: Hashable, Sendable {
     var search = ""
+    /// Exercises that work this muscle, as a main or a supporting one.
     var muscle: Muscle?
     var kind: ExerciseKind?
     /// Only exercises the person's equipment allows.
@@ -13,7 +14,7 @@ struct ExerciseFilter: Hashable, Sendable {
     func matches(_ exercise: Exercise, equipment: Set<Equipment>) -> Bool {
         if myEquipmentOnly, !exercise.isAvailable(with: equipment) { return false }
         if let kind, exercise.kind != kind { return false }
-        if let muscle, !ExerciseFilter.primaryMuscles(of: exercise).contains(muscle) { return false }
+        if let muscle, MuscleMap.muscles(for: exercise)[muscle] == nil { return false }
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
         if !query.isEmpty {
             let haystack = [exercise.name,
@@ -37,6 +38,12 @@ struct ExerciseFilter: Hashable, Sendable {
         let otherMatches = eligible.filter { !namedIDs.contains($0.id) && matches($0, equipment: equipment) }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         return namedMatches + otherMatches
+    }
+
+    /// Splits exercises into those that mainly work a muscle and those where it helps.
+    static func byRole(_ exercises: [Exercise], for muscle: Muscle) -> (main: [Exercise], supporting: [Exercise]) {
+        (exercises.filter { primaryMuscles(of: $0).contains(muscle) },
+         exercises.filter { !primaryMuscles(of: $0).contains(muscle) })
     }
 
     /// Muscles an exercise mainly works (a full set on the muscle map).

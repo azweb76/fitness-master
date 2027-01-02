@@ -5,11 +5,13 @@ import SwiftUI
 struct ExerciseLink<Content: View>: View {
     let exerciseID: String
     @ViewBuilder let content: () -> Content
+    @Environment(\.exerciseLocationID) private var locationID
 
     var body: some View {
         if let exercise = ExerciseLibrary.bundled.exercise(id: exerciseID) {
             NavigationLink {
                 EditableExerciseView(exercise: exercise)
+                    .environment(\.exerciseLocationID, locationID)
             } label: {
                 content()
             }

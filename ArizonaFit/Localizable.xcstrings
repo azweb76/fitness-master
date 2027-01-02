@@ -6126,6 +6126,16 @@
     "Allow ArizonaFit notifications in iPhone Settings to receive reminders." : {
 
     },
+    "Alternates at %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alternativas en %@"
+          }
+        }
+      }
+    },
     "Altitude" : {
       "localizations" : {
         "es" : {
@@ -11165,6 +11175,16 @@
         }
       }
     },
+    "Main muscle" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Músculo principal"
+          }
+        }
+      }
+    },
     "Main sets count one for primary muscles and half for supporting muscles. An outline marks muscles above your threshold." : {
 
     },
@@ -11639,6 +11659,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ave nocturna"
+          }
+        }
+      }
+    },
+    "No alternates with the equipment at this location." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay alternativas con el equipo de esta ubicación."
           }
         }
       }
@@ -14192,6 +14222,16 @@
         }
       }
     },
+    "Same muscle: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mismo músculo: %@"
+          }
+        }
+      }
+    },
     "Same weight again after 90 seconds' rest" : {
       "localizations" : {
         "es" : {
@@ -14779,6 +14819,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hombros"
+          }
+        }
+      }
+    },
+    "Show all %lld" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar los %lld"
           }
         }
       }
@@ -15569,6 +15619,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Superserie con el siguiente"
+          }
+        }
+      }
+    },
+    "Supporting muscle" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Músculo de apoyo"
           }
         }
       }

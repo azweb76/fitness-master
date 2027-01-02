@@ -476,6 +476,7 @@ struct ActiveWorkoutView: View {
             }
             .presentationBackgroundInteraction(.enabled)
         }
+        .environment(\.exerciseLocationID, previewRequest?.equipmentLocationID ?? initialEquipmentLocationID)
     }
 
     private enum WorkoutSheet: Equatable {

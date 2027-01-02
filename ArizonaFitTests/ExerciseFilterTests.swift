@@ -43,6 +43,45 @@ final class ExerciseFilterTests: XCTestCase {
         XCTAssertFalse(ids(filter).contains("push-up"))
     }
 
+    func testEveryMuscleFindsExercises() {
+        for muscle in Muscle.allCases {
+            XCTAssertFalse(ids(ExerciseFilter(muscle: muscle)).isEmpty, muscle.title)
+        }
+    }
+
+    func testMuscleFilterPutsMainAndSupportingWorkApart() {
+        let results = ExerciseFilter(muscle: .triceps).results(equipment: [])
+        let roles = ExerciseFilter.byRole(results, for: .triceps)
+        XCTAssertTrue(roles.main.contains { $0.id == "db-skull-crusher" })
+        XCTAssertTrue(roles.supporting.contains { $0.id == "push-up" })
+        XCTAssertEqual(roles.main.count + roles.supporting.count, results.count)
+    }
+
+    private func alternates(_ id: String, _ equipment: Set<Equipment>, _ profile: TrainingProfile = TrainingProfile()) -> [Exercise] {
+        ExerciseAlternates.exercises(for: library.exercise(id: id)!, equipment: equipment, profile: profile)
+    }
+
+    func testAlternatesWorkTheSameMuscleWithTheLocationsEquipment() {
+        let home = alternates("barbell-bench-press", [.dumbbells])
+        XCTAssertTrue(home.contains { $0.id == "push-up" })
+        XCTAssertTrue(home.contains { $0.id == "db-floor-press" })
+        XCTAssertFalse(home.contains { $0.id == "barbell-bench-press" || $0.id == "db-bench-press" })
+        let targets = ExerciseAlternates.targetMuscles(of: library.exercise(id: "barbell-bench-press")!)
+        XCTAssertTrue(home.allSatisfy { !ExerciseAlternates.targetMuscles(of: $0).isDisjoint(with: targets) })
+        let travel = alternates("barbell-bench-press", [])
+        XCTAssertTrue(travel.contains { $0.id == "push-up" })
+        XCTAssertFalse(travel.contains { $0.id == "db-floor-press" })
+    }
+
+    func testAlternatesFollowLowImpactAndSoreSpots() {
+        XCTAssertTrue(alternates("air-squat", []).contains { $0.id == "jump-squat" })
+        var profile = TrainingProfile()
+        profile.lowImpact = true
+        XCTAssertFalse(alternates("air-squat", [], profile).contains { $0.id == "jump-squat" })
+        profile.soreSpots = [.knee]
+        XCTAssertTrue(alternates("air-squat", [], profile).allSatisfy { !JointLoad.spots(for: $0).contains(.knee) })
+    }
+
     func testMyEquipmentOnly() {
         var filter = ExerciseFilter()
         filter.myEquipmentOnly = true

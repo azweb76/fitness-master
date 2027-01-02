@@ -82,9 +82,12 @@ struct ExercisePicker: View {
             .navigationDestination(item: $showingDetails) { exercise in
                 ExerciseSetupView(exercise: exercise, initialItem: startingItem(exercise),
                                   action: replacing == nil ? .add : .replace, usesSupersetRounds: replacingInSuperset,
-                                  isFavorite: favorites.contains(exercise.id), toggleFavorite: { toggleFavorite(exercise.id) }) { item in
+                                  isFavorite: favorites.contains(exercise.id), toggleFavorite: { toggleFavorite(exercise.id) },
+                                  onSelectAlternate: { showingDetails = $0 }) { item in
                     add(item, name: exercise.name)
                 }
+                .id(exercise.id)
+                .environment(\.exerciseLocationID, equipmentLocationID)
             }
             .safeAreaInset(edge: .bottom) {
                 if let lastAdded {
@@ -147,10 +150,15 @@ struct ExercisePicker: View {
         if !recentMatches.isEmpty {
             Section("Recent") { ForEach(recentMatches) { row($0) } }
         }
-        ForEach(EquipmentGroup.allCases, id: \.self) { group in
-            let exercises = available.filter { EquipmentGroup($0) == group && !featuredIDs.contains($0.id) }
-            if !exercises.isEmpty {
-                Section(group.title) { ForEach(exercises) { row($0) } }
+        let others = available.filter { !featuredIDs.contains($0.id) }
+        if let muscle = filter.muscle {
+            MuscleRoleSections(exercises: others, muscle: muscle) { row($0) }
+        } else {
+            ForEach(EquipmentGroup.allCases, id: \.self) { group in
+                let exercises = others.filter { EquipmentGroup($0) == group }
+                if !exercises.isEmpty {
+                    Section(group.title) { ForEach(exercises) { row($0) } }
+                }
             }
         }
         let unavailable = matches.filter { !$0.isAvailable(with: equipment) }
@@ -296,6 +304,8 @@ struct ExerciseSetupView: View {
     var usesSupersetRounds = false
     var isFavorite = false
     var toggleFavorite: (() -> Void)?
+    /// Sets up an alternate instead. Nil leaves the alternates out.
+    var onSelectAlternate: ((Exercise) -> Void)?
     let onConfirm: (CustomItem) -> Void
 
     @EnvironmentObject private var training: TrainingStore
@@ -358,6 +368,8 @@ struct ExerciseSetupView: View {
                 CustomItemSetTargets(item: binding, exercise: exercise, units: units)
                 if exercise.kind == .cardio { CustomItemEffortSection(item: binding, inSuperset: usesSupersetRounds) }
             }
+
+            if let onSelectAlternate { ExerciseAlternatesSection(exercise: exercise, onSelect: onSelectAlternate) }
 
             if let demonstration = ExerciseDemonstration.demo(for: exercise.id) {
                 Section("Demonstration") {
