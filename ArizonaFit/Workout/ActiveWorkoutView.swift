@@ -430,6 +430,19 @@ struct ActiveWorkoutView: View {
             bike.disconnect()
         }
         .interactiveDismissDisabled()
+        // Stands in for the system's dimming. Tapping that while a sheet is closing closes the whole workout.
+        .accessibilityHidden(sheets.shown != nil)
+        .overlay {
+            if sheets.shown != nil {
+                Color.black.opacity(0.2)
+                    .ignoresSafeArea()
+                    .onTapGesture(perform: closeSheet)
+                    .accessibilityElement()
+                    .accessibilityLabel("Close")
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction { closeSheet() }
+            }
+        }
         .sheet(item: Binding(get: { sheets.request }, set: { if $0 == nil { closeSheet() } }), onDismiss: {
             if discardsOnClose {
                 discardsOnClose = false
@@ -438,27 +451,30 @@ struct ActiveWorkoutView: View {
                 sheets.didClose(at: Date())
             }
         }) { request in
-            switch request.sheet {
-            case .end:
-                EndWorkoutSheet(onSave: {
-                    engine.end(at: Date())
-                    closeSheet()
-                }, onDiscard: {
-                    // The workout closes once this sheet has, so the two don't close over each other.
-                    discardsOnClose = true
-                    closeSheet()
-                }, onKeepGoing: closeSheet)
-            case .exercise(let exercise):
-                ExerciseDetailSheet(exercise: exercise, workoutStatus: formWorkoutStatus)
-            case .chooseExercise:
-                ExerciseChoiceView(engine: engine, library: library) { block in
-                    engine.chooseExercise(block: block, at: Date())
-                    closeSheet()
+            Group {
+                switch request.sheet {
+                case .end:
+                    EndWorkoutSheet(onSave: {
+                        engine.end(at: Date())
+                        closeSheet()
+                    }, onDiscard: {
+                        // The workout closes once this sheet has, so the two don't close over each other.
+                        discardsOnClose = true
+                        closeSheet()
+                    }, onKeepGoing: closeSheet)
+                case .exercise(let exercise):
+                    ExerciseDetailSheet(exercise: exercise, workoutStatus: formWorkoutStatus)
+                case .chooseExercise:
+                    ExerciseChoiceView(engine: engine, library: library) { block in
+                        engine.chooseExercise(block: block, at: Date())
+                        closeSheet()
+                    }
+                case .bikeConnection:
+                    FitnessMachineConnectionView(bike: bike, machine: currentEchoPairing?.machine ?? .bike,
+                                                 pairing: currentEchoPairing)
                 }
-            case .bikeConnection:
-                FitnessMachineConnectionView(bike: bike, machine: currentEchoPairing?.machine ?? .bike,
-                                             pairing: currentEchoPairing)
             }
+            .presentationBackgroundInteraction(.enabled)
         }
     }
 
