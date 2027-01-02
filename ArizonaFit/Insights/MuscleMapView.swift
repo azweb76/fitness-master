@@ -144,7 +144,7 @@ struct BodyFigure: View {
         // Shared outline: head, hands, feet (no muscle), and the neck.
         var list: [Part] = [
             Part(muscle: nil, rect: CGRect(x: 40, y: 0, width: 20, height: 22), corner: 10),
-            Part(muscle: .neck, rect: CGRect(x: 44, y: 21, width: 12, height: 7), corner: 2),
+            Part(muscle: .neck, rect: CGRect(x: 44, y: 22, width: 12, height: 6), corner: 2),
             Part(muscle: nil, rect: CGRect(x: 6, y: 102, width: 10, height: 12), corner: 5),
             Part(muscle: nil, rect: CGRect(x: 84, y: 102, width: 10, height: 12), corner: 5),
             Part(muscle: nil, rect: CGRect(x: 30, y: 190, width: 16, height: 8), corner: 3),

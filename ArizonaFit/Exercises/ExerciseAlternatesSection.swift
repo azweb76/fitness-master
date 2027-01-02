@@ -105,8 +105,13 @@ struct ExerciseAlternatesSection: View {
                         Spacer()
                         Button("Swap") { exerciseSwap.swap(alternate) }
                             .buttonStyle(.bordered)
-                            .accessibilityLabel("Swap in \(alternate.name)")
+                            .accessibilityHidden(true)
                     }
+                }
+            }
+            .accessibilityActions {
+                if let exerciseSwap, exerciseSwap.original.id != alternate.id {
+                    Button("Swap in \(alternate.name)") { exerciseSwap.swap(alternate) }
                 }
             }
         }
