@@ -322,6 +322,24 @@ struct TrailCourse: Sendable {
     private var warmUpEnd: Double { min(speed(effort: 0.6, grade: 0.005) * 300, length * 0.15) }
     private var coolDownStart: Double { length - min(speed(effort: 0.5, grade: 0) * 300, length * 0.12) }
 
+    /// How far along the part between the warm-up and the cool-down a place is, from 0 to 1. A ramp goes by this.
+    private func mainProgress(at x: Double) -> Double {
+        let from = warmUpEnd
+        return ((x - from) / max(coolDownStart - from, 1)).clamped(to: 0...1)
+    }
+
+    /// The effort of a climb that starts here. On a ramp every climb asks for a little more, or a little less.
+    private var climbEffort: Double {
+        plan.wattTarget.map { ($0.watts(at: mainProgress(at: built)) / steadyWatts) } ?? plan.intervals.effort
+    }
+
+    /// The watts to hold at `x`. Nil where nothing is asked.
+    func targetWatts(at x: Double) -> Double? {
+        guard let section = section(at: x) else { return nil }
+        if section.kind == .steady { return plan.wattTarget?.watts(at: mainProgress(at: x)) }
+        return section.effort.map { $0 * steadyWatts }
+    }
+
     private mutating func addSection() {
         if built <= 0 { return addEasy(.warmUp, to: warmUpEnd, effort: plan.goal == .intervals ? 0.6 : nil, steepest: 0.02) }
         let room = coolDownStart - built
@@ -330,19 +348,19 @@ struct TrailCourse: Sendable {
         case .zoneTwo, .freeRide: addRolling(to: coolDownStart)
         case .intervals:
             if sections.last?.isWork == true { return addRest(room: room) }
-            let grade = random.value(plan.intervals.grades)
+            let grade = random.value(plan.intervals.grades), effort = climbEffort
             // You roll into it with some speed, which carries you up the first metres.
             let rolling = speed(effort: 0.5, grade: 0), carried = 0.5 * rolling * rolling / (2 * TrainerRoad.gravity * grade)
-            let wanted = speed(effort: plan.intervals.effort, grade: grade) * plan.intervals.workSeconds + carried
+            let wanted = speed(effort: effort, grade: grade) * plan.intervals.workSeconds + carried
             // A short ride still gets one climb, as long as it has room for.
-            if wanted <= room { addClimb(grade: grade, length: wanted) }
-            else if climbs == 0 { addClimb(grade: grade, length: room * 0.7) }
+            if wanted <= room { addClimb(grade: grade, length: wanted, effort: effort) }
+            else if climbs == 0 { addClimb(grade: grade, length: room * 0.7, effort: effort) }
             else { addEasy(.rest, to: coolDownStart, effort: 0.55, steepest: 0.02) }
         }
     }
 
     /// The climb to work on. It's never even, but its average is `grade`, so the target watts always fit it.
-    private mutating func addClimb(grade: Double, length: Double) {
+    private mutating func addClimb(grade: Double, length: Double, effort: Double) {
         climbs += 1
         let start = built, floor = lastHeight, end = built + length
         let isTrail = plan.ground == .mountainBike
@@ -355,7 +373,7 @@ struct TrailCourse: Sendable {
             add(grade: next.clamped(to: 0.005...(grade + 0.03)), length: left - run < 30 ? left : run)
         }
         climbed = max(lastHeight - floor, 0)
-        sections.append(RideSection(kind: .work(climbs), start: start, end: built, effort: plan.intervals.effort))
+        sections.append(RideSection(kind: .work(climbs), start: start, end: built, effort: effort))
     }
 
     /// Down again, as long as the rest should take.

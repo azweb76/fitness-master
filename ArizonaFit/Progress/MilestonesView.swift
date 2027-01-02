@@ -197,6 +197,27 @@ private struct MilestoneEditor: View {
         return MilestoneTarget(metric: metric, amount: stored, exerciseID: exercise)
     }
 
+    private var step: Double {
+        switch metric {
+        case .hold: 5
+        case .weight: request.units.weightIncrement
+        case .distance: 0.5
+        case .pushUps, .workouts, .event, .consistency: 1
+        }
+    }
+
+    /// What the first tap on + or − gives.
+    private var start: Double {
+        switch metric {
+        case .hold: 60
+        case .weight: request.units.fallbackWeight
+        case .distance: 3
+        case .pushUps: 20
+        case .workouts: 10
+        case .event, .consistency: 4
+        }
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -212,9 +233,8 @@ private struct MilestoneEditor: View {
                         }
                     }
                     if metric != .event {
-                        TextField("Target", value: $amount, format: .number.precision(.fractionLength(0...10)))
-                            .keyboardType(metric.requiresInteger ? .numberPad : .decimalPad)
-                        LabeledContent("Unit", value: metric.unit(request.units))
+                        NumberField(title: "Target", value: $amount, unit: metric.unit(request.units), step: step,
+                                    range: step...100_000, start: start, fractionDigits: metric.requiresInteger ? 0 : 10)
                     }
                 } footer: {
                     Text(metric.detail)

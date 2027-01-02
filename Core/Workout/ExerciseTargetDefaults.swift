@@ -3,6 +3,8 @@ import Foundation
 struct ExerciseTargetDefaults: Codable, Hashable, Sendable {
     var reps: Int?
     var weightInKilograms: Double?
+    /// For an Echo machine or an air bike.
+    var wattTarget: WattTarget?
 
     func weight(in units: UnitSystem) -> Double? {
         weightInKilograms.map { units == .metric ? $0 : $0 / 0.45359237 }
@@ -72,6 +74,9 @@ extension WorkoutPlan {
         for blockIndex in plan.blocks.indices {
             let exerciseID = plan.blocks[blockIndex].exerciseID
             guard let defaults = profile.exerciseTargetDefaults[exerciseID] else { continue }
+            if plan.blocks[blockIndex].wattTarget == nil, WattTarget.machine(for: exerciseID) != nil {
+                plan.blocks[blockIndex].wattTarget = defaults.wattTarget
+            }
             let weighted = library.exercise(id: exerciseID)?.isWeighted == true
             for setIndex in plan.blocks[blockIndex].sets.indices {
                 var set = plan.blocks[blockIndex].sets[setIndex]

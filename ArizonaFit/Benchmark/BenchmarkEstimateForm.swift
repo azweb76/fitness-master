@@ -23,11 +23,11 @@ struct BenchmarkEstimateForm: View {
 
         Form {
             Section {
-                TextField("Push-ups (reps)", text: $pushUps).keyboardType(.numberPad)
-                TextField("Plank hold (seconds)", text: $plank).keyboardType(.numberPad)
-                TextField("Squats in 60 seconds (reps)", text: $squats).keyboardType(.numberPad)
-                TextField("12-minute run/walk (\(profile.units.distanceUnit))", text: $distance)
-                    .keyboardType(.decimalPad)
+                SteppedTextField(title: "Push-ups (reps)", text: $pushUps, range: 0...500, start: 10)
+                SteppedTextField(title: "Plank hold (seconds)", text: $plank, step: 5, range: 0...3_600, start: 30)
+                SteppedTextField(title: "Squats in 60 seconds (reps)", text: $squats, range: 0...200, start: 20)
+                SteppedTextField(title: "12-minute run/walk (\(profile.units.distanceUnit))", text: $distance,
+                                 step: 0.1, range: 0...10, start: 1, fractionDigits: 2)
             } footer: {
                 Text("Use your best guess for each exercise. Enter 0 if you can’t do it. These estimates personalize your first training block.")
             }

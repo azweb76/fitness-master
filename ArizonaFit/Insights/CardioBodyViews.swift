@@ -164,17 +164,24 @@ private struct AddMeasurementSheet: View {
         }
     }
 
+    /// What the first tap on + or − gives: your last weight, or a middling number to change from there.
+    private var startingValue: Double {
+        switch kind {
+        case .weight, .leanMass:
+            let kilograms = insights.latestWeightKg ?? 75
+            return ((units == .imperial ? kilograms * BodyComposition.poundsPerKilogram : kilograms) * 2).rounded() / 2
+        case .bodyFat: return 20
+        case .waist: return units == .imperial ? 34 : 86
+        }
+    }
+
     var body: some View {
         NavigationStack {
             Form {
                 Picker("Measurement", selection: $kind) {
                     ForEach([BodyMeasurement.Kind.weight, .bodyFat, .waist], id: \.self) { Text($0.title).tag($0) }
                 }
-                HStack {
-                    TextField("Value", value: $value, format: .number)
-                        .keyboardType(.decimalPad)
-                    Text(unitLabel).foregroundStyle(.secondary)
-                }
+                NumberField(title: "Value", value: $value, unit: unitLabel, step: 0.5, range: 0.5...1_500, start: startingValue, fractionDigits: 2)
                 if failed {
                     Text("Couldn't save to Apple Health. Allow Arizona Fit to write body measurements in the Health app (Sharing > Apps).")
                         .font(.footnote).foregroundStyle(DesignTokens.missed)

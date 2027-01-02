@@ -279,7 +279,8 @@ private struct ExerciseWorkoutDefaultsSection: View {
     var body: some View {
         let defaults = training.profile.exerciseTargetDefaults[exercise.id]
         let units = training.profile.units
-        if exercise.metric == .reps || exercise.isWeighted {
+        let machine = WattTarget.machine(for: exercise.id)
+        if exercise.metric == .reps || exercise.isWeighted || machine != nil {
             Section {
                 if exercise.metric == .reps {
                     let value = defaults?.reps.map { $0.formatted() } ?? String(localized: "Set by workout")
@@ -301,6 +302,15 @@ private struct ExerciseWorkoutDefaultsSection: View {
                     } onDecrement: {
                         changeWeight(by: -units.weightIncrement)
                     }
+                }
+                if let machine {
+                    WattTargetFields(target: Binding(get: { defaults?.wattTarget }, set: { target in
+                        training.updateProfile { profile in
+                            var saved = profile.exerciseTargetDefaults[exercise.id] ?? ExerciseTargetDefaults()
+                            saved.wattTarget = target
+                            profile.exerciseTargetDefaults[exercise.id] = saved == ExerciseTargetDefaults() ? nil : saved
+                        }
+                    }), machine: machine)
                 }
                 if defaults != nil {
                     Button("Clear workout defaults") {

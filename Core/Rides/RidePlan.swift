@@ -101,6 +101,19 @@ struct RidePlan: Codable, Hashable, Sendable {
 
     /// From behind unless you chose the side.
     var isAhead: Bool { look != .side }
+    /// Watts to hold that you picked yourself, for each kind of ride: on the climbs of an interval ride, and all
+    /// through the steady part of the others. Optional, like `look`.
+    private(set) var wattTargets: [RideGoal: WattTarget]?
+    /// The one for this kind of ride. Nil leaves the climbs at their share of steady power, and the others without one.
+    var wattTarget: WattTarget? {
+        get { wattTargets?[goal] }
+        set {
+            var targets = wattTargets ?? [:]
+            targets[goal] = newValue
+            wattTargets = targets.isEmpty ? nil : targets
+        }
+    }
+
     /// Off to ride without anything to steer for. Nil is on.
     var obstacles: Bool?
     /// Forks, and rocks on a mountain bike trail. From the side there's no telling left from right, so there are none.
@@ -111,7 +124,11 @@ struct RidePlan: Codable, Hashable, Sendable {
     /// About how long it takes. Hills cost more time going up than they give back going down, and more on a hard ride
     /// or a free one, because zone 2 hills are eased.
     var estimatedSeconds: TimeInterval {
-        let (effort, pace) = goal == .intervals ? (0.72, 0.84) : goal == .freeRide ? (0.68, 0.8) : (0.68, 1.0)
+        let (usual, pace) = goal == .intervals ? (0.72, 0.84) : goal == .freeRide ? (0.68, 0.8) : (0.68, 1.0)
+        // A climb target of your own moves the average by the part of the ride spent climbing.
+        let climbing = intervals.workSeconds / (intervals.workSeconds + intervals.restSeconds)
+        let target = wattTarget.map { $0.average / Double(steadyWatts) }
+        let effort = goal == .intervals ? max(usual + ((target ?? intervals.effort) - intervals.effort) * climbing, 0.3) : target ?? usual
         return Self.rideable(metres) / (pace * RidePhysics.steadySpeed(watts: effort * Double(steadyWatts), grade: 0, kilograms: kilograms, rolling: ground.rolling))
     }
 }

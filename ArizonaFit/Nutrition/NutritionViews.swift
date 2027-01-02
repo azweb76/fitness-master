@@ -64,7 +64,6 @@ struct TodayHydrationLogView: View {
     @AppStorage("nutrition.waterGoalML") private var goal = 0
     @State private var editingGoal = false
     @State private var ouncesText = "4"
-    @FocusState private var isEditingAmount: Bool
 
     private var customMilliliters: Double? {
         let text = ouncesText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -87,23 +86,17 @@ struct TodayHydrationLogView: View {
                             }
                             .disabled(health.nutritionActionInProgress)
                         }
-                        LabeledContent("Amount (US fl oz)") {
-                            TextField("Amount (US fl oz)", text: $ouncesText)
-                                .labelsHidden()
-                                .multilineTextAlignment(.trailing)
-                                .keyboardType(.decimalPad)
-                                .focused($isEditingAmount)
-                                .disabled(health.nutritionActionInProgress)
-                        }
+                        SteppedTextField(title: "Amount (US fl oz)", text: $ouncesText, range: 1...1_000, start: 4, fractionDigits: 2)
+                            .disabled(health.nutritionActionInProgress)
                         Button("Add water") {
                             guard let customMilliliters else { return }
-                            isEditingAmount = false
+                            Keyboard.dismiss()
                             logWater(milliliters: customMilliliters)
                         }
                         .disabled(customMilliliters == nil || health.nutritionActionInProgress)
                         ForEach(units.waterPresets, id: \.self) { amount in
                             Button {
-                                isEditingAmount = false
+                                Keyboard.dismiss()
                                 logWater(milliliters: units.waterMilliliters(fromDisplay: amount))
                             } label: {
                                 Text("Add \(NutritionText.amount(amount, unit: units.waterVolumeUnit))")

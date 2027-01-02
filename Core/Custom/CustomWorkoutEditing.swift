@@ -29,6 +29,7 @@ extension CustomItem {
             replacement.weight = starter.weight
             replacement.weightBySet = nil
             replacement.repsBySet = nil
+            replacement.wattTarget = starter.wattTarget
             if ExerciseLibrary.bundled.exercise(id: starter.exerciseID)?.kind != .cardio {
                 replacement.targetHeartRateZone = nil
             }

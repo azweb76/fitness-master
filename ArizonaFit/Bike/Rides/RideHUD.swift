@@ -54,14 +54,24 @@ struct RideHUD: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// Watts to hold on an interval ride, a heart rate to stay in on a zone 2 ride.
+    /// A heart rate to stay in on a zone 2 ride, and the watts to hold on an interval ride or one with a target.
     @ViewBuilder
     private func goal(_ ride: BikeRide) -> some View {
         if ride.plan.goal == .zoneTwo {
             if let heartRate, let zone = ride.zone { ZoneBar(heartRate: heartRate, zone: zone) }
-        } else if let target = ride.targetWatts {
-            PowerBar(watts: frame.watts, target: target, tolerance: ride.section.isWork ? nil : 0.15 * Double(ride.plan.steadyWatts),
-                     limit: Double(ride.plan.steadyWatts) * 2)
+        }
+        if let target = ride.targetWatts {
+            PowerBar(watts: frame.watts, target: target, tolerance: tolerance(ride, target),
+                     limit: max(Double(ride.plan.steadyWatts) * 2, target * 1.5))
+        }
+    }
+
+    /// On a climb more is fine. A steady target counts within a tenth, and easy ground is looser.
+    private func tolerance(_ ride: BikeRide, _ target: Double) -> Double? {
+        switch ride.section.kind {
+        case .work: nil
+        case .steady: target * WattTarget.tolerance
+        case .warmUp, .coolDown, .rest: 0.15 * Double(ride.plan.steadyWatts)
         }
     }
 

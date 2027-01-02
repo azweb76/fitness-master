@@ -58,15 +58,14 @@ private struct TodayQuickLogView: View {
                     Section {
                         Stepper("Sets: \(sets.formatted())", value: $sets, in: 1...20)
                         if exercise.metric == .duration {
-                            TextField("Seconds per set", value: $seconds, format: .number)
-                                .keyboardType(.numberPad)
+                            NumberField("Seconds per set", whole: $seconds, step: 5, range: 1...7200, start: 60)
                         } else {
-                            TextField("Reps per set", value: $reps, format: .number)
-                                .keyboardType(.numberPad)
+                            NumberField("Reps per set", whole: $reps, range: 1...1000, start: 10)
                         }
                         if exercise.isWeighted {
-                            TextField("Weight (\(training.profile.units.weightUnit))", value: $weight, format: .number)
-                                .keyboardType(.decimalPad)
+                            let units = training.profile.units
+                            NumberField(title: "Weight (\(units.weightUnit))", value: $weight, step: units.weightIncrement,
+                                        range: 0...1000, start: units.fallbackWeight, fractionDigits: 2)
                         }
                     } footer: {
                         Text("Adds the exercise to your workout history and daily goal.")

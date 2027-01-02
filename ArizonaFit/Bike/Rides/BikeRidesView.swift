@@ -15,7 +15,6 @@ private struct RideSetup: View {
     @EnvironmentObject private var insights: InsightsLoader
     @StateObject private var store: GameStore
     @State private var ride: Session?
-    @FocusState private var isTyping: Bool
     private let member: HouseholdMember
 
     private struct Session: Identifiable {
@@ -58,24 +57,18 @@ private struct RideSetup: View {
                 if training.allowsOwnerServices, plan.goal == .zoneTwo { ZoneTwoHeartRateNote(heartRate: app.heartRate) }
             } footer: {
                 Text(plan.goal == .intervals ? "Every climb is hard work, and every way down is a rest."
-                     : plan.goal == .freeRide ? "Hills as they come, bigger than on a Zone 2 ride. Nothing to hold: ride how you feel."
+                     : plan.goal == .freeRide ? "Hills as they come, bigger than on a Zone 2 ride. Ride how you feel, or set a watt target to hold."
                      : zone == nil ? "Add your birthday in Apple Health, or your max heart rate in Settings > Heart rate, to see your Zone 2."
                      : "The hills get easier when your heart rate goes over Zone 2, and come back when it settles.")
             }
             Section {
-                LabeledContent("Distance") {
-                    HStack {
-                        TextField("Distance", value: distance(units), format: .number.precision(.fractionLength(0...1)))
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
-                            .focused($isTyping)
-                        Text(units.distanceUnit)
-                    }
-                }
+                NumberField(title: "Distance", value: Binding(get: { distance(units).wrappedValue },
+                                                              set: { if let new = $0 { distance(units).wrappedValue = new } }),
+                            unit: units.distanceUnit, range: 1...6_000, start: 10, fractionDigits: 1)
                 HStack {
                     ForEach([5, 10, 20, 50], id: \.self) { amount in
                         Button {
-                            isTyping = false
+                            Keyboard.dismiss()
                             distance(units).wrappedValue = Double(amount)
                         } label: {
                             Text("\(amount)").lineLimit(1).minimumScaleFactor(0.4)
@@ -89,6 +82,12 @@ private struct RideSetup: View {
                 }
             } footer: {
                 Text("About \(Duration.seconds(plan.estimatedSeconds).formatted(.units(allowed: [.hours, .minutes], width: .wide))) at your power. Any distance works. Steady power is what you can hold for about an hour.")
+            }
+            Section {
+                WattTargetFields(target: binding(\.wattTarget), start: startingTarget)
+            } footer: {
+                Text(plan.goal == .intervals ? "Sets the watts for the climbs, in place of a share of your steady power. With a different end, each climb moves closer to it."
+                     : "Watts to hold between the warm-up and the cool-down. With a different end, the target moves there evenly along the way.")
             }
             Section {
                 Picker("View", selection: Binding(get: { plan.look ?? .ahead }, set: { look in store.update { $0.ride.look = look } })) {
@@ -128,7 +127,7 @@ private struct RideSetup: View {
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button("Done") { isTyping = false }
+                Button("Done") { Keyboard.dismiss() }
             }
         }
         .safeAreaInset(edge: .bottom) {
@@ -144,14 +143,15 @@ private struct RideSetup: View {
     }
 
     private func start() {
-        let wasTyping = isTyping
-        isTyping = false
-        Task {
-            // A distance still being typed counts once its field lets go.
-            if wasTyping { try? await Task.sleep(for: .milliseconds(150)) }
-            let kilograms = training.allowsOwnerServices ? insights.latestWeightKg : nil
-            ride = Session(plan: plan.onTrail(.random(in: .min ... .max), riderKilograms: kilograms))
-        }
+        Keyboard.dismiss()
+        let kilograms = training.allowsOwnerServices ? insights.latestWeightKg : nil
+        ride = Session(plan: plan.onTrail(.random(in: .min ... .max), riderKilograms: kilograms))
+    }
+
+    /// Where a new target starts: what the climbs ask for now, or an easy steady effort.
+    private var startingTarget: Int {
+        let effort = plan.goal == .intervals ? plan.intervals.effort : plan.goal == .zoneTwo ? 0.68 : 0.8
+        return Int((effort * Double(plan.steadyWatts) / WattTarget.step).rounded() * WattTarget.step)
     }
 
     private func binding<Value>(_ path: WritableKeyPath<RidePlan, Value>) -> Binding<Value> {

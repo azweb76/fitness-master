@@ -61,22 +61,12 @@ struct LoggedSetEditor: View {
                 }
                 Section {
                     if selection.set.canCorrectReps {
-                        LabeledContent("Reps") {
-                            TextField("—", text: $repsText)
-                                .keyboardType(.numberPad)
-                                .multilineTextAlignment(.trailing)
-                                .monospacedDigit()
-                                .accessibilityLabel("Reps")
-                        }
+                        SteppedTextField(title: "Reps", text: $repsText, range: 0...1000, start: 10)
                     }
                     if selection.set.canCorrectWeight {
-                        LabeledContent("Weight (\(selection.units.weightUnit))") {
-                            TextField("—", text: $weightText)
-                                .keyboardType(.decimalPad)
-                                .multilineTextAlignment(.trailing)
-                                .monospacedDigit()
-                                .accessibilityLabel("Weight (\(selection.units.weightUnit))")
-                        }
+                        SteppedTextField(title: "Weight (\(selection.units.weightUnit))", text: $weightText,
+                                         step: selection.units.weightIncrement, range: 0...1000,
+                                         start: selection.units.fallbackWeight, fractionDigits: 10)
                     }
                 }
             }

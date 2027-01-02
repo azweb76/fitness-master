@@ -869,6 +869,7 @@ private struct CustomItemRow: View {
         if exercise?.kind == .cardio, let zone = item.targetHeartRateZone {
             parts.append(String(localized: "Zone \(zone)"))
         }
+        if WattTarget.machine(for: item.exerciseID) != nil, let target = item.wattTarget { parts.append(target.text) }
         if group == nil && item.restSeconds > 0 {
             parts.append(String(localized: "\(item.restSeconds) s rest"))
         }
@@ -1015,6 +1016,7 @@ struct CustomItemEffortSection: View {
 
     var body: some View {
         Section("Target effort") {
+            if let machine = WattTarget.machine(for: item.exerciseID) { WattTargetFields(target: $item.wattTarget, machine: machine) }
             HeartRateZonePicker(zone: $item.targetHeartRateZone)
             if inSuperset {
                 TargetRPEPicker(title: "Target RPE", value: Binding(

@@ -31,6 +31,8 @@ struct CustomItem: Codable, Hashable, Identifiable, Sendable {
     var targetRPEBySet: [Int: Int]?
     var supersetEffort: SupersetEffort?
     var targetHeartRateZone: Int?
+    /// Watts to hold, on an Echo machine or an air bike.
+    var wattTarget: WattTarget?
     var weightBySet: [Int: Double]?
     var repsBySet: [Int: Int]?
 
@@ -79,6 +81,7 @@ struct CustomItem: Codable, Hashable, Identifiable, Sendable {
         if let weight { item.weight = weight > 0 ? weight : nil }
         item.targetRPEBySet = targetRPEBySet?.filter { (0..<item.sets).contains($0.key) && PlannedSet.rpeRange.contains($0.value) }
         item.targetHeartRateZone = targetHeartRateZone.flatMap { HeartRateRange.zones.contains($0) ? $0 : nil }
+        if WattTarget.machine(for: exerciseID) == nil { item.wattTarget = nil }
         item.weightBySet = weightBySet?.filter { item.sets > $0.key && $0.key >= 0 && (0...1000).contains($0.value) }
         item.repsBySet = target.prescribedReps == nil ? nil
             : repsBySet?.filter { item.sets > $0.key && $0.key >= 0 && Self.repRange.contains($0.value) }
@@ -200,6 +203,7 @@ struct CustomWorkout: Codable, Hashable, Identifiable, Sendable {
             let isCardio = ExerciseLibrary.bundled.exercise(id: item.exerciseID)?.kind == .cardio
             let supersetEffort = group != nil || block.supersetGroup != nil ? item.supersetEffort : nil
             if isCardio { block.heartRateTarget = item.targetHeartRateZone.map(PlannedBlock.HeartRateTarget.zone) }
+            block.wattTarget = item.wattTarget
             for index in block.sets.indices {
                 if isCardio {
                     if let supersetEffort {

@@ -187,7 +187,7 @@ struct BikeRide: Sendable {
     }
     /// The slope for the trainer, with the drag of a dirt trail added.
     var trainerRoad: Double { feltGrade + plan.ground.rolling - TrainerRoad.rolling }
-    var targetWatts: Double? { section.effort.map { $0 * Double(plan.steadyWatts) } }
+    var targetWatts: Double? { trail.targetWatts(at: distance) }
     var averageWatts: Double { elapsed > 0 ? work / elapsed : 0 }
     var averageSpeed: Double { elapsed > 0 ? distance / elapsed : 0 }
     /// Legs turn about a quarter of what they burn into work, so a kilojoule on the pedals is about a kilocalorie eaten.

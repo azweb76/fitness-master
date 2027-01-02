@@ -4596,6 +4596,42 @@
           }
         }
       }
+    },
+    "%lld W" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld W"
+          }
+        }
+      }
+    },
+    "%lld to %lld W" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld to %2$lld W"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De %1$lld a %2$lld W"
+          }
+        }
+      }
+    },
+    "Target %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objetivo: %@"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -128,12 +128,8 @@ struct BenchmarkFlowView: View {
     private var distanceForm: some View {
         Form {
             Section {
-                HStack {
-                    TextField("Distance", text: $distanceText)
-                        .keyboardType(.decimalPad)
-                        .font(.title2.monospacedDigit())
-                    Text(training.profile.units.distanceUnit).foregroundStyle(.secondary)
-                }
+                SteppedTextField(title: "Distance", text: $distanceText, unit: training.profile.units.distanceUnit,
+                                 step: 0.1, range: 0...10, start: 1, fractionDigits: 2)
             } header: {
                 Text("How far did you go in 12 minutes?")
             } footer: {

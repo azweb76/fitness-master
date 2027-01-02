@@ -84,6 +84,8 @@ struct PlannedBlock: Codable, Hashable, Sendable {
     var label: String?
     /// Nil inherits the workout's target for main cardio blocks.
     var heartRateTarget: HeartRateTarget?
+    /// Watts to hold on a machine that reports them. Read it with `activeWattTarget`.
+    var wattTarget: WattTarget?
     var customItemID: UUID?
 
     init(_ exerciseID: String, section: WorkoutSection = .main, sets: [PlannedSet]) {

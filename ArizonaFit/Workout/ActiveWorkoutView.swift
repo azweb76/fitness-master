@@ -834,6 +834,7 @@ struct ActiveWorkoutView: View {
             VStack(spacing: DesignTokens.spaceXS) {
                 scrollsIfTall {
                     VStack(spacing: DesignTokens.spaceXS) {
+                        wattTarget(position)
                         machineStatus
                         if takesInputs(planned.target, exercise: exercise) { setEntry(position, exercise: exercise) }
                         if !needsRepEntry(planned.target) { cue(exercise, target: planned.target) }
@@ -882,6 +883,18 @@ struct ActiveWorkoutView: View {
             Button("Add 5 minutes") { addExerciseTime(300) }
         } label: {
             Label("Add time", systemImage: "plus.circle")
+        }
+    }
+
+    /// The watts to hold on a machine that reports them, which can be set and changed on the way.
+    @ViewBuilder
+    private func wattTarget(_ position: WorkoutPosition) -> some View {
+        if !isBenchmark, !engine.isPaused, let machine = WattTarget.machine(for: engine.plan.blocks[position.block].exerciseID) {
+            let isLive = bike.state == .connected && bike.machine == recordingMachine
+            let reading = bike.reading.flatMap { isLive && now.timeIntervalSince($0.date) <= 5 ? $0 : nil }
+            WattTargetCard(target: Binding(get: { engine.plan.blocks[position.block].wattTarget },
+                                           set: { engine.setWattTarget($0, forBlock: position.block) }),
+                           machine: machine, targetNow: engine.targetWatts(at: now), watts: reading?.metrics.powerWatts)
         }
     }
 
@@ -1065,6 +1078,7 @@ struct ActiveWorkoutView: View {
                     .monospacedDigit()
                     .fmCard()
             }
+            wattTarget(position)
             machineStatus
             setNotes(planned, exercise: exercise)
         }
@@ -1192,6 +1206,7 @@ struct ActiveWorkoutView: View {
                     if let zone = engine.plan.heartRateZone(at: next.block, library: library) {
                         Text("Zone \(zone)")
                     }
+                    if let watts = block.activeWattTarget { Text("Target \(watts.text)") }
                 }
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -2087,6 +2102,9 @@ struct WorkoutPreview: View {
                     }
                     if let zone = plan.heartRateZone(at: index, library: library) {
                         Text("Zone \(zone)").font(.caption).foregroundStyle(.secondary)
+                    }
+                    if let watts = block.activeWattTarget {
+                        Text("Target \(watts.text)").font(.caption).foregroundStyle(.secondary)
                     }
                 }
             } icon: {

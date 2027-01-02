@@ -225,6 +225,9 @@ struct WatchWorkoutView: View {
                 if library.exercise(id: block.exerciseID)?.kind == .cardio, let targetRPE = planned.targetRPE {
                     Text("Target RPE \(targetRPE)/10").font(.footnote).foregroundStyle(.secondary)
                 }
+                if let watts = engine.targetWatts(at: now) {
+                    Text("Target \("\(Int(watts.rounded())) W")").font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+                }
                 if library.exercise(id: block.exerciseID)?.kind == .cardio {
                     heartRateTarget(for: position.block)
                     if case .working(_, let since) = engine.phase,
@@ -276,6 +279,7 @@ struct WatchWorkoutView: View {
                 if let zone = engine.plan.heartRateZone(at: next.block) {
                     Text("Zone \(zone)").font(.footnote)
                 }
+                if let watts = engine.plan.blocks[next.block].activeWattTarget { Text("Target \(watts.text)").font(.footnote) }
                 stats
                 if engine.isInUnlimitedRounds {
                     Button("End rounds") { engine.finishRounds(at: Date()) }

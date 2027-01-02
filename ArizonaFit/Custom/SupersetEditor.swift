@@ -26,11 +26,9 @@ struct SupersetEditor: View {
                             set: { workout.updateSuperset(groupID, unlimitedRounds: $0) }
                         ))
                         if group.unlimitedRounds != true {
-                            LabeledContent("Rounds") {
-                                TextField("Rounds", text: $roundsText)
-                                    .keyboardType(.numberPad)
-                                    .multilineTextAlignment(.trailing)
-                            }
+                            SteppedTextField(title: "Rounds", text: $roundsText,
+                                             range: Double(CustomSuperset.roundRange.lowerBound)...Double(CustomSuperset.roundRange.upperBound),
+                                             start: Double(group.rounds))
                             .onAppear { roundsText = String(group.rounds) }
                             .onChange(of: validRounds) { _, rounds in
                                 if let rounds, rounds != self.block?.superset?.rounds {
@@ -141,16 +139,9 @@ private struct DurationInput: View {
     var body: some View {
         NavigationStack {
             Form {
-                LabeledContent("Minutes") {
-                    TextField("Minutes", text: $minutes)
-                        .keyboardType(.numberPad)
-                        .multilineTextAlignment(.trailing)
-                }
-                LabeledContent("Seconds") {
-                    TextField("Seconds", text: $seconds)
-                        .keyboardType(.numberPad)
-                        .multilineTextAlignment(.trailing)
-                }
+                SteppedTextField(title: "Minutes", text: $minutes,
+                                 range: 0...Double(CustomItem.customDurationRange.upperBound / 60), start: 1)
+                SteppedTextField(title: "Seconds", text: $seconds, range: 0...59, start: 30)
             }
             .navigationTitle("Exercise time")
             .navigationBarTitleDisplayMode(.inline)

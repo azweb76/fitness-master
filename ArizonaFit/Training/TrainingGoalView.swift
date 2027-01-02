@@ -45,20 +45,16 @@ struct TrainingPlanDurationPicker: View {
             Text("Fixed").tag(true)
         }
         if duration != .ongoing {
-            LabeledContent("Days") {
-                TextField("Days", text: Binding(
-                    get: {
-                        let days = duration.dayCount ?? 28
-                        return days == 0 ? "" : days.formatted(.number.grouping(.never))
-                    },
-                    set: { text in
-                        let digits = text.compactMap { $0.wholeNumberValue.map(String.init) }.joined()
-                        duration = .days(Int(digits) ?? 0)
-                    }
-                ))
-                .keyboardType(.numberPad)
-                .multilineTextAlignment(.trailing)
-            }
+            SteppedTextField(title: "Days", text: Binding(
+                get: {
+                    let days = duration.dayCount ?? 28
+                    return days == 0 ? "" : days.formatted(.number.grouping(.never))
+                },
+                set: { text in
+                    let digits = text.compactMap { $0.wholeNumberValue.map(String.init) }.joined()
+                    duration = .days(Int(digits) ?? 0)
+                }
+            ), range: 1...3_650, start: 28)
         }
     }
 }

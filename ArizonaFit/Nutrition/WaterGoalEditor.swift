@@ -24,9 +24,9 @@ struct WaterGoalEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField(units == .imperial ? "Daily goal (US fl oz)" : "Daily goal (mL)", value: $draft,
-                          format: .number.precision(.fractionLength(0...1)))
-                    .keyboardType(.decimalPad)
+                NumberField(title: units == .imperial ? "Daily goal (US fl oz)" : "Daily goal (mL)", value: $draft,
+                            step: units == .imperial ? 4 : 100, range: units == .imperial ? 4...1_000 : 100...30_000,
+                            start: units == .imperial ? 64 : 2_000, fractionDigits: 1)
                 Section {
                     Button("Estimate from body weight") {
                         let generation = training.generation

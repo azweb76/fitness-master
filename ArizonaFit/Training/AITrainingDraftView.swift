@@ -298,6 +298,9 @@ private struct AITrainingDraftReview: View {
                                        let zone = item.targetHeartRateZone {
                                         Text("Zone \(zone)").font(.caption).foregroundStyle(.secondary)
                                     }
+                                    if WattTarget.machine(for: item.exerciseID) != nil, let target = item.wattTarget {
+                                        Text("Target \(target.text)").font(.caption).foregroundStyle(.secondary)
+                                    }
                                 }
                                 .contentShape(Rectangle())
                             }

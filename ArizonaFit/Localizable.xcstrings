@@ -1451,16 +1451,6 @@
         }
       }
     },
-    "Hills as they come, bigger than on a Zone 2 ride. Nothing to hold: ride how you feel." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuestas como vengan, más grandes que en una ruta de zona 2. Nada que mantener: rueda como te apetezca."
-          }
-        }
-      }
-    },
     "Lap" : {
       "localizations" : {
         "es" : {
@@ -18527,6 +18517,212 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se omite nada. Volverás al ejercicio que dejaste cuando termines este."
+          }
+        }
+      }
+    },
+    "Hills as they come, bigger than on a Zone 2 ride. Ride how you feel, or set a watt target to hold." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuestas según vienen, más grandes que en una salida de Zona 2. Ve como te sientas o pon un objetivo de vatios para mantener."
+          }
+        }
+      }
+    },
+    "Target watts" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vatios objetivo"
+          }
+        }
+      }
+    },
+    "Start watts" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vatios al empezar"
+          }
+        }
+      }
+    },
+    "End watts" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vatios al terminar"
+          }
+        }
+      }
+    },
+    "%lld W" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld W"
+          }
+        }
+      }
+    },
+    "%lld to %lld W" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld to %2$lld W"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De %1$lld a %2$lld W"
+          }
+        }
+      }
+    },
+    "Target %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objetivo: %@"
+          }
+        }
+      }
+    },
+    "On target" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el objetivo"
+          }
+        }
+      }
+    },
+    "Remove target" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar objetivo"
+          }
+        }
+      }
+    },
+    "Less" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menos"
+          }
+        }
+      }
+    },
+    "Sets the watts for the climbs, in place of a share of your steady power. With a different end, each climb moves closer to it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fija los vatios de las subidas, en lugar de una parte de tu potencia sostenida. Con un final distinto, cada subida se acerca más a él."
+          }
+        }
+      }
+    },
+    "Watts to hold between the warm-up and the cool-down. With a different end, the target moves there evenly along the way." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vatios para mantener entre el calentamiento y la vuelta a la calma. Con un final distinto, el objetivo avanza hacia él poco a poco durante el recorrido."
+          }
+        }
+      }
+    },
+    "Target" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objetivo"
+          }
+        }
+      }
+    },
+    "Days" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Días"
+          }
+        }
+      }
+    },
+    "Seconds" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segundos"
+          }
+        }
+      }
+    },
+    "Amount (US fl oz)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cantidad (fl oz)"
+          }
+        }
+      }
+    },
+    "Push-ups (reps)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flexiones (repeticiones)"
+          }
+        }
+      }
+    },
+    "Plank hold (seconds)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plancha (segundos)"
+          }
+        }
+      }
+    },
+    "Squats in 60 seconds (reps)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sentadillas en 60 segundos (repeticiones)"
+          }
+        }
+      }
+    },
+    "12-minute run/walk (%@)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carrera o caminata de 12 minutos (%@)"
           }
         }
       }
