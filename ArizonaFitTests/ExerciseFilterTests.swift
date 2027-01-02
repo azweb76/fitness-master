@@ -49,6 +49,12 @@ final class ExerciseFilterTests: XCTestCase {
         }
     }
 
+    func testNeckTrapsAndInnerThighs() {
+        XCTAssertTrue(ids(ExerciseFilter(muscle: .neck)).isSuperset(of: ["chin-tuck", "neck-side-stretch"]))
+        XCTAssertTrue(ids(ExerciseFilter(muscle: .traps)).isSuperset(of: ["db-shrug", "barbell-deadlift"]))
+        XCTAssertTrue(ids(ExerciseFilter(muscle: .innerThighs)).isSuperset(of: ["db-sumo-squat", "lateral-lunge", "butterfly-stretch"]))
+    }
+
     func testMuscleFilterPutsMainAndSupportingWorkApart() {
         let results = ExerciseFilter(muscle: .triceps).results(equipment: [])
         let roles = ExerciseFilter.byRole(results, for: .triceps)

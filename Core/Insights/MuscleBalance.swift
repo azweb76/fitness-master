@@ -2,16 +2,18 @@ import Foundation
 
 /// Muscle groups for the balance map.
 enum Muscle: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
-    case chest, shoulders, triceps, upperBack, lats, biceps, forearms, abs, obliques, lowerBack
-    case glutes, quads, hamstrings, hipFlexors, calves
+    case neck, chest, shoulders, triceps, traps, upperBack, lats, biceps, forearms, abs, obliques, lowerBack
+    case glutes, quads, hamstrings, innerThighs, hipFlexors, calves
 
     var id: Self { self }
 
     var title: String {
         switch self {
+        case .neck: return "Neck"
         case .chest: return "Chest"
         case .shoulders: return "Shoulders"
         case .triceps: return "Triceps"
+        case .traps: return "Traps"
         case .upperBack: return "Upper back"
         case .lats: return "Lats"
         case .biceps: return "Biceps"
@@ -22,6 +24,7 @@ enum Muscle: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
         case .glutes: return "Glutes"
         case .quads: return "Quads"
         case .hamstrings: return "Hamstrings"
+        case .innerThighs: return "Inner thighs"
         case .hipFlexors: return "Hip flexors"
         case .calves: return "Calves"
         }
@@ -30,13 +33,16 @@ enum Muscle: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
     /// Seen from the front (else the back) on the body map.
     var isFront: Bool {
         switch self {
-        case .chest, .shoulders, .biceps, .forearms, .abs, .obliques, .quads, .hipFlexors: return true
-        case .triceps, .upperBack, .lats, .lowerBack, .glutes, .hamstrings, .calves: return false
+        case .neck, .chest, .shoulders, .biceps, .forearms, .abs, .obliques, .quads, .innerThighs, .hipFlexors: return true
+        case .triceps, .traps, .upperBack, .lats, .lowerBack, .glutes, .hamstrings, .calves: return false
         }
     }
 
     /// Hard sets a week that keep a muscle growing for most people (lower end of the usual 10–20).
     static let weeklyTarget: Double = 8
+
+    /// The neck only has stretches and posture moves, so it's never called under-trained.
+    var hasWeeklyTarget: Bool { self != .neck }
 }
 
 /// Which muscles an exercise trains: primary 1, secondary ½.
@@ -73,7 +79,7 @@ enum MuscleMap {
         "glute-bridge": [.glutes: 1, .hamstrings: 0.5],
         "glute-bridge-march": [.glutes: 1, .hamstrings: 0.5, .abs: 0.5],
         "db-rdl": [.hamstrings: 1, .glutes: 1, .lowerBack: 0.5, .forearms: 0.5],
-        "barbell-deadlift": [.glutes: 1, .hamstrings: 1, .lowerBack: 1, .forearms: 0.5, .quads: 0.5],
+        "barbell-deadlift": [.glutes: 1, .hamstrings: 1, .lowerBack: 1, .forearms: 0.5, .quads: 0.5, .traps: 0.5],
         "plank": [.abs: 1, .obliques: 0.5],
         "side-plank": [.obliques: 1, .abs: 0.5],
         "hollow-hold": [.abs: 1, .hipFlexors: 0.5],
@@ -81,6 +87,9 @@ enum MuscleMap {
         "dead-bug": [.abs: 1, .obliques: 0.5],
         "jumping-jacks": [.calves: 0.5, .shoulders: 0.5],
         "calf-raise": [.calves: 1],
+        "chin-tuck": [.neck: 1],
+        "neck-side-stretch": [.neck: 1, .traps: 0.5],
+        "butterfly-stretch": [.innerThighs: 1],
     ]
 }
 
@@ -117,7 +126,7 @@ struct MuscleBalance: Sendable {
         let average = weeklyAverage(weeks: weeks, now: now)
         guard average.values.reduce(0, +) > 0 else { return [] }
         return Muscle.allCases
-            .filter { (average[$0] ?? 0) < Muscle.weeklyTarget / 2 }
+            .filter { $0.hasWeeklyTarget && (average[$0] ?? 0) < Muscle.weeklyTarget / 2 }
             .sorted { (average[$0] ?? 0) < (average[$1] ?? 0) }
     }
 

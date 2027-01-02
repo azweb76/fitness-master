@@ -141,10 +141,10 @@ struct BodyFigure: View {
     }
 
     private var parts: [Part] {
-        // Shared outline: head, neck, hands, feet (no muscle).
+        // Shared outline: head, hands, feet (no muscle), and the neck.
         var list: [Part] = [
             Part(muscle: nil, rect: CGRect(x: 40, y: 0, width: 20, height: 22), corner: 10),
-            Part(muscle: nil, rect: CGRect(x: 45, y: 22, width: 10, height: 6), corner: 2),
+            Part(muscle: .neck, rect: CGRect(x: 44, y: 21, width: 12, height: 7), corner: 2),
             Part(muscle: nil, rect: CGRect(x: 6, y: 102, width: 10, height: 12), corner: 5),
             Part(muscle: nil, rect: CGRect(x: 84, y: 102, width: 10, height: 12), corner: 5),
             Part(muscle: nil, rect: CGRect(x: 30, y: 190, width: 16, height: 8), corner: 3),
@@ -163,14 +163,17 @@ struct BodyFigure: View {
                 Part(muscle: .obliques, rect: CGRect(x: 30, y: 54, width: 7, height: 34), corner: 3),
                 Part(muscle: .obliques, rect: CGRect(x: 63, y: 54, width: 7, height: 34), corner: 3),
                 Part(muscle: .hipFlexors, rect: CGRect(x: 32, y: 92, width: 36, height: 12), corner: 5),
-                Part(muscle: .quads, rect: CGRect(x: 30, y: 106, width: 18, height: 46), corner: 8),
-                Part(muscle: .quads, rect: CGRect(x: 52, y: 106, width: 18, height: 46), corner: 8),
+                Part(muscle: .quads, rect: CGRect(x: 30, y: 106, width: 13, height: 46), corner: 6),
+                Part(muscle: .quads, rect: CGRect(x: 57, y: 106, width: 13, height: 46), corner: 6),
+                Part(muscle: .innerThighs, rect: CGRect(x: 44, y: 106, width: 5.5, height: 34), corner: 2.5),
+                Part(muscle: .innerThighs, rect: CGRect(x: 50.5, y: 106, width: 5.5, height: 34), corner: 2.5),
                 Part(muscle: nil, rect: CGRect(x: 32, y: 156, width: 14, height: 32), corner: 6),
                 Part(muscle: nil, rect: CGRect(x: 54, y: 156, width: 14, height: 32), corner: 6),
             ]
         } else {
             list += [
-                Part(muscle: .upperBack, rect: CGRect(x: 26, y: 28, width: 48, height: 20)),
+                Part(muscle: .traps, rect: CGRect(x: 32, y: 28, width: 36, height: 9), corner: 4),
+                Part(muscle: .upperBack, rect: CGRect(x: 26, y: 38, width: 48, height: 11), corner: 5),
                 Part(muscle: .triceps, rect: CGRect(x: 14, y: 40, width: 12, height: 30), corner: 6),
                 Part(muscle: .triceps, rect: CGRect(x: 74, y: 40, width: 12, height: 30), corner: 6),
                 Part(muscle: .forearms, rect: CGRect(x: 9, y: 72, width: 11, height: 28), corner: 5),

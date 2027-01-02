@@ -10412,6 +10412,16 @@
         }
       }
     },
+    "Inner thighs" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aductores"
+          }
+        }
+      }
+    },
     "Insights" : {
       "localizations" : {
         "es" : {
@@ -13683,6 +13693,16 @@
     "Replace with %@" : {
 
     },
+    "Replaces the sets left of %@ in this workout." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reemplaza las series que quedan de %@ en este entrenamiento."
+          }
+        }
+      }
+    },
     "Reporting discomfort records how this workout felt. Review sore spots to change which exercises are suggested." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15644,6 +15664,36 @@
         }
       }
     },
+    "Swap" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar"
+          }
+        }
+      }
+    },
+    "Swap in %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar por %@"
+          }
+        }
+      }
+    },
+    "Swap into workout" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar en el entrenamiento"
+          }
+        }
+      }
+    },
     "Sync now" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -16455,6 +16505,16 @@
     },
     "Training totals" : {
 
+    },
+    "Traps" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trapecios"
+          }
+        }
+      }
     },
     "Triceps" : {
       "extractionState" : "stale",

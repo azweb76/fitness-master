@@ -448,6 +448,44 @@ struct WorkoutEngine: Codable, Hashable, Sendable {
         }
     }
 
+    /// The block an exercise's next set is in: the current one when it's that exercise, else the next with sets left.
+    private func blockLeft(of exerciseID: String) -> Int? {
+        guard let currentPosition else { return nil }
+        let done = Set(log.map(\.position))
+        return ([currentPosition] + setOrder).first {
+            !done.contains($0) && plan.blocks[$0.block].exerciseID == exerciseID
+        }?.block
+    }
+
+    /// Timed intervals keep their exercises, and cardio may be tied to a connected machine.
+    func canSwap(_ exercise: Exercise) -> Bool {
+        startedAt != nil && plan.interval == nil && exercise.kind != .cardio && blockLeft(of: exercise.id) != nil
+    }
+
+    /// Does another exercise for the sets of this one that are left. Logged sets keep the exercise they were done with.
+    /// A rest keeps running; a set that was under way starts over.
+    @discardableResult
+    mutating func swap(_ old: Exercise, for new: Exercise, startingWeight: Double?, at now: Date) -> Bool {
+        guard canSwap(old), old.id != new.id, new.kind == old.kind, let block = blockLeft(of: old.id) else { return false }
+        let done = Set(log.map(\.position))
+        for index in plan.blocks[block].sets.indices {
+            let position = WorkoutPosition(block: block, set: index)
+            guard !done.contains(position) else { continue }
+            plan.blocks[block].sets[index] = SoreSpotSwap.convert(plan.blocks[block].sets[index], from: old, to: new)
+            changedInputs?[position]?.weight = nil
+            if old.metric != new.metric { changedInputs?[position] = nil }
+        }
+        plan.blocks[block].exerciseID = new.id
+        plan.blocks[block].movementSourceID = nil
+        if let startingWeight, new.isWeighted { startingWeights = (startingWeights ?? [:]).merging([new.id: startingWeight]) { $1 } }
+        if case .working(let position, _) = phase, position.block == block {
+            repsDone = nil
+            waitingForEquipment = nil
+            phase = .working(position, since: pausedAt ?? now)
+        }
+        return true
+    }
+
     /// End the rest now.
     mutating func skipRest(at now: Date) {
         guard !isPaused, case .resting(let next, _, _) = phase else { return }

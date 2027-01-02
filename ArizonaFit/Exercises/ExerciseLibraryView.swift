@@ -157,6 +157,7 @@ struct ExerciseDetailView: View {
         let guide = FormGuides.guide(for: exercise.id)
         let breathing = guide?.breathing ?? demonstration?.breathing
         List {
+            ExerciseSwapSection(exercise: exercise)
             if showsWorkoutCreation { ExerciseWorkoutCreationLink(exercise: exercise) }
             if showsReplacementSettings { ExerciseWorkoutDefaultsSection(exercise: exercise) }
             if let demonstration {

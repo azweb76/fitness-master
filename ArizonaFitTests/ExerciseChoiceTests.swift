@@ -92,4 +92,38 @@ final class ExerciseChoiceTests: XCTestCase {
         XCTAssertEqual(restored, engine)
         XCTAssertEqual(order(finishing: &restored).prefix(3), ["3.0", "3.1", "0.0"])
     }
+
+    // MARK: Swapping in an alternate
+
+    private func exercise(_ id: String) -> Exercise { ExerciseLibrary.bundled.exercise(id: id)! }
+
+    func testSwapKeepsFinishedSetsAndTheRest() {
+        var engine = started()
+        engine.completeSet(done, at: t0 + 10)
+        XCTAssertTrue(engine.swap(exercise("push-up"), for: exercise("db-floor-press"), startingWeight: 20, at: t0 + 20))
+        XCTAssertEqual(engine.phase, .resting(next: .init(block: 0, set: 1), until: t0 + 70, kind: .rest))
+        XCTAssertEqual(engine.log.map(\.exerciseID), ["push-up"])
+        XCTAssertEqual(engine.inputs(at: .init(block: 0, set: 1)), SetInputs(reps: 10, weight: 20))
+        engine.skipRest(at: t0 + 30)
+        engine.completeSet(SetResult(reps: 8, weight: 25), at: t0 + 60)
+        XCTAssertEqual(engine.log.map(\.exerciseID), ["push-up", "db-floor-press"])
+        XCTAssertEqual(engine.inputs(at: .init(block: 0, set: 2)).weight, 25)
+        let replay = WorkoutReplay(plan: engine.plan, log: engine.log, source: nil, units: .imperial)
+        XCTAssertEqual(replay.plan.blocks[0].exerciseID, "db-floor-press")
+        XCTAssertNil(replay.plan.blocks[0].sets[0].weight)
+        XCTAssertEqual(replay.plan.blocks[0].sets[1].weight, 25)
+    }
+
+    func testSwapMidSetStartsTheSetOverAndConvertsReps() {
+        var engine = WorkoutEngine(plan: WorkoutPlan(title: "Core", blocks: [
+            .straightSets("reverse-crunch", count: 2, target: .reps(10), recovery: .rest(30)),
+        ]))
+        XCTAssertFalse(engine.canSwap(exercise("reverse-crunch")))
+        engine.start(at: t0)
+        XCTAssertTrue(engine.swap(exercise("reverse-crunch"), for: exercise("plank"), startingWeight: nil, at: t0 + 15))
+        XCTAssertEqual(engine.phase, .working(.init(block: 0, set: 0), since: t0 + 15))
+        XCTAssertEqual(engine.currentSet?.target, .duration(seconds: 30))
+        XCTAssertTrue(engine.log.isEmpty)
+        XCTAssertFalse(engine.canSwap(exercise("reverse-crunch")))
+    }
 }

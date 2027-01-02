@@ -464,6 +464,7 @@ struct ActiveWorkoutView: View {
                     }, onKeepGoing: closeSheet)
                 case .exercise(let exercise):
                     ExerciseDetailSheet(exercise: exercise, workoutStatus: formWorkoutStatus)
+                        .environment(\.exerciseSwap, exerciseSwap(for: exercise))
                 case .chooseExercise:
                     ExerciseChoiceView(engine: engine, library: library) { block in
                         engine.chooseExercise(block: block, at: Date())
@@ -505,6 +506,23 @@ struct ActiveWorkoutView: View {
             .buttonStyle(.plain)
             .disabled(exercise == nil)
             .accessibilityHint("Edit exercise")
+    }
+
+    private func exerciseSwap(for exercise: Exercise) -> ExerciseSwap? {
+        guard !isBenchmark, isRunning, engine.canSwap(exercise) else { return nil }
+        return ExerciseSwap(original: exercise) { alternate in
+            let reps = engine.currentSet?.target.prescribedReps
+            let found = prefersSavedInputs ? nil : suggestion(for: alternate, plannedReps: reps)
+            let last = history(alternate.id).compactMap { $0.result?.weight }.max()
+            if engine.swap(exercise, for: alternate,
+                           startingWeight: found?.weight ?? workingWeights[alternate.id] ?? last ?? units.fallbackWeight,
+                           at: Date()) {
+                suggestions[alternate.id] = found
+                prepareInputs()
+                updateWatch()
+            }
+            closeSheet()
+        }
     }
 
     private func exerciseName(_ id: String) -> String {
@@ -1660,9 +1678,7 @@ struct ActiveWorkoutView: View {
         if !prefersSavedInputs {
             for block in engine.plan.blocks where found[block.exerciseID] == nil {
                 guard let exercise = library.exercise(id: block.exerciseID) else { continue }
-                found[block.exerciseID] = ProgressionSuggestion.make(
-                    exercise: exercise, lastSession: history(exercise.id), plannedReps: block.sets.first?.target.prescribedReps,
-                    readiness: readiness, units: units, calibrated: workingWeights[exercise.id], feedback: historyFeedback(exercise.id))
+                found[block.exerciseID] = suggestion(for: exercise, plannedReps: block.sets.first?.target.prescribedReps)
             }
         }
         suggestions = found
@@ -1674,6 +1690,12 @@ struct ActiveWorkoutView: View {
         }
         engine.startingWeights = weights.isEmpty ? nil : weights
         engine.keepsPlannedWeights = prefersSavedInputs ? true : nil
+    }
+
+    private func suggestion(for exercise: Exercise, plannedReps: Int?) -> ProgressionSuggestion? {
+        ProgressionSuggestion.make(
+            exercise: exercise, lastSession: history(exercise.id), plannedReps: plannedReps,
+            readiness: readiness, units: units, calibrated: workingWeights[exercise.id], feedback: historyFeedback(exercise.id))
     }
 
     /// Clears what was entered for the last set and says why this weight is suggested.

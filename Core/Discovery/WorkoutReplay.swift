@@ -12,6 +12,8 @@ struct WorkoutReplay: Codable, Hashable, Sendable {
         for set in log where !set.skipped {
             let position = set.position
             guard self.plan.blocks.indices.contains(position.block),
+                  // A set done before its exercise was swapped says nothing about the new one.
+                  self.plan.blocks[position.block].exerciseID == set.exerciseID,
                   self.plan.blocks[position.block].sets.indices.contains(position.set),
                   let result = set.result else { continue }
             if case .reps = self.plan.blocks[position.block].sets[position.set].target, let reps = result.reps, reps > 0 {
