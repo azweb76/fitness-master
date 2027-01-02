@@ -304,7 +304,8 @@ private struct ExerciseWorkoutDefaultsSection: View {
                     }
                 }
                 if let machine {
-                    WattTargetFields(target: Binding(get: { defaults?.wattTarget }, set: { target in
+                    // Read fresh, not from `defaults`: a field checks what was saved right after an edit.
+                    WattTargetFields(target: Binding(get: { training.profile.exerciseTargetDefaults[exercise.id]?.wattTarget }, set: { target in
                         training.updateProfile { profile in
                             var saved = profile.exerciseTargetDefaults[exercise.id] ?? ExerciseTargetDefaults()
                             saved.wattTarget = target
