@@ -567,6 +567,9 @@ struct CalendarSessionView: View {
                 if let zone = plan.heartRateZone(at: index) {
                     Text("Zone \(zone)").font(.caption).foregroundStyle(.secondary)
                 }
+                if let watts = block.activeWattTarget {
+                    Text("Target \(watts.text)").font(.caption).foregroundStyle(.secondary)
+                }
             }
         } icon: {
             Image(systemName: exercise?.symbol ?? "figure.mixed.cardio")
