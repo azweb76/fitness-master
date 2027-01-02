@@ -61,6 +61,48 @@ final class SavedPlanScheduleTests: XCTestCase {
         }
     }
 
+    func testEditsMadeDuringAWorkoutReachItOnceItIsDiscarded() throws {
+        try withStore { store in
+            var bike = CustomWorkout(name: "Bike", items: [
+                .init(exerciseID: "air-bike", sets: 6, goal: .seconds(30), restSeconds: 60)
+            ])
+            XCTAssertTrue(store.saveCustom(bike, now: monday))
+            let plan = CustomTrainingPlan(name: "Plan", weekdays: [2: [workoutAssignment(bike)]])
+            XCTAssertTrue(store.saveCustomTrainingPlan(plan, replacing: nil, activate: true, now: monday))
+            let session = try XCTUnwrap(store.data.scheduledSession(on: monday)?.session)
+
+            var engine = WorkoutEngine(plan: session.plan)
+            engine.start(at: monday)
+            try store.workoutCheckpointFile.save(WorkoutCheckpoint(
+                profile: .owner, request: .init(plan: session.plan, programSessionID: session.id),
+                engine: engine, savedAt: monday + 5))
+            bike.items[0].goal = .seconds(45)
+            XCTAssertTrue(store.saveCustom(bike, now: monday + 10))
+            XCTAssertEqual(store.data.programSession(id: session.id)?.plan, session.plan)
+
+            try store.workoutCheckpointFile.delete()
+            store.refreshSavedPlanSchedule(now: monday + 20, calendar: calendar)
+            XCTAssertEqual(store.data.programSession(id: session.id)?.plan.blocks[0].sets.first?.target,
+                           .duration(seconds: 45))
+        }
+    }
+
+    func testWorkoutPageTextShowsWeightRestAndSupersetEdits() {
+        var workout = CustomWorkout(name: "Mixed", items: [
+            .init(exerciseID: "db-row", sets: 3, goal: .reps(10), weight: 20, restSeconds: 60),
+            .init(exerciseID: "push-up", sets: 3, goal: .reps(8), restSeconds: 45),
+        ])
+        XCTAssertEqual(PlanText.load(workout.plan.blocks[0], units: .imperial), "20 lb · 60 s rest")
+        XCTAssertEqual(PlanText.load(workout.plan.blocks[1], units: .imperial), "45 s rest")
+        XCTAssertNil(PlanText.superset(in: workout.plan, containing: 0))
+
+        workout.items[0].weightBySet = [2: 25]
+        XCTAssertTrue(workout.makeSuperset(blockIDs: Set(workout.items.map(\.id))))
+        XCTAssertEqual(PlanText.load(workout.plan.blocks[0], units: .imperial), "20–25 lb")
+        XCTAssertNil(PlanText.load(workout.plan.blocks[1], units: .imperial))
+        XCTAssertEqual(PlanText.superset(in: workout.plan, containing: 0), "3 rounds · 45 s rest")
+    }
+
     func testMigrationRemovesWholePlansWithPresetsAndRetainsWorkoutHistory() throws {
         var data = TrainingData()
         let custom = savedWorkout("Mine")

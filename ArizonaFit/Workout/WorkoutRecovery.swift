@@ -40,6 +40,7 @@ extension AppModel {
         checkpointWriteID = nil
         do {
             try training.workoutCheckpointFile.delete()
+            training.refreshSavedPlanSchedule()
             if activeWorkout != nil { activeWorkout = nil }
             else { refreshWorkoutRecovery() }
         } catch {
@@ -106,6 +107,7 @@ extension AppModel {
         if engine.summary?.completedSets == 0 {
             do {
                 try training.workoutCheckpointFile.delete()
+                training.refreshSavedPlanSchedule()
                 return .noSets
             } catch { return .failed(error.localizedDescription) }
         }

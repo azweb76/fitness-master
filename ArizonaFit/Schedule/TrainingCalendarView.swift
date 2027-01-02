@@ -432,7 +432,9 @@ struct CalendarSessionView: View {
                     let plan = saved?.linking(remaining) ?? remaining
                     let prepared = startable.kind == .benchmark ? app.benchmarkPreparation(for: plan)
                         : app.previewPrescription(for: plan, equipmentLocationID: startable.equipmentLocationID)
-                    exercises(prepared.plan, saved: saved)
+                    // A workout already started keeps its exercises, so what was logged still counts toward it.
+                    let keepsOldPlan = saved.map { $0.linking(startable.plan) != $0.plan } ?? false
+                    exercises(prepared.plan, saved: saved, keepsOldPlan: keepsOldPlan)
                         .environment(\.exerciseLocationID, session?.equipmentLocationID ?? saved?.equipmentLocationID)
                     MovementSubstitutionSections(prescription: prepared)
                     imports(entry)
@@ -491,23 +493,25 @@ struct CalendarSessionView: View {
     }
 
     /// The workout's exercises. In a saved workout each one opens that workout's settings for it.
-    private func exercises(_ plan: WorkoutPlan?, saved: CustomWorkout?) -> some View {
+    private func exercises(_ plan: WorkoutPlan?, saved: CustomWorkout?, keepsOldPlan: Bool = false) -> some View {
         Section {
             if let plan, !plan.blocks.isEmpty {
-                ForEach(Array(plan.blocks.enumerated()), id: \.offset) { _, block in
-                    if let saved {
-                        Button { editing = CustomWorkoutEdit(workout: saved, itemID: saved.itemID(for: block)) } label: {
-                            HStack {
-                                exerciseLabel(block, format: plan.interval?.format)
-                                Spacer()
-                                OpensIndicator()
+                ForEach(plan.blocks.indices, id: \.self) { index in
+                    if let rounds = PlanText.superset(in: plan, containing: index) {
+                        let range = plan.blockRange(containing: index)
+                        if index == range.lowerBound {
+                            VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
+                                Label("Superset", systemImage: "rectangle.stack").font(.subheadline.weight(.semibold))
+                                Text(rounds).font(.caption).foregroundStyle(.secondary)
                             }
-                            .contentShape(Rectangle())
+                            .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(.isHeader)
+                            .supersetRowBackground(start: true)
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityHint("Edit exercise")
+                        exerciseRow(at: index, in: plan, saved: saved)
+                            .supersetRowBackground(end: index == range.upperBound - 1)
                     } else {
-                        ExerciseLink(exerciseID: block.exerciseID) { exerciseLabel(block, format: plan.interval?.format) }
+                        exerciseRow(at: index, in: plan, saved: saved)
                     }
                 }
             } else {
@@ -519,18 +523,49 @@ struct CalendarSessionView: View {
         } header: {
             Text("Exercises")
         } footer: {
-            if saved != nil { Text("Edits to this workout apply wherever you’ve scheduled it.") }
+            if keepsOldPlan {
+                Text("You’ve already started this workout, so it keeps the exercises it had. Your edits apply the next time it’s scheduled.")
+            } else if saved != nil {
+                Text("Edits to this workout apply wherever you’ve scheduled it.")
+            }
         }
     }
 
-    private func exerciseLabel(_ block: PlannedBlock, format: IntervalSpec.Format?) -> some View {
+    @ViewBuilder
+    private func exerciseRow(at index: Int, in plan: WorkoutPlan, saved: CustomWorkout?) -> some View {
+        let block = plan.blocks[index]
+        if let saved {
+            Button { editing = CustomWorkoutEdit(workout: saved, itemID: saved.itemID(for: block)) } label: {
+                HStack {
+                    exerciseLabel(at: index, in: plan)
+                    Spacer()
+                    OpensIndicator()
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Edit exercise")
+        } else {
+            ExerciseLink(exerciseID: block.exerciseID) { exerciseLabel(at: index, in: plan) }
+        }
+    }
+
+    /// Shows every target the editor can change, so an edit is never missing here.
+    private func exerciseLabel(at index: Int, in plan: WorkoutPlan) -> some View {
+        let block = plan.blocks[index]
         let exercise = ExerciseLibrary.bundled.exercise(id: block.exerciseID)
         return Label {
             VStack(alignment: .leading, spacing: DesignTokens.spaceXXS) {
                 Text(exercise?.name ?? block.exerciseID)
-                Text(PlanText.sets(block, format: format)).font(.caption).foregroundStyle(.secondary)
+                Text(PlanText.sets(block, format: plan.interval?.format)).font(.caption).foregroundStyle(.secondary)
+                if let load = PlanText.load(block, units: training.profile.units) {
+                    Text(load).font(.caption).foregroundStyle(.secondary)
+                }
                 if let effort = PlanText.effort(block) {
                     Text(effort).font(.caption).foregroundStyle(.secondary)
+                }
+                if let zone = plan.heartRateZone(at: index) {
+                    Text("Zone \(zone)").font(.caption).foregroundStyle(.secondary)
                 }
             }
         } icon: {
